@@ -276,3 +276,19 @@ Signals: `leaderboard_find_result(handle, found)`,
 `lobby_joined(lobby_id, permissions, locked, response)`,
 `lobby_chat_update(lobby_id, changed_id, making_change_id, chat_state)`,
 `lobby_kicked(lobby_id, admin_id, due_to_disconnect)`, `join_requested(lobby_id, steam_id)`.
+
+## Who's Rowing? on top of this
+
+`LobbyScreen` (Play with friends) asks `Platform.backend.lobby()`. With Steam it creates a
+private lobby for four and hosts the `NetSession` on the lobby's `SteamMultiplayerPeer`
+through `LobbyTransport`; without Steam the same screen hosts and joins by address over
+ENet. An accepted invite or a `+connect_lobby` launch opens the screen and joins.
+
+```
+tools\steam_lobby_check.cmd
+```
+
+starts the game with Steam, presses Host and requires a real lobby owned by the player
+with the session on a `SteamMultiplayerPeer`, calls the invite dialog and leaves. It
+prints no ids or names and writes no stats. The game writes no Steam stats, achievements
+or scores at all while it runs on app 480. Not verified: a second account joining.

@@ -13,10 +13,22 @@
 - English and Slovak, keyboard and gamepad, 1280x800 and 1920x1080.
 - Unit, integration and balance tests, two instance network test, scripted playtest.
 
+## Measured (2026-12-12, desktop PC with a mid-range GPU)
+
+- `tools\bench.cmd` (last leg of the hardest river, every add-on, vsync off): 1.9 ms
+  average frame at 1920x1080 (p95 2.7 ms, worst 3.3 ms), 193 draw calls; 2.4 ms at 1280x800
+  windowed. One sim tick with four rowers: 74 microseconds.
+- `tools\net_test.cmd "" 1` (two players, real time, demo voyage of 254 s): host sends
+  2.65 kB/s per guest, a guest sends 0.24 kB/s. Received boat positions identical; the
+  boat on the guest's screen was 0.14 m on average and 0.67 m at worst from the host's at
+  the same moment (localhost, so this is interpolation delay only).
+- `tools\steam_lobby_check.cmd`: the Host button opens a real Steam lobby on app 480 and
+  the session runs on a `SteamMultiplayerPeer`; the invite dialog call returns true.
+
 ## Known weak spots (honest list)
 
-- Steam: hosting a lobby is checked on app 480. A guest joining through Steam and the
-  invite overlay are **not verified** (one account, overlay not available in a dev run).
+- Steam: hosting a lobby is checked on app 480. A guest joining through Steam is **not
+  verified** (one account), and nobody looked whether the invite overlay really opened.
 - Guests have no client side prediction: their own character and oar answer after one
   round trip. Fine on a LAN, will feel soft above about 120 ms.
 - Characters are simple shapes with procedural wobble, no real animation.
