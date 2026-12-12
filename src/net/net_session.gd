@@ -65,6 +65,11 @@ func join(transport: NetTransport, player_name: String, hat: int) -> Error:
 	return OK
 
 
+## The peer under the session (null when not connected). For checks and tools.
+func peer() -> MultiplayerPeer:
+	return _peer
+
+
 func is_active() -> bool:
 	return role != Role.NONE
 

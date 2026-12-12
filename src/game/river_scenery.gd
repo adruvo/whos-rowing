@@ -17,7 +17,7 @@ const PALETTE_SIZE: int = 9
 const PALETTE_HEX: PackedStringArray = [
 	"0a8fb5",
 	"48d6c9",
-	"f2d9a0",
+	"e2c58c",
 	"8fd14f",
 	"5aa83a",
 	"a89078",

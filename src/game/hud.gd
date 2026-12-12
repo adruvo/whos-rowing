@@ -20,6 +20,8 @@ var _banner: Label
 var _banner_text: String = ""
 var _pops: Array[Label] = []
 var _next_pop: int = 0
+var _pop_stack: int = 0
+var _last_pop_msec: int = 0
 var _shown_coins: int = -1
 
 
@@ -142,7 +144,12 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT) -> void:
 	label.modulate = Color(color, 1.0)
 	label.reset_size()
 	var limit: Vector2 = size - label.size - Vector2(20.0, 20.0)
-	var start: Vector2 = (at - label.size * 0.5).clamp(Vector2(20.0, 120.0), limit)
+	# Pops that come close together stack upward instead of covering each other.
+	var now: int = Time.get_ticks_msec()
+	_pop_stack = _pop_stack + 1 if now - _last_pop_msec < 500 else 0
+	_last_pop_msec = now
+	var lifted: Vector2 = at - Vector2(0.0, 46.0 * float(_pop_stack % 4))
+	var start: Vector2 = (lifted - label.size * 0.5).clamp(Vector2(20.0, 120.0), limit)
 	label.position = start
 	label.pivot_offset = label.size * 0.5
 	var tween: Tween = label.create_tween()

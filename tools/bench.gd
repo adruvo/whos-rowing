@@ -1,96 +1,70 @@
 extends Node
-## Performance bench: spawns N pooled sprites, moves them every frame and prints frame
-## times and Performance monitors. Copy this pattern to measure a real game's hot path.
+## Performance bench of the real game: the last leg of the hardest river (longest, most
+## rocks and scenery) with a full boat, driven by the AutoPilot, vsync off. Prints frame
+## times, Performance monitors and the cost of one sim tick.
 ##
-## Run: tools\bench.cmd 5000          (or: godot --path . -- --bench=5000)
+## Run: tools\bench.cmd [frames]          (or: godot --path . -- --bench=600)
 ## Works with --headless too (then only script time is measured, nothing is drawn).
 
-const WARMUP_FRAMES: int = 60
-const MEASURED_FRAMES: int = 300
-const RECYCLED_PER_FRAME: int = 20
+const WARMUP_FRAMES: int = 90
+const SEED: int = 4242
+const SIM_TICKS: int = 3000
 
-## Object count from --bench=N.
-var argument: String = "2000"
+## Measured frame count from --bench=N.
+var argument: String = "600"
 
-var _pool: ObjectPool
-var _layer: Node2D
-var _live: Array[Sprite2D] = []
-var _velocity: PackedVector2Array = PackedVector2Array()
-var _frame: int = 0
+var _frames_wanted: int = 600
+var _frame: int = -1
 var _frame_usec: PackedInt64Array = PackedInt64Array()
 var _last_usec: int = 0
-var _texture: GradientTexture2D
-var _rng: SimRng = SimRng.new(42)
-var _bounds: Vector2 = Vector2(1920.0, 1080.0)
 
 
 func _ready() -> void:
-	var count: int = maxi(argument.to_int(), 1)
-	var scene: Node = get_tree().current_scene
-	if scene is CanvasItem:
-		var canvas: CanvasItem = scene
-		canvas.visible = false
-	if scene != null:
-		scene.process_mode = Node.PROCESS_MODE_DISABLED
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_frames_wanted = maxi(argument.to_int(), 60)
+	Settings.use_path("user://bench_settings.cfg")
+	Save.use_path("user://bench_save.json")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	_texture = GradientTexture2D.new()
-	_texture.gradient = Gradient.new()
-	_texture.width = 16
-	_texture.height = 16
-	_layer = Node2D.new()
-	add_child(_layer)
-	_pool = ObjectPool.new(_create_sprite, _reset_sprite, count)
-	_pool.prewarm(count)
-	for index: int in count:
-		_spawn()
+	# A late voyage: every add-on bought, so the boat has the most seats and parts.
+	var river: int = RiverDefs.count() - 1
+	var voyage: VoyageSim = VoyageSim.new(river, 4, SEED)
+	voyage.leg_index = RiverDefs.leg_count(river) - 2
+	for id: String in ShopCatalog.IDS:
+		voyage.upgrades[id] = ShopCatalog.max_level(id)
+	voyage.phase = VoyageSim.Phase.SHOP
+	GameSession.seed_value = SEED
+	GameSession.start_solo(river, voyage.to_dict())
+	SceneRouter.go_to_game()
+	await get_tree().create_timer(1.5).timeout
+	var game: Game = get_tree().current_scene as Game
+	if game == null:
+		printerr("BENCH FAIL: the game scene did not open")
+		get_tree().quit(1)
+		return
+	game.command_ready()
+	game.pilots[0] = AutoPilot.new(0, 7, 0.1)
+	# Skip the loading at the dock, then measure in the river.
+	Engine.time_scale = 6.0
+	while game.voyage.leg.phase == LegSim.Phase.DOCK or game.voyage.leg.progress() < 0.25:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	_frame = 0
 	_last_usec = Time.get_ticks_usec()
 
 
-func _process(delta: float) -> void:
-	for index: int in _live.size():
-		var sprite: Sprite2D = _live[index]
-		var position: Vector2 = sprite.position + _velocity[index] * delta
-		if position.x < 0.0 or position.x > _bounds.x:
-			_velocity[index].x = -_velocity[index].x
-		if position.y < 0.0 or position.y > _bounds.y:
-			_velocity[index].y = -_velocity[index].y
-		sprite.position = position
-	# Release and acquire a few each frame, the way bullets or particles would.
-	for index: int in mini(RECYCLED_PER_FRAME, _live.size()):
-		_pool.release(_live[index])
-		var sprite: Sprite2D = _pool.acquire()
-		sprite.visible = true
-		_live[index] = sprite
-
+func _process(_delta: float) -> void:
+	if _frame < 0:
+		return
 	var now: int = Time.get_ticks_usec()
 	_frame += 1
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec)
 	_last_usec = now
-	if _frame >= WARMUP_FRAMES + MEASURED_FRAMES:
+	if _frame >= WARMUP_FRAMES + _frames_wanted:
+		_frame = -1
 		_report()
 		get_tree().quit(0)
-
-
-func _create_sprite() -> Sprite2D:
-	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = _texture
-	sprite.visible = false
-	_layer.add_child(sprite)
-	return sprite
-
-
-func _reset_sprite(sprite: Sprite2D) -> void:
-	sprite.visible = false
-
-
-func _spawn() -> void:
-	var sprite: Sprite2D = _pool.acquire()
-	sprite.visible = true
-	sprite.position = Vector2(_rng.range_float(0.0, _bounds.x), _rng.range_float(0.0, _bounds.y))
-	_live.append(sprite)
-	_velocity.append(Vector2.RIGHT.rotated(_rng.range_float(0.0, TAU)) * 240.0)
 
 
 func _report() -> void:
@@ -102,7 +76,8 @@ func _report() -> void:
 	var average_ms: float = float(total) / float(_frame_usec.size()) / 1000.0
 	var p95: int = sorted[int(float(sorted.size()) * 0.95)]
 	var worst: int = sorted[sorted.size() - 1]
-	print("BENCH objects=%d frames=%d" % [_live.size(), _frame_usec.size()])
+	var size: Vector2i = get_window().size
+	print("BENCH game frames=%d window=%dx%d vsync off" % [_frame_usec.size(), size.x, size.y])
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))
 	print(
@@ -112,8 +87,26 @@ func _report() -> void:
 				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 				int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 				int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-				Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+				Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 			]
 		)
 	)
-	print("BENCH pool: created=%d idle=%d" % [_pool.total_created, _pool.idle_count()])
+	print("BENCH sim: %.1f us per tick (4 seats, 30 ticks per second)" % _sim_cost())
+
+
+## Average cost of one VoyageSim step, measured outside the scene.
+func _sim_cost() -> float:
+	var voyage: VoyageSim = VoyageSim.new(RiverDefs.count() - 1, 4, SEED)
+	var pilots: Array[AutoPilot] = []
+	var inputs: Array[PlayerInput] = []
+	for slot: int in 4:
+		pilots.append(AutoPilot.new(slot, 7 + slot, 0.1))
+		inputs.append(PlayerInput.new())
+	var started: int = Time.get_ticks_usec()
+	var ticks: int = 0
+	while ticks < SIM_TICKS and voyage.phase == VoyageSim.Phase.LEG:
+		for slot: int in 4:
+			inputs[slot] = pilots[slot].step(voyage.leg)
+		voyage.step(inputs)
+		ticks += 1
+	return float(Time.get_ticks_usec() - started) / float(maxi(ticks, 1))

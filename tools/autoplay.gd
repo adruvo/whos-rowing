@@ -5,6 +5,9 @@ extends "res://tools/playtest_base.gd"
 ##   --autoplay=smoke   full tour: menu, settings, crew screen, a whole voyage with pause,
 ##                      boatyard and resume from the save, then a lost voyage
 ##   --autoplay=peek    a quick look at one leg (--river=N --leg=N)
+##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
+##                      Steam lobby (tools\steam_lobby_check.cmd). Prints no ids or names
+##                      and takes no screenshots (the roster shows the account name).
 ## Options: --speed=N (game speed between screenshots), --demo (two leg demo voyage).
 ##
 ## Run: tools\autoplay.cmd [WxH] [scenario]
@@ -16,6 +19,8 @@ const SEED: int = 4242
 func _run() -> void:
 	if argument == "peek":
 		await _peek()
+	elif argument == "steam":
+		await _steam()
 	else:
 		await _smoke()
 
@@ -71,8 +76,13 @@ func _smoke() -> void:
 	Engine.time_scale = _speed
 	await _until(func() -> bool: return game.voyage.leg.phase == LegSim.Phase.RIVER, 120.0)
 	game.voyage.leg.boat.hull = 0.5
-	game.voyage.leg.boat.velocity += Vector2(3.0, 0.0)
-	await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.ENDED, 240.0)
+	# Shoved at the bank until it hits: the real collision and sinking rules decide.
+	await _until(
+		func() -> bool:
+			game.voyage.leg.boat.velocity.x = 7.0
+			return game.voyage.phase == VoyageSim.Phase.ENDED,
+		60.0
+	)
 	Engine.time_scale = 1.0
 	await _wait(1.2)
 	_expect_node("EndPanel")
@@ -320,3 +330,55 @@ func _leave_and_resume() -> void:
 		_fail("the resumed voyage should keep its coins")
 	await _shot("resumed_in_shop")
 	_focus("Continue")
+
+
+## The Host button with a running Steam client: a real lobby, the game session hosted on
+## its peer, the invite call. Writes no stats and leaves the lobby again.
+func _steam() -> void:
+	await _wait(1.5)
+	var lobby: PlatformLobby = Platform.backend.lobby()
+	if not lobby.is_available() or lobby is LocalLobby:
+		_fail("no Steam lobby: is Steam running, and was this started without NO_STEAM?")
+		return
+	_focus("Friends")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	_expect_node("LobbyScreen")
+	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
+	if screen == null:
+		return
+	_focus("Host")
+	await _key(KEY_ENTER)
+	await _until(func() -> bool: return screen.session().is_host(), 20.0)
+	if _failed:
+		return
+	var peer_class: String = "none"
+	if screen.session().peer() != null:
+		peer_class = screen.session().peer().get_class()
+	print(
+		(
+			"STEAM lobby: in_lobby=%s owner=%s members=%d id_digits=%d peer=%s players=%d"
+			% [
+				lobby.is_in_lobby(),
+				lobby.is_owner(),
+				lobby.member_ids().size(),
+				lobby.lobby_id().length(),
+				peer_class,
+				screen.session().player_count()
+			]
+		)
+	)
+	if not lobby.is_in_lobby() or not lobby.is_owner() or lobby is LocalLobby:
+		_fail("hosting did not create a Steam lobby")
+	print(
+		(
+			"STEAM invite dialog call returned %s (false without the overlay)"
+			% lobby.show_invite_dialog()
+		)
+	)
+	await _wait(1.0)
+	await _key(KEY_ESCAPE)
+	await _wait(1.0)
+	print("STEAM after leaving: in_lobby=%s" % lobby.is_in_lobby())
+	if lobby.is_in_lobby():
+		_fail("closing the crew screen should leave the lobby")

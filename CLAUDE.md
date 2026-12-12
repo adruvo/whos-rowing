@@ -1,5 +1,8 @@
 # Conventions for agents working in this repository
 
+Who's Rowing?: co-op rowing comedy. Design in `docs/gdd.md`, state and next steps in
+`docs/plan.md`.
+
 Godot 4.7.2 standard build (not .NET). GDScript only. Read `docs/architecture.md` first.
 
 ## Hard rules
@@ -32,9 +35,10 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH]             scripted playtest, screenshots in out\autoplay
+tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek), screenshots in out\<scenario>
+tools\net_test.cmd [--headless]      host + guest processes on localhost, then net_compare
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
-tools\bench.cmd [count]              performance bench
+tools\bench.cmd                      frame time of the busiest leg, sim cost per tick
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 ```
@@ -69,6 +73,25 @@ tools\export.cmd [demo]              release builds in build\
   `Variant` and check `is_instance_valid` first (see `ObjectPool.acquire`).
 - gdtoolkit 4.5.0 parses everything used here, including typed dictionaries. If a newer
   syntax breaks `gdformat`, avoid the syntax.
+
+## Game specific rules
+
+- Sim space: x across the river, y downstream, heading 0 = downstream. 30 ticks per
+  second (`BoatSim.DT`). The view maps sim (x, y) to world (x, 0, -y) in `WorldView`.
+- Only the host (or solo) owns a `VoyageSim`. Everything a guest shows comes from the
+  voyage state dictionary (`Game.publish`) and `LegSnapshot`. A new thing the guest must
+  see goes into one of those two and into `SnapshotCodec` with a test; `decode` must
+  clamp every index it reads, the bytes come from the network.
+- `Game` reads input through `set_input_source`; tests and tools drive it with
+  `AutoPilot` (`game.pilots[slot]`), never by faking rules in the view.
+- Never write Steam stats, achievements or leaderboard scores while the app id is 480.
+  Stats live in the save (`SaveProfile.stats`).
+- Do not close a `MultiplayerPeer` inside its own `poll()` (engine crash): see
+  `NetSession._pending_fail`.
+- A typed constant of nested packed arrays (`const X: Array[PackedColorArray] = [[...]]`)
+  comes out empty in 4.7.2. Use one flat packed array and index it.
+- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek`, `--netplay=host|client`
+  with `--speed=N --port=N --demo`.
 
 ## Changing shared pieces
 

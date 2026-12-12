@@ -49,7 +49,7 @@ func _ready() -> void:
 	add_child(world)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52.0, 38.0, 0.0)
-	sun.light_energy = 0.95
+	sun.light_energy = 0.82
 	sun.light_color = Color("fff4d6")
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0

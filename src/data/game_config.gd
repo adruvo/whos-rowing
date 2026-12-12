@@ -1,6 +1,6 @@
 class_name GameConfig
 extends RefCounted
-## The one place for ids a forked game must change. See docs/new-game.md.
+## The one place for ids a forked game must change.
 
 ## Used for file names and logs. Lower snake case.
 const GAME_ID: String = "whos_rowing"
@@ -25,9 +25,7 @@ const STORE_ITEMS: Dictionary[String, int] = {
 ## Leaderboard names exactly as created in Steamworks.
 const LEADERBOARD_DAILY: String = "daily_seed"
 
-## Achievement and stat api names exactly as created in Steamworks.
-const ACHIEVEMENT_FIRST_PICKUP: String = "ACH_FIRST_PICKUP"
-const STAT_PICKUPS: String = "stat_pickups"
-const STAT_RUNS: String = "stat_runs"
+## No achievement or stat names yet: the game has no own Steam app, and stats written to
+## the test app 480 cannot be undone. Stats live in the local save (SaveProfile.stats).
 
 const SUPPORTED_LOCALES: PackedStringArray = ["en", "sk"]

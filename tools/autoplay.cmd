@@ -11,5 +11,8 @@ set "SIZE=%~1"
 if "%SIZE%"=="" set "SIZE=1920x1080"
 set "SCENARIO=%~2"
 if "%SCENARIO%"=="" set "SCENARIO=smoke"
-"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=%SCENARIO% %3 %4 %5 %6
+rem Everything after the second argument, as typed (cmd would split --speed=6 at the =).
+set "REST="
+for /f "tokens=2,*" %%a in ("%*") do set "REST=%%b"
+"%GODOT_BIN%" --path . --resolution %SIZE% -- --autoplay=%SCENARIO% %REST%
 exit /b %ERRORLEVEL%

@@ -1,14 +1,17 @@
 # Architecture
 
-Godot 4.7.2 (standard build), GDScript only, statically typed everywhere. This template is
-the starting point for several small commercial games, so the rules below are about keeping
-game rules testable and keeping store and platform code out of the game.
+Godot 4.7.2 (standard build), GDScript only, statically typed everywhere. The rules below keep
+the game rules testable, the network host-authoritative and store and platform code out
+of the game.
 
 ## Layers
 
 ```
 src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine time.
-src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
+src/data/       Plain data and file formats: GameConfig, rivers, crates, hats, boatyard catalog,
+                save store + migrations, settings data.
+src/net/        NetSession (lobby roster, messages), NetTransport with EnetTransport and
+                LobbyTransport (Steam), SnapshotCodec, GameSession (how the game was started).
 src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
@@ -33,8 +36,34 @@ Everything that decides the outcome of the game lives in `src/sim/` as `RefCount
 - time only through `step()` calls. The view turns frame time into steps with `FixedTick`.
 
 This makes a run reproducible from its seed (daily runs, replays, bug reports) and lets unit
-tests run thousands of ticks in milliseconds. `src/sim/placeholder_sim.gd` and
-`src/game/game.gd` show the pattern and are meant to be deleted.
+tests run thousands of ticks in milliseconds. 
+
+## The game
+
+```
+VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save dictionary
+  LegSim             one leg: dock -> river -> done; collects SimEvents; makes LegSnapshot
+    River            centre line, width, current, rocks, falls, bridge (from RiverGen + seed)
+    BoatSim          rigid body in 2D: oar forces at oar positions, current, drag, hits
+    OarSim x seats   stroke phases; RhythmMeter finds strokes in sync
+    CargoSim         crates on the dock, on deck (sliding), overboard, sunk
+    CrewSim          walking, sitting, carrying, swimming, climbing, rescue
+    RowBot           rows an empty seat, copies the humans' rhythm
+  LegScoring         LegResult: cargo pay and bonuses
+AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
+```
+
+`Game` (`src/game/game.gd`) owns the `VoyageSim` when it is the host or solo. Each tick it
+collects one `PlayerInput` per human (local from `Input`, guests from the network), steps
+the voyage, turns `LegSim.events` into feedback and keeps the last two `LegSnapshot`s; the
+`WorldView` draws a blend of the two, so 30 ticks look smooth at any frame rate. A guest
+runs the same `Game` without a sim: snapshots and the voyage state dictionary arrive from
+the host and are shown the same way.
+
+Messages (`NetSession`, one byte type first): HELLO and ROSTER (lobby), VOYAGE (state
+dictionary, reliable, on every phase change or purchase), SNAPSHOT (binary, unreliable,
+every second tick), INPUT (7 bytes, unreliable, every tick), COMMAND (ready, buy).
+Guests rebuild the river from the seed in the voyage state; it is never sent.
 
 ## Autoloads
 
@@ -148,5 +177,6 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 ## Dev tools
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
-`--autoplay=smoke` (scripted playtest with screenshots) and `--bench=N` (performance bench).
+`--autoplay=smoke` (scripted playtest with screenshots), `--netplay=host|client` (two
+process network test) and `--bench=N` (performance bench).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.

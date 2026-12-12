@@ -63,6 +63,9 @@ jobs:
           godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0
           $GDUNIT -a res://test -c --ignoreHeadlessMode
 
+      - name: Network test (host and guest processes on localhost must agree)
+        run: sh tools/net_test.sh
+
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
 
@@ -102,7 +105,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: reports/
+          path: |
+            reports/
+            out/*.log
           if-no-files-found: ignore
 
       - name: Upload builds
@@ -144,12 +149,12 @@ jobs:
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
           godot --path . --rendering-driver opengl3 --audio-driver Dummy
-          --resolution 1280x800 -- --autoplay=smoke
+          --resolution 1280x800 -- --autoplay=smoke --demo --speed=6
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: autoplay-screenshots
-          path: out/autoplay/
+          path: out/smoke/
           if-no-files-found: warn

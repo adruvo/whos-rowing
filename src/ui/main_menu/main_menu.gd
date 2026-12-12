@@ -37,6 +37,8 @@ func _ready() -> void:
 	_build_options()
 	_refresh_best_score()
 	_continue.visible = VoyageSim.from_dict(SaveProfile.voyage(Save.data)) != null
+	# One yellow button: the thing the player most likely wants.
+	_play.theme_type_variation = &"" if _continue.visible else &"PrimaryButton"
 	UiOverlay.focus(_continue if _continue.visible else _play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
 	Audio.play_shanty()

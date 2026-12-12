@@ -1,30 +1,35 @@
-# Godot Game Template
+# Who's Rowing?
 
-Shared starting point for small commercial games. Godot 4.7.2 (standard build), GDScript
-only, statically typed. A new game starts as a copy of this repository:
-see [docs/new-game.md](docs/new-game.md).
+Online co-op physics comedy for 2 to 4 friends: one boat, every player has exactly one
+oar, nobody rows in rhythm. The boat spins, slams into rocks and the cargo flies
+overboard. Also playable alone with rubber duck bot rowers.
 
-## What is inside
+Godot 4.7.2 (standard build), GDScript only, statically typed. PC (Windows, Linux).
+Status: first playable slice. Design: [docs/gdd.md](docs/gdd.md), what is next and what is
+weak: [docs/plan.md](docs/plan.md).
 
-- **Testable rules**: `src/sim/` holds pure `RefCounted` rules with a seeded RNG wrapper and
-  a fixed tick helper. The placeholder game proves the loop menu -> game -> pause -> menu.
-- **Save**: versioned JSON with a migration chain, atomic write, backup and recovery.
-- **Settings**: volumes, window mode, vsync, UI scale, language, reduced motion, screen
-  shake, color-safe palette, input remapping. Applied at boot.
-- **Platform**: one interface for achievements, stats, DLC ownership, leaderboards and a
-  hosted item store. Local `NullBackend` everywhere, `SteamBackend` adapter for GodotSteam
-  (binaries not included).
-- **Store**: `Entitlements` answers `is_full_game()`, `owns_dlc(id)`, `owns(product)`. Premium
-  + demo + DLC on Steam, free with one unlock purchase on mobile.
-- **UI**: themed main menu, settings, pause menu, confirm dialog, toast and scene fade, all
-  usable with keyboard, gamepad, mouse and touch, with input glyph hints.
-- **Audio**: Master / Music / SFX / UI buses, pooled players, placeholder sounds generated
-  in code.
-- **Juice**: tween presets, screen shake, hit-stop, object pool.
-- **Localization**: English and Slovak from one CSV.
-- **Tooling**: gdUnit4 tests, gdtoolkit lint, type check, coverage report, scripted visual
-  playtest with screenshots, performance bench, export scripts, GitHub Actions CI,
-  SteamPipe templates.
+## What is playable
+
+- Main menu over a live river: Row solo, Continue, Play with friends, hat, settings.
+- A voyage of four legs (two in the demo): load crates at the dock, row down a seeded
+  river (calm, rocks, rapids, gorge, low bridge, waterfall), get paid for what is left,
+  buy boat parts and silly add-ons, win or sink, play again.
+- Crew: walk on deck, fall in, swim, climb back, carry and fish out crates.
+- Multiplayer for 2 to 4, host-authoritative: direct address (ENet) or Steam lobby with
+  invites. No own servers.
+- English and Slovak, keyboard + mouse and gamepad.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Row (press in rhythm, hold to brace) | Space | A or right trigger |
+| Back-paddle | Shift | X or left trigger |
+| Walk / swim | WASD or arrows | left stick or D-pad |
+| Sit down / stand up | E | Y |
+| Grab / put down | F | B |
+| Shout / honk | H | right stick click |
+| Pause | Esc | Start |
 
 ## Requirements
 
@@ -33,6 +38,7 @@ see [docs/new-game.md](docs/new-game.md).
   executable if it is elsewhere.
 - Python 3.9+ and `pip install "gdtoolkit==4.5.0"` for lint.
 - Godot 4.7.2 export templates for Windows and Linux to export.
+- `tools\fetch_godotsteam.cmd` once per clone for the Steam libraries (not in git).
 
 ## Commands
 
@@ -40,31 +46,26 @@ see [docs/new-game.md](docs/new-game.md).
 tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
-tools\autoplay.cmd                scripted playtest, screenshots in out\autoplay
+tools\net_test.cmd                host + guest processes on localhost, compared
+tools\autoplay.cmd                scripted playtest, screenshots in out\smoke
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
-tools\bench.cmd 5000              performance bench with 5000 pooled objects
+tools\bench.cmd                   frame time of the busiest leg and sim cost per tick
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
 ```
 
-Run the game: open the project in Godot and press F5, or
-`godot --path .` from the repository root.
+Run the game: open the project in Godot and press F5, or `godot --path .` from the
+repository root. `-- --demo` runs the demo cut. Set `NO_STEAM=1` to run without Steam.
+
+Two players on one PC: start the game twice, Play with friends, Host in one window and
+Join `127.0.0.1` in the other.
 
 ## Documentation
 
+- [docs/gdd.md](docs/gdd.md): the game design
+- [docs/plan.md](docs/plan.md): done, weak spots, next steps, proximity voice backlog
 - [docs/architecture.md](docs/architecture.md): layers, rules, how the pieces connect
-- [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
-- [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, leaderboards, item
-  store, Google Play unlock, what needs the owner's accounts
-- [docs/new-game.md](docs/new-game.md): exact steps to start a new game from the template
+- [docs/testing.md](docs/testing.md): tests, lint, visual playtest, network test, bench, CI
+- [docs/steam-integration.md](docs/steam-integration.md): GodotSteam, lobbies, what is verified
+- [docs/release.md](docs/release.md): Steam demo, SteamPipe, what needs the owner's accounts
 - [CLAUDE.md](CLAUDE.md): conventions for coding agents
-
-## Third party
-
-- [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) 6.2.3, MIT, in `addons/gdUnit4`
-- [Outfit](https://github.com/Outfitio/Outfit-Fonts) font, SIL Open Font License 1.1,
-  license in `assets/fonts/OFL.txt`
-
-## License
-
-All rights reserved. See [LICENSE](LICENSE).

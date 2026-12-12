@@ -311,6 +311,14 @@ func test_guest_is_told_when_the_host_leaves() -> void:
 	assert_int(_guest.player_count()).is_equal(0)
 
 
+func test_peer_is_exposed_only_while_connected() -> void:
+	assert_object(_host.peer()).is_null()
+	assert_int(_host.host(EnetTransport.new("127.0.0.1", _next_port), "Host", 0)).is_equal(OK)
+	assert_object(_host.peer()).is_not_null()
+	_host.close()
+	assert_object(_host.peer()).is_null()
+
+
 func test_joining_nobody_fails_with_a_reason() -> void:
 	var reasons: Array[String] = []
 	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
