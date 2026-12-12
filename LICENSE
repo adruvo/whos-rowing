@@ -1,0 +1,9 @@
+Copyright (c) 2026 Adruvo. All rights reserved.
+
+This is a placeholder license for a private commercial project template.
+No permission is granted to use, copy, modify or distribute this software
+without prior written permission of the copyright holder.
+
+Third party components keep their own licenses:
+- addons/gdUnit4: MIT, see addons/gdUnit4/LICENSE
+- assets/fonts/Outfit-Variable.ttf: SIL Open Font License 1.1, see assets/fonts/OFL.txt

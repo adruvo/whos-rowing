@@ -1,0 +1,359 @@
+extends GdUnitTestSuite
+## SnapshotCodec, NetTransport, EnetTransport, LobbyTransport, NetSession and GameSession.
+## The sessions talk over real ENet on localhost inside this one process.
+
+const PORT: int = 24790
+
+var _host: NetSession
+var _guest: NetSession
+var _log: Array[String] = []
+var _next_port: int = PORT
+
+
+func before_test() -> void:
+	_host = NetSession.new()
+	_guest = NetSession.new()
+	_log = []
+	_next_port += 1
+
+
+func after_test() -> void:
+	_host.close()
+	_guest.close()
+	GameSession.leave()
+
+
+func _pump(frames: int = 30) -> void:
+	for frame: int in frames:
+		_host.poll()
+		_guest.poll()
+		await get_tree().process_frame
+
+
+func _connect_pair() -> void:
+	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	assert_int(_host.host(transport, "Captain Long Name Here", 2)).is_equal(OK)
+	assert_int(_guest.join(transport, "Guest", 3)).is_equal(OK)
+	for attempt: int in 40:
+		await _pump(5)
+		if _guest.is_joined():
+			return
+
+
+func _snapshot() -> LegSnapshot:
+	var leg: LegSim = SimFixtures.leg_on_river(SimFixtures.straight(), 2, [1, 2, 3])
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(2)
+	SimFixtures.cast_off(leg, inputs)
+	inputs[0].row = 1.0
+	inputs[1].back = 1.0
+	for tick: int in 12:
+		leg.step(inputs)
+	leg.crew.members[1].state = CrewMember.State.SWIMMING
+	leg.crew.members[1].position = leg.boat.position + Vector2(5.5, -2.25)
+	leg.cargo.crates[0].condition = 0.5
+	leg.cargo.place_on_deck(leg.cargo.crates[2], leg.cargo.crates[1].position)
+	var events: Array[SimEvent] = []
+	for index: int in 14:
+		events.append(
+			SimEvent.create(SimEvent.Type.BUMP, index, 1.25, leg.boat.position + Vector2(1.0, -2.0))
+		)
+	var snapshot: LegSnapshot = LegSnapshot.new()
+	snapshot.capture(leg, events, 40)
+	snapshot.leg = 3
+	return snapshot
+
+
+func test_snapshot_survives_the_codec_within_a_centimeter() -> void:
+	var snapshot: LegSnapshot = _snapshot()
+	var bytes: PackedByteArray = SnapshotCodec.encode(snapshot)
+	assert_int(bytes.size()).is_less(260)
+	var back: LegSnapshot = SnapshotCodec.decode(bytes)
+	assert_object(back).is_not_null()
+	assert_int(back.tick).is_equal(snapshot.tick)
+	assert_int(back.leg).is_equal(3)
+	assert_int(back.phase).is_equal(snapshot.phase)
+	assert_int(back.outcome).is_equal(snapshot.outcome)
+	assert_int(back.dock_ticks_left).is_equal(snapshot.dock_ticks_left)
+	assert_int(back.cast_off_ticks).is_equal(snapshot.cast_off_ticks)
+	assert_vector(back.boat_position).is_equal_approx(snapshot.boat_position, Vector2(0.001, 0.001))
+	assert_float(back.boat_heading).is_equal_approx(snapshot.boat_heading, 0.0002)
+	assert_vector(back.boat_velocity).is_equal_approx(snapshot.boat_velocity, Vector2(0.006, 0.006))
+	assert_float(back.hull).is_equal_approx(snapshot.hull, 0.51)
+	assert_float(back.hull_max).is_equal_approx(snapshot.hull_max, 0.51)
+	assert_float(back.sync_meter).is_equal_approx(snapshot.sync_meter, 0.005)
+	assert_int(back.streak).is_equal(snapshot.streak)
+	assert_int(back.loaded).is_equal(snapshot.loaded)
+	assert_array(Array(back.oar_phase)).is_equal(Array(snapshot.oar_phase))
+	assert_array(Array(back.oar_direction)).is_equal(Array(snapshot.oar_direction))
+	assert_array(Array(back.oar_owner)).is_equal(Array(snapshot.oar_owner))
+	assert_float(back.oar_progress[0]).is_equal_approx(snapshot.oar_progress[0], 0.005)
+	assert_array(Array(back.player_state)).is_equal(Array(snapshot.player_state))
+	assert_array(Array(back.player_held)).is_equal(Array(snapshot.player_held))
+	for slot: int in 2:
+		assert_vector(back.player_position[slot]).is_equal_approx(
+			snapshot.player_position[slot], Vector2(0.006, 0.006)
+		)
+		assert_float(back.player_facing[slot]).is_equal_approx(snapshot.player_facing[slot], 0.02)
+	assert_array(Array(back.crate_zone)).is_equal(Array(snapshot.crate_zone))
+	assert_array(Array(back.crate_type)).is_equal(Array(snapshot.crate_type))
+	assert_array(Array(back.crate_level)).is_equal(Array(snapshot.crate_level))
+	assert_float(back.crate_condition[0]).is_equal_approx(0.5, 0.001)
+	assert_float(back.crate_condition[1]).is_equal_approx(1.0, 0.001)
+	for id: int in 3:
+		assert_vector(back.crate_position[id]).is_equal_approx(
+			snapshot.crate_position[id], Vector2(0.006, 0.006)
+		)
+	assert_int(back.event_seq).is_equal(40)
+	assert_int(back.events.size()).is_equal(SnapshotCodec.MAX_EVENTS)
+	assert_int(back.events[0].who).is_equal(4)
+	assert_float(back.events[0].value).is_equal_approx(1.25, 0.006)
+	assert_vector(back.events[0].position).is_equal_approx(
+		snapshot.events[4].position, Vector2(0.006, 0.006)
+	)
+	assert_vector(back.player_world(1)).is_equal_approx(
+		snapshot.player_world(1), Vector2(0.006, 0.006)
+	)
+
+
+func test_codec_rejects_garbage_and_cut_packets() -> void:
+	assert_object(SnapshotCodec.decode(PackedByteArray())).is_null()
+	assert_object(SnapshotCodec.decode(PackedByteArray([99, 1, 2, 3]))).is_null()
+	var bytes: PackedByteArray = SnapshotCodec.encode(_snapshot())
+	for cut: int in [1, 5, 20, 40, bytes.size() - 30, bytes.size() - 1]:
+		assert_object(SnapshotCodec.decode(bytes.slice(0, cut))).is_null()
+	var lying: PackedByteArray = bytes.duplicate()
+	lying[bytes.size() - 1 - SnapshotCodec.MAX_EVENTS * 8] = 200
+	SnapshotCodec.decode(lying)
+	var rng: SimRng = SimRng.new(8)
+	for attempt: int in 200:
+		var noise: PackedByteArray = PackedByteArray([SnapshotCodec.VERSION])
+		for index: int in rng.range_int(0, 300):
+			noise.append(rng.range_int(0, 255))
+		var decoded: LegSnapshot = SnapshotCodec.decode(noise)
+		if decoded != null:
+			assert_int(decoded.oar_phase.size()).is_less_equal(15)
+			for type: int in decoded.crate_type:
+				assert_int(type).is_less(CrateDefs.count())
+			for held: int in decoded.player_held:
+				assert_int(held).is_less(decoded.crate_zone.size())
+
+
+func test_base_transport_offers_nothing() -> void:
+	var transport: NetTransport = NetTransport.new()
+	assert_object(transport.host_peer()).is_null()
+	assert_object(transport.join_peer()).is_null()
+	assert_bool(transport.can_invite()).is_false()
+	assert_bool(transport.invite()).is_false()
+	assert_str(transport.label()).is_not_empty()
+	assert_int(NetSession.new().host(transport, "x", 0)).is_equal(ERR_CANT_CREATE)
+	assert_int(NetSession.new().join(transport, "x", 0)).is_equal(ERR_CANT_CONNECT)
+
+
+func test_enet_transport_makes_peers() -> void:
+	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	assert_str(transport.label()).is_equal("enet 127.0.0.1:%d" % _next_port)
+	var server: MultiplayerPeer = transport.host_peer()
+	assert_object(server).is_not_null()
+	var client: MultiplayerPeer = transport.join_peer()
+	assert_object(client).is_not_null()
+	client.close()
+	server.close()
+	assert_int(EnetTransport.new().port).is_equal(EnetTransport.DEFAULT_PORT)
+	assert_bool(transport.can_invite()).is_false()
+
+
+func test_lobby_transport_uses_the_platform_lobby() -> void:
+	var lobby: LocalLobby = LocalLobby.new()
+	lobby.port = _next_port
+	var transport: LobbyTransport = LobbyTransport.new(lobby)
+	assert_object(transport.host_peer()).is_null()
+	assert_bool(transport.can_invite()).is_false()
+	lobby.create(4)
+	var peer: MultiplayerPeer = transport.host_peer()
+	assert_object(peer).is_not_null()
+	peer.close()
+	assert_str(transport.label()).is_equal("lobby local")
+	# The local stand-in has nobody to invite.
+	assert_bool(transport.can_invite()).is_false()
+	assert_bool(transport.invite()).is_false()
+	var guest_lobby: LocalLobby = LocalLobby.new()
+	guest_lobby.port = _next_port
+	guest_lobby.join(LocalLobby.LOBBY_ID)
+	var guest_peer: MultiplayerPeer = LobbyTransport.new(guest_lobby).join_peer()
+	assert_object(guest_peer).is_not_null()
+	guest_peer.close()
+	var none: LobbyTransport = LobbyTransport.new(null)
+	assert_object(none.host_peer()).is_null()
+	assert_object(none.join_peer()).is_null()
+	assert_bool(none.can_invite()).is_false()
+	assert_bool(none.invite()).is_false()
+	assert_str(none.label()).is_equal("lobby ")
+
+
+func test_lobby_transport_invites_through_a_steam_lobby() -> void:
+	var steam: FakeSteam = FakeSteam.new()
+	var lobby: SteamLobby = SteamLobby.new(steam, func() -> Object: return FakeSteamPeer.new())
+	var transport: LobbyTransport = LobbyTransport.new(lobby)
+	assert_bool(transport.can_invite()).is_false()
+	lobby.create(4)
+	steam.run_callbacks()
+	assert_bool(lobby.is_in_lobby()).is_true()
+	assert_bool(transport.can_invite()).is_true()
+	assert_object(transport.host_peer()).is_not_null()
+
+
+func test_guest_joins_and_both_see_the_same_roster() -> void:
+	_host.roster_changed.connect(func() -> void: _log.append("host roster"))
+	_guest.roster_changed.connect(func() -> void: _log.append("guest roster"))
+	await _connect_pair()
+	assert_bool(_guest.is_joined()).is_true()
+	assert_bool(_host.is_host()).is_true()
+	assert_bool(_guest.is_host()).is_false()
+	assert_int(_host.player_count()).is_equal(2)
+	assert_int(_guest.player_count()).is_equal(2)
+	assert_int(_host.my_slot).is_equal(0)
+	assert_int(_guest.my_slot).is_equal(1)
+	assert_str(str(_guest.roster[0]["name"])).is_equal(
+		"Captain Long Name Here".left(NetSession.MAX_NAME)
+	)
+	assert_str(str(_host.roster[1]["name"])).is_equal("Guest")
+	assert_int(_host.roster[1]["hat"]).is_equal(3)
+	assert_bool(_log.has("host roster") and _log.has("guest roster")).is_true()
+	_guest.set_hat(5)
+	_host.set_hat(6)
+	await _pump()
+	assert_int(_host.roster[1]["hat"]).is_equal(5)
+	assert_int(_guest.roster[0]["hat"]).is_equal(6)
+	assert_int(_host.slot_of_peer(12345)).is_equal(-1)
+
+
+func test_voyage_snapshot_input_and_commands_travel() -> void:
+	await _connect_pair()
+	var states: Array[Dictionary] = []
+	var snapshots: Array[PackedByteArray] = []
+	var inputs: Array[PlayerInput] = []
+	var commands: Array[String] = []
+	_guest.voyage_received.connect(func(state: Dictionary) -> void: states.append(state))
+	_guest.snapshot_received.connect(func(bytes: PackedByteArray) -> void: snapshots.append(bytes))
+	_host.input_received.connect(
+		func(slot: int, input: PlayerInput) -> void:
+			assert_int(slot).is_equal(1)
+			inputs.append(input)
+	)
+	_host.command_received.connect(
+		func(slot: int, command: int, argument: String) -> void:
+			commands.append("%d:%d:%s" % [slot, command, argument])
+	)
+	_host.send_voyage({"phase": 2, "coins": 40, "upgrades": {"keel": 1}})
+	var packed: PackedByteArray = SnapshotCodec.encode(_snapshot())
+	_host.send_snapshot(packed)
+	var input: PlayerInput = PlayerInput.new()
+	input.row = 1.0
+	input.press_grab()
+	_guest.send_input(input)
+	_guest.send_command(NetSession.Command.BUY, "keel")
+	_guest.send_command(NetSession.Command.READY)
+	# Only the host sends state and only guests send input.
+	_guest.send_voyage({"phase": 9})
+	_guest.send_snapshot(packed)
+	_host.send_input(input)
+	_host.send_command(NetSession.Command.READY)
+	await _pump()
+	assert_int(states.size()).is_equal(1)
+	assert_int(states[0]["coins"]).is_equal(40)
+	assert_int(snapshots.size()).is_equal(1)
+	assert_array(Array(snapshots[0])).is_equal(Array(packed))
+	assert_int(inputs.size()).is_equal(1)
+	assert_float(inputs[0].row).is_equal(1.0)
+	assert_int(inputs[0].grab).is_equal(1)
+	assert_array(commands).is_equal(["1:2:keel", "1:1:"])
+	assert_int(_host.bytes_sent).is_greater(packed.size())
+	assert_int(_guest.bytes_received).is_greater(packed.size())
+	assert_int(_host.packets_sent).is_greater_equal(3)
+
+
+func test_guest_leaving_frees_the_seat_before_the_voyage_and_keeps_it_after() -> void:
+	await _connect_pair()
+	_guest.close()
+	assert_bool(_guest.is_active()).is_false()
+	for attempt: int in 60:
+		await _pump(5)
+		if _host.player_count() == 1:
+			break
+	assert_int(_host.player_count()).is_equal(1)
+	# Second crew: the voyage starts, then the guest drops.
+	_next_port += 100
+	_host.close()
+	await _connect_pair()
+	_host.lock()
+	assert_bool(_host.locked).is_true()
+	_guest.close()
+	for attempt: int in 60:
+		await _pump(5)
+		if _host.roster[1]["peer"] == 0:
+			break
+	assert_int(_host.player_count()).is_equal(2)
+	assert_int(_host.roster[1]["peer"]).is_equal(0)
+
+
+func test_guest_is_told_when_the_host_leaves() -> void:
+	await _connect_pair()
+	var reasons: Array[String] = []
+	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
+	_host.close()
+	for attempt: int in 80:
+		await _pump(5)
+		if not reasons.is_empty():
+			break
+	assert_int(reasons.size()).is_equal(1)
+	assert_bool(reasons[0] == "NET_HOST_LEFT" or reasons[0] == "NET_LOST").is_true()
+	assert_bool(_guest.is_active()).is_false()
+	assert_int(_guest.player_count()).is_equal(0)
+
+
+func test_joining_nobody_fails_with_a_reason() -> void:
+	var reasons: Array[String] = []
+	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
+	_guest.connect_timeout_msec = 300
+	assert_int(_guest.join(EnetTransport.new("127.0.0.1", _next_port), "Guest", 0)).is_equal(OK)
+	assert_bool(_guest.is_joined()).is_false()
+	for attempt: int in 100:
+		await _pump(5)
+		if not reasons.is_empty():
+			break
+	assert_array(reasons).is_equal(["NET_LOST"])
+
+
+func test_a_locked_or_full_crew_turns_new_guests_away() -> void:
+	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	_host.host(transport, "Host", 0)
+	_host.lock()
+	_guest.join(transport, "Late", 0)
+	await _pump(60)
+	assert_bool(_guest.is_joined()).is_false()
+	assert_int(_host.player_count()).is_equal(1)
+
+
+func test_game_session_modes() -> void:
+	GameSession.start_solo(2, {"seed": 4})
+	assert_int(GameSession.mode).is_equal(GameSession.Mode.SOLO)
+	assert_int(GameSession.river_index).is_equal(2)
+	assert_int(GameSession.player_count()).is_equal(1)
+	assert_int(GameSession.my_slot()).is_equal(0)
+	assert_bool(GameSession.resume.has("seed")).is_true()
+	await _connect_pair()
+	GameSession.start_host(_host, 1)
+	assert_int(GameSession.mode).is_equal(GameSession.Mode.HOST)
+	assert_int(GameSession.player_count()).is_equal(2)
+	assert_int(GameSession.my_slot()).is_equal(0)
+	assert_bool(GameSession.resume.is_empty()).is_true()
+	GameSession.net = null
+	GameSession.start_client(_guest)
+	GameSession.pending_state = {"phase": 0}
+	assert_int(GameSession.mode).is_equal(GameSession.Mode.CLIENT)
+	assert_int(GameSession.my_slot()).is_equal(1)
+	GameSession.leave()
+	assert_bool(_guest.is_active()).is_false()
+	assert_int(GameSession.mode).is_equal(GameSession.Mode.SOLO)
+	assert_object(GameSession.net).is_null()
+	assert_bool(GameSession.pending_state.is_empty()).is_true()

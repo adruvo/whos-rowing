@@ -1,0 +1,322 @@
+extends "res://tools/playtest_base.gd"
+## Scripted solo playtests. Each drives the real game with simulated keys and the
+## AutoPilot and saves PNGs to out/<scenario>/.
+##
+##   --autoplay=smoke   full tour: menu, settings, crew screen, a whole voyage with pause,
+##                      boatyard and resume from the save, then a lost voyage
+##   --autoplay=peek    a quick look at one leg (--river=N --leg=N)
+## Options: --speed=N (game speed between screenshots), --demo (two leg demo voyage).
+##
+## Run: tools\autoplay.cmd [WxH] [scenario]
+## Exit code 0 means every step saw what it expected.
+
+const SEED: int = 4242
+
+
+func _run() -> void:
+	if argument == "peek":
+		await _peek()
+	else:
+		await _smoke()
+
+
+func _smoke() -> void:
+	await _wait(1.2)
+	_expect_scene("MainMenu")
+	await _shot("menu")
+	await _menu_and_settings()
+	await _crew_screen()
+	if _failed:
+		return
+	# A whole voyage.
+	GameSession.seed_value = SEED
+	_focus("Play")
+	await _key(KEY_ENTER)
+	await _wait(1.2)
+	_expect_scene("Game")
+	if _failed:
+		return
+	await _shot("dock_start")
+	await _carry_one_crate_by_hand()
+	var game: Game = _game()
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	var leg: int = 0
+	while not _failed and game.voyage.phase != VoyageSim.Phase.ENDED:
+		await _play_leg(leg, leg == 0)
+		if game.voyage.phase == VoyageSim.Phase.ENDED:
+			break
+		await _yard(leg)
+		if leg == 0:
+			await _leave_and_resume()
+			game = _game()
+			if game == null:
+				return
+			game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+			await _key(KEY_ENTER)
+			await _wait(0.6)
+		leg += 1
+	if _failed:
+		return
+	await _wait(1.2)
+	_expect_node("EndPanel")
+	if not game.voyage.won:
+		_fail("the scripted voyage should be won")
+	await _shot("end_won")
+	_report_frames()
+	# A lost voyage: a careless crew on a boat that is one bump from sinking.
+	_focus("Again")
+	await _key(KEY_ENTER)
+	await _wait(1.0)
+	game.pilots[0] = AutoPilot.new(0, 3, 0.5)
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return game.voyage.leg.phase == LegSim.Phase.RIVER, 120.0)
+	game.voyage.leg.boat.hull = 0.5
+	game.voyage.leg.boat.velocity += Vector2(3.0, 0.0)
+	await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.ENDED, 240.0)
+	Engine.time_scale = 1.0
+	await _wait(1.2)
+	_expect_node("EndPanel")
+	if game.voyage.won:
+		_fail("the sunk voyage should be lost")
+	await _shot("end_lost")
+	_focus("Menu")
+	await _key(KEY_ENTER)
+	await _wait(1.4)
+	_expect_scene("MainMenu")
+	await _shot("menu_after_voyages")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	_expect_node("ConfirmDialog")
+	await _shot("quit_confirm")
+
+
+## A quick look: the menu, the dock and a few moments on the river.
+func _peek() -> void:
+	await _wait(1.5)
+	await _shot("menu")
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var river: String = DevTools.argument(arguments, "--river")
+	var leg_number: String = DevTools.argument(arguments, "--leg")
+	GameSession.seed_value = SEED
+	GameSession.start_solo(river.to_int())
+	SceneRouter.go_to_game()
+	await _wait(1.5)
+	var game: Game = _game()
+	for skipped: int in leg_number.to_int():
+		game.voyage.leg_index += 1
+	if leg_number.to_int() > 0:
+		game.voyage.start_leg()
+		game.play_leg_again()
+		await _wait(0.5)
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	await _shot("dock")
+	var leg: LegSim = game.voyage.leg
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return leg.phase != LegSim.Phase.DOCK, 100.0)
+	for index: int in 6:
+		Engine.time_scale = 1.0
+		await _wait(1.0)
+		await _shot("river_%d" % index)
+		Engine.time_scale = _speed
+		var target: float = leg.progress() + 0.16
+		await _until(func() -> bool: return leg.progress() >= target or leg.is_done(), 100.0)
+	Engine.time_scale = 1.0
+
+
+func _menu_and_settings() -> void:
+	_focus("Hat")
+	await _key(KEY_RIGHT)
+	await _wait(0.4)
+	await _shot("menu_hat")
+	await _key(KEY_LEFT)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _shot("menu_gamepad_hints")
+	_focus("Settings")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	_expect_node("SettingsScreen")
+	await _shot("settings")
+	for step: int in 6:
+		await _key(KEY_DOWN)
+	await _key(KEY_RIGHT)
+	await _wait(0.3)
+	await _shot("settings_slovak")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _shot("menu_slovak")
+	Settings.set_language("en")
+	await _wait(0.2)
+
+
+func _crew_screen() -> void:
+	_focus("Friends")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	_expect_node("LobbyScreen")
+	await _shot("crew")
+	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
+	if screen == null:
+		return
+	screen.port = _port + 7
+	if not screen.host_direct():
+		_fail("hosting on localhost failed")
+	await _wait(0.4)
+	await _shot("crew_hosting")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	if get_tree().current_scene.find_child("LobbyScreen", true, false) != null:
+		_fail("the crew screen should close on cancel")
+
+
+## Real key presses: walk to the nearest crate, grab it, turn around.
+func _carry_one_crate_by_hand() -> void:
+	var game: Game = _game()
+	var leg: LegSim = game.voyage.leg
+	var me: CrewMember = leg.crew.members[0]
+	var crate: CrateState = leg.cargo.nearest(CrateState.Zone.DOCK, me.position, 100.0)
+	if crate == null:
+		_fail("no crates on the dock")
+		return
+	for step: int in 200:
+		var offset: Vector2 = crate.position + Vector2(0.9, 0.0) - me.position
+		if offset.length() < 0.25:
+			break
+		_steer_keys(offset)
+		await get_tree().process_frame
+	_steer_keys(Vector2.ZERO)
+	await _key(KEY_F)
+	await _wait(0.3)
+	if me.held < 0:
+		_fail("pressing grab next to a crate should pick it up")
+	Input.action_press(&"move_right")
+	await _wait(0.5)
+	Input.action_release(&"move_right")
+	await _shot("dock_carrying")
+
+
+func _steer_keys(offset: Vector2) -> void:
+	_set_action(&"move_right", offset.x > 0.12)
+	_set_action(&"move_left", offset.x < -0.12)
+	_set_action(&"move_up", offset.y > 0.12)
+	_set_action(&"move_down", offset.y < -0.12)
+
+
+func _set_action(action: StringName, pressed: bool) -> void:
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+## Lets the pilot play one leg and takes the screenshots on the way.
+func _play_leg(leg_index: int, detailed: bool) -> void:
+	var game: Game = _game()
+	var leg: LegSim = game.voyage.leg
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return leg.cargo.aboard_count() >= 3 or leg.is_done(), 100.0)
+	if detailed:
+		Engine.time_scale = 1.0
+		await _wait(0.4)
+		await _shot("dock_loading")
+		Engine.time_scale = _speed
+	await _until(func() -> bool: return leg.phase != LegSim.Phase.DOCK, 100.0)
+	Engine.time_scale = 1.0
+	_measure = true
+	await _wait(1.5)
+	await _shot("leg%d_cast_off" % (leg_index + 1))
+	if detailed:
+		await _wait(4.0)
+		await _shot("river_rowing")
+		await _key(KEY_ESCAPE)
+		await _wait(0.5)
+		_expect_node("PauseMenu")
+		await _shot("pause")
+		var tick: int = leg.tick
+		await _wait(0.5)
+		if leg.tick != tick:
+			_fail("the solo game should stand still while paused")
+		await _key(KEY_ESCAPE)
+		await _wait(0.4)
+	_measure = false
+	Engine.time_scale = _speed
+	var bumps: int = leg.bumps
+	var shots: int = 0
+	var next_progress: float = 0.3
+	while not leg.is_done() and not _failed:
+		await get_tree().process_frame
+		var busy: bool = leg.bumps > bumps + 1 and shots < 2
+		if busy or leg.progress() >= next_progress:
+			if not busy:
+				next_progress += 0.3
+			else:
+				shots += 1
+			bumps = leg.bumps
+			Engine.time_scale = 1.0
+			_measure = true
+			await _wait(0.5)
+			await _shot("leg%d_%s" % [leg_index + 1, "bump" if busy else "river"])
+			_measure = false
+			Engine.time_scale = _speed
+		if leg.river_ticks > leg.par_ticks() * 4:
+			_fail("leg %d did not end" % leg_index)
+	Engine.time_scale = 1.0
+	await _wait(1.6)
+
+
+## Result and boatyard between two legs.
+func _yard(leg_index: int) -> void:
+	_expect_node("ResultPanel")
+	await _shot("leg%d_result" % (leg_index + 1))
+	await _key(KEY_ENTER)
+	await _wait(0.7)
+	_expect_node("ShopPanel")
+	if _failed:
+		return
+	var game: Game = _game()
+	var coins: int = game.voyage.coins
+	var bought: int = 0
+	for id: String in ["high_rails", "repair", "big_blades", "grippy_deck", "horn", "hull_plates"]:
+		if not game.voyage.blocked_reason(id).is_empty() or bought >= 2:
+			continue
+		_focus("Buy_" + id)
+		await _key(KEY_ENTER)
+		bought += 1
+	await _wait(0.3)
+	if bought > 0 and game.voyage.coins >= coins:
+		_fail("buying should cost coins")
+	await _shot("leg%d_shop" % (leg_index + 1))
+	if leg_index > 0:
+		_focus("Continue")
+		await _key(KEY_ENTER)
+		await _wait(0.6)
+
+
+## Pause in the boatyard, back to the menu, continue the saved voyage.
+func _leave_and_resume() -> void:
+	var coins: int = _game().voyage.coins
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	_expect_node("PauseMenu")
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	_expect_node("ConfirmDialog")
+	await _shot("pause_leave_confirm")
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	await _wait(1.4)
+	_expect_scene("MainMenu")
+	_expect_node("Continue")
+	await _shot("menu_continue")
+	if _failed:
+		return
+	_focus("Continue")
+	await _key(KEY_ENTER)
+	await _wait(1.4)
+	_expect_scene("Game")
+	_expect_node("ShopPanel")
+	if _game() != null and _game().voyage.coins != coins:
+		_fail("the resumed voyage should keep its coins")
+	await _shot("resumed_in_shop")
+	_focus("Continue")

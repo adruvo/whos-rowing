@@ -1,0 +1,33 @@
+class_name EnetTransport
+extends NetTransport
+## Direct connection over UDP with ENet: the host opens a port, friends type the address.
+## All automated tests use this on localhost.
+
+const DEFAULT_PORT: int = 24642
+const MAX_CLIENTS: int = 3
+
+var address: String = "127.0.0.1"
+var port: int = DEFAULT_PORT
+
+
+func _init(new_address: String = "127.0.0.1", new_port: int = DEFAULT_PORT) -> void:
+	address = new_address
+	port = new_port
+
+
+func host_peer() -> MultiplayerPeer:
+	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	if peer.create_server(port, MAX_CLIENTS) != OK:
+		return null
+	return peer
+
+
+func join_peer() -> MultiplayerPeer:
+	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	if peer.create_client(address, port) != OK:
+		return null
+	return peer
+
+
+func label() -> String:
+	return "enet %s:%d" % [address, port]

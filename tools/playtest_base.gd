@@ -1,0 +1,166 @@
+extends Node
+## Shared parts of the scripted playtests (tools/autoplay.gd and tools/netplay.gd): own
+## settings and save files, simulated keys, waiting, screenshots and frame times.
+
+## Scenario name from the command line.
+var argument: String = "smoke"
+
+var _out_dir: String = ""
+var _shot_index: int = 0
+var _failed: bool = false
+var _speed: float = 4.0
+var _port: int = EnetTransport.DEFAULT_PORT
+var _frames: PackedFloat32Array = PackedFloat32Array()
+var _measure: bool = false
+var _last_usec: int = 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var speed: String = DevTools.argument(arguments, "--speed")
+	if not speed.is_empty():
+		_speed = maxf(speed.to_float(), 1.0)
+	var port: String = DevTools.argument(arguments, "--port")
+	if not port.is_empty():
+		_port = port.to_int()
+	_out_dir = "res://out/%s" % argument
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
+	# Keeps Godot from importing the screenshots as project assets.
+	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
+	# Never touch the developer's real settings and save.
+	var settings_path: String = "user://autoplay_%s_settings.cfg" % argument
+	var save_path: String = "user://autoplay_%s_save.json" % argument
+	for path: String in [settings_path, save_path, save_path + ".bak"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	Settings.use_path(settings_path)
+	Settings.set_language("en")
+	Settings.set_music_volume(0.3)
+	Save.use_path(save_path)
+	await _run()
+	Engine.time_scale = 1.0
+	_finished()
+	if not _failed:
+		print("AUTOPLAY OK (%s): %d screenshots in %s" % [argument, _shot_index, _out_dir])
+	get_tree().quit(1 if _failed else 0)
+
+
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _measure and _last_usec > 0:
+		_frames.append(float(now - _last_usec) / 1000.0)
+	_last_usec = now
+
+
+## The scenario. Overridden by the tools.
+func _run() -> void:
+	pass
+
+
+## Called after the scenario, before the game quits.
+func _finished() -> void:
+	pass
+
+
+func _game() -> Game:
+	var scene: Node = get_tree().current_scene
+	if scene is Game:
+		var game: Game = scene
+		return game
+	return null
+
+
+func _report_frames() -> void:
+	if _frames.size() < 30:
+		return
+	var sorted: Array = Array(_frames)
+	sorted.sort()
+	var total: float = 0.0
+	for value: float in _frames:
+		total += value
+	var p95: float = sorted[int(float(sorted.size()) * 0.95)]
+	var worst: float = sorted[sorted.size() - 1]
+	print(
+		(
+			"FRAMES (%s, vsync on): n=%d avg=%.2f ms p95=%.2f ms max=%.2f ms"
+			% [argument, _frames.size(), total / float(_frames.size()), p95, worst]
+		)
+	)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+
+## Waits until check returns true. Fails the run after the given real seconds.
+func _until(check: Callable, seconds: float) -> void:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not _failed:
+		var done: bool = check.call()
+		if done:
+			return
+		if Time.get_ticks_msec() > deadline:
+			_fail("timed out waiting (%s)" % str(check))
+			return
+		await get_tree().process_frame
+
+
+func _focus(node_name: String) -> void:
+	var scene: Node = get_tree().current_scene
+	var found: Node = scene.find_child(node_name, true, false) if scene != null else null
+	if found is Control:
+		var control: Control = found
+		control.grab_focus()
+	else:
+		_fail("nothing called %s to focus" % node_name)
+
+
+func _key(keycode: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(0.06)
+	await _wait(0.12)
+
+
+func _pad(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(0.06)
+	await _wait(0.12)
+
+
+func _shot(label: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	_shot_index += 1
+	var file: String = "%s/%02d_%s.png" % [_out_dir, _shot_index, label]
+	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
+	if error != OK:
+		_fail("cannot save %s" % file)
+
+
+func _expect_scene(scene_name: String) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene.name != scene_name:
+		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])
+
+
+func _expect_node(node_name: String) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene.find_child(node_name, true, false) == null:
+		_fail("expected node %s on screen" % node_name)
+
+
+func _fail(message: String) -> void:
+	_failed = true
+	printerr("AUTOPLAY FAIL: %s" % message)

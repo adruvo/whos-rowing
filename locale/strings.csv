@@ -1,0 +1,193 @@
+keys,en,sk
+GAME_TITLE,"Who's
+Rowing?","Kto
+vesluje?"
+GAME_TAGLINE,One boat. One oar each. Nobody in rhythm.,Jeden čln. Každý jedno veslo. Nikto do rytmu.
+MENU_SETTINGS,Settings,Nastavenia
+MENU_QUIT,Quit,Ukončiť
+MENU_BEST_SCORE,Best voyage: {score} coins,Najlepšia plavba: {score} mincí
+MENU_DEMO_BADGE,Demo,Demo
+COMMON_BACK,Back,Späť
+COMMON_CANCEL,Cancel,Zrušiť
+QUIT_TITLE,Quit the game?,Ukončiť hru?
+QUIT_TEXT,Your progress is saved.,Tvoj postup je uložený.
+QUIT_CONFIRM,Quit,Ukončiť
+HINT_SELECT,Select,Vybrať
+HINT_BACK,Back,Späť
+HINT_QUIT,Quit,Ukončiť
+HINT_CHANGE,Change,Zmeniť
+HINT_RESUME,Resume,Pokračovať
+HINT_PAUSE,Pause,Pauza
+SETTINGS_TITLE,Settings,Nastavenia
+SETTINGS_AUDIO,Audio,Zvuk
+SETTINGS_MASTER,Master volume,Celková hlasitosť
+SETTINGS_MUSIC,Music,Hudba
+SETTINGS_SFX,Sound effects,Zvukové efekty
+SETTINGS_DISPLAY,Display,Obraz
+SETTINGS_WINDOW_MODE,Window mode,Režim okna
+SETTINGS_WINDOW_WINDOWED,Windowed,V okne
+SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
+SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
+SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
+SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
+SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
+SETTINGS_LANGUAGE,Language,Jazyk
+SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
+SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
+SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
+SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
+SETTINGS_CONTROLS,Controls,Ovládanie
+SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
+SETTINGS_RESET_CONTROLS,Reset controls,Obnoviť ovládanie
+SETTINGS_RESET,Reset all,Obnoviť všetko
+SETTINGS_RESET_TITLE,Reset all settings?,Obnoviť všetky nastavenia?
+SETTINGS_RESET_TEXT,"Volume, display, language and controls return to their defaults.","Hlasitosť, obraz, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."
+SETTINGS_RESET_CONFIRM,Reset,Obnoviť
+ACTION_MOVE_UP,Move up,Pohyb hore
+ACTION_MOVE_DOWN,Move down,Pohyb dole
+ACTION_MOVE_LEFT,Move left,Pohyb vľavo
+ACTION_MOVE_RIGHT,Move right,Pohyb vpravo
+ACTION_ACTION_PRIMARY,Row,Veslovať
+ACTION_ACTION_SECONDARY,Back-paddle,Veslovať vzad
+ACTION_PAUSE,Pause,Pauza
+PAUSE_TITLE,Paused,Pauza
+PAUSE_RESUME,Resume,Pokračovať
+PAUSE_TO_MENU,Main menu,Hlavné menu
+PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
+PAUSE_TO_MENU_TEXT,The voyage ends here. In the boatyard it is saved.,Plavba sa tu skončí. V lodenici je uložená.
+PAUSE_TO_MENU_CONFIRM,End voyage,Ukončiť plavbu
+TOAST_NEW_BEST,New best voyage!,Nová najlepšia plavba!
+TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
+TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
+TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
+TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
+TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+MENU_PLAY,Row solo,Veslovať sám
+MENU_CONTINUE,Continue voyage,Pokračovať v plavbe
+MENU_FRIENDS,Play with friends,Hrať s kamarátmi
+MENU_HAT,Hat,Klobúk
+MENU_RIVER,River,Rieka
+ACTION_INTERACT,Sit or stand,Sadnúť / vstať
+ACTION_GRAB,Grab or drop,Chytiť / položiť
+ACTION_HONK,Honk or shout,Trúbiť / kričať
+HINT_ROW,"Row: press in rhythm, hold to brake","Vesluj: stláčaj do rytmu, podrž na brzdenie"
+HINT_BACK_PADDLE,Back-paddle,Vzad
+HINT_STAND,Stand up,Vstať
+HINT_SIT,Sit at your oar,Sadni si k veslu
+HINT_HONK,Shout,Zakričať
+HINT_WALK,Walk,Chôdza
+HINT_SWIM,Swim to the boat,Plávaj k člnu
+HINT_GRAB,Grab,Chytiť
+HINT_DROP,Put it down,Položiť
+HUD_CRATES,Crates,Debny
+HUD_HULL,Hull,Trup
+HUD_SYNC,Crew sync,Zohratosť
+DOCK_LOAD,Carry crates onto the boat! Tide leaves in {seconds} s,Nanos debny na čln! Príliv odchádza o {seconds} s
+DOCK_SIT,Sit at your oar to cast off. Tide leaves in {seconds} s,Sadni si k veslu a vyrážame. Príliv odchádza o {seconds} s
+DOCK_CAST_OFF,Casting off!,Vyrážame!
+POP_SYNC,IN SYNC!,DO RYTMU!
+POP_CRAB,CRAB!,ZÁSEK!
+POP_OUCH,CRUNCH!,CHRUP!
+POP_OVERBOARD,{crate} overboard!,{crate} cez palubu!
+POP_LOST,{crate} lost,{crate}: stratené
+POP_CRACK,CRACK!,PRASK!
+POP_SPLASH,SPLASH!,ČĽUP!
+POP_HEAVE,HEAVE!,HEJ RUP!
+POP_BONK,BONK!,BUM!
+POP_RESCUE,Rescued by a duck,Zachránila ťa kačka
+POP_FALLS,WATERFAAALL!,VODOPÁÁÁD!
+POP_CAST_OFF,CAST OFF!,VYRÁŽAME!
+POP_HONK,HOOONK!,TÚÚÚT!
+POP_HEY,HEY!,HEJ!
+RESULT_TITLE,Delivered!,Doručené!
+RESULT_DELIVERED,{count} of {loaded} crates made it.,Dorazilo {count} z {loaded} debien.
+RESULT_CARGO,Cargo,Náklad
+RESULT_TIME,Early bird bonus,Bonus za rýchlosť
+RESULT_SYNC,Rowing in sync,Veslovanie do rytmu
+RESULT_DRY,Dry socks (nobody fell in),Suché ponožky (nikto nespadol)
+RESULT_TOTAL,Paid,Výplata
+RESULT_CONTINUE,To the boatyard,Do lodenice
+PANEL_WAITING,Waiting for the crew: {ready} ready,Čaká sa na posádku: pripravení {ready}
+SHOP_TITLE,Boatyard,Lodenica
+SHOP_CAST_OFF,Next leg,Ďalší úsek
+SHOP_OWNED,Have it,Máš
+SHOP_NOT_NEEDED,Not needed,Netreba
+SHOP_TOO_EXPENSIVE,Not enough coins,Málo mincí
+SHOP_CLOSED,The boatyard is closed,Lodenica je zatvorená
+SHOP_UNKNOWN,Not for sale,Nie je na predaj
+SHOP_REPAIR,Patch the hull,Zaplátať trup
+SHOP_REPAIR_DESC,Hammer and tar: 50 hull points back.,Kladivo a smola: vráti 50 bodov trupu.
+SHOP_HULL_PLATES,Hull plates,Pláty na trup
+SHOP_HULL_PLATES_DESC,A tougher boat: 40 more hull points.,Odolnejší čln: o 40 bodov trupu viac.
+SHOP_HIGH_RAILS,High rails,Vysoké zábradlie
+SHOP_HIGH_RAILS_DESC,Crates on the deck go overboard less easily.,Debny z paluby len tak nevyletia.
+SHOP_GRIPPY_DECK,Grippy deck,Protišmyková paluba
+SHOP_GRIPPY_DECK_DESC,Rubber stripes: crates slide less.,Gumené pásy: debny sa šmýkajú menej.
+SHOP_BIG_BLADES,Big blades,Veľké lopatky
+SHOP_BIG_BLADES_DESC,Every stroke pushes harder.,Každý záber zaberie silnejšie.
+SHOP_KEEL,Keel,Kýl
+SHOP_KEEL_DESC,The boat spins less. Also turns less.,Čln sa menej točí. Aj menej zatáča.
+SHOP_ANCHOR,Lazy anchor,Lenivá kotva
+SHOP_ANCHOR_DESC,Stop rowing and the boat holds against the current.,Prestaň veslovať a čln odoláva prúdu.
+SHOP_SAIL,Tiny sail,Malá plachta
+SHOP_SAIL_DESC,"A small push forward, all the time.",Stále trochu tlačí dopredu.
+SHOP_SPARE_OAR,Spare oar and duck,Náhradné veslo s kačkou
+SHOP_SPARE_OAR_DESC,One more rubber duck rows with you.,Vesluje s vami ďalšia gumená kačka.
+SHOP_HORN,Horn,Trúba
+SHOP_HORN_DESC,Your shout becomes a honk. That is all.,Z kriku je trúbenie. To je všetko.
+END_WON,Voyage complete!,Plavba dokončená!
+END_WON_TEXT,Every leg delivered. The river tips its hat.,Všetky úseky doručené. Rieka smeká.
+END_LOST,Voyage over,Koniec plavby
+END_SUNK_TEXT,The boat sank. The crates are furniture for fish now.,Čln sa potopil. Debny sú teraz nábytok pre ryby.
+END_EMPTY_TEXT,You arrived with no cargo at all. Nobody pays for an empty boat.,Dorazili ste bez nákladu. Za prázdny čln nikto neplatí.
+END_LATE_TEXT,The tide went out before you arrived.,"Príliv odišiel skôr, než ste dorazili."
+END_DEMO,That was the demo!,To bolo demo!
+END_DEMO_TEXT,"The full game has four legs on every river, two more rivers, waterfalls and more boat parts and hats.","Plná hra má na každej rieke štyri úseky, ďalšie dve rieky, vodopády a viac dielov a klobúkov."
+END_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
+END_WISHLIST_TOAST,Search for Who's Rowing? on Steam. Thank you!,Hľadaj Kto vesluje? na Steame. Ďakujeme!
+END_EARNED,Coins earned,Zarobené mince
+END_DELIVERED,Crates delivered,Doručené debny
+END_SWIMS,Unplanned swims,Neplánované kúpanie
+END_SYNCED,Strokes in sync,Zábery do rytmu
+END_NEW_HAT,New hat: {hat},Nový klobúk: {hat}
+END_AGAIN,New voyage,Nová plavba
+LOBBY_TITLE,Crew,Posádka
+LOBBY_INTRO,"Two to four rowers, one boat. Host a crew or join one.","Dvaja až štyria veslári, jeden čln. Založ posádku alebo sa pridaj."
+LOBBY_HOST,Host a crew,Založiť posádku
+LOBBY_JOIN,Join,Pridať sa
+LOBBY_ADDRESS,Host's address,Adresa hostiteľa
+LOBBY_INVITE,Invite friends,Pozvať kamarátov
+LOBBY_CAST_OFF,Cast off!,Vyrážame!
+LOBBY_HOSTING,You are the captain. Cast off when everyone is aboard.,"Si kapitán. Vyraz, keď sú všetci na palube."
+LOBBY_WAITING,Waiting for the captain to cast off.,"Čaká sa, kým kapitán vyrazí."
+LOBBY_JOINING,Joining...,Pripájam...
+LOBBY_CREATING,Opening the crew...,Zakladám posádku...
+LOBBY_FAILED,That did not work. Check the address and try again.,Nepodarilo sa. Skontroluj adresu a skús znova.
+LOBBY_EMPTY_SEAT,empty seat (a duck will row),voľné miesto (vesluje kačka)
+LOBBY_YOU,(you),(ty)
+LOBBY_INFO_PORT,"Friends join with your address, port {port}.","Kamaráti sa pridajú cez tvoju adresu, port {port}."
+LOBBY_INFO_STEAM,Invite only Steam lobby.,Steam lobby len pre pozvaných.
+LOBBY_NO_OVERLAY,The Steam overlay is not available here.,Steam overlay tu nie je dostupný.
+LOBBY_ROWER,Rower,Veslár
+NET_WAITING_HOST,Waiting for the captain...,Čaká sa na kapitána...
+NET_LOST,Connection lost.,Spojenie sa stratilo.
+NET_HOST_LEFT,The captain left the crew.,Kapitán opustil posádku.
+HAT_NONE,No hat,Bez klobúka
+HAT_CAPTAIN,Captain,Kapitán
+HAT_BUCKET,Bucket,Vedro
+HAT_DUCK,Duck,Kačka
+HAT_CONE,Traffic cone,Dopravný kužeľ
+HAT_CHEF,Chef,Kuchár
+HAT_CROWN,Crown,Koruna
+HAT_PIRATE,Pirate,Pirát
+RIVER_MELLOW,Mellow Creek,Lenivý potok
+RIVER_GRAVEL,Gravel Gorge,Štrková roklina
+RIVER_THUNDER,Thunder Falls,Hromové vodopády
+CRATE_DUCKS,RUBBER DUCKS,GUMENÉ KAČKY
+CRATE_CHINA,GRANDMA'S CHINA,BABKIN PORCELÁN
+CRATE_ANVILS,ANVILS,NÁKOVY
+CRATE_SOCKS,LOOSE SOCKS,VOĽNÉ PONOŽKY
+CRATE_PICKLES,PICKLES,UHORKY
+CRATE_FIREWORKS,FIREWORKS,OHŇOSTROJ
+CRATE_BEES,BEES?,VČELY?
+CRATE_SOUP,SOUP (OPEN),POLIEVKA (OTVORENÁ)

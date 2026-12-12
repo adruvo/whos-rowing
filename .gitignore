@@ -1,0 +1,27 @@
+# Godot
+.godot/
+*.translation
+*.tmp
+# Local output
+out/*
+build/*
+reports/*
+!out/.gdignore
+!build/.gdignore
+!reports/.gdignore
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+__pycache__/
+# Secrets never belong here
+*.keystore
+*.jks
+steam_appid.txt
+config.vdf
+# GodotSteam binaries hold Valve's Steamworks redistributables: fetched, never committed
+# (tools/fetch_godotsteam.cmd, docs/steam-integration.md)
+addons/godotsteam/win64/
+addons/godotsteam/linux64/

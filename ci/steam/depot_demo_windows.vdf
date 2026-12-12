@@ -1,0 +1,12 @@
+"DepotBuild"
+{
+	// Replace 1000011 with the demo Windows depot id.
+	"DepotID" "1000011"
+	"FileMapping"
+	{
+		"LocalPath" "windows-demo/*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+	"FileExclusion" "*.pdb"
+}

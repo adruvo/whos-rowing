@@ -1,0 +1,287 @@
+class_name Hud
+extends Control
+## Heads-up display of a leg: coins, crates aboard, river progress, hull, the local oar,
+## crew sync, contextual input hints, the dock countdown and floating pop texts.
+
+const POP_POOL: int = 12
+
+var _coins: Label
+var _crates: Label
+var _title: Label
+var _progress: MeterBar
+var _hull: MeterBar
+var _hull_label: Label
+var _sync: MeterBar
+var _streak: Label
+var _ring: OarRing
+var _hints: HintBar
+var _hint_id: String = ""
+var _banner: Label
+var _banner_text: String = ""
+var _pops: Array[Label] = []
+var _next_pop: int = 0
+var _shown_coins: int = -1
+
+
+func _ready() -> void:
+	name = "Hud"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 44)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 30)
+	add_child(margin)
+	var top: HBoxContainer = HBoxContainer.new()
+	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(top)
+	_build_left(top)
+	_build_center(top)
+	_build_right(top)
+	_build_bottom(margin)
+	_banner = _label("BigLabel", "")
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.position.y = 190.0
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_banner)
+	for index: int in POP_POOL:
+		var pop: Label = _label("PopLabel", "")
+		pop.visible = false
+		pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(pop)
+		_pops.append(pop)
+
+
+func set_title(river_key: String, leg: int, legs: int) -> void:
+	_title.text = "%s  %d/%d" % [tr(river_key), leg + 1, legs]
+
+
+## Marks on the river bar (0..1) for bridges and waterfalls.
+func set_marks(marks: PackedFloat32Array) -> void:
+	_progress.marks = marks
+	_progress.queue_redraw()
+
+
+func set_coins(coins: int) -> void:
+	if coins == _shown_coins:
+		return
+	var first: bool = _shown_coins < 0
+	_shown_coins = coins
+	_coins.text = str(coins)
+	if not first:
+		_coins.pivot_offset = _coins.size * 0.5
+		Juice.punch(_coins, 0.3)
+
+
+## Per frame values from the blended snapshot.
+func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
+	var aboard: int = snapshot.aboard_count()
+	var total: int = (
+		snapshot.loaded if snapshot.phase != LegSim.Phase.DOCK else snapshot.crate_zone.size()
+	)
+	var crates_text: String = "%d/%d" % [aboard, total]
+	if _crates.text != crates_text:
+		_crates.text = crates_text
+		_crates.pivot_offset = _crates.size * 0.5
+		Juice.punch(_crates, 0.25)
+	_progress.value = progress
+	var hull: float = snapshot.hull / maxf(snapshot.hull_max, 1.0)
+	_hull.value = hull
+	_hull.fill = Palette.positive() if hull > 0.4 else Palette.negative()
+	_hull_label.text = str(roundi(snapshot.hull))
+	_sync.value = snapshot.sync_meter
+	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
+	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
+	_ring.active = seated and snapshot.phase == LegSim.Phase.RIVER
+	if seated:
+		_ring.phase = snapshot.oar_phase[my_seat]
+		_ring.progress = snapshot.oar_progress[my_seat]
+		_ring.direction = snapshot.oar_direction[my_seat]
+
+
+## Shows input hints. id names the set so the bar is only rebuilt when it changes.
+func set_hints(id: String, actions: Array[StringName], labels: Array[String]) -> void:
+	if id == _hint_id:
+		return
+	_hint_id = id
+	_hints.set_hints(actions, labels)
+
+
+func hint_id() -> String:
+	return _hint_id
+
+
+## Big line under the top bar, for the dock countdown. "" hides it.
+func set_banner(text: String) -> void:
+	if text == _banner_text:
+		return
+	var appear: bool = _banner_text.is_empty()
+	_banner_text = text
+	_banner.text = text
+	_banner.visible = not text.is_empty()
+	if appear and _banner.visible:
+		_banner.pivot_offset = _banner.size * 0.5
+		Juice.pop(_banner, 0.2)
+
+
+func banner_text() -> String:
+	return _banner_text
+
+
+## Floating text at a screen position that rises and fades.
+func pop(text: String, at: Vector2, color: Color = Palette.ACCENT) -> void:
+	var label: Label = _pops[_next_pop]
+	_next_pop = (_next_pop + 1) % _pops.size()
+	label.text = text
+	label.visible = true
+	label.modulate = Color(color, 1.0)
+	label.reset_size()
+	var limit: Vector2 = size - label.size - Vector2(20.0, 20.0)
+	var start: Vector2 = (at - label.size * 0.5).clamp(Vector2(20.0, 120.0), limit)
+	label.position = start
+	label.pivot_offset = label.size * 0.5
+	var tween: Tween = label.create_tween()
+	if Juice.reduced_motion:
+		tween.tween_interval(0.9)
+	else:
+		label.scale = Vector2.ONE * 0.5
+		(
+			tween
+			. tween_property(label, "scale", Vector2.ONE, 0.16)
+			. set_trans(Tween.TRANS_BACK)
+			. set_ease(Tween.EASE_OUT)
+		)
+		tween.parallel().tween_property(label, "position", start - Vector2(0.0, 70.0), 0.9)
+	tween.tween_property(label, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(label.hide)
+
+
+func _build_left(top: HBoxContainer) -> void:
+	var panel: PanelContainer = _panel(top)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	panel.add_child(row)
+	row.add_child(_chip(Palette.ACCENT))
+	_coins = _label("ScoreLabel", "0")
+	_coins.custom_minimum_size = Vector2(90.0, 0.0)
+	row.add_child(_coins)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(18.0, 0.0)
+	row.add_child(gap)
+	var box: Label = _label("SectionLabel", "HUD_CRATES")
+	box.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	row.add_child(box)
+	_crates = _label("ScoreLabel", "0/0")
+	row.add_child(_crates)
+
+
+func _build_center(top: HBoxContainer) -> void:
+	var holder: VBoxContainer = VBoxContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.alignment = BoxContainer.ALIGNMENT_BEGIN
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(holder)
+	var panel: PanelContainer = _panel(holder)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	panel.add_child(column)
+	_title = _label("SectionLabel", "")
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_title)
+	_progress = MeterBar.new()
+	_progress.custom_minimum_size = Vector2(520.0, 22.0)
+	_progress.fill = Palette.WATER
+	_progress.knob = true
+	column.add_child(_progress)
+
+
+func _build_right(top: HBoxContainer) -> void:
+	var panel: PanelContainer = _panel(top)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	panel.add_child(row)
+	var caption: Label = _label("SectionLabel", "HUD_HULL")
+	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	row.add_child(caption)
+	_hull = MeterBar.new()
+	_hull.custom_minimum_size = Vector2(200.0, 26.0)
+	_hull.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_hull)
+	_hull_label = _label("BigLabel", "100")
+	_hull_label.custom_minimum_size = Vector2(70.0, 0.0)
+	row.add_child(_hull_label)
+
+
+func _build_bottom(margin: MarginContainer) -> void:
+	var bottom: HBoxContainer = HBoxContainer.new()
+	bottom.size_flags_vertical = Control.SIZE_SHRINK_END
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(bottom)
+	var hint_panel: PanelContainer = _panel(bottom)
+	hint_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	_hints = HintBar.new()
+	hint_panel.add_child(_hints)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(spacer)
+	var oar_panel: PanelContainer = _panel(bottom)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	oar_panel.add_child(row)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 4)
+	row.add_child(column)
+	var caption_row: HBoxContainer = HBoxContainer.new()
+	column.add_child(caption_row)
+	var caption: Label = _label("SectionLabel", "HUD_SYNC")
+	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	caption_row.add_child(caption)
+	_streak = _label("AccentLabel", "")
+	caption_row.add_child(_streak)
+	_sync = MeterBar.new()
+	_sync.custom_minimum_size = Vector2(230.0, 24.0)
+	_sync.fill = Palette.ACCENT
+	column.add_child(_sync)
+	_ring = OarRing.new()
+	row.add_child(_ring)
+
+
+func _panel(parent: Control) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.theme_type_variation = &"HudPanel"
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(panel)
+	return panel
+
+
+func _label(variation: String, text: String) -> Label:
+	var label: Label = Label.new()
+	label.theme_type_variation = variation
+	label.text = text
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+func _chip(color: Color) -> Control:
+	var chip: Panel = Panel.new()
+	chip.custom_minimum_size = Vector2(44.0, 44.0)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(22)
+	box.border_color = Color("d9952a")
+	box.set_border_width_all(5)
+	chip.add_theme_stylebox_override("panel", box)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return chip

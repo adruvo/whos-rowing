@@ -1,0 +1,23 @@
+class_name CrateState
+extends RefCounted
+## One cargo crate. position is in boat axes (x right, y forward) on the dock and on the
+## deck, and in world space while it floats.
+
+enum Zone { DOCK, DECK, HELD, WATER, LOST }
+
+var id: int = 0
+var type: int = 0
+var zone: Zone = Zone.DOCK
+var position: Vector2 = Vector2.ZERO
+## Sliding speed relative to the deck, in boat axes.
+var slide: Vector2 = Vector2.ZERO
+## 0 stands on the deck, 1 on another crate, 2 on top of that.
+var level: int = 0
+## 1 = perfect. Fragile crates lose condition when knocked.
+var condition: float = 1.0
+## Player slot that carries the crate, -1 when nobody does.
+var holder: int = -1
+
+
+func is_aboard() -> bool:
+	return zone == Zone.DECK or zone == Zone.HELD

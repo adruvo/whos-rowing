@@ -1,0 +1,31 @@
+class_name HitStop
+extends RefCounted
+## Short global slow down on a heavy impact. Safe to call repeatedly, the longest wins.
+
+static var _active_until_msec: int = 0
+static var _restore_scale: float = 1.0
+
+
+static func is_active() -> bool:
+	return Time.get_ticks_msec() < _active_until_msec
+
+
+## Slows the whole game for duration seconds of real time, then restores time_scale.
+static func trigger(tree: SceneTree, duration: float = 0.06, time_scale: float = 0.05) -> void:
+	if duration <= 0.0 or Juice.reduced_motion:
+		return
+	var until: int = Time.get_ticks_msec() + int(duration * 1000.0)
+	if is_active():
+		_active_until_msec = maxi(_active_until_msec, until)
+		return
+	_active_until_msec = until
+	_restore_scale = Engine.time_scale
+	Engine.time_scale = time_scale
+	_wait_and_restore(tree)
+
+
+static func _wait_and_restore(tree: SceneTree) -> void:
+	while is_active():
+		var remaining: float = float(_active_until_msec - Time.get_ticks_msec()) / 1000.0
+		await tree.create_timer(maxf(remaining, 0.001), true, false, true).timeout
+	Engine.time_scale = _restore_scale

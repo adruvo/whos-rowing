@@ -1,0 +1,12 @@
+"DepotBuild"
+{
+	// Replace 1000001 with the Windows depot id.
+	"DepotID" "1000001"
+	"FileMapping"
+	{
+		"LocalPath" "windows/*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+	"FileExclusion" "*.pdb"
+}

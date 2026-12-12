@@ -1,0 +1,307 @@
+class_name CrewSim
+extends RefCounted
+## The player characters: sitting at an oar, walking on the deck and the dock, carrying
+## crates, falling in, swimming, climbing back and pulling each other aboard.
+
+const WALK_SPEED: float = 3.3
+const CARRY_SPEED: float = 2.6
+const SWIM_SPEED: float = 2.7
+const SWIM_CARRY_SPEED: float = 2.0
+const DECK_X: float = BoatSpec.HALF_WIDTH
+const DECK_Y: float = BoatSpec.HALF_LENGTH
+const DOCK_LEFT: float = -5.3
+const DOCK_Y: float = 3.3
+const SIT_REACH: float = 1.8
+const GRAB_REACH: float = 1.5
+const WATER_REACH: float = 2.4
+const PULL_REACH: float = 2.8
+const CLIMB_REACH: float = 0.8
+const CLIMB_TICKS: int = 18
+const RESCUE_DISTANCE: float = 38.0
+const RESCUE_TICKS: int = 45
+const STUN_TICKS: int = 16
+const STUN_KNOCK: float = 1.1
+const PLACE_DISTANCE: float = 0.75
+
+var members: Array[CrewMember] = []
+var events: Array[SimEvent] = []
+
+
+## Players start standing on the dock next to the boat.
+func setup(count: int) -> void:
+	members.clear()
+	for slot: int in count:
+		var member: CrewMember = CrewMember.new()
+		member.slot = slot
+		member.seat = slot
+		member.position = Vector2(-2.2, -2.4 + 1.5 * float(slot))
+		member.facing = -PI * 0.5
+		members.append(member)
+
+
+func all_seated() -> bool:
+	for member: CrewMember in members:
+		if member.state != CrewMember.State.SEATED:
+			return false
+	return true
+
+
+func total_swims() -> int:
+	var total: int = 0
+	for member: CrewMember in members:
+		total += member.swims
+	return total
+
+
+## One tick. docked: the boat is moored and the dock can be walked on.
+## knock: change of the boat's velocity on this tick, in boat axes.
+func step(
+	inputs: Array[PlayerInput],
+	boat: BoatSim,
+	river: River,
+	cargo: CargoSim,
+	docked: bool,
+	knock: Vector2
+) -> void:
+	for member: CrewMember in members:
+		var input: PlayerInput = inputs[member.slot]
+		var interact: bool = input.interact != member.last_interact
+		var grab: bool = input.grab != member.last_grab
+		member.last_interact = input.interact
+		member.last_grab = input.grab
+		match member.state:
+			CrewMember.State.SEATED:
+				if interact:
+					_stand_up(member, boat)
+			CrewMember.State.STANDING:
+				_step_standing(member, input, boat, cargo, docked, knock)
+				if interact and member.state == CrewMember.State.STANDING:
+					_try_sit(member, boat)
+				if grab and member.state == CrewMember.State.STANDING:
+					_grab_or_place(member, boat, cargo, docked)
+			CrewMember.State.SWIMMING:
+				_step_swimming(member, input, boat, river, cargo, grab)
+			CrewMember.State.CLIMBING:
+				member.timer -= 1
+				if member.timer <= 0:
+					member.state = CrewMember.State.STANDING
+					_emit(SimEvent.Type.CLIMB, member.slot, 0.0, boat.to_world(member.position))
+
+
+## Sits everybody down for the cast off. Carried crates go on the deck or stay behind.
+func seat_all(cargo: CargoSim) -> void:
+	for member: CrewMember in members:
+		if member.held >= 0:
+			var crate: CrateState = cargo.crates[member.held]
+			if member.position.x < -DECK_X or not cargo.place_on_deck(crate, member.position):
+				cargo.place_on_dock(crate, member.position)
+			member.held = -1
+		member.state = CrewMember.State.SEATED
+		member.position = BoatSpec.seat_position(member.seat)
+		member.stun = 0
+		member.facing = 0.0
+
+
+## A low bridge knocks everyone who stands into the water.
+func bonk_standing(boat: BoatSim) -> int:
+	var bonked: int = 0
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING:
+			_emit(SimEvent.Type.BONK, member.slot, 0.0, boat.to_world(member.position))
+			_fall_in(member, boat, Vector2(0.0, -BoatSpec.HALF_LENGTH - 0.8))
+			bonked += 1
+	return bonked
+
+
+## Everyone who stands is thrown down (waterfall landing).
+func stun_standing(slide: Vector2) -> void:
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING:
+			member.stun = STUN_TICKS
+			member.slide = slide
+
+
+func _stand_up(member: CrewMember, boat: BoatSim) -> void:
+	member.state = CrewMember.State.STANDING
+	member.position = BoatSpec.seat_position(member.seat) * Vector2(0.5, 0.8)
+	_emit(SimEvent.Type.STAND, member.slot, 0.0, boat.to_world(member.position))
+
+
+func _try_sit(member: CrewMember, boat: BoatSim) -> void:
+	var seat_at: Vector2 = BoatSpec.seat_position(member.seat)
+	if member.held >= 0 or member.position.distance_to(seat_at) > SIT_REACH or member.stun > 0:
+		_emit(SimEvent.Type.DENY, member.slot, 0.0, boat.to_world(member.position))
+		return
+	member.state = CrewMember.State.SEATED
+	member.position = seat_at
+	member.facing = 0.0
+	_emit(SimEvent.Type.SIT, member.slot, 0.0, boat.to_world(seat_at))
+
+
+func _step_standing(
+	member: CrewMember,
+	input: PlayerInput,
+	boat: BoatSim,
+	cargo: CargoSim,
+	docked: bool,
+	knock: Vector2
+) -> void:
+	if not docked and knock.length() > STUN_KNOCK:
+		member.stun = STUN_TICKS
+		member.slide = -knock * 0.8
+	if member.stun > 0:
+		member.stun -= 1
+		member.position += member.slide * BoatSim.DT
+		member.slide = member.slide.move_toward(Vector2.ZERO, 0.14)
+	else:
+		var world: Vector2 = Vector2(input.move.x, -input.move.y).limit_length(1.0)
+		if world.length() > 0.12:
+			var local: Vector2 = boat.direction_to_local(world)
+			var speed: float = CARRY_SPEED if member.held >= 0 else WALK_SPEED
+			member.position += local * speed * BoatSim.DT
+			member.facing = atan2(local.x, local.y)
+	if docked:
+		member.position = _clamp_docked(member.position)
+		return
+	var at: Vector2 = member.position
+	if absf(at.x) > DECK_X or absf(at.y) > DECK_Y:
+		_fall_in(member, boat, at.normalized() * 0.8)
+		if member.held >= 0 and member.stun > 0:
+			cargo.drop_in_water(cargo.crates[member.held], member.position)
+			member.held = -1
+		member.stun = 0
+
+
+static func _clamp_docked(at: Vector2) -> Vector2:
+	if at.x < -DECK_X:
+		return Vector2(maxf(at.x, DOCK_LEFT), clampf(at.y, -DOCK_Y, DOCK_Y))
+	return Vector2(minf(at.x, DECK_X - 0.25), clampf(at.y, -DECK_Y + 0.3, DECK_Y - 0.3))
+
+
+func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
+	member.state = CrewMember.State.SWIMMING
+	member.position = boat.to_world(member.position + push)
+	member.swims += 1
+	member.timer = 0
+	_emit(SimEvent.Type.SPLASH, member.slot, 1.0, member.position)
+
+
+func _step_swimming(
+	member: CrewMember, input: PlayerInput, boat: BoatSim, river: River, cargo: CargoSim, grab: bool
+) -> void:
+	var world: Vector2 = Vector2(input.move.x, -input.move.y).limit_length(1.0)
+	var speed: float = SWIM_CARRY_SPEED if member.held >= 0 else SWIM_SPEED
+	var at: Vector2 = member.position
+	at += (river.water_velocity(at) + world * speed) * BoatSim.DT
+	var half: float = river.half_width_at(at.y) - 0.5
+	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
+	member.position = at
+	if world.length() > 0.12:
+		var local_move: Vector2 = boat.direction_to_local(world)
+		member.facing = atan2(local_move.x, local_move.y)
+	if grab:
+		_swim_grab(member, cargo)
+	var local: Vector2 = boat.to_local(at)
+	var near_x: bool = absf(local.x) < DECK_X + CLIMB_REACH
+	var near_y: bool = absf(local.y) < DECK_Y + CLIMB_REACH
+	if near_x and near_y and not boat.is_airborne():
+		member.state = CrewMember.State.CLIMBING
+		member.timer = CLIMB_TICKS
+		member.position = Vector2(
+			clampf(local.x, -DECK_X + 0.3, DECK_X - 0.3),
+			clampf(local.y, -DECK_Y + 0.4, DECK_Y - 0.4)
+		)
+		return
+	if absf(boat.position.y - at.y) > RESCUE_DISTANCE:
+		member.timer += 1
+		if member.timer >= RESCUE_TICKS:
+			_rescue(member, boat, cargo)
+	else:
+		member.timer = 0
+
+
+func _swim_grab(member: CrewMember, cargo: CargoSim) -> void:
+	if member.held >= 0:
+		cargo.drop_in_water(cargo.crates[member.held], member.position)
+		member.held = -1
+		return
+	var crate: CrateState = cargo.nearest(CrateState.Zone.WATER, member.position, WATER_REACH)
+	if crate == null:
+		_emit(SimEvent.Type.DENY, member.slot, 0.0, member.position)
+		return
+	cargo.pick_up(crate, member.slot)
+	member.held = crate.id
+	_emit(SimEvent.Type.GRAB, member.slot, 0.0, member.position)
+
+
+## A duck brings a swimmer who is hopelessly far away back to the seat.
+func _rescue(member: CrewMember, boat: BoatSim, cargo: CargoSim) -> void:
+	if member.held >= 0:
+		var crate: CrateState = cargo.crates[member.held]
+		crate.zone = CrateState.Zone.LOST
+		crate.holder = -1
+		cargo.events.append(
+			SimEvent.create(SimEvent.Type.CRATE_LOST, crate.id, 0.0, member.position)
+		)
+		member.held = -1
+	member.state = CrewMember.State.SEATED
+	member.position = BoatSpec.seat_position(member.seat)
+	member.timer = 0
+	_emit(SimEvent.Type.RESCUE, member.slot, 0.0, boat.position)
+
+
+func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) -> void:
+	var here: Vector2 = boat.to_world(member.position)
+	if member.stun > 0:
+		return
+	if member.held >= 0:
+		_place(member, boat, cargo, docked)
+		return
+	var world: Vector2 = here
+	if not docked:
+		for other: CrewMember in members:
+			var swimming: bool = other.state == CrewMember.State.SWIMMING
+			if swimming and other.position.distance_to(world) < PULL_REACH:
+				other.state = CrewMember.State.STANDING
+				other.position = member.position * 0.7
+				other.stun = 6
+				other.slide = Vector2.ZERO
+				_emit(SimEvent.Type.PULL, other.slot, float(member.slot), here)
+				return
+	var crate: CrateState = null
+	if docked:
+		crate = cargo.nearest(CrateState.Zone.DOCK, member.position, GRAB_REACH)
+	if crate == null:
+		crate = cargo.nearest(CrateState.Zone.DECK, member.position, GRAB_REACH)
+	if crate == null and not docked:
+		crate = cargo.nearest(CrateState.Zone.WATER, world, WATER_REACH)
+	if crate == null:
+		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
+		return
+	cargo.pick_up(crate, member.slot)
+	member.held = crate.id
+	_emit(SimEvent.Type.GRAB, member.slot, 0.0, here)
+
+
+func _place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) -> void:
+	var crate: CrateState = cargo.crates[member.held]
+	var target: Vector2 = member.position + member.facing_vector() * PLACE_DISTANCE
+	var here: Vector2 = boat.to_world(target)
+	var on_deck: bool = absf(target.x) <= DECK_X and absf(target.y) <= DECK_Y
+	if docked and target.x < -DECK_X:
+		cargo.place_on_dock(crate, _clamp_docked(target))
+	elif on_deck:
+		if not cargo.place_on_deck(crate, target):
+			_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
+			return
+	elif docked:
+		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
+		return
+	else:
+		cargo.drop_in_water(crate, here)
+	member.held = -1
+	_emit(SimEvent.Type.PLACE, member.slot, float(crate.level), here)
+
+
+func _emit(type: int, who: int, value: float, position: Vector2) -> void:
+	events.append(SimEvent.create(type, who, value, position))

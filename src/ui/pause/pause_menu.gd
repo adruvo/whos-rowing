@@ -1,0 +1,105 @@
+class_name PauseMenu
+extends Control
+## Pause overlay. The owner pauses the tree and adds this with UiOverlay.open().
+
+signal resumed
+signal menu_requested
+
+const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+
+var _content: CenterContainer
+var _panel: PanelContainer
+var _resume: Button
+var _accepts_input: bool = false
+
+
+func _ready() -> void:
+	name = "PauseMenu"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(Palette.BACKGROUND_DEEP, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_content = CenterContainer.new()
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_content)
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(620.0, 0.0)
+	_content.add_child(_panel)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	_panel.add_child(column)
+	var title: Label = Label.new()
+	title.theme_type_variation = &"HeaderLabel"
+	title.text = "PAUSE_TITLE"
+	column.add_child(title)
+	var hints: HintBar = HintBar.new()
+	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_RESUME"])
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 8.0)
+	column.add_child(gap)
+	_resume = _button(column, "PAUSE_RESUME", true)
+	_resume.pressed.connect(resume)
+	_button(column, "MENU_SETTINGS", false).pressed.connect(_on_settings)
+	_button(column, "PAUSE_TO_MENU", false).pressed.connect(_on_menu)
+	var gap2: Control = Control.new()
+	gap2.custom_minimum_size = Vector2(0.0, 8.0)
+	column.add_child(gap2)
+	column.add_child(hints)
+	UiOverlay.focus(_resume)
+	Juice.fade_in(self, 0.14)
+	await get_tree().process_frame
+	_panel.pivot_offset = _panel.size * 0.5
+	Juice.pop(_panel, 0.2, 0.94)
+	_accepts_input = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _accepts_input:
+		return
+	if _content.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED:
+		return
+	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		Audio.play_ui(&"ui_back")
+		resume()
+
+
+func resume() -> void:
+	if is_queued_for_deletion():
+		return
+	UiOverlay.close(self)
+	resumed.emit()
+
+
+func resume_button() -> Button:
+	return _resume
+
+
+func _button(parent: Control, text: String, primary: bool) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0.0, 80.0)
+	if primary:
+		button.theme_type_variation = &"PrimaryButton"
+	parent.add_child(button)
+	return button
+
+
+func _on_settings() -> void:
+	var screen: Control = SETTINGS_SCENE.instantiate()
+	UiOverlay.open(_content, screen, self)
+
+
+func _on_menu() -> void:
+	var dialog: ConfirmDialog = ConfirmDialog.create(
+		"PAUSE_TO_MENU_TITLE", "PAUSE_TO_MENU_TEXT", "PAUSE_TO_MENU_CONFIRM"
+	)
+	UiOverlay.open(_content, dialog, self)
+	dialog.finished.connect(_on_menu_answer)
+
+
+func _on_menu_answer(confirmed: bool) -> void:
+	if confirmed:
+		menu_requested.emit()

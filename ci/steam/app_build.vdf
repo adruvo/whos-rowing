@@ -1,0 +1,17 @@
+"AppBuild"
+{
+	// Replace 1000000 with the real app id from Steamworks (also in GameConfig.STEAM_APP_ID).
+	"AppID" "1000000"
+	"Desc" "Full game build"
+	// Paths are relative to this file.
+	"ContentRoot" "../../build/"
+	"BuildOutput" "../../out/steam/"
+	// Leave empty to upload without going live. Never set "default" here; promote to the
+	// default branch by hand in Steamworks after testing.
+	"SetLive" ""
+	"Depots"
+	{
+		"1000001" "depot_windows.vdf"
+		"1000002" "depot_linux.vdf"
+	}
+}

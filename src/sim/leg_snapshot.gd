@@ -1,0 +1,203 @@
+class_name LegSnapshot
+extends RefCounted
+## Everything the view needs to draw one moment of a leg. The host captures one per tick
+## from the LegSim, clients decode them from the network; both draw a blend of the last two.
+##
+## Positions of players and crates are relative to the boat: in boat axes while aboard or
+## on the dock, as a world offset from the boat while in the water.
+
+var tick: int = 0
+## Leg of the voyage this snapshot belongs to, set by the sender.
+var leg: int = 0
+var phase: int = LegSim.Phase.DOCK
+var outcome: int = LegResult.Outcome.NONE
+var dock_ticks_left: int = 0
+var cast_off_ticks: int = -1
+var boat_position: Vector2 = Vector2.ZERO
+var boat_heading: float = 0.0
+var boat_velocity: Vector2 = Vector2.ZERO
+var boat_turn: float = 0.0
+var hull: float = 100.0
+var hull_max: float = 100.0
+var air_ticks: int = 0
+var anchored: bool = false
+var sync_meter: float = 0.0
+var streak: int = 0
+var loaded: int = 0
+var oar_phase: PackedByteArray = PackedByteArray()
+var oar_progress: PackedFloat32Array = PackedFloat32Array()
+var oar_direction: PackedInt32Array = PackedInt32Array()
+var oar_owner: PackedInt32Array = PackedInt32Array()
+var player_state: PackedByteArray = PackedByteArray()
+var player_position: PackedVector2Array = PackedVector2Array()
+var player_facing: PackedFloat32Array = PackedFloat32Array()
+var player_held: PackedInt32Array = PackedInt32Array()
+var player_stun: PackedByteArray = PackedByteArray()
+var crate_zone: PackedByteArray = PackedByteArray()
+var crate_type: PackedByteArray = PackedByteArray()
+var crate_level: PackedByteArray = PackedByteArray()
+var crate_position: PackedVector2Array = PackedVector2Array()
+var crate_condition: PackedFloat32Array = PackedFloat32Array()
+## Sequence number of the last entry of events. Events are numbered from 1 per leg.
+var event_seq: int = 0
+var events: Array[SimEvent] = []
+
+
+func resize(oars: int, players: int, crates: int) -> void:
+	oar_phase.resize(oars)
+	oar_progress.resize(oars)
+	oar_direction.resize(oars)
+	oar_owner.resize(oars)
+	player_state.resize(players)
+	player_position.resize(players)
+	player_facing.resize(players)
+	player_held.resize(players)
+	player_stun.resize(players)
+	crate_zone.resize(crates)
+	crate_type.resize(crates)
+	crate_level.resize(crates)
+	crate_position.resize(crates)
+	crate_condition.resize(crates)
+
+
+## Fills this snapshot from a sim. recent holds the events to attach, seq the number of
+## the last one.
+func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
+	resize(leg.oars.size(), leg.crew.members.size(), leg.cargo.crates.size())
+	tick = leg.tick
+	phase = leg.phase
+	outcome = leg.outcome
+	dock_ticks_left = leg.dock_ticks_left
+	cast_off_ticks = leg.cast_off_ticks
+	var boat: BoatSim = leg.boat
+	boat_position = boat.position
+	boat_heading = boat.heading
+	boat_velocity = boat.velocity
+	boat_turn = boat.turn_rate
+	hull = boat.hull
+	hull_max = leg.spec.hull_max
+	air_ticks = boat.air_ticks
+	anchored = boat.anchored
+	sync_meter = leg.rhythm.meter
+	streak = leg.rhythm.streak
+	loaded = leg.loaded
+	for seat: int in leg.oars.size():
+		var oar: OarSim = leg.oars[seat]
+		oar_phase[seat] = oar.phase
+		oar_progress[seat] = oar.progress()
+		oar_direction[seat] = oar.direction
+		oar_owner[seat] = leg.seat_owner[seat]
+	for member: CrewMember in leg.crew.members:
+		var slot: int = member.slot
+		player_state[slot] = member.state
+		player_facing[slot] = member.facing
+		player_held[slot] = member.held
+		player_stun[slot] = member.stun
+		if member.state == CrewMember.State.SWIMMING:
+			player_position[slot] = member.position - boat.position
+		else:
+			player_position[slot] = member.position
+	for crate: CrateState in leg.cargo.crates:
+		var id: int = crate.id
+		crate_zone[id] = crate.zone
+		crate_type[id] = crate.type
+		crate_level[id] = crate.level
+		crate_condition[id] = crate.condition
+		if crate.zone == CrateState.Zone.WATER:
+			crate_position[id] = crate.position - boat.position
+		else:
+			crate_position[id] = crate.position
+	events = recent.duplicate()
+	event_seq = seq
+
+
+func copy_from(other: LegSnapshot) -> void:
+	tick = other.tick
+	leg = other.leg
+	phase = other.phase
+	outcome = other.outcome
+	dock_ticks_left = other.dock_ticks_left
+	cast_off_ticks = other.cast_off_ticks
+	boat_position = other.boat_position
+	boat_heading = other.boat_heading
+	boat_velocity = other.boat_velocity
+	boat_turn = other.boat_turn
+	hull = other.hull
+	hull_max = other.hull_max
+	air_ticks = other.air_ticks
+	anchored = other.anchored
+	sync_meter = other.sync_meter
+	streak = other.streak
+	loaded = other.loaded
+	oar_phase = other.oar_phase.duplicate()
+	oar_progress = other.oar_progress.duplicate()
+	oar_direction = other.oar_direction.duplicate()
+	oar_owner = other.oar_owner.duplicate()
+	player_state = other.player_state.duplicate()
+	player_position = other.player_position.duplicate()
+	player_facing = other.player_facing.duplicate()
+	player_held = other.player_held.duplicate()
+	player_stun = other.player_stun.duplicate()
+	crate_zone = other.crate_zone.duplicate()
+	crate_type = other.crate_type.duplicate()
+	crate_level = other.crate_level.duplicate()
+	crate_position = other.crate_position.duplicate()
+	crate_condition = other.crate_condition.duplicate()
+	event_seq = other.event_seq
+	events = other.events
+
+
+## Makes this snapshot the mix of two: 0 = from, 1 = to. Things that changed zone or
+## state jump, everything else moves smoothly.
+func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
+	copy_from(to)
+	if from.player_state.size() != to.player_state.size():
+		return
+	if (
+		from.crate_zone.size() != to.crate_zone.size()
+		or from.oar_phase.size() != to.oar_phase.size()
+	):
+		return
+	var t: float = clampf(weight, 0.0, 1.0)
+	boat_position = from.boat_position.lerp(to.boat_position, t)
+	boat_heading = lerp_angle(from.boat_heading, to.boat_heading, t)
+	boat_velocity = from.boat_velocity.lerp(to.boat_velocity, t)
+	sync_meter = lerpf(from.sync_meter, to.sync_meter, t)
+	for seat: int in oar_phase.size():
+		if from.oar_phase[seat] == to.oar_phase[seat]:
+			oar_progress[seat] = lerpf(from.oar_progress[seat], to.oar_progress[seat], t)
+	for slot: int in player_state.size():
+		if from.player_state[slot] == to.player_state[slot]:
+			player_position[slot] = from.player_position[slot].lerp(to.player_position[slot], t)
+			player_facing[slot] = lerp_angle(from.player_facing[slot], to.player_facing[slot], t)
+	for id: int in crate_zone.size():
+		if from.crate_zone[id] == to.crate_zone[id]:
+			crate_position[id] = from.crate_position[id].lerp(to.crate_position[id], t)
+
+
+func boat_forward() -> Vector2:
+	return Vector2(sin(boat_heading), cos(boat_heading))
+
+
+func boat_right() -> Vector2:
+	return Vector2(cos(boat_heading), -sin(boat_heading))
+
+
+func local_to_world(local: Vector2) -> Vector2:
+	return boat_position + boat_right() * local.x + boat_forward() * local.y
+
+
+func player_world(slot: int) -> Vector2:
+	if player_state[slot] == CrewMember.State.SWIMMING:
+		return boat_position + player_position[slot]
+	return local_to_world(player_position[slot])
+
+
+func crate_world(id: int) -> Vector2:
+	if crate_zone[id] == CrateState.Zone.WATER:
+		return boat_position + crate_position[id]
+	return local_to_world(crate_position[id])
+
+
+func aboard_count() -> int:
+	return crate_zone.count(CrateState.Zone.DECK) + crate_zone.count(CrateState.Zone.HELD)

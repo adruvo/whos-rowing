@@ -1,0 +1,15 @@
+"AppBuild"
+{
+	// The demo is its own app in Steamworks with its own app id and depots.
+	// Replace 1000010 with the demo app id.
+	"AppID" "1000010"
+	"Desc" "Demo build"
+	"ContentRoot" "../../build/"
+	"BuildOutput" "../../out/steam-demo/"
+	"SetLive" ""
+	"Depots"
+	{
+		"1000011" "depot_demo_windows.vdf"
+		"1000012" "depot_demo_linux.vdf"
+	}
+}

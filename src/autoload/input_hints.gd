@@ -1,0 +1,28 @@
+extends Node
+## Tracks which input device the player used last so hints can show the right glyphs.
+
+var device: int = InputGlyphs.Device.KEYBOARD
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
+		device = InputGlyphs.Device.TOUCH
+
+
+func _input(event: InputEvent) -> void:
+	var seen: int = InputGlyphs.device_for_event(event)
+	if seen >= 0:
+		set_device(seen)
+
+
+func set_device(new_device: int) -> void:
+	if new_device == device:
+		return
+	device = new_device
+	Events.input_device_changed.emit(device)
+
+
+## Glyph text for an action on the current device, for example "Enter" or "A".
+func glyph(action: StringName) -> String:
+	return InputGlyphs.action_text(action, device)

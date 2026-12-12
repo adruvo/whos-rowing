@@ -1,0 +1,17 @@
+{
+	"appid": 1000000,
+	"items": [
+		{
+			"itemdefid": 100,
+			"type": "item",
+			"name": "Cosmetic Pack 1",
+			"description": "Three player skins. Exactly what is listed, nothing random.",
+			"price": "1;USD499",
+			"store_tags": "cosmetic",
+			"store_hidden": false,
+			"tradable": false,
+			"marketable": false,
+			"icon_url": "https://example.com/replace-with-real-icon.png"
+		}
+	]
+}

@@ -1,0 +1,96 @@
+class_name SaveProfile
+extends RefCounted
+## Typed access to the "profile" part of the save data, so views never touch raw keys.
+
+
+static func best_score(data: Dictionary) -> int:
+	return _value(data, "best_score")
+
+
+static func runs(data: Dictionary) -> int:
+	return _value(data, "runs")
+
+
+static func pickups(data: Dictionary) -> int:
+	return _value(data, "pickups")
+
+
+## Records a finished run. Returns true when it is a new best score.
+static func record_run(data: Dictionary, score: int, run_pickups: int) -> bool:
+	var profile: Dictionary = _profile(data)
+	var is_best: bool = score > _value(data, "best_score")
+	if is_best:
+		profile["best_score"] = score
+	profile["runs"] = _value(data, "runs") + 1
+	profile["pickups"] = _value(data, "pickups") + maxi(run_pickups, 0)
+	data["profile"] = profile
+	return is_best
+
+
+static func _profile(data: Dictionary) -> Dictionary:
+	var raw: Variant = data.get("profile")
+	if raw is Dictionary:
+		var profile: Dictionary = raw
+		return profile
+	return {}
+
+
+static func _value(data: Dictionary, key: String) -> int:
+	var raw: Variant = _profile(data).get(key, 0)
+	if raw is int or raw is float:
+		var number: float = raw
+		return int(number)
+	return 0
+
+
+## Lifetime stats by name, as HatDefs reads them.
+static func stats(data: Dictionary) -> Dictionary:
+	return {
+		"crates_delivered": _value(data, "crates_delivered"),
+		"swims": _value(data, "swims"),
+		"synced_strokes": _value(data, "synced_strokes"),
+		"voyages_won": _value(data, "voyages_won"),
+	}
+
+
+## Adds a finished voyage to the lifetime stats. Returns true for a new best score.
+static func record_voyage(
+	data: Dictionary, earned: int, delivered: int, swims: int, synced: int, won: bool
+) -> bool:
+	var is_best: bool = record_run(data, earned, delivered)
+	var profile: Dictionary = _profile(data)
+	profile["crates_delivered"] = _value(data, "crates_delivered") + maxi(delivered, 0)
+	profile["swims"] = _value(data, "swims") + maxi(swims, 0)
+	profile["synced_strokes"] = _value(data, "synced_strokes") + maxi(synced, 0)
+	profile["voyages_won"] = _value(data, "voyages_won") + (1 if won else 0)
+	data["profile"] = profile
+	return is_best
+
+
+## The chosen hat (HatDefs id).
+static func hat(data: Dictionary) -> String:
+	var raw: Variant = _profile(data).get("hat", "captain")
+	if raw is String:
+		var id: String = raw
+		if HatDefs.IDS.has(id):
+			return id
+	return "captain"
+
+
+static func set_hat(data: Dictionary, id: String) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["hat"] = id if HatDefs.IDS.has(id) else "captain"
+	data["profile"] = profile
+
+
+## The voyage in progress (VoyageSim.to_dict), empty when there is none.
+static func voyage(data: Dictionary) -> Dictionary:
+	var raw: Variant = data.get("voyage", {})
+	if raw is Dictionary:
+		var saved: Dictionary = raw
+		return saved
+	return {}
+
+
+static func set_voyage(data: Dictionary, saved: Dictionary) -> void:
+	data["voyage"] = saved

@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+	// Replace 1000002 with the Linux / Steam Deck depot id.
+	"DepotID" "1000002"
+	"FileMapping"
+	{
+		"LocalPath" "linux/*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+}

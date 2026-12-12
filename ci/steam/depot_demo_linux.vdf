@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+	// Replace 1000012 with the demo Linux depot id.
+	"DepotID" "1000012"
+	"FileMapping"
+	{
+		"LocalPath" "linux-demo/*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+}

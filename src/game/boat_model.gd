@@ -1,0 +1,203 @@
+class_name BoatModel
+extends Node3D
+## The chunky rowing boat, built in code: lofted hull, deck, seats, oars that sweep and
+## dip, and the add-ons bought in the shop. Model space: +X is the right side, -Z the bow.
+
+const DECK_Y: float = 0.12
+const OAR_PIVOT_Y: float = 0.66
+const SWEEP: float = 0.62
+const DIP_IN: float = 0.3
+const DIP_OUT: float = -0.2
+## Hull sections from stern to bow: position along the boat, half width, keel and rail height.
+const SECTIONS: Array[Vector4] = [
+	Vector4(-3.7, 0.85, -0.2, 0.62),
+	Vector4(-3.3, 1.25, -0.42, 0.52),
+	Vector4(-1.5, 1.45, -0.5, 0.48),
+	Vector4(0.6, 1.45, -0.5, 0.48),
+	Vector4(2.3, 1.22, -0.42, 0.54),
+	Vector4(3.4, 0.7, -0.25, 0.68),
+	Vector4(4.0, 0.1, 0.05, 0.86),
+]
+const HULL_COLOR: Color = Color("e4572e")
+const TRIM_COLOR: Color = Color("fff1d0")
+const WOOD: Color = Color("d9a066")
+const WOOD_DARK: Color = Color("9c6b3c")
+
+var _oars: Array[Node3D] = []
+
+
+## levels: ShopCatalog id to level, so bought parts show on the boat.
+func build(seat_count: int, levels: Dictionary) -> void:
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_oars.clear()
+	var tool: SurfaceTool = MeshKit.begin()
+	_hull(tool, _level(levels, "hull_plates"))
+	_deck(tool, seat_count)
+	_addons(tool, levels)
+	add_child(MeshKit.instance(tool))
+	for seat: int in seat_count:
+		var oar: Node3D = _make_oar(BoatSpec.seat_side(seat), _level(levels, "big_blades"))
+		var at: Vector2 = BoatSpec.seat_position(seat)
+		oar.position = Vector3(float(BoatSpec.seat_side(seat)) * 1.42, OAR_PIVOT_Y, -at.y)
+		add_child(oar)
+		_oars.append(oar)
+
+
+## Poses one oar from the sim's phase (OarSim.Phase), progress 0..1 and stroke direction.
+func pose_oar(seat: int, phase: int, progress: float, direction: int, wobble: float) -> void:
+	if seat >= _oars.size():
+		return
+	var side: float = float(BoatSpec.seat_side(seat))
+	var sweep: float = SWEEP
+	var dip: float = DIP_OUT
+	match phase:
+		OarSim.Phase.PULL:
+			sweep = lerpf(SWEEP, -SWEEP, progress)
+			dip = DIP_IN * minf(minf(progress * 7.0, (1.0 - progress) * 9.0), 1.0)
+		OarSim.Phase.BRACE:
+			sweep = -SWEEP * 0.4
+			dip = DIP_IN * 1.15
+		OarSim.Phase.RECOVER:
+			sweep = lerpf(-SWEEP, SWEEP, smoothstep(0.0, 1.0, progress))
+			dip = DIP_OUT - sin(progress * PI) * 0.12
+	sweep *= float(direction)
+	_oars[seat].rotation = Vector3(0.0, sweep * side, (-dip + wobble) * side)
+
+
+## World position of the blade of an oar, for splashes.
+func blade_position(seat: int) -> Vector3:
+	if seat >= _oars.size():
+		return global_position
+	var side: float = float(BoatSpec.seat_side(seat))
+	return _oars[seat].to_global(Vector3(side * 2.5, 0.0, 0.0))
+
+
+func _hull(tool: SurfaceTool, plates: int) -> void:
+	for index: int in SECTIONS.size() - 1:
+		var a: Vector4 = SECTIONS[index]
+		var b: Vector4 = SECTIONS[index + 1]
+		for side: float in [-1.0, 1.0]:
+			var out: Vector3 = Vector3(side, -0.3, 0.0)
+			var keel_a: Vector3 = Vector3(0.0, a.z, -a.x)
+			var keel_b: Vector3 = Vector3(0.0, b.z, -b.x)
+			var chine_a: Vector3 = Vector3(side * a.y * 0.78, a.z * 0.35, -a.x)
+			var chine_b: Vector3 = Vector3(side * b.y * 0.78, b.z * 0.35, -b.x)
+			var belt_a: Vector3 = Vector3(side * a.y * 0.97, a.w - 0.2, -a.x)
+			var belt_b: Vector3 = Vector3(side * b.y * 0.97, b.w - 0.2, -b.x)
+			var rail_a: Vector3 = Vector3(side * a.y, a.w, -a.x)
+			var rail_b: Vector3 = Vector3(side * b.y, b.w, -b.x)
+			var in_a: Vector3 = Vector3(side * (a.y - 0.14), a.w, -a.x)
+			var in_b: Vector3 = Vector3(side * (b.y - 0.14), b.w, -b.x)
+			var deck_a: Vector3 = Vector3(side * (a.y - 0.16), DECK_Y, -a.x)
+			var deck_b: Vector3 = Vector3(side * (b.y - 0.16), DECK_Y, -b.x)
+			var plate: Color = Color("9aa5b1") if plates > 0 and index % 2 == 1 else HULL_COLOR
+			MeshKit.quad(tool, keel_a, keel_b, chine_b, chine_a, HULL_COLOR.darkened(0.25), out)
+			MeshKit.quad(tool, chine_a, chine_b, belt_b, belt_a, plate, out)
+			MeshKit.quad(tool, belt_a, belt_b, rail_b, rail_a, TRIM_COLOR, out)
+			MeshKit.quad(tool, rail_a, rail_b, in_b, in_a, TRIM_COLOR.darkened(0.08), Vector3.UP)
+			MeshKit.quad(tool, in_a, in_b, deck_b, deck_a, WOOD_DARK, -out)
+			var mid_a: Vector3 = Vector3(0.0, DECK_Y, -a.x)
+			var mid_b: Vector3 = Vector3(0.0, DECK_Y, -b.x)
+			var plank: Color = WOOD.darkened(0.07 * float(index % 2))
+			MeshKit.quad(tool, mid_a, mid_b, deck_b, deck_a, plank, Vector3.UP)
+	var stern: Vector4 = SECTIONS[0]
+	MeshKit.quad(
+		tool,
+		Vector3(-stern.y, stern.w, -stern.x),
+		Vector3(stern.y, stern.w, -stern.x),
+		Vector3(stern.y * 0.78, stern.z * 0.35, -stern.x),
+		Vector3(-stern.y * 0.78, stern.z * 0.35, -stern.x),
+		HULL_COLOR.darkened(0.1),
+		Vector3.BACK
+	)
+
+
+func _deck(tool: SurfaceTool, seat_count: int) -> void:
+	for seat: int in seat_count:
+		var at: Vector2 = BoatSpec.seat_position(seat)
+		MeshKit.box(
+			tool,
+			Vector3(at.x, DECK_Y + 0.17, -at.y),
+			Vector3(0.7, 0.34, 0.6),
+			WOOD_DARK,
+			Basis.IDENTITY,
+			WOOD
+		)
+		var side: float = float(BoatSpec.seat_side(seat))
+		MeshKit.box(
+			tool, Vector3(side * 1.4, 0.56, -at.y), Vector3(0.16, 0.22, 0.2), Color("4a4a4a")
+		)
+	# Cargo mat so players see where crates ride.
+	MeshKit.box(tool, Vector3(0.0, DECK_Y + 0.015, 0.0), Vector3(2.0, 0.03, 3.7), Color("f2c14e"))
+	MeshKit.box(
+		tool, Vector3(0.0, DECK_Y + 0.02, 0.0), Vector3(1.8, 0.035, 3.5), WOOD.lightened(0.12)
+	)
+
+
+func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
+	for level: int in _level(levels, "high_rails"):
+		var y: float = 0.72 + 0.2 * float(level)
+		for side: float in [-1.0, 1.0]:
+			MeshKit.box(tool, Vector3(side * 1.36, y, 0.0), Vector3(0.1, 0.1, 4.2), Color("4cc9f0"))
+			for post: int in 4:
+				var z: float = -1.8 + 1.2 * float(post)
+				MeshKit.box(
+					tool, Vector3(side * 1.36, y - 0.12, z), Vector3(0.08, 0.26, 0.08), TRIM_COLOR
+				)
+	if _level(levels, "grippy_deck") > 0:
+		for stripe: int in 6:
+			var z: float = -1.5 + 0.6 * float(stripe)
+			MeshKit.box(
+				tool, Vector3(0.0, DECK_Y + 0.045, z), Vector3(1.8, 0.02, 0.12), Color("3a3a3a")
+			)
+	if _level(levels, "sail") > 0:
+		MeshKit.prism(tool, Vector3(0.0, DECK_Y, -3.0), 0.09, 0.07, 3.6, 6, WOOD_DARK)
+		MeshKit.tri(
+			tool,
+			Vector3(0.0, 3.6, -3.0),
+			Vector3(0.0, 1.0, -3.0),
+			Vector3(0.0, 1.2, -1.3),
+			Color("ff7eb6"),
+			Vector3.RIGHT
+		)
+	if _level(levels, "horn") > 0:
+		MeshKit.prism(tool, Vector3(0.5, 0.9, -3.3), 0.08, 0.3, 0.5, 8, Color("ffc93c"))
+	if _level(levels, "anchor") > 0:
+		MeshKit.box(tool, Vector3(-0.6, 0.5, -3.45), Vector3(0.12, 0.6, 0.12), Color("3c4650"))
+		MeshKit.box(tool, Vector3(-0.6, 0.25, -3.45), Vector3(0.5, 0.12, 0.12), Color("3c4650"))
+	if _level(levels, "keel") > 0:
+		MeshKit.box(tool, Vector3(0.0, -0.7, 0.5), Vector3(0.1, 0.5, 3.0), Color("3d8fd1"))
+
+
+func _make_oar(side: int, blades: int) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	var tool: SurfaceTool = MeshKit.begin()
+	var along: Basis = Basis(Vector3.FORWARD, PI * 0.5 * float(side))
+	var shaft_from: Vector3 = Vector3(-0.8 * float(side), 0.0, 0.0)
+	MeshKit.box(
+		tool,
+		shaft_from + Vector3(1.55 * float(side), 0.0, 0.0),
+		Vector3(0.1, 3.3, 0.1),
+		WOOD,
+		along
+	)
+	var blade: float = 0.3 + 0.07 * float(blades)
+	var paint: Color = Color("4cc9f0") if side < 0 else Color("ff7eb6")
+	MeshKit.box(
+		tool, Vector3(2.45 * float(side), 0.0, 0.0), Vector3(blade * 1.5, 0.75, 0.05), paint, along
+	)
+	MeshKit.box(
+		tool, Vector3(-0.78 * float(side), 0.0, 0.0), Vector3(0.13, 0.3, 0.13), WOOD_DARK, along
+	)
+	pivot.add_child(MeshKit.instance(tool))
+	return pivot
+
+
+static func _level(levels: Dictionary, id: String) -> int:
+	var raw: Variant = levels.get(id, 0)
+	if raw is int or raw is float:
+		var number: float = raw
+		return int(number)
+	return 0

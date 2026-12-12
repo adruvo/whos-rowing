@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+  # Tests and tools run on NullBackend and FakeSteam. CI has no Steam client anyway.
+  NO_STEAM: "1"
+  GDUNIT: res://addons/gdUnit4/bin/GdUnitCmdTool.gd
+
+jobs:
+  check:
+    name: Lint, tests, export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install gdtoolkit
+        run: pip install "gdtoolkit==4.5.0"
+
+      - name: Format check
+        run: gdformat --check src test tools
+
+      - name: Lint
+        run: gdlint src test tools
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: true
+
+      - name: Fetch GodotSteam binaries (not in git, see docs/steam-integration.md)
+        run: sh tools/fetch_godotsteam.sh
+
+      - name: Import project
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+
+      - name: Type check (compile every script, unsafe code is an error)
+        run: godot --headless --path . -s res://tools/check_scripts.gd
+
+      - name: Tests
+        run: >
+          godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0
+          $GDUNIT -a res://test -c --ignoreHeadlessMode
+
+      - name: Coverage report (every non-view class has a test)
+        run: godot --headless --path . -s res://tools/coverage_report.gd
+
+      - name: Export Windows and Linux
+        run: |
+          mkdir -p build/windows build/linux build/windows-demo build/linux-demo
+          godot --headless --path . --export-release "Windows Desktop" build/windows/WhosRowing.exe
+          godot --headless --path . --export-release "Linux" build/linux/WhosRowing.x86_64
+          godot --headless --path . --export-release "Windows Desktop Demo" build/windows-demo/WhosRowingDemo.exe
+          godot --headless --path . --export-release "Linux Demo" build/linux-demo/WhosRowingDemo.x86_64
+          test -s build/windows/WhosRowing.exe
+          test -s build/windows/WhosRowing.pck
+          test -s build/windows/steam_api64.dll
+          test -s build/linux/WhosRowing.x86_64
+          test -s build/windows-demo/WhosRowingDemo.exe
+          test -s build/linux-demo/WhosRowingDemo.x86_64
+
+      - name: Run the Linux export for a few seconds
+        run: |
+          chmod +x build/linux/WhosRowing.x86_64
+          build/linux/WhosRowing.x86_64 --headless --quit-after 120 | tee linux_run.log
+          grep -q "Platform: null" linux_run.log
+          ! grep -q "SCRIPT ERROR" linux_run.log
+
+      - name: Run it with the Steam extension loaded and no Steam client (must fall back)
+        env:
+          NO_STEAM: "0"
+        run: |
+          test -s build/linux/libsteam_api.so
+          build/linux/WhosRowing.x86_64 --headless --quit-after 120 | tee linux_steam_run.log
+          grep -q "Steam not used" linux_steam_run.log
+          grep -q "Platform: null" linux_steam_run.log
+          ! grep -q "SCRIPT ERROR" linux_steam_run.log
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
+          if-no-files-found: ignore
+
+      - name: Upload builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: build/
+          retention-days: 14
+
+  visual:
+    name: Visual smoke playtest (screenshots)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Software rendering on a virtual display can be flaky, so this job informs but does
+    # not block. The screenshots are uploaded for review.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+
+      - name: Fetch GodotSteam binaries (not in git, see docs/steam-integration.md)
+        run: sh tools/fetch_godotsteam.sh
+
+      - name: Import project
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+
+      - name: Autoplay smoke at Steam Deck size
+        run: >
+          xvfb-run -a -s "-screen 0 1280x800x24"
+          godot --path . --rendering-driver opengl3 --audio-driver Dummy
+          --resolution 1280x800 -- --autoplay=smoke
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoplay-screenshots
+          path: out/autoplay/
+          if-no-files-found: warn
