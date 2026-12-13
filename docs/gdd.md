@@ -130,7 +130,9 @@ host and guests build the same river from the same seed.
 
 **Murmur Marsh** is the river that makes the crew talk. Lilac dusk, willows, reeds, lamps and
 pads. In its fog nobody sees further than the bow, except one: the **wisp** sits on one rower
-at a time and that player sees the stumps ahead. Every fog bank it picks another rower,
+at a time and that player sees the stumps ahead. The fog has depth: drifting banks, a hidden
+moon, lamps and willows as silhouettes. Those show where the banks are, never a stump; a
+stump comes out of the fog about two boat lengths ahead. Every fog bank it picks another rower,
 so everybody leads and everybody listens. When it picks a duck, the duck quacks the way. Tested
 with bots: crews that call win, silent crews hit five to fifteen times as much.
 

@@ -14,6 +14,10 @@ const REED: Color = Color("6f9a63")
 const PAD: Color = Color("3f8f5f")
 const BLOSSOM: Color = Color("ffb3d9")
 
+## For the fog: the poles and where their flames are.
+var poles: MultiMesh
+var flames: Array[Transform3D] = []
+
 var _river: River
 var _glow: MultiMeshInstance3D
 var _glow_material: StandardMaterial3D
@@ -192,7 +196,12 @@ func _lamps() -> void:
 		turn = turn * Basis(Vector3.BACK, (RiverScenery.hash_of(index * 11) - 0.5) * 0.24)
 		places.append(Transform3D(turn, RiverScenery.to_world(_river, Vector2(x, y), 0.4)))
 		y += LAMP_STEP * 0.5
-	add_child(_crowd(MeshKit.commit(pole), places, true))
+	var lamps: MultiMeshInstance3D = _crowd(MeshKit.commit(pole), places, true)
+	poles = lamps.multimesh
+	flames.clear()
+	for place: Transform3D in places:
+		flames.append(Transform3D(Basis.IDENTITY, place * Vector3(-0.85, 2.6, 0.0)))
+	add_child(lamps)
 	var light: StandardMaterial3D = StandardMaterial3D.new()
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	light.albedo_color = LAMP.lightened(0.25)
@@ -240,15 +249,19 @@ func _is_kept_free(y: float, side: float) -> bool:
 	return absf(y - River.DOCK_Y) < 9.0 or absf(y - _river.finish_y() - 9.0) < 8.0
 
 
-static func _crowd(mesh: Mesh, places: Array[Transform3D], shadows: bool) -> MultiMeshInstance3D:
+static func crowd_of(mesh: Mesh, places: Array[Transform3D]) -> MultiMesh:
 	var crowd: MultiMesh = MultiMesh.new()
 	crowd.transform_format = MultiMesh.TRANSFORM_3D
 	crowd.mesh = mesh
 	crowd.instance_count = places.size()
 	for index: int in places.size():
 		crowd.set_instance_transform(index, places[index])
+	return crowd
+
+
+static func _crowd(mesh: Mesh, places: Array[Transform3D], shadows: bool) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.multimesh = crowd
+	node.multimesh = crowd_of(mesh, places)
 	if not shadows:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node

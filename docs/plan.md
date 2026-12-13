@@ -155,7 +155,6 @@ From the second round, not repeated for this milestone:
   fog is led by a duck, which is less funny than a friend.
 - The share of lost cargo on the marsh depends a lot on the seed (0 to 7 of 8 crates with the
   same bot). Needs real players before it is tuned.
-- The fog is a flat wall of colour, the sky in it has no shape.
 
 ## Next
 

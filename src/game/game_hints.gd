@@ -6,7 +6,7 @@ extends RefCounted
 ## Water level from which bailing is worth a hint.
 const WET: float = 0.15
 ## The fog line stands where the stumps come from, so it leaves soon. The wisp stays.
-const FOG_BANNER_SECONDS: float = 3.5
+const FOG_BANNER_SECONDS: float = 2.6
 
 
 static func apply(

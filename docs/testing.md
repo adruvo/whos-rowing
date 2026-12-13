@@ -128,6 +128,11 @@ menu, hat, settings, Slovak, crew screen (hosting), a whole solo voyage (one cra
 by hand with keys, the rest by the `AutoPilot`), pause, result, boatyard purchases, leave
 and Continue from the save, the win screen, then a forced loss and the quit dialog.
 `--speed=N` runs the game faster between screenshots, `--demo` plays the demo cut.
+The `fog` scenario also proves the rule of the marsh (`tools/fog_check.gd`): at three frozen
+moments it draws the picture of a rower without the wisp with and without the stumps behind
+the fog, and no pixel may differ. Taking the near stumps away has to change it, so the check
+is known to see. `--leg` and `--river` count from 0.
+
 It needs a real window (not `--headless`) and uses its own settings and save files. Exit
 code 0 and the line `AUTOPLAY OK` mean every step saw what it expected.
 

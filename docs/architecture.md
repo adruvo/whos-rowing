@@ -137,6 +137,8 @@ guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the meas
 splashes and chips, `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
 carries crates and people in an arc when their state changes, `PopBoard` places floating
 texts. `RiverAir` sets light and fog per river,
+`FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
+everything farther away, then shapes that come only from the banks),
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
 who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
 

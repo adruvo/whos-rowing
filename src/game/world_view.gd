@@ -50,6 +50,8 @@ func setup_leg(river: River) -> void:
 	_river = river
 	scenery.build(river)
 	air.setup(river, scenery.palette)
+	if scenery.fen != null:
+		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
 	effects.setup(river, scenery.foam_material())
 	camera.reset()
 

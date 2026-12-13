@@ -24,6 +24,7 @@ var _ring: OarRing
 var _hints: HintBar
 var _hint_id: String = ""
 var _banner: Label
+var _banner_plate: PanelContainer
 var _banner_text: String = ""
 var _banner_age: float = 0.0
 var _board: PopBoard = PopBoard.new()
@@ -53,12 +54,18 @@ func _ready() -> void:
 	_build_center(top)
 	_build_right(top)
 	_build_bottom(margin)
+	# On a plate like the other panels: the fog behind it is nearly as light as the text.
+	_banner_plate = _panel(self)
+	_banner_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner_plate.position.y = 176.0
+	_banner_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner_plate.visible = false
+	_banner_plate.resized.connect(
+		func() -> void: _banner_plate.pivot_offset = _banner_plate.size * 0.5
+	)
 	_banner = _label("BigLabel", "")
-	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_banner.position.y = 190.0
-	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_banner)
+	_banner_plate.add_child(_banner)
 	_notice = _label("BigLabel", "")
 	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -72,8 +79,14 @@ func _ready() -> void:
 		_free_pops.append(pop)
 
 
+## leg counts from 0. The numbers of a guest come from the network, so they are kept in range.
 func set_title(river_key: String, leg: int, legs: int) -> void:
-	_title.text = "%s  %d/%d" % [tr(river_key), leg + 1, legs]
+	var total: int = maxi(legs, 1)
+	_title.text = "%s  %d/%d" % [tr(river_key), clampi(leg + 1, 1, total), total]
+
+
+func title_text() -> String:
+	return _title.text
 
 
 ## Marks on the river bar (0..1) for bridges and waterfalls.
@@ -160,17 +173,23 @@ func set_banner(text: String, seconds: float = 0.0) -> void:
 	if text == _banner_text:
 		if seconds > 0.0:
 			_banner_age += get_process_delta_time()
-			_banner.modulate.a = clampf((seconds - _banner_age) * 2.0, 0.0, 1.0)
+			_banner_plate.modulate.a = clampf((seconds - _banner_age) * 2.0, 0.0, 1.0)
 		return
 	_banner_age = 0.0
-	_banner.modulate.a = 1.0
+	_banner_plate.modulate.a = 1.0
 	var appear: bool = _banner_text.is_empty()
 	_banner_text = text
 	_banner.text = text
-	_banner.visible = not text.is_empty()
-	if appear and _banner.visible:
-		_banner.pivot_offset = _banner.size * 0.5
-		Juice.pop(_banner, 0.2)
+	# No width of its own: it grows from the middle to what the new text needs.
+	_banner_plate.offset_left = 0.0
+	_banner_plate.offset_right = 0.0
+	_banner_plate.visible = not text.is_empty()
+	if appear and _banner_plate.visible:
+		Juice.pop(_banner_plate, 0.2)
+
+
+func banner_rect() -> Rect2:
+	return _banner_plate.get_global_rect()
 
 
 func banner_text() -> String:

@@ -58,6 +58,7 @@ const PALETTE_HEX: PackedStringArray = [
 var palette: PackedColorArray = PackedColorArray()
 ## Marsh, lamps and the stumps in the fog, only on rivers that have fog.
 var fen: FenScenery
+var trees: MultiMesh
 
 var _river: River
 var _water_material: ShaderMaterial
@@ -277,7 +278,7 @@ func _build_trees() -> void:
 		FenScenery.willow(tool)
 	else:
 		_pine(tool)
-	var trees: MultiMesh = MultiMesh.new()
+	trees = MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.use_colors = true
 	trees.mesh = MeshKit.commit(tool)

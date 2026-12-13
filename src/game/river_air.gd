@@ -21,12 +21,14 @@ const LIGHTS: Array[Dictionary] = [
 ]
 
 var environment: Environment = Environment.new()
+var backdrop: FogBackdrop = FogBackdrop.new()
 
 var _sky: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
 var _sun: DirectionalLight3D = DirectionalLight3D.new()
 var _river: River
 var _fog: float = 0.0
 var _sight: float = 0.0
+var _level: float = 0.0
 var _clear_color: Color = Color.WHITE
 var _fog_color: Color = Color.WHITE
 
@@ -49,6 +51,7 @@ func _init() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 60.0
 	add_child(_sun)
+	add_child(backdrop)
 
 
 func setup(river: River, palette: PackedColorArray) -> void:
@@ -62,7 +65,8 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	environment.ambient_light_energy = light["fill"]
 	var sky: Color = palette[8]
 	_clear_color = sky.lerp(Color.WHITE, 0.15)
-	_fog_color = sky.lerp(palette[1], 0.35).lerp(Color.WHITE, 0.2)
+	_fog_color = FogBackdrop.FOG
+	_level = 0.0
 	_sky.sky_top_color = sky.darkened(0.25)
 	_sky.sky_horizon_color = sky.lerp(Color.WHITE, 0.4)
 	_sky.ground_bottom_color = palette[0]
@@ -93,6 +97,7 @@ func update(snapshot: LegSnapshot, slot: int, delta: float) -> void:
 	var sees: bool = snapshot.wisp_seat >= 0 and snapshot.wisp_seat == slot
 	_fog = move_toward(_fog, 1.0 if near else 0.0, delta * CLOSE_SPEED)
 	_sight = move_toward(_sight, 1.0 if sees else 0.0, delta * CLOSE_SPEED * 1.6)
+	_level = RiverScenery.surface_height(_river, y)
 	_apply()
 
 
@@ -105,6 +110,7 @@ func _apply() -> void:
 	environment.fog_density = lerpf(CLEAR_DENSITY, 1.0, thick)
 	environment.fog_light_color = _clear_color.lerp(_fog_color, thick)
 	environment.fog_sky_affect = thick
+	backdrop.update(thick, environment.fog_depth_end, _level)
 
 
 static func _color(light: Dictionary, key: String) -> Color:

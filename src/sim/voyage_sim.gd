@@ -9,7 +9,10 @@ enum Phase { LEG, RESULT, SHOP, ENDED }
 var river_index: int = 0
 var player_count: int = 1
 var seed_value: int = 0
-var leg_index: int = 0
+## Never past the last leg, whoever sets it.
+var leg_index: int = 0:
+	set(value):
+		leg_index = clampi(value, 0, leg_total - 1)
 var leg_total: int = 1
 var coins: int = 0
 ## Hull points carried between legs. Negative means a fresh boat.
