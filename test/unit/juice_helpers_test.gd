@@ -112,3 +112,13 @@ func test_hit_stop_is_skipped_with_reduced_motion() -> void:
 	Juice.reduced_motion = true
 	HitStop.trigger(get_tree(), 0.05, 0.1)
 	assert_float(Engine.time_scale).is_equal(1.0)
+
+
+func test_hit_between_the_end_of_a_stop_and_the_next_frame_does_not_stay_slow() -> void:
+	HitStop.trigger(get_tree(), 0.02, 0.1)
+	while HitStop.is_active():
+		OS.delay_msec(1)
+	HitStop.trigger(get_tree(), 0.02, 0.1)
+	await get_tree().create_timer(0.2, true, false, true).timeout
+	assert_bool(HitStop.is_active()).is_false()
+	assert_float(Engine.time_scale).is_equal(1.0)

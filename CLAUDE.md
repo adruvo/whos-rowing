@@ -101,6 +101,11 @@ tools\export.cmd [demo]              release builds in build\
 - Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls`, `--netplay=host|guest1`
   with `--speed=N --port=N --demo`.
 
+## Mobile
+
+- `AudioStreamWAV.loop_end` is the last frame, not the length: `total` crashes on Android.
+- Never open the pause menu directly in an application notification, use `call_deferred`.
+
 ## Changing shared pieces
 
 - Save format: bump `SaveMigrations.CURRENT_VERSION`, add one step, one fixture, one test.

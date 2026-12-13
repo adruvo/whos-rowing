@@ -4,6 +4,10 @@ extends RefCounted
 
 static var _active_until_msec: int = 0
 static var _restore_scale: float = 1.0
+## True until time_scale is back. Longer than is_active(): the time can be over while the
+## frame that restores the scale has not run yet. A hit in that gap must not take the slow
+## scale for the normal one, or the game stays slow for good.
+static var _slowed: bool = false
 
 
 static func is_active() -> bool:
@@ -15,10 +19,11 @@ static func trigger(tree: SceneTree, duration: float = 0.06, time_scale: float =
 	if duration <= 0.0 or Juice.reduced_motion:
 		return
 	var until: int = Time.get_ticks_msec() + int(duration * 1000.0)
-	if is_active():
+	if _slowed:
 		_active_until_msec = maxi(_active_until_msec, until)
 		return
 	_active_until_msec = until
+	_slowed = true
 	_restore_scale = Engine.time_scale
 	Engine.time_scale = time_scale
 	_wait_and_restore(tree)
@@ -29,3 +34,4 @@ static func _wait_and_restore(tree: SceneTree) -> void:
 		var remaining: float = float(_active_until_msec - Time.get_ticks_msec()) / 1000.0
 		await tree.create_timer(maxf(remaining, 0.001), true, false, true).timeout
 	Engine.time_scale = _restore_scale
+	_slowed = false

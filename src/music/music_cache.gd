@@ -51,7 +51,7 @@ func read(theme: MusicTheme) -> Array[AudioStreamWAV]:
 		stream.data = data
 		if theme.loops:
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			stream.loop_end = frames
+			stream.loop_end = frames - 1
 		streams.append(stream)
 	return streams
 

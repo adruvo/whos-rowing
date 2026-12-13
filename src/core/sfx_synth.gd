@@ -139,5 +139,5 @@ static func _stream(bytes: PackedByteArray, rate: int, loop: bool) -> AudioStrea
 	stream.data = bytes
 	if loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = bytes.size() / 2
+		stream.loop_end = bytes.size() / 2 - 1
 	return stream

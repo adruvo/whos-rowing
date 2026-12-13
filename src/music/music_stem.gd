@@ -24,7 +24,7 @@ func to_stream(loops: bool, compress: bool = true) -> AudioStreamWAV:
 	if loops:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
-		stream.loop_end = frames()
+		stream.loop_end = frames() - 1
 	return stream
 
 

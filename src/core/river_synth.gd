@@ -199,7 +199,7 @@ static func pack(samples: PackedFloat32Array, peak: float, loop: bool = false) -
 	stream.data = bytes
 	if loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = samples.size()
+		stream.loop_end = samples.size() - 1
 	return stream
 
 

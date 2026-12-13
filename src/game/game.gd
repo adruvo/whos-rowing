@@ -134,7 +134,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		var solo: bool = _mode == GameSession.Mode.SOLO
 		if is_node_ready() and solo and _panel == null and not DevTools.is_automated():
-			open_pause()
+			open_pause.call_deferred()
 
 
 func my_slot() -> int:

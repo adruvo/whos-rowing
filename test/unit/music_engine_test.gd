@@ -150,7 +150,7 @@ func test_the_engine_loops_without_a_gap() -> void:
 	var stem: MusicStem = MusicRenderer.new().render(_theme())[1]
 	var stream: AudioStreamWAV = stem.to_stream(true)
 	assert_int(stream.format).is_equal(AudioStreamWAV.FORMAT_QOA)
-	assert_int(stream.loop_end).is_equal(stem.frames())
+	assert_int(stream.loop_end).is_equal(stem.frames() - 1)
 	var playback: AudioStreamPlayback = stream.instantiate_playback()
 	playback.start(0.0)
 	var heard: PackedFloat32Array = PackedFloat32Array()
