@@ -29,6 +29,16 @@ const SLIP_FOCUSED: float = 0.13
 const SLIP_SHAME: float = 0.16
 const BORED_TICKS: int = 75
 const SOLO_BEAT: int = 46
+## Ducks that row without a human pull on this shared beat, with less than full power.
+const ALONE_BEAT: int = 36
+const ALONE_POWER: float = 0.78
+## A human who rowed this recently sets the beat, an order to row changes nothing then.
+const LED_TICKS: int = 50
+## How long an order counts, by CallDefs.Call. Bailing ends early when the boat is dry.
+const ORDER_TICKS: PackedInt32Array = [64, 64, 300, 44, 420]
+const TURN_POWER: float = 1.25
+const TURN_BACK_POWER: float = 0.7
+const STOP_POWER: float = 0.8
 
 var side: int = 1
 var mood: Mood = Mood.LATE
@@ -36,7 +46,14 @@ var mood: Mood = Mood.LATE
 var focus: float = START_FOCUS
 ## Set for one tick when a stroke goes wrong, so the view can laugh about it.
 var slip: Slip = Slip.NONE
+## The call this duck is following (CallDefs.Call), -1 for none.
+var order: int = -1
+## Set by the leg: no human holds an oar right now, so the ducks keep the boat going.
+var alone: bool = false
+## Set by the leg: the tick of the shared beat.
+var beat_tick: int = 0
 
+var _order_left: int = 0
 var _delay: int = -1
 var _hold: int = 0
 var _power: float = NEUTRAL_POWER
@@ -63,12 +80,46 @@ func shout() -> void:
 	focus = minf(focus + SHOUT_FOCUS, 1.0)
 
 
+## A rower called something. Ducks drop what they are doing and do it.
+func obey(call: int) -> void:
+	if not CallDefs.is_order(call):
+		return
+	order = call
+	_order_left = ORDER_TICKS[call]
+	_delay = -1
+	_hold = 0
+	_jump_in = -1
+	focus = minf(focus + SHOUT_FOCUS, 1.0)
+
+
+func is_bailing() -> bool:
+	return order == CallDefs.Call.BAIL
+
+
+func stop_order() -> void:
+	order = -1
+	_order_left = 0
+
+
 ## lead_started: a human began a stroke on this tick. lead_bracing: a human drags the
 ## blade. steer: where the boat should turn, -1 (toward -x) to 1 (toward +x).
+## oar_ready: the oar is out of the water and may start a stroke.
 ## Returns the row value for this tick: 0 = blade out, negative = a back stroke.
-func decide(lead_started: bool, lead_bracing: bool, steer: float, rng: SimRng) -> float:
+func decide(
+	lead_started: bool, lead_bracing: bool, steer: float, rng: SimRng, oar_ready: bool = true
+) -> float:
 	slip = Slip.NONE
 	_since_lead += 1
+	if _order_left > 0:
+		_order_left -= 1
+		if _order_left == 0:
+			stop_order()
+	if order >= 0 and order != CallDefs.Call.ROW:
+		if lead_started:
+			_listen()
+		return _follow_order(oar_ready)
+	if (alone or order == CallDefs.Call.ROW) and _since_lead > LED_TICKS:
+		return _keep_going(steer, oar_ready)
 	if lead_started:
 		_listen()
 		if _delay < 0 and _hold == 0:
@@ -101,6 +152,43 @@ func decide(lead_started: bool, lead_bracing: bool, steer: float, rng: SimRng) -
 		return _power * _direction
 	_pulled = false
 	return 0.0
+
+
+## Left and right: one side pulls, the other backs. Stop: blade in and hold it there.
+func _follow_order(oar_ready: bool) -> float:
+	if order == CallDefs.Call.BAIL:
+		return 0.0
+	if _hold > 0:
+		_hold -= 1
+		return _power * _direction
+	if not oar_ready:
+		return 0.0
+	_hold = OarSim.PULL_TICKS
+	_direction = -1.0
+	_power = STOP_POWER
+	if order == CallDefs.Call.STOP:
+		_hold = maxi(_order_left, 1)
+	else:
+		var way: int = -1 if order == CallDefs.Call.LEFT else 1
+		# A stroke on the right side turns the boat to the left.
+		if side * way < 0:
+			_direction = 1.0
+			_power = TURN_POWER
+		else:
+			_power = TURN_BACK_POWER
+	return _power * _direction
+
+
+## Nobody leads: all ducks pull on one shared beat and steer as well as they can see.
+func _keep_going(steer: float, oar_ready: bool) -> float:
+	if _hold > 0:
+		_hold -= 1
+		return _power
+	if beat_tick % ALONE_BEAT != 0 or not oar_ready:
+		return 0.0
+	_hold = OarSim.PULL_TICKS
+	_power = clampf(ALONE_POWER - steer * float(side) * STEER_POWER, MIN_POWER, MAX_POWER)
+	return _power
 
 
 ## Focus follows how even the humans row.

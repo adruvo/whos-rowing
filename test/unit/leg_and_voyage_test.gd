@@ -525,11 +525,19 @@ func test_voyage_save_round_trip_resumes_in_the_shop() -> void:
 func test_voyage_from_dict_rejects_unusable_data() -> void:
 	assert_object(VoyageSim.from_dict({})).is_null()
 	assert_object(VoyageSim.from_dict({"seed": 1})).is_null()
+	assert_object(VoyageSim.from_dict({"seed": 1, "leg": 0, "river": "unknown"})).is_null()
 	# Nothing to resume after the last leg, or after the demo's last leg.
-	assert_object(VoyageSim.from_dict({"seed": 1, "leg": 3})).is_null()
-	assert_object(VoyageSim.from_dict({"seed": 1, "leg": 1}, 1, 2)).is_null()
+	assert_object(VoyageSim.from_dict({"seed": 1, "leg": 3, "river": "mellow"})).is_null()
+	assert_object(VoyageSim.from_dict({"seed": 1, "leg": 1, "river": "mellow"}, 1, 2)).is_null()
 	var odd: VoyageSim = VoyageSim.from_dict(
-		{"seed": 4.0, "leg": 1.0, "coins": -50, "hull": "x", "upgrades": {"keel": 99, "zz": 1}}
+		{
+			"river": "murmur",
+			"seed": 4.0,
+			"leg": 1.0,
+			"coins": -50,
+			"hull": "x",
+			"upgrades": {"keel": 99, "zz": 1}
+		}
 	)
 	assert_int(odd.coins).is_equal(0)
 	assert_int(odd.level("keel")).is_equal(9)

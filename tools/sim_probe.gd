@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays seeded voyages and prints how coordinated, normal and chaotic crews do. For
 ## tuning: godot --headless --path . -s res://tools/sim_probe.gd --
-## [voyages] [river] [sloppy] [players]
+## [voyages] [river] [sloppy] [players] [silent]
 
 
 func _init() -> void:
@@ -15,6 +15,7 @@ func _init() -> void:
 	for players: int in crews:
 		for style: int in AutoPilot.Style.values():
 			var trial: CrewTrial = CrewTrial.new()
+			trial.talks = arguments.size() < 5 or arguments[4] != "silent"
 			for run: int in runs:
 				trial.play(river, players, 1000 + run, style as AutoPilot.Style, sloppy)
 			var label: String = AutoPilot.Style.keys()[style]

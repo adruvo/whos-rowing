@@ -135,3 +135,26 @@ func test_solo_with_a_duck_does_not_max_the_sync_bonus() -> void:
 	var cap: float = float(LegScoring.SYNC_BONUS_CAP)
 	assert_float(solo.per_leg(solo.sync_bonus)).is_between(cap * 0.3, cap * 0.85)
 	assert_float(pair.per_leg(pair.sync_bonus)).is_greater(solo.per_leg(solo.sync_bonus))
+
+
+func test_a_lone_rower_gets_down_the_second_river() -> void:
+	var trial: CrewTrial = CrewTrial.new()
+	for run: int in 3:
+		trial.play(1, 1, 700 + run, AutoPilot.Style.NORMAL, 0.1)
+	assert_int(trial.won).override_failure_message(trial.report()).is_greater_equal(2)
+	assert_float(trial.per_leg(trial.bumps)).is_less(20.0)
+
+
+func test_in_the_fog_a_crew_that_talks_hits_far_less() -> void:
+	var talking: CrewTrial = CrewTrial.new()
+	var silent: CrewTrial = CrewTrial.new()
+	silent.talks = false
+	for run: int in 2:
+		talking.play(1, 2, 800 + run, AutoPilot.Style.NORMAL, 0.1)
+		silent.play(1, 2, 800 + run, AutoPilot.Style.NORMAL, 0.1)
+	var message: String = "talking: %s\nsilent: %s" % [talking.report(), silent.report()]
+	var quiet: float = silent.per_leg(silent.bumps)
+	assert_float(quiet).override_failure_message(message).is_greater(
+		talking.per_leg(talking.bumps) * 2.5
+	)
+	assert_int(talking.won).override_failure_message(message).is_equal(2)

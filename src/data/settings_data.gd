@@ -5,6 +5,10 @@ extends RefCounted
 
 enum WindowMode { WINDOWED, BORDERLESS_FULLSCREEN, EXCLUSIVE_FULLSCREEN }
 
+## Voice chat: off (nothing is recorded or played), only while a button is held, or
+## always while somebody speaks.
+enum VoiceMode { OFF, PUSH_TO_TALK, OPEN }
+
 const SECTION_AUDIO: String = "audio"
 const SECTION_VIDEO: String = "video"
 const SECTION_GAME: String = "game"
@@ -15,6 +19,8 @@ const UI_SCALE_MAX: float = 1.5
 var master_volume: float = 1.0
 var music_volume: float = 0.8
 var sfx_volume: float = 1.0
+var voice_mode: VoiceMode = VoiceMode.OFF
+var voice_volume: float = 1.0
 var window_mode: WindowMode = WindowMode.WINDOWED
 var vsync: bool = true
 var ui_scale: float = 1.0
@@ -32,6 +38,8 @@ func reset() -> void:
 	master_volume = fresh.master_volume
 	music_volume = fresh.music_volume
 	sfx_volume = fresh.sfx_volume
+	voice_mode = fresh.voice_mode
+	voice_volume = fresh.voice_volume
 	window_mode = fresh.window_mode
 	vsync = fresh.vsync
 	ui_scale = fresh.ui_scale
@@ -61,6 +69,9 @@ func read_config(config: ConfigFile) -> void:
 	master_volume = _unit(config.get_value(SECTION_AUDIO, "master", master_volume), master_volume)
 	music_volume = _unit(config.get_value(SECTION_AUDIO, "music", music_volume), music_volume)
 	sfx_volume = _unit(config.get_value(SECTION_AUDIO, "sfx", sfx_volume), sfx_volume)
+	var voice: int = _int(config.get_value(SECTION_AUDIO, "voice_mode", voice_mode), 0)
+	voice_mode = voice as VoiceMode if voice > 0 and voice < VoiceMode.size() else VoiceMode.OFF
+	voice_volume = _unit(config.get_value(SECTION_AUDIO, "voice", voice_volume), voice_volume)
 	var mode: int = _int(config.get_value(SECTION_VIDEO, "window_mode", window_mode), 0)
 	window_mode = clampi(mode, 0, WindowMode.size() - 1) as WindowMode
 	vsync = _bool(config.get_value(SECTION_VIDEO, "vsync", vsync), vsync)
@@ -84,6 +95,8 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_AUDIO, "master", master_volume)
 	config.set_value(SECTION_AUDIO, "music", music_volume)
 	config.set_value(SECTION_AUDIO, "sfx", sfx_volume)
+	config.set_value(SECTION_AUDIO, "voice_mode", int(voice_mode))
+	config.set_value(SECTION_AUDIO, "voice", voice_volume)
 	config.set_value(SECTION_VIDEO, "window_mode", int(window_mode))
 	config.set_value(SECTION_VIDEO, "vsync", vsync)
 	config.set_value(SECTION_VIDEO, "ui_scale", ui_scale)

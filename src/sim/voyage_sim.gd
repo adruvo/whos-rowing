@@ -20,6 +20,13 @@ var phase: Phase = Phase.LEG
 var leg: LegSim
 var last_result: LegResult = LegResult.new()
 var ready: PackedByteArray = PackedByteArray()
+## Per slot 1 when the player lost the connection. Nobody waits for them.
+var away: PackedByteArray = PackedByteArray()
+## Contract taken for the next leg (in the boatyard) or the running one, "" for none.
+var contract: String = ""
+## What hangs on the contract board right now.
+var offers: PackedStringArray = PackedStringArray()
+var contracts_done: int = 0
 var won: bool = false
 ## True when the voyage was cut short because this is the demo.
 var demo_capped: bool = false
@@ -45,6 +52,7 @@ func _init(
 	leg_total = mini(full, leg_limit) if leg_limit > 0 else full
 	demo_capped = leg_total < full
 	ready.resize(player_count)
+	away.resize(player_count)
 	if start:
 		start_leg()
 
@@ -54,9 +62,18 @@ func start_leg() -> void:
 	var rng: SimRng = SimRng.new(RiverGen.leg_seed(river_index, leg_index, seed_value) + 1)
 	var spec: BoatSpec = BoatSpec.from_upgrades(upgrades, player_count)
 	var types: PackedInt32Array = PackedInt32Array()
+	var weights: PackedFloat32Array = CrateDefs.weights(river_index, leg_index)
 	for index: int in RiverDefs.crate_count(leg_index, player_count):
-		types.append(rng.weighted_index(CrateDefs.WEIGHTS))
+		types.append(rng.weighted_index(weights))
+	# The client's crates stand first in line, next to the boat.
+	for index: int in mini(ContractDefs.extra_count(contract), types.size()):
+		types[index] = ContractDefs.extra_type(contract)
 	leg = LegSim.new(river, spec, player_count, types, rng, hull)
+	leg.contract = contract
+	offers = PackedStringArray()
+	for slot: int in player_count:
+		if away[slot] == 1:
+			leg.set_away(slot, true)
 	phase = Phase.LEG
 	ready.fill(0)
 
@@ -113,6 +130,48 @@ func buy(id: String) -> String:
 	return ""
 
 
+## Takes a contract from the board, or puts it back when it is already taken. Returns ""
+## on success, else the reason as a translation key.
+func choose_contract(id: String) -> String:
+	if phase != Phase.SHOP:
+		return "SHOP_CLOSED"
+	if not offers.has(id):
+		return "SHOP_UNKNOWN"
+	contract = "" if contract == id else id
+	return ""
+
+
+## A new player comes aboard, at any time. Returns the slot, -1 when the boat is full.
+func add_player() -> int:
+	if player_count >= BoatSpec.MAX_SEATS or phase == Phase.ENDED:
+		return -1
+	var slot: int = player_count
+	if phase == Phase.LEG and leg != null:
+		if leg.add_player(BoatSpec.from_upgrades(upgrades, player_count + 1)) < 0:
+			return -1
+	player_count += 1
+	ready.append(0)
+	away.append(0)
+	return slot
+
+
+## The player behind a slot dropped out or is back. The voyage goes on either way.
+func set_away(slot: int, is_away: bool) -> void:
+	if slot < 0 or slot >= player_count or (away[slot] == 1) == is_away:
+		return
+	away[slot] = 1 if is_away else 0
+	if phase == Phase.LEG and leg != null:
+		leg.set_away(slot, is_away)
+	elif is_away:
+		_move_on_if_ready()
+
+
+## Passes a call of a player on to the ducks.
+func hear(slot: int, call: int) -> void:
+	if phase == Phase.LEG and leg != null:
+		leg.hear(slot, call)
+
+
 ## A player is done with the result or the shop. When everyone is, the voyage moves on.
 func set_ready(slot: int) -> void:
 	if slot < 0 or slot >= ready.size():
@@ -120,20 +179,39 @@ func set_ready(slot: int) -> void:
 	if phase != Phase.RESULT and phase != Phase.SHOP:
 		return
 	ready[slot] = 1
-	if ready.count(1) < ready.size():
+	_move_on_if_ready()
+
+
+func _move_on_if_ready() -> void:
+	if phase != Phase.RESULT and phase != Phase.SHOP:
+		return
+	var here: int = 0
+	for slot: int in player_count:
+		if away[slot] == 1:
+			continue
+		here += 1
+		if ready[slot] == 0:
+			return
+	if here == 0:
 		return
 	ready.fill(0)
 	if phase == Phase.RESULT:
-		phase = Phase.SHOP
+		_open_yard()
 	else:
 		leg_index += 1
 		start_leg()
 
 
+func _open_yard() -> void:
+	phase = Phase.SHOP
+	contract = ""
+	offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
+
+
 ## State worth saving, taken in the shop so a voyage resumes there.
 func to_dict() -> Dictionary:
 	return {
-		"river": river_index,
+		"river": RiverDefs.IDS[river_index],
 		"seed": seed_value,
 		"leg": leg_index,
 		"legs": leg_total,
@@ -145,6 +223,8 @@ func to_dict() -> Dictionary:
 		"loaded": loaded,
 		"swims": swims,
 		"synced": synced,
+		"contracts": contracts_done,
+		"contract": contract if phase == Phase.SHOP else "",
 		"last": last_result.to_dict(),
 	}
 
@@ -153,9 +233,10 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) -> VoyageSim:
 	if not data.has("seed") or not data.has("leg"):
 		return null
-	var voyage: VoyageSim = VoyageSim.new(
-		_int(data, "river"), players, _int(data, "seed"), leg_limit, false
-	)
+	var river: int = saved_river(data)
+	if river < 0:
+		return null
+	var voyage: VoyageSim = VoyageSim.new(river, players, _int(data, "seed"), leg_limit, false)
 	voyage.leg_index = clampi(_int(data, "leg"), 0, voyage.leg_total - 1)
 	if voyage.is_last_leg():
 		return null
@@ -178,8 +259,29 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	if raw_last is Dictionary:
 		var last: Dictionary = raw_last
 		voyage.last_result = LegResult.from_dict(last)
-	voyage.phase = Phase.SHOP
+	voyage.contracts_done = _int(data, "contracts")
+	voyage._open_yard()
+	var taken: Variant = data.get("contract", "")
+	if taken is String:
+		var id: String = taken
+		voyage.contract = id if voyage.offers.has(id) else ""
 	return voyage
+
+
+## Whether this build can go on with a saved voyage. The demo only has its own river.
+static func can_resume(data: Dictionary, full_game: bool) -> bool:
+	if data.is_empty() or from_dict(data) == null:
+		return false
+	return full_game or RiverDefs.is_in_demo(saved_river(data))
+
+
+## River index of a saved voyage, -1 when this build does not know the river.
+static func saved_river(data: Dictionary) -> int:
+	var raw: Variant = data.get("river", "")
+	if raw is String:
+		var id: String = raw
+		return RiverDefs.index_of(id)
+	return -1
 
 
 func _finish_leg() -> void:
@@ -191,6 +293,8 @@ func _finish_leg() -> void:
 	swims += last_result.swims
 	synced += last_result.synced
 	hull = leg.boat.hull
+	contracts_done += 1 if last_result.contract_pay > 0 else 0
+	contract = ""
 	ready.fill(0)
 	if not last_result.is_success():
 		phase = Phase.ENDED

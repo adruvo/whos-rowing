@@ -25,6 +25,8 @@ func test_defaults() -> void:
 	assert_float(data.screen_shake).is_equal(1.0)
 	assert_bool(data.color_safe_palette).is_false()
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
+	assert_int(data.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
+	assert_float(data.voice_volume).is_equal(1.0)
 
 
 func test_missing_file_keeps_defaults() -> void:
@@ -45,6 +47,8 @@ func test_round_trip_of_every_value() -> void:
 	data.reduced_motion = true
 	data.screen_shake = 0.25
 	data.color_safe_palette = true
+	data.voice_mode = SettingsData.VoiceMode.PUSH_TO_TALK
+	data.voice_volume = 0.45
 	assert_int(data.save_to(_path)).is_equal(OK)
 	var loaded: SettingsData = SettingsData.new()
 	assert_int(loaded.load_from(_path)).is_equal(OK)
@@ -58,6 +62,11 @@ func test_round_trip_of_every_value() -> void:
 	assert_bool(loaded.reduced_motion).is_true()
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
+	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.PUSH_TO_TALK)
+	assert_float(loaded.voice_volume).is_equal_approx(0.45, 0.0001)
+	loaded.reset()
+	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
+	assert_float(loaded.voice_volume).is_equal(1.0)
 
 
 func test_input_bindings_are_saved_as_events() -> void:
@@ -84,6 +93,8 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	config.set_value("audio", "master", 7.0)
 	config.set_value("audio", "music", -3)
 	config.set_value("audio", "sfx", "loud")
+	config.set_value("audio", "voice_mode", 42)
+	config.set_value("audio", "voice", "loud")
 	config.set_value("video", "window_mode", 42)
 	config.set_value("video", "vsync", "yes")
 	config.set_value("video", "ui_scale", 99.0)
@@ -97,6 +108,9 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	assert_float(data.music_volume).is_equal(0.0)
 	assert_float(data.sfx_volume).is_equal(1.0)
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.EXCLUSIVE_FULLSCREEN)
+	# A broken value never turns the microphone on.
+	assert_int(data.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
+	assert_float(data.voice_volume).is_equal(1.0)
 	assert_bool(data.vsync).is_true()
 	assert_float(data.ui_scale).is_equal(SettingsData.UI_SCALE_MAX)
 	assert_str(data.language).is_equal("")

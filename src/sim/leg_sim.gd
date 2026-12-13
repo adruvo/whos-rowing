@@ -15,6 +15,13 @@ const STEER_LOOK: float = 14.0
 const BUMP_EVENT_SPEED: float = 0.5
 const BRIDGE_SWEEP_LEVEL: int = 2
 const HELPER_CRATES: int = 2
+## A duck with the wisp says where to go this often.
+const QUACK_TICKS: int = 42
+const QUACK_LOOK: float = 15.0
+const QUACK_OFFSET: float = 1.5
+## Stumps show through the fog from here on, so a blind crew has a moment to react.
+const FOG_SIGHT: float = 7.5
+const GOAT_STARTLE: float = 0.4
 
 var river: River
 var spec: BoatSpec
@@ -35,6 +42,17 @@ var cast_off_ticks: int = -1
 var loaded: int = 0
 var bumps: int = 0
 var crabs: int = 0
+## Crates that lost condition on this leg.
+var cracks: int = 0
+## Water in the boat.
+var bilge: Bilge = Bilge.new()
+## ContractDefs id of this leg, "" for none.
+var contract: String = ""
+## Seat that can see in the fog bank the boat is in, -1 in clear air.
+var wisp_seat: int = -1
+## The last call of the crew (CallDefs.Call, -1 for none) and when it was.
+var last_call: int = -1
+var last_call_tick: int = 0
 ## Events of the last step.
 var events: Array[SimEvent] = []
 
@@ -44,6 +62,11 @@ var _forces: PackedFloat32Array = PackedFloat32Array()
 var _braces: PackedFloat32Array = PackedFloat32Array()
 var _next_bridge: int = 0
 var _idle_input: PlayerInput = PlayerInput.new()
+var _fog: int = -1
+var _wisp_turn: int = 0
+var _quack_in: int = 0
+var _quack_last: int = -1
+var _duck_scoop: PackedInt32Array = PackedInt32Array()
 
 
 func _init(
@@ -62,11 +85,11 @@ func _init(
 		oars.append(OarSim.new())
 		sides.append(BoatSpec.seat_side(seat))
 		seat_owner.append(seat if seat < players else -1)
-		var mood: RowBot.Mood = RowBot.mood_for(seat, new_river.leg_index)
-		_bots.append(null if seat < players else RowBot.new(BoatSpec.seat_side(seat), mood))
+		_bots.append(_new_bot(seat))
 	rhythm = RhythmMeter.new(sides)
 	_forces.resize(spec.seat_count)
 	_braces.resize(spec.seat_count)
+	_duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
 	crew.setup(players)
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
@@ -82,6 +105,94 @@ static func dock_position(new_river: River) -> Vector2:
 
 func player_count() -> int:
 	return crew.members.size()
+
+
+## A player joins a running leg. A duck makes room, or the boat gets another seat (a duck
+## brings the oar). Returns the new slot, -1 when all four seats have a player.
+func add_player(new_spec: BoatSpec) -> int:
+	var slot: int = crew.members.size()
+	if slot >= BoatSpec.MAX_SEATS:
+		return -1
+	while oars.size() < new_spec.seat_count:
+		var seat: int = oars.size()
+		oars.append(OarSim.new())
+		seat_owner.append(-1)
+		_bots.append(_new_bot(seat))
+		_forces.append(0.0)
+		_braces.append(0.0)
+		_duck_scoop.append(0)
+		rhythm.add_seat(BoatSpec.seat_side(seat))
+	spec = new_spec
+	crew.add_member(phase == Phase.DOCK)
+	seat_owner[slot] = slot
+	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 1.0, boat.position))
+	return slot
+
+
+## The first input of a player who just came (back): what the press counters say now is
+## where counting starts.
+func adopt_input(slot: int, input: PlayerInput) -> void:
+	if slot < 0 or slot >= crew.members.size():
+		return
+	var member: CrewMember = crew.members[slot]
+	member.last_interact = input.interact
+	member.last_grab = input.grab
+	member.last_honk = input.honk
+
+
+## The player behind a slot lost the connection, or is back.
+func set_away(slot: int, away: bool) -> void:
+	if slot < 0 or slot >= crew.members.size() or crew.is_away(slot) == away:
+		return
+	crew.set_away(slot, away, boat, cargo, phase == Phase.DOCK)
+	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 0.0 if away else 1.0, boat.position))
+
+
+## True when a duck holds this oar right now: at an empty seat, for a player who dropped
+## out, and for a lone rower who left the seat to look after something.
+func is_duck_at(seat: int) -> bool:
+	var slot: int = seat_owner[seat]
+	if slot < 0:
+		return true
+	var state: CrewMember.State = crew.members[slot].state
+	if state == CrewMember.State.AWAY:
+		return true
+	return phase == Phase.RIVER and state != CrewMember.State.SEATED and crew.active_count() == 1
+
+
+## True when the duck at this seat has the bucket.
+func is_duck_bailing(seat: int) -> bool:
+	return is_duck_at(seat) and _bots[seat].is_bailing()
+
+
+func is_foggy() -> bool:
+	return _fog >= 0
+
+
+## Whether the rower at a seat sees the stumps ahead.
+func sees(seat: int) -> bool:
+	return _fog < 0 or seat == wisp_seat
+
+
+## A player calls something (CallDefs.Call). The ducks obey; one of them takes the bucket.
+func hear(slot: int, call: int) -> void:
+	if slot < 0 or slot >= crew.members.size() or not CallDefs.is_order(call):
+		return
+	last_call = call
+	last_call_tick = tick
+	for seat: int in oars.size():
+		if not is_duck_at(seat):
+			continue
+		if call != CallDefs.Call.BAIL:
+			_bots[seat].obey(call)
+		elif bilge.level > 0.0:
+			_bots[seat].obey(call)
+			_duck_scoop[seat] = 0
+			return
+
+
+func contract_state() -> Contract.State:
+	return Contract.state(contract, self)
 
 
 func is_done() -> bool:
@@ -126,6 +237,9 @@ func step(inputs: Array[PlayerInput]) -> void:
 		_step_river(inputs)
 	events.append_array(cargo.events)
 	events.append_array(crew.events)
+	for event: SimEvent in cargo.events:
+		if event.type == SimEvent.Type.CRATE_CRACK:
+			cracks += 1
 	cargo.events.clear()
 	crew.events.clear()
 
@@ -137,7 +251,7 @@ func result() -> LegResult:
 		if crate.is_aboard():
 			types.append(crate.type)
 			conditions.append(crate.condition)
-	return LegScoring.compute(
+	var scored: LegResult = LegScoring.compute(
 		outcome,
 		types,
 		conditions,
@@ -147,6 +261,14 @@ func result() -> LegResult:
 		rhythm,
 		crew.total_swims()
 	)
+	scored.contract = contract
+	if scored.is_success():
+		scored.contract_pay = Contract.pay(contract, self)
+	return scored
+
+
+func _new_bot(seat: int) -> RowBot:
+	return RowBot.new(BoatSpec.seat_side(seat), RowBot.mood_for(seat, river.leg_index))
 
 
 func _honks(inputs: Array[PlayerInput]) -> void:
@@ -157,8 +279,10 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
 			for bot: RowBot in _bots:
-				if bot != null:
-					bot.shout()
+				bot.shout()
+			for crate: CrateState in cargo.crates:
+				if CrateDefs.nature(crate.type) == CrateDefs.Nature.HOPS:
+					crate.stress = minf(crate.stress + GOAT_STARTLE, 1.0)
 
 
 func _step_dock(inputs: Array[PlayerInput]) -> void:
@@ -191,10 +315,15 @@ func _cast_off() -> void:
 
 func _step_river(inputs: Array[PlayerInput]) -> void:
 	river_ticks += 1
+	_step_fog()
 	_step_oars(inputs)
+	_step_duck_buckets()
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
-	boat.step(river, spec, _forces, _braces, cargo.aboard_mass())
+	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
+	bilge.add(boat.damage * Bilge.PER_DAMAGE + boat.landing * Bilge.PER_LANDING)
+	bilge.step()
+	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
 	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity)
 	if boat.bump > BUMP_EVENT_SPEED:
 		bumps += 1
@@ -205,8 +334,10 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		events.append(SimEvent.create(SimEvent.Type.LAND, -1, boat.landing, boat.position))
 		cargo.scatter(boat.landing * FALL_SCATTER, _rng, boat)
 		crew.stun_standing(Vector2(0.0, 1.5))
-	cargo.step(boat, river, spec, knock, boat.turn_rate, boat.turn_rate - old_turn)
-	crew.step(inputs, boat, river, cargo, false, knock)
+	var spin: float = boat.turn_rate
+	cargo.step(boat, river, spec, knock, spin, spin - old_turn, bilge.grip())
+	CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng)
+	crew.step(inputs, boat, river, cargo, false, knock, bilge)
 	rhythm.step()
 	if _next_bridge < river.bridges.size() and boat.position.y >= river.bridges[_next_bridge]:
 		_next_bridge += 1
@@ -215,15 +346,93 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	_check_end()
 
 
+## Who sees what: at the edge of a fog bank the wisp picks a seat. With several players it
+## goes around, a lone rower and the ducks take turns and a duck starts.
+func _step_fog() -> void:
+	var now: int = river.fog_at(boat.position.y + BoatSpec.HALF_LENGTH)
+	if now < 0 and _fog >= 0 and river.fog_at(boat.position.y - BoatSpec.HALF_LENGTH) == _fog:
+		now = _fog
+	if now != _fog:
+		_fog = now
+		wisp_seat = -1
+		if _fog >= 0:
+			_wisp_turn += 1
+			wisp_seat = _next_wisp_seat()
+			_quack_in = QUACK_TICKS / 2
+			_quack_last = -1
+		events.append(SimEvent.create(SimEvent.Type.WISP, wisp_seat, 0.0, boat.position))
+	elif _fog >= 0 and seat_owner[wisp_seat] >= 0 and crew.is_away(seat_owner[wisp_seat]):
+		wisp_seat = _next_wisp_seat()
+		events.append(SimEvent.create(SimEvent.Type.WISP, wisp_seat, 0.0, boat.position))
+	if _fog >= 0 and is_duck_at(wisp_seat) and seat_owner[wisp_seat] < 0:
+		_quack()
+
+
+func _next_wisp_seat() -> int:
+	var people: PackedInt32Array = PackedInt32Array()
+	var ducks: PackedInt32Array = PackedInt32Array()
+	for seat: int in seat_owner.size():
+		if seat_owner[seat] < 0:
+			ducks.append(seat)
+		elif not crew.is_away(seat_owner[seat]):
+			people.append(seat)
+	if people.is_empty():
+		return 0
+	if people.size() == 1 and not ducks.is_empty() and _wisp_turn % 2 == 1:
+		return ducks[(_wisp_turn / 2) % ducks.size()]
+	return people[(_wisp_turn + river.leg_index) % people.size()]
+
+
+## A duck with the wisp tells where the gap is. It never lies, it is a duck.
+func _quack() -> void:
+	_quack_in -= 1
+	if _quack_in > 0:
+		return
+	var ahead: float = boat.position.y + QUACK_LOOK
+	var way: float = boat.to_local(Vector2(river.lane_x_at(ahead), ahead)).x
+	var call: int = CallDefs.Call.ROW
+	if absf(way) > QUACK_OFFSET:
+		call = CallDefs.Call.RIGHT if way > 0.0 else CallDefs.Call.LEFT
+	if call == CallDefs.Call.ROW and call == _quack_last:
+		_quack_in = QUACK_TICKS / 4
+		return
+	_quack_last = call
+	_quack_in = QUACK_TICKS
+	last_call = call
+	last_call_tick = tick
+	events.append(SimEvent.create(SimEvent.Type.QUACK, wisp_seat, float(call), boat.position))
+
+
+func _step_duck_buckets() -> void:
+	for seat: int in _bots.size():
+		if not is_duck_bailing(seat):
+			continue
+		_duck_scoop[seat] += 1
+		if bilge.level <= 0.0:
+			_bots[seat].stop_order()
+		elif _duck_scoop[seat] >= Bilge.DUCK_SCOOP_TICKS:
+			_duck_scoop[seat] = 0
+			bilge.scoop()
+			var at: Vector2 = boat.to_world(BoatSpec.seat_position(seat))
+			events.append(
+				SimEvent.create(SimEvent.Type.BAIL, seat + SimEvent.DUCK, bilge.level, at)
+			)
+
+
 func _step_oars(inputs: Array[PlayerInput]) -> void:
 	var lead_started: bool = false
 	var lead_bracing: bool = false
-	var steer: float = steer_hint()
+	var alone: bool = true
+	for member: CrewMember in crew.members:
+		alone = alone and member.state != CrewMember.State.SEATED
+	# Ducks tell each other what they see, people have to say it.
+	var ducks_see: bool = _fog < 0 or seat_owner[wisp_seat] < 0
+	var steer: float = steer_hint() if ducks_see else 0.0
 	for seat: int in oars.size():
 		var oar: OarSim = oars[seat]
 		var owner: int = seat_owner[seat]
 		var change: OarSim.Change = OarSim.Change.NONE
-		if owner >= 0:
+		if not is_duck_at(seat):
 			var input: PlayerInput = inputs[owner]
 			if crew.members[owner].state != CrewMember.State.SEATED or boat.is_airborne():
 				input = _idle_input
@@ -231,7 +440,11 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			lead_started = lead_started or change == OarSim.Change.STARTED
 			lead_bracing = lead_bracing or oar.phase == OarSim.Phase.BRACE
 		else:
-			var power: float = _bots[seat].decide(lead_started, lead_bracing, steer, _rng)
+			var bot: RowBot = _bots[seat]
+			bot.alone = alone
+			bot.beat_tick = river_ticks
+			var ready: bool = oar.phase == OarSim.Phase.READY
+			var power: float = bot.decide(lead_started, lead_bracing, steer, _rng, ready)
 			change = oar.step(maxf(power, 0.0), maxf(-power, 0.0))
 			var slip: RowBot.Slip = _bots[seat].slip
 			if slip != RowBot.Slip.NONE:

@@ -30,7 +30,24 @@ enum Type {
 	DENY,
 	## A duck got its stroke wrong: who is the seat, value the RowBot.Slip.
 	SLIP,
+	## A goat jumped, soda went off, an egg caught cold, a crate was looked after in time.
+	CRATE_HOP,
+	CRATE_BLAST,
+	CRATE_COLD,
+	CRATE_CALM,
+	## A bucket of water went over the rail: who is the player slot, or the seat of a duck
+	## plus DUCK.
+	BAIL,
+	## A duck calls out what it sees: who is the seat, value the CallDefs.Call.
+	QUACK,
+	## The wisp of a fog bank landed on a seat, or left with the fog (who = -1).
+	WISP,
+	## A dropped player's oar was taken over by a duck, or the player is back (value 1).
+	RELIEF,
 }
+
+## Added to who when a duck did it.
+const DUCK: int = 16
 
 var type: int = Type.STROKE
 ## Player slot, seat or crate id, depending on the type. -1 when it has none.

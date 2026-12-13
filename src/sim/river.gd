@@ -22,6 +22,8 @@ var kinds: PackedByteArray = PackedByteArray()
 var rocks: PackedVector3Array = PackedVector3Array()
 var bridges: PackedFloat32Array = PackedFloat32Array()
 var falls: PackedFloat32Array = PackedFloat32Array()
+## Fog banks as (start, end), in order. Rocks inside are stumps only the wisp shows.
+var fogs: PackedVector2Array = PackedVector2Array()
 
 
 func finish_y() -> float:
@@ -48,6 +50,14 @@ func kind_at(y: float) -> int:
 	if kinds.is_empty():
 		return RiverDefs.Seg.CALM
 	return kinds[clampi(roundi(y / STEP), 0, kinds.size() - 1)]
+
+
+## Index of the fog bank at y, -1 in clear air.
+func fog_at(y: float) -> int:
+	for index: int in fogs.size():
+		if y >= fogs[index].x and y <= fogs[index].y:
+			return index
+	return -1
 
 
 ## Unit vector along the river at y.

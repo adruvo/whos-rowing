@@ -4,13 +4,15 @@ extends GdUnitTestSuite
 
 func test_crate_tables_have_one_entry_per_type() -> void:
 	var count: int = CrateDefs.count()
-	assert_int(count).is_equal(8)
+	assert_int(count).is_equal(13)
 	assert_int(CrateDefs.VALUES.size()).is_equal(count)
 	assert_int(CrateDefs.FRAGILE.size()).is_equal(count)
 	assert_int(CrateDefs.MASS.size()).is_equal(count)
 	assert_int(CrateDefs.GRIP.size()).is_equal(count)
 	assert_int(CrateDefs.WEIGHTS.size()).is_equal(count)
 	assert_int(CrateDefs.COLORS.size()).is_equal(count)
+	assert_int(CrateDefs.NATURES.size()).is_equal(count)
+	assert_int(CrateDefs.FROM_LEG.size()).is_equal(count)
 	assert_str(CrateDefs.label_key(0)).is_equal("CRATE_DUCKS")
 
 
@@ -26,7 +28,7 @@ func test_crate_payout_drops_with_condition_but_keeps_a_floor() -> void:
 
 
 func test_rivers_have_four_legs_and_the_demo_is_the_first_river() -> void:
-	assert_int(RiverDefs.count()).is_equal(3)
+	assert_int(RiverDefs.count()).is_equal(4)
 	for river: int in RiverDefs.count():
 		assert_int(RiverDefs.leg_count(river)).is_equal(4)
 		for leg: int in RiverDefs.leg_count(river):
@@ -38,12 +40,12 @@ func test_rivers_have_four_legs_and_the_demo_is_the_first_river() -> void:
 				assert_int(plan[index + 1]).is_between(30, 200)
 	assert_bool(RiverDefs.is_in_demo(0)).is_true()
 	assert_bool(RiverDefs.is_in_demo(1)).is_false()
-	assert_str(RiverDefs.name_key(2)).is_equal("RIVER_THUNDER")
+	assert_str(RiverDefs.name_key(3)).is_equal("RIVER_THUNDER")
 	assert_int(RiverDefs.DEMO_LEGS).is_equal(2)
 
 
 func test_river_plans_clamp_bad_indices() -> void:
-	assert_array(Array(RiverDefs.leg_plan(99, 99))).is_equal(Array(RiverDefs.leg_plan(2, 3)))
+	assert_array(Array(RiverDefs.leg_plan(99, 99))).is_equal(Array(RiverDefs.leg_plan(3, 3)))
 	assert_array(Array(RiverDefs.leg_plan(-1, -1))).is_equal(Array(RiverDefs.leg_plan(0, 0)))
 	assert_int(RiverDefs.leg_count(99)).is_equal(4)
 
@@ -110,3 +112,70 @@ func test_hats_unlock_from_stats_and_pirate_needs_the_full_game() -> void:
 	assert_int(HatDefs.index_of("duck")).is_equal(3)
 	assert_int(HatDefs.index_of("sombrero")).is_equal(0)
 	assert_str(HatDefs.name_key("cone")).is_equal("HAT_CONE")
+
+
+func test_new_cargo_arrives_one_kind_at_a_time() -> void:
+	var known: int = 8
+	for at: int in 8:
+		var weights: PackedFloat32Array = CrateDefs.weights(at / 4, at % 4)
+		var now: int = 0
+		for weight: float in weights:
+			now += 1 if weight > 0.0 else 0
+		assert_int(now).is_between(known, known + 2)
+		known = now
+	assert_int(known).is_equal(CrateDefs.count())
+	assert_int(CrateDefs.nature(CrateDefs.index_of("goat"))).is_equal(CrateDefs.Nature.HOPS)
+	assert_int(CrateDefs.nature(0)).is_equal(CrateDefs.Nature.PLAIN)
+
+
+func test_only_the_murmur_has_fog_on_every_leg() -> void:
+	var murmur: int = RiverDefs.index_of("murmur")
+	assert_int(murmur).is_equal(1)
+	for leg: int in 4:
+		assert_bool(RiverDefs.has_segment(murmur, leg, RiverDefs.Seg.FOG)).is_true()
+		assert_bool(RiverDefs.has_segment(0, leg, RiverDefs.Seg.FOG)).is_false()
+
+
+func test_rivers_open_one_after_the_other() -> void:
+	assert_array(Array(RiverDefs.unlocked(0, true))).is_equal([0])
+	assert_array(Array(RiverDefs.unlocked(1, true))).is_equal([0, 1])
+	assert_array(Array(RiverDefs.unlocked(50, true))).is_equal([0, 1, 2, 3])
+	assert_array(Array(RiverDefs.unlocked(50, false))).is_equal([0])
+
+
+func test_calls_have_a_place_a_sound_and_a_name() -> void:
+	assert_int(CallDefs.PLACES.size()).is_equal(CallDefs.count())
+	var sounds: Dictionary[StringName, AudioStream] = SfxSynth.game_sounds()
+	for call: int in CallDefs.count():
+		assert_bool(sounds.has(CallDefs.WHISTLES[call])).is_true()
+		assert_int(CallDefs.at_direction(CallDefs.PLACES[call] * 0.8)).is_equal(call)
+		assert_str(tr(CallDefs.name_key(call))).is_not_equal(CallDefs.name_key(call))
+	assert_int(CallDefs.at_direction(Vector2(0.1, 0.1))).is_equal(-1)
+	assert_bool(CallDefs.is_order(CallDefs.Call.BAIL)).is_true()
+	assert_bool(CallDefs.is_order(CallDefs.Call.LOOK)).is_false()
+	assert_bool(CallDefs.is_valid(CallDefs.count())).is_false()
+
+
+func test_contract_tables_and_offers() -> void:
+	assert_int(ContractDefs.count()).is_equal(8)
+	assert_int(ContractDefs.REWARDS.size()).is_equal(8)
+	assert_int(ContractDefs.EXTRA_TYPES.size()).is_equal(8)
+	assert_int(ContractDefs.EXTRA_COUNTS.size()).is_equal(8)
+	var seen: PackedStringArray = PackedStringArray()
+	for seed_value: int in 40:
+		for leg: int in range(1, 4):
+			var offers: PackedStringArray = ContractDefs.offers(1, leg, seed_value)
+			assert_int(offers.size()).is_equal(ContractDefs.OFFERS)
+			assert_str(offers[0]).is_not_equal(offers[1])
+			assert_array(Array(ContractDefs.offers(1, leg, seed_value))).is_equal(Array(offers))
+			for id: String in offers:
+				assert_bool(ContractDefs.fits(id, 1, leg)).is_true()
+				if not seen.has(id):
+					seen.append(id)
+	assert_int(seen.size()).is_greater_equal(7)
+	for id: String in ContractDefs.IDS:
+		for key: String in [ContractDefs.name_key(id), ContractDefs.description_key(id)]:
+			assert_str(tr(key)).is_not_equal(key)
+	assert_int(ContractDefs.extra_type("zoo")).is_equal(CrateDefs.index_of("goat"))
+	assert_int(ContractDefs.extra_type("dry")).is_equal(-1)
+	assert_int(ContractDefs.reward("nothing")).is_equal(0)

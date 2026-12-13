@@ -39,6 +39,8 @@ var landing: float = 0.0
 ## True on the tick the boat goes over a waterfall.
 var went_over: bool = false
 var anchored: bool = false
+## Hull points lost on the last step.
+var damage: float = 0.0
 
 var _idle_ticks: int = 0
 var _next_fall: int = 0
@@ -98,6 +100,7 @@ func step(
 	cargo_mass: float
 ) -> void:
 	bump = 0.0
+	damage = 0.0
 	landing = 0.0
 	went_over = false
 	var mass: float = spec.mass(cargo_mass)
@@ -224,4 +227,5 @@ func _bounce(
 
 func _damage(excess: float, _spec: BoatSpec) -> void:
 	if excess > 0.0:
+		damage += excess * DAMAGE_PER_SPEED
 		hull = maxf(hull - excess * DAMAGE_PER_SPEED, 0.0)

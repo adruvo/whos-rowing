@@ -3,17 +3,19 @@ extends RefCounted
 ## Rivers and their legs. A leg is a list of segment kinds with base lengths in meters;
 ## RiverGen shuffles the middle part and scales the lengths from the seed.
 
-enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS }
+## FOG: a bank of fog with gates of stumps that only one rower can see.
+enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS, FOG }
 
-const IDS: PackedStringArray = ["mellow", "gravel", "thunder"]
+const IDS: PackedStringArray = ["mellow", "murmur", "gravel", "thunder"]
+const LEGS_PER_RIVER: int = 4
 ## Rivers playable in the demo build.
 const DEMO_RIVERS: int = 1
 ## Legs of a voyage in the demo build.
 const DEMO_LEGS: int = 2
-const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0]
-const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8]
+const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0, 10.5]
+const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8, 1.7]
 ## Meters of river per rock. 0 means no rocks.
-const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0]
+const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0, 0.0]
 const LEGS: Array[Array] = [
 	[
 		[Seg.CALM, 70, Seg.ROCKS, 90, Seg.CALM, 50, Seg.RAPIDS, 80, Seg.CALM, 50],
@@ -32,6 +34,27 @@ const LEGS: Array[Array] = [
 			120,
 			Seg.FALLS,
 			70,
+			Seg.CALM,
+			50
+		],
+	],
+	[
+		[Seg.CALM, 60, Seg.ROCKS, 70, Seg.FOG, 110, Seg.CALM, 40, Seg.FOG, 90, Seg.CALM, 50],
+		[Seg.CALM, 50, Seg.FOG, 110, Seg.RAPIDS, 80, Seg.BRIDGE, 50, Seg.FOG, 100, Seg.CALM, 50],
+		[Seg.CALM, 50, Seg.FOG, 120, Seg.ROCKS, 100, Seg.FOG, 110, Seg.FALLS, 70, Seg.CALM, 50],
+		[
+			Seg.CALM,
+			50,
+			Seg.FOG,
+			120,
+			Seg.RAPIDS,
+			90,
+			Seg.FOG,
+			120,
+			Seg.BRIDGE,
+			50,
+			Seg.FOG,
+			110,
 			Seg.CALM,
 			50
 		],
@@ -123,5 +146,27 @@ static func crate_count(leg: int, players: int) -> int:
 	return clampi(5 + leg * 2 + maxi(players - 1, 0), 4, 12)
 
 
+static func index_of(id: String) -> int:
+	return IDS.find(id)
+
+
+## True when a leg has a segment of this kind.
+static func has_segment(river: int, leg: int, kind: Seg) -> bool:
+	var plan: PackedInt32Array = leg_plan(river, leg)
+	for index: int in range(0, plan.size(), 2):
+		if plan[index] == kind:
+			return true
+	return false
+
+
 static func is_in_demo(river: int) -> bool:
 	return river < DEMO_RIVERS
+
+
+## Rivers a player may pick: one more for every won voyage, in the demo only its own.
+static func unlocked(voyages_won: int, full_game: bool) -> PackedInt32Array:
+	var rivers: PackedInt32Array = PackedInt32Array()
+	for river: int in count():
+		if (full_game or is_in_demo(river)) and voyages_won >= river:
+			rivers.append(river)
+	return rivers

@@ -59,5 +59,17 @@ func stroke_ended(seat: int) -> void:
 	_paired[seat] = 0
 
 
+## Share of all strokes that were in sync, 0..1.
+func share() -> float:
+	return clampf(float(synced_total * 2) / maxf(float(strokes_total), 1.0), 0.0, 1.0)
+
+
+## A seat was added to the boat in the middle of a leg.
+func add_seat(side: int) -> void:
+	_sides.append(side)
+	_last_start.append(NEVER)
+	_paired.append(0)
+
+
 func step() -> void:
 	meter = maxf(meter - METER_DECAY, 0.0)

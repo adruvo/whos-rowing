@@ -15,6 +15,8 @@ var slide: Vector2 = Vector2.ZERO
 var level: int = 0
 ## 1 = perfect. Fragile crates lose condition when knocked.
 var condition: float = 1.0
+## Boredom, pressure or cold of a special crate, 0..1 (see CargoLife).
+var stress: float = 0.0
 ## Player slot that carries the crate, -1 when nobody does.
 var holder: int = -1
 

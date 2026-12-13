@@ -24,15 +24,26 @@ var anchored: bool = false
 var sync_meter: float = 0.0
 var streak: int = 0
 var loaded: int = 0
+## Water in the boat, 0..1.
+var water: float = 0.0
+## Seat that sees in the fog, -1 in clear air.
+var wisp_seat: int = -1
+## Contract.State of the leg's contract.
+var contract: int = Contract.State.NONE
 var oar_phase: PackedByteArray = PackedByteArray()
 var oar_progress: PackedFloat32Array = PackedFloat32Array()
 var oar_direction: PackedInt32Array = PackedInt32Array()
+## Player slot at each oar, -1 while a duck holds it.
 var oar_owner: PackedInt32Array = PackedInt32Array()
+## 1 for a duck that has the bucket instead of the oar.
+var oar_bail: PackedByteArray = PackedByteArray()
 var player_state: PackedByteArray = PackedByteArray()
 var player_position: PackedVector2Array = PackedVector2Array()
 var player_facing: PackedFloat32Array = PackedFloat32Array()
 var player_held: PackedInt32Array = PackedInt32Array()
 var player_stun: PackedByteArray = PackedByteArray()
+## 1 for a player who is throwing water out.
+var player_scoop: PackedByteArray = PackedByteArray()
 ## Number of the last input the host used per player, for the guests' prediction.
 var player_ack: PackedInt32Array = PackedInt32Array()
 var crate_zone: PackedByteArray = PackedByteArray()
@@ -40,6 +51,8 @@ var crate_type: PackedByteArray = PackedByteArray()
 var crate_level: PackedByteArray = PackedByteArray()
 var crate_position: PackedVector2Array = PackedVector2Array()
 var crate_condition: PackedFloat32Array = PackedFloat32Array()
+## Boredom, pressure or cold, see CargoLife.
+var crate_stress: PackedFloat32Array = PackedFloat32Array()
 ## Sequence number of the last entry of events. Events are numbered from 1 per leg.
 var event_seq: int = 0
 var events: Array[SimEvent] = []
@@ -50,17 +63,20 @@ func resize(oars: int, players: int, crates: int) -> void:
 	oar_progress.resize(oars)
 	oar_direction.resize(oars)
 	oar_owner.resize(oars)
+	oar_bail.resize(oars)
 	player_state.resize(players)
 	player_position.resize(players)
 	player_facing.resize(players)
 	player_held.resize(players)
 	player_stun.resize(players)
+	player_scoop.resize(players)
 	player_ack.resize(players)
 	crate_zone.resize(crates)
 	crate_type.resize(crates)
 	crate_level.resize(crates)
 	crate_position.resize(crates)
 	crate_condition.resize(crates)
+	crate_stress.resize(crates)
 
 
 ## Fills this snapshot from a sim. recent holds the events to attach, seq the number of
@@ -84,18 +100,23 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	sync_meter = leg.rhythm.meter
 	streak = leg.rhythm.streak
 	loaded = leg.loaded
+	water = leg.bilge.level
+	wisp_seat = leg.wisp_seat
+	contract = leg.contract_state()
 	for seat: int in leg.oars.size():
 		var oar: OarSim = leg.oars[seat]
 		oar_phase[seat] = oar.phase
 		oar_progress[seat] = oar.progress()
 		oar_direction[seat] = oar.direction
-		oar_owner[seat] = leg.seat_owner[seat]
+		oar_owner[seat] = -1 if leg.is_duck_at(seat) else leg.seat_owner[seat]
+		oar_bail[seat] = 1 if leg.is_duck_bailing(seat) else 0
 	for member: CrewMember in leg.crew.members:
 		var slot: int = member.slot
 		player_state[slot] = member.state
 		player_facing[slot] = member.facing
 		player_held[slot] = member.held
 		player_stun[slot] = member.stun
+		player_scoop[slot] = 1 if member.scoop > 0 else 0
 		if member.state == CrewMember.State.SWIMMING:
 			player_position[slot] = member.position - boat.position
 		else:
@@ -106,6 +127,7 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 		crate_type[id] = crate.type
 		crate_level[id] = crate.level
 		crate_condition[id] = crate.condition
+		crate_stress[id] = crate.stress
 		if crate.zone == CrateState.Zone.WATER:
 			crate_position[id] = crate.position - boat.position
 		else:
@@ -132,21 +154,27 @@ func copy_from(other: LegSnapshot) -> void:
 	sync_meter = other.sync_meter
 	streak = other.streak
 	loaded = other.loaded
+	water = other.water
+	wisp_seat = other.wisp_seat
+	contract = other.contract
 	oar_phase = other.oar_phase.duplicate()
 	oar_progress = other.oar_progress.duplicate()
 	oar_direction = other.oar_direction.duplicate()
 	oar_owner = other.oar_owner.duplicate()
+	oar_bail = other.oar_bail.duplicate()
 	player_state = other.player_state.duplicate()
 	player_position = other.player_position.duplicate()
 	player_facing = other.player_facing.duplicate()
 	player_held = other.player_held.duplicate()
 	player_stun = other.player_stun.duplicate()
+	player_scoop = other.player_scoop.duplicate()
 	player_ack = other.player_ack.duplicate()
 	crate_zone = other.crate_zone.duplicate()
 	crate_type = other.crate_type.duplicate()
 	crate_level = other.crate_level.duplicate()
 	crate_position = other.crate_position.duplicate()
 	crate_condition = other.crate_condition.duplicate()
+	crate_stress = other.crate_stress.duplicate()
 	event_seq = other.event_seq
 	events = other.events
 
@@ -166,6 +194,7 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 	boat_position = from.boat_position.lerp(to.boat_position, t)
 	boat_heading = lerp_angle(from.boat_heading, to.boat_heading, t)
 	boat_velocity = from.boat_velocity.lerp(to.boat_velocity, t)
+	water = lerpf(from.water, to.water, t)
 	sync_meter = lerpf(from.sync_meter, to.sync_meter, t)
 	for seat: int in oar_phase.size():
 		if from.oar_phase[seat] == to.oar_phase[seat]:
@@ -201,6 +230,11 @@ func crate_world(id: int) -> Vector2:
 	if crate_zone[id] == CrateState.Zone.WATER:
 		return boat_position + crate_position[id]
 	return local_to_world(crate_position[id])
+
+
+## Whether the rower in this seat sees through the fog.
+func sees(seat: int) -> bool:
+	return wisp_seat < 0 or wisp_seat == seat
 
 
 func aboard_count() -> int:

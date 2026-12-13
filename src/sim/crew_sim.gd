@@ -39,11 +39,65 @@ func setup(count: int) -> void:
 		members.append(member)
 
 
+## Somebody joined late: on the dock like everyone, or with a splash in the open boat.
+func add_member(docked: bool) -> CrewMember:
+	var member: CrewMember = CrewMember.new()
+	member.slot = members.size()
+	member.seat = member.slot
+	member.position = Vector2(-2.2, 0.0) if docked else BoatSpec.seat_position(member.seat)
+	member.state = CrewMember.State.STANDING if docked else CrewMember.State.SEATED
+	members.append(member)
+	return member
+
+
+## The player behind a slot is gone (a duck takes the seat) or back at it.
+func set_away(slot: int, away: bool, boat: BoatSim, cargo: CargoSim, docked: bool) -> void:
+	var member: CrewMember = members[slot]
+	if (member.state == CrewMember.State.AWAY) == away:
+		return
+	if away and member.held >= 0:
+		var crate: CrateState = cargo.crates[member.held]
+		if docked:
+			cargo.place_on_dock(crate, CrewMotion.clamp_docked(Vector2(-2.6, member.position.y)))
+		elif member.state == CrewMember.State.SWIMMING:
+			cargo.drop_in_water(crate, member.position)
+		elif not cargo.place_on_deck(crate, member.position):
+			cargo.drop_in_water(crate, boat.to_world(member.position))
+		member.held = -1
+	member.state = CrewMember.State.AWAY if away else CrewMember.State.SEATED
+	member.position = BoatSpec.seat_position(member.seat)
+	member.facing = 0.0
+	member.stun = 0
+	member.scoop = 0
+	member.timer = 0
+
+
+func is_away(slot: int) -> bool:
+	return members[slot].state == CrewMember.State.AWAY
+
+
+func active_count() -> int:
+	var total: int = 0
+	for member: CrewMember in members:
+		total += 1 if member.state != CrewMember.State.AWAY else 0
+	return total
+
+
+## Everybody who is here sits. An empty boat is not ready.
 func all_seated() -> bool:
 	for member: CrewMember in members:
-		if member.state != CrewMember.State.SEATED:
+		if member.state != CrewMember.State.SEATED and member.state != CrewMember.State.AWAY:
 			return false
-	return true
+	return active_count() > 0
+
+
+## Where people stand on the deck and can look after the cargo, in boat axes.
+func standing_spots() -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING and member.stun <= 0:
+			spots.append(member.position)
+	return spots
 
 
 func total_swims() -> int:
@@ -61,9 +115,12 @@ func step(
 	river: River,
 	cargo: CargoSim,
 	docked: bool,
-	knock: Vector2
+	knock: Vector2,
+	bilge: Bilge = null
 ) -> void:
 	for member: CrewMember in members:
+		if member.state == CrewMember.State.AWAY:
+			continue
 		var input: PlayerInput = inputs[member.slot]
 		var interact: bool = input.interact != member.last_interact
 		var grab: bool = input.grab != member.last_grab
@@ -74,6 +131,8 @@ func step(
 				if interact:
 					_stand_up(member, boat)
 			CrewMember.State.STANDING:
+				if not docked and bilge != null:
+					_bail(member, input, boat, bilge)
 				_step_standing(member, input, boat, cargo, docked, knock)
 				if interact and member.state == CrewMember.State.STANDING:
 					_try_sit(member, boat)
@@ -91,6 +150,8 @@ func step(
 ## Sits everybody down for the cast off. Carried crates go on the deck or stay behind.
 func seat_all(cargo: CargoSim) -> void:
 	for member: CrewMember in members:
+		if member.state == CrewMember.State.AWAY:
+			continue
 		if member.held >= 0:
 			var crate: CrateState = cargo.crates[member.held]
 			if member.position.x < -DECK_X or not cargo.place_on_deck(crate, member.position):
@@ -149,7 +210,8 @@ func _step_standing(
 	if not docked and knock.length() > STUN_KNOCK:
 		member.stun = STUN_TICKS
 		member.slide = -knock * 0.8
-	CrewMotion.walk(member, input.move, boat.heading, docked)
+	var move: Vector2 = input.move if member.scoop == 0 else Vector2.ZERO
+	CrewMotion.walk(member, move, boat.heading, docked)
 	if docked:
 		return
 	var at: Vector2 = member.position
@@ -161,8 +223,15 @@ func _step_standing(
 		member.stun = 0
 
 
+func _bail(member: CrewMember, input: PlayerInput, boat: BoatSim, bilge: Bilge) -> void:
+	if CrewMotion.bail(member, input.row, bilge.level > 0.0):
+		bilge.scoop()
+		_emit(SimEvent.Type.BAIL, member.slot, bilge.level, boat.to_world(member.position))
+
+
 func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
 	member.state = CrewMember.State.SWIMMING
+	member.scoop = 0
 	member.position = boat.to_world(member.position + push)
 	member.swims += 1
 	member.timer = 0

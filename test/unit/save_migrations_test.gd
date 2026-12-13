@@ -18,7 +18,7 @@ func test_version_of_handles_json_numbers_and_garbage() -> void:
 
 func test_v1_migrates_through_every_step() -> void:
 	var data: Dictionary = SaveMigrations.migrate({"version": 1.0, "score": 42.0})
-	assert_int(SaveMigrations.version_of(data)).is_equal(4)
+	assert_int(SaveMigrations.version_of(data)).is_equal(5)
 	assert_int(SaveProfile.best_score(data)).is_equal(42)
 	assert_int(SaveProfile.runs(data)).is_equal(1)
 	assert_int(SaveProfile.pickups(data)).is_equal(0)
@@ -33,7 +33,7 @@ func test_v1_with_zero_score_has_no_runs() -> void:
 
 func test_v2_migrates() -> void:
 	var data: Dictionary = SaveMigrations.migrate({"version": 2, "best_score": 17, "runs": 5})
-	assert_int(SaveMigrations.version_of(data)).is_equal(4)
+	assert_int(SaveMigrations.version_of(data)).is_equal(5)
 	assert_int(SaveProfile.best_score(data)).is_equal(17)
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
@@ -82,7 +82,7 @@ func test_profile_reads_from_broken_data() -> void:
 func test_v3_migrates_pickups_to_delivered_crates() -> void:
 	var source: Dictionary = {"version": 3, "profile": {"best_score": 9, "pickups": 21}}
 	var data: Dictionary = SaveMigrations.migrate(source)
-	assert_int(SaveMigrations.version_of(data)).is_equal(4)
+	assert_int(SaveMigrations.version_of(data)).is_equal(5)
 	var stats: Dictionary = SaveProfile.stats(data)
 	assert_int(stats["crates_delivered"]).is_equal(21)
 	assert_int(stats["swims"]).is_equal(0)
@@ -123,3 +123,48 @@ func test_saved_voyage_round_trips_through_the_profile() -> void:
 	assert_int(restored.seed_value).is_equal(99)
 	data["voyage"] = "broken"
 	assert_bool(SaveProfile.voyage(data).is_empty()).is_true()
+
+
+func test_v4_river_numbers_become_ids() -> void:
+	for river: int in 3:
+		var source: Dictionary = {"version": 4, "voyage": {"river": float(river), "seed": 5}}
+		var data: Dictionary = SaveMigrations.migrate(source)
+		assert_int(SaveMigrations.version_of(data)).is_equal(5)
+		assert_str(str(SaveProfile.voyage(data)["river"])).is_equal(SaveMigrations.V4_RIVERS[river])
+		assert_bool(RiverDefs.IDS.has(SaveMigrations.V4_RIVERS[river])).is_true()
+	var broken: Dictionary = SaveMigrations.migrate({"version": 4, "voyage": {"river": "x"}})
+	assert_str(str(SaveProfile.voyage(broken)["river"])).is_equal("mellow")
+	var none: Dictionary = SaveMigrations.migrate({"version": 4, "voyage": {}})
+	assert_bool(SaveProfile.voyage(none).is_empty()).is_true()
+	assert_bool(SaveProfile.crew_voyage(none).is_empty()).is_true()
+	assert_bool(SaveProfile.last_crew(none).is_empty()).is_true()
+
+
+func test_crew_voyage_keeps_the_names_and_resumes_with_any_crew_size() -> void:
+	var data: Dictionary = SaveMigrations.defaults()
+	var voyage: VoyageSim = VoyageSim.new(1, 2, 44)
+	voyage.coins = 210
+	SaveProfile.set_crew_voyage(data, voyage.to_dict(), ["Ada", "Bo"])
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
+	var kept: Dictionary = SaveProfile.crew_voyage(SaveMigrations.migrate(parsed))
+	assert_array(kept["crew"]).is_equal(["Ada", "Bo"])
+	for players: int in range(1, 5):
+		var back: VoyageSim = VoyageSim.from_dict(kept, players)
+		assert_int(back.player_count).is_equal(players)
+		assert_int(back.river_index).is_equal(1)
+		assert_int(back.coins).is_equal(210)
+	SaveProfile.set_crew_voyage(data, {})
+	assert_bool(SaveProfile.crew_voyage(data).is_empty()).is_true()
+
+
+func test_crew_id_is_made_once_and_kept() -> void:
+	var data: Dictionary = SaveMigrations.defaults()
+	var id: String = SaveProfile.crew_id(data)
+	assert_int(id.length()).is_equal(24)
+	assert_str(SaveProfile.crew_id(data)).is_equal(id)
+	assert_str(SaveProfile.crew_id(SaveMigrations.defaults())).is_not_equal(id)
+	SaveProfile.set_last_crew(data, {"kind": "lobby", "id": "5"})
+	assert_str(str(SaveProfile.last_crew(data)["id"])).is_equal("5")
+	SaveProfile.record_voyage(data, 10, 1, 0, 0, true, 3)
+	assert_int(SaveProfile.stats(data)["contracts_done"]).is_equal(3)
+	assert_str(SaveProfile.crew_id(data)).is_equal(id)

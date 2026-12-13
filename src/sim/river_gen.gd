@@ -8,6 +8,11 @@ const SMOOTH_RADIUS: int = 7
 const LANE_CLEARANCE: float = 3.3
 const END_STRAIGHT: float = 60.0
 const ROCK_TRIES: int = 5
+## Fog banks: a gate of stumps every so many meters, with the gap left and right in turn.
+const GATE_STEP: float = 36.0
+const GATE_GAP: float = 4.2
+const GATE_SHIFT_MIN: float = 1.6
+const GATE_SHIFT_MAX: float = 3.6
 
 
 static func generate(river_index: int, leg_index: int, seed_value: int) -> River:
@@ -124,6 +129,8 @@ static func _obstacles(
 			_bridge(river, (start + end) * 0.5)
 		elif kind == RiverDefs.Seg.FALLS:
 			river.falls.append(lerpf(start, end, 0.55))
+		elif kind == RiverDefs.Seg.FOG:
+			_fog(river, rng, start, end)
 		var spacing: float = RiverDefs.SEG_ROCK_SPACING[kind] * sparse
 		if spacing > 0.0:
 			var y: float = start + 8.0
@@ -153,6 +160,49 @@ static func _rock(river: River, rng: SimRng, y: float) -> void:
 			continue
 		river.rocks.append(Vector3(river.center_at(y) + offset, y, radius))
 		return
+
+
+## A fog bank. Gates of stumps leave one gap each; the lane swings from gap to gap.
+static func _fog(river: River, rng: SimRng, start: float, end: float) -> void:
+	river.fogs.append(Vector2(start, end))
+	var side: float = 1.0 if rng.chance(0.5) else -1.0
+	var gates: PackedVector2Array = PackedVector2Array()
+	var y: float = start + 22.0
+	while y < end - 8.0:
+		var shift: float = side * rng.range_float(GATE_SHIFT_MIN, GATE_SHIFT_MAX)
+		gates.append(Vector2(shift, y))
+		_gate(river, rng, shift, y)
+		side = -side
+		y += GATE_STEP * rng.range_float(0.92, 1.12)
+	if gates.is_empty():
+		return
+	var from: Vector2 = Vector2(_lane_at(river, start - 8.0), start - 8.0)
+	gates.append(Vector2(_lane_at(river, end + 18.0), end + 18.0))
+	for gate: Vector2 in gates:
+		for index: int in range(ceili(from.y / River.STEP), floori(gate.y / River.STEP) + 1):
+			if index >= 0 and index < river.lane.size():
+				var part: float = inverse_lerp(from.y, gate.y, float(index) * River.STEP)
+				river.lane[index] = lerpf(from.x, gate.x, smoothstep(0.0, 0.85, part))
+		from = gate
+
+
+static func _lane_at(river: River, y: float) -> float:
+	return river.lane_x_at(y) - river.center_at(y)
+
+
+## Stumps on both sides of a gap. Later legs close more of the river.
+static func _gate(river: River, rng: SimRng, shift: float, y: float) -> void:
+	var half: float = river.half_width_at(y)
+	var each: int = 1 + mini(river.leg_index, 2)
+	for way: float in [-1.0, 1.0]:
+		var at: float = shift + way * GATE_GAP
+		for stump: int in each:
+			var radius: float = rng.range_float(0.8, 1.15)
+			at += way * radius
+			if absf(at) < half - 0.4:
+				var along: float = y + rng.range_float(-1.2, 1.2)
+				river.rocks.append(Vector3(river.center_at(along) + at, along, radius))
+			at += way * (radius + 0.5)
 
 
 ## A low bridge on two pillars. The lane is pulled to the middle arch around it.

@@ -22,6 +22,8 @@ const DOCK_COLUMNS: PackedFloat32Array = [-3.3, -4.3]
 const DOCK_ROW_START: float = -2.4
 const DOCK_ROW_STEP: float = 0.96
 const DOCK_ROWS: int = 6
+## A rolling crate that meets another one faster than this breaks it.
+const ROLL_CRACK: float = 0.55
 
 var crates: Array[CrateState] = []
 var events: Array[SimEvent] = []
@@ -88,6 +90,8 @@ func nearest(zone: CrateState.Zone, point: Vector2, reach: float) -> CrateState:
 
 
 func pick_up(crate: CrateState, slot: int) -> void:
+	if CargoLife.handled(crate):
+		events.append(SimEvent.create(SimEvent.Type.CRATE_CALM, crate.id, 0.0, crate.position))
 	crate.zone = CrateState.Zone.HELD
 	crate.holder = slot
 	crate.slide = Vector2.ZERO
@@ -134,18 +138,29 @@ func drop_in_water(crate: CrateState, world: Vector2) -> void:
 	events.append(SimEvent.create(SimEvent.Type.CRATE_OVERBOARD, crate.id, 0.0, world))
 
 
+func emit(type: SimEvent.Type, crate: CrateState, world: Vector2) -> void:
+	events.append(SimEvent.create(type, crate.id, crate.condition, world))
+
+
 ## One tick for the crates on the deck and in the water.
 ## knock: change of the boat's velocity on this tick, in boat axes.
 ## spin: the boat's turn rate, spin_change: how much it changed on this tick.
+## wet: friction multiplier of a deck with water on it.
 func step(
-	boat: BoatSim, river: River, spec: BoatSpec, knock: Vector2, spin: float, spin_change: float
+	boat: BoatSim,
+	river: River,
+	spec: BoatSpec,
+	knock: Vector2,
+	spin: float,
+	spin_change: float,
+	wet: float = 1.0
 ) -> void:
 	for crate: CrateState in crates:
 		if crate.zone == CrateState.Zone.DECK:
-			_slide(crate, boat, spec, knock, spin, spin_change)
+			_slide(crate, boat, spec, knock, Vector2(spin, spin_change), wet)
 		elif crate.zone == CrateState.Zone.WATER:
 			_float(crate, boat, river)
-	_separate()
+	_separate(boat)
 	_settle()
 
 
@@ -170,18 +185,15 @@ func sweep_level(level: int, boat: BoatSim) -> int:
 	return swept
 
 
+## spin: the turn rate and its change on this tick.
 func _slide(
-	crate: CrateState,
-	boat: BoatSim,
-	spec: BoatSpec,
-	knock: Vector2,
-	spin: float,
-	spin_change: float
+	crate: CrateState, boat: BoatSim, spec: BoatSpec, knock: Vector2, spin: Vector2, wet: float
 ) -> void:
 	var at: Vector2 = crate.position
-	var felt: Vector2 = -(knock + Vector2(at.y, -at.x) * spin_change) * FELT
-	felt += at * spin * spin * BoatSim.DT
-	var grip: float = spec.grip * CrateDefs.GRIP[crate.type]
+	var felt: Vector2 = -(knock + Vector2(at.y, -at.x) * spin.y) * FELT
+	felt += at * spin.x * spin.x * BoatSim.DT
+	CargoLife.knocked(crate, felt.length())
+	var grip: float = spec.grip * CrateDefs.GRIP[crate.type] * wet
 	if crate.level > 0:
 		grip *= STACK_GRIP
 	var slide: Vector2 = crate.slide + felt
@@ -229,7 +241,7 @@ func _crack(crate: CrateState, knock: float, world: Vector2) -> void:
 
 
 ## Pushes overlapping crates of the same level apart and passes the push on.
-func _separate() -> void:
+func _separate(boat: BoatSim) -> void:
 	for first: int in crates.size():
 		var a: CrateState = crates[first]
 		if a.zone != CrateState.Zone.DECK:
@@ -250,6 +262,17 @@ func _separate() -> void:
 			if closing > 0.0:
 				a.slide -= normal * closing * 0.5
 				b.slide += normal * closing * 0.5
+				if closing > ROLL_CRACK:
+					_bowl_over(a, b, boat)
+
+
+## Bowling balls break what they roll into.
+func _bowl_over(a: CrateState, b: CrateState, boat: BoatSim) -> void:
+	for pair: Array in [[a, b], [b, a]]:
+		var ball: CrateState = pair[0]
+		var victim: CrateState = pair[1]
+		if CrateDefs.nature(ball.type) == CrateDefs.Nature.ROLLS:
+			_crack(victim, CRACK_KNOCK, boat.to_world(victim.position))
 
 
 ## Stacked crates without a crate under them fall one level.

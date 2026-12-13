@@ -15,12 +15,21 @@ const HURRY_TICKS: int = 9 * LegSim.TICKS_PER_SECOND
 const REST_TICKS: int = OarSim.RECOVER_TICKS + 3
 const BACK_STEER: float = 0.5
 const REST_STEER: float = 0.18
+## A pilot who can see in the fog says so this often. A heard call counts for CALL_VALID.
+const CALL_TICKS: int = 40
+const CALL_VALID: int = 50
+const CALL_STEER: float = 0.75
+## Water level at which somebody takes the bucket, and when it is good enough.
+const BAIL_FROM: float = 0.38
+const BAIL_TO: float = 0.12
 const BEAT: int = OarSim.PULL_TICKS + OarSim.RECOVER_TICKS + 6
 
 var slot: int = 0
 ## Chance per stroke to dawdle, 0 = a perfect machine.
 var sloppy: float = 0.0
 var style: Style = Style.NORMAL
+## False for a crew that never says a word, to measure what talking is worth.
+var talks: bool = true
 var input: PlayerInput = PlayerInput.new()
 
 var _rng: SimRng
@@ -31,6 +40,8 @@ var _rest: int = 0
 var _back: bool = false
 var _wait: int = 0
 var _power: float = 1.0
+var _call_in: int = 0
+var _bailing: bool = false
 
 
 func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> void:
@@ -49,6 +60,10 @@ func step(leg: LegSim) -> PlayerInput:
 		_hold = 0
 		_rest = 0
 		_wait = 0
+		_call_in = 0
+		_bailing = false
+	if talks and leg.phase == LegSim.Phase.RIVER:
+		_speak(leg)
 	if _wait > 0:
 		_wait -= 1
 		return input
@@ -56,15 +71,73 @@ func step(leg: LegSim) -> PlayerInput:
 	match me.state:
 		CrewMember.State.SEATED:
 			if leg.phase == LegSim.Phase.RIVER:
-				_row(leg, me)
+				if _must_bail(leg):
+					_bailing = true
+					_hold = 0
+					input.press_interact()
+					_wait = 4
+				else:
+					_row(leg, me)
 		CrewMember.State.STANDING:
 			if leg.phase == LegSim.Phase.DOCK:
 				_load(leg, me)
+			elif _bailing and leg.bilge.level > BAIL_TO and me.held < 0:
+				input.row = 1.0
 			else:
+				_bailing = false
 				_go_sit(leg, me)
 		CrewMember.State.SWIMMING:
 			_walk_world(leg.boat.position - me.position)
 	return input
+
+
+## Says what a person would say: where the gap is, and that the boat is full of water.
+func _speak(leg: LegSim) -> void:
+	_call_in = maxi(_call_in - 1, 0)
+	if _call_in > 0:
+		return
+	if leg.bilge.level > BAIL_FROM and _has_idle_duck(leg):
+		leg.hear(slot, CallDefs.Call.BAIL)
+		_call_in = CALL_TICKS
+	elif leg.is_foggy() and leg.wisp_seat == leg.crew.members[slot].seat:
+		var ahead: float = leg.boat.position.y + LegSim.QUACK_LOOK
+		var way: float = leg.boat.to_local(Vector2(leg.river.lane_x_at(ahead), ahead)).x
+		if absf(way) > LegSim.QUACK_OFFSET:
+			leg.hear(slot, CallDefs.Call.RIGHT if way > 0.0 else CallDefs.Call.LEFT)
+			_call_in = CALL_TICKS
+		elif leg.last_call != CallDefs.Call.ROW:
+			leg.hear(slot, CallDefs.Call.ROW)
+			_call_in = CALL_TICKS / 2
+
+
+## A duck that is not already at the bucket.
+func _has_idle_duck(leg: LegSim) -> bool:
+	var found: bool = false
+	for seat: int in leg.seat_owner.size():
+		if leg.seat_owner[seat] < 0:
+			if leg.is_duck_bailing(seat):
+				return false
+			found = true
+	return found
+
+
+## Without ducks the last rower takes the bucket, the others go on rowing.
+func _must_bail(leg: LegSim) -> bool:
+	if leg.bilge.level < BAIL_FROM or leg.seat_owner.has(-1):
+		return false
+	return slot == leg.player_count() - 1 and leg.player_count() > 1
+
+
+## Where this rower thinks the boat should turn: what it sees, else what it was told.
+func _steer(leg: LegSim, me: CrewMember) -> float:
+	if leg.sees(me.seat):
+		return leg.steer_hint()
+	if leg.tick - leg.last_call_tick < CALL_VALID:
+		if leg.last_call == CallDefs.Call.LEFT:
+			return -CALL_STEER
+		if leg.last_call == CallDefs.Call.RIGHT:
+			return CALL_STEER
+	return 0.0
 
 
 func _row(leg: LegSim, me: CrewMember) -> void:
@@ -90,7 +163,7 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 		_rest = _rng.range_int(4, 14)
 		return
 	# Positive when the boat should turn toward this rower's own side.
-	var want: float = leg.steer_hint() * float(BoatSpec.seat_side(me.seat))
+	var want: float = _steer(leg, me) * float(BoatSpec.seat_side(me.seat))
 	var alone: bool = leg.player_count() == 1
 	_back = want > BACK_STEER
 	if not _back and not alone and want > REST_STEER:
@@ -106,7 +179,7 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 func _row_together(leg: LegSim, me: CrewMember) -> void:
 	if leg.tick % BEAT != 0:
 		return
-	var want: float = leg.steer_hint() * float(BoatSpec.seat_side(me.seat))
+	var want: float = _steer(leg, me) * float(BoatSpec.seat_side(me.seat))
 	_back = false
 	_power = clampf(0.8 - want * 0.7, OarSim.MIN_DEPTH, 1.0)
 	_hold = OarSim.PULL_TICKS + 1
@@ -115,7 +188,7 @@ func _row_together(leg: LegSim, me: CrewMember) -> void:
 ## Pulls whenever, sometimes brakes, sometimes backwards, sometimes before the blade is
 ## out. Only a boat that is about to turn around gets some attention.
 func _row_in_chaos(leg: LegSim, me: CrewMember) -> void:
-	var want: float = leg.steer_hint() * float(BoatSpec.seat_side(me.seat))
+	var want: float = _steer(leg, me) * float(BoatSpec.seat_side(me.seat))
 	_power = _rng.range_float(0.6, 1.0)
 	_back = want > 0.9 and _rng.chance(0.5) or _rng.chance(0.06)
 	_hold = _rng.range_int(9, OarSim.PULL_TICKS + 6)
