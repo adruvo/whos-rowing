@@ -96,6 +96,11 @@ POP_HEAVE,HEAVE!,HEJ RUP!
 POP_BONK,BONK!,BUM!
 POP_RESCUE,Rescued by a duck,Zachránila ťa kačka
 POP_FALLS,WATERFAAALL!,VODOPÁÁÁD!
+POP_LANDING,SPLASHDOWN!,ČĽUP!
+POP_SLIP_EARLY,Too early!,Priskoro!
+POP_SLIP_LATE,Too late!,Neskoro!
+POP_SLIP_MISSED,Ooh... a butterfly,"Jéj, motýľ..."
+POP_SLIP_BACK,Wrong way!,Opačne!
 POP_CAST_OFF,CAST OFF!,VYRÁŽAME!
 POP_HONK,HOOONK!,TÚÚÚT!
 POP_HEY,HEY!,HEJ!

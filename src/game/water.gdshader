@@ -39,11 +39,13 @@ void fragment() {
 	float bands = smoothstep(0.60, 0.64, n1 * 0.62 + n2 * 0.38);
 	vec3 color = mix(deep_color, shallow_color, smoothstep(0.35, 1.0, edge) * 0.8);
 	color = mix(color, shallow_color * 1.12, bands * 0.4);
+	// The sun adds a lot on a flat surface, so keep the paint itself darker.
+	color *= 0.66;
 	float shore = smoothstep(0.90, 0.95, edge + (n2 - 0.5) * 0.07);
 	float streak_noise = noise(world_xz * vec2(1.1, 0.16) + vec2(3.0, TIME * speed * 0.9));
 	float streaks = wild * smoothstep(0.58, 0.64, streak_noise);
 	float fall = COLOR.g * smoothstep(0.25, 0.6, noise(world_xz * vec2(2.0, 0.3) + vec2(0.0, TIME * 3.0 * motion)));
-	color = mix(color, foam_color, clamp(shore + streaks * 0.85 + fall + COLOR.g * 0.35, 0.0, 1.0));
+	color = mix(color, foam_color * 0.93, clamp(shore + streaks * 0.7 + fall + COLOR.g * 0.35, 0.0, 1.0));
 	ALBEDO = color;
 	ROUGHNESS = 0.55;
 }

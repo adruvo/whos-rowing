@@ -5,6 +5,9 @@ extends RefCounted
 ## Used by the balance test, the scripted playtests and the menu background.
 
 enum Task { FETCH, CARRY, PLACE, SEAT }
+## How the pilot rows. NORMAL: on its own, along the safe lane. TOGETHER: on one shared
+## beat, steering with power. CHAOS: own rhythm, hardly looks where the boat goes.
+enum Style { NORMAL, TOGETHER, CHAOS }
 
 const ARRIVE: float = 0.2
 const LOAD_LIMIT: int = 8
@@ -12,10 +15,12 @@ const HURRY_TICKS: int = 9 * LegSim.TICKS_PER_SECOND
 const REST_TICKS: int = OarSim.RECOVER_TICKS + 3
 const BACK_STEER: float = 0.5
 const REST_STEER: float = 0.18
+const BEAT: int = OarSim.PULL_TICKS + OarSim.RECOVER_TICKS + 6
 
 var slot: int = 0
 ## Chance per stroke to dawdle, 0 = a perfect machine.
 var sloppy: float = 0.0
+var style: Style = Style.NORMAL
 var input: PlayerInput = PlayerInput.new()
 
 var _rng: SimRng
@@ -25,6 +30,7 @@ var _hold: int = 0
 var _rest: int = 0
 var _back: bool = false
 var _wait: int = 0
+var _power: float = 1.0
 
 
 func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> void:
@@ -65,14 +71,20 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 	if _hold > 0:
 		_hold -= 1
 		if _back:
-			input.back = 1.0
+			input.back = _power
 		else:
-			input.row = 1.0
+			input.row = _power
 		return
 	if _rest > 0:
 		_rest -= 1
 		return
+	if style == Style.CHAOS:
+		_row_in_chaos(leg, me)
+		return
 	if leg.oars[me.seat].is_busy():
+		return
+	if style == Style.TOGETHER:
+		_row_together(leg, me)
 		return
 	if sloppy > 0.0 and _rng.chance(sloppy):
 		_rest = _rng.range_int(4, 14)
@@ -86,6 +98,28 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 		return
 	_hold = OarSim.PULL_TICKS + 1
 	_rest = REST_TICKS
+	if sloppy > 0.0:
+		_rest += _rng.range_int(0, roundi(sloppy * 24.0))
+
+
+## Everybody pulls on the same beat; the side that should not push eases off.
+func _row_together(leg: LegSim, me: CrewMember) -> void:
+	if leg.tick % BEAT != 0:
+		return
+	var want: float = leg.steer_hint() * float(BoatSpec.seat_side(me.seat))
+	_back = false
+	_power = clampf(0.8 - want * 0.7, OarSim.MIN_DEPTH, 1.0)
+	_hold = OarSim.PULL_TICKS + 1
+
+
+## Pulls whenever, sometimes brakes, sometimes backwards, sometimes before the blade is
+## out. Only a boat that is about to turn around gets some attention.
+func _row_in_chaos(leg: LegSim, me: CrewMember) -> void:
+	var want: float = leg.steer_hint() * float(BoatSpec.seat_side(me.seat))
+	_power = _rng.range_float(0.6, 1.0)
+	_back = want > 0.9 and _rng.chance(0.5) or _rng.chance(0.06)
+	_hold = _rng.range_int(9, OarSim.PULL_TICKS + 6)
+	_rest = _rng.range_int(5, 34)
 
 
 func _load(leg: LegSim, me: CrewMember) -> void:

@@ -103,3 +103,35 @@ func test_a_careless_crew_loses_more_than_a_careful_one() -> void:
 		careful += good.earned
 		careless += bad.earned
 	assert_int(careful).is_greater(careless)
+
+
+func _trial(river: int, players: int, style: AutoPilot.Style) -> CrewTrial:
+	var trial: CrewTrial = CrewTrial.new()
+	for run: int in RUNS:
+		trial.play(river, players, 1000 + run, style, 0.1)
+	return trial
+
+
+## The whole joke of the game in numbers: a crew that rows together flies, a crew that
+## does not spins, bumps and loses cargo, but usually still arrives.
+func test_a_coordinated_crew_beats_a_chaotic_one() -> void:
+	for players: int in [2, 4]:
+		var together: CrewTrial = _trial(0, players, AutoPilot.Style.TOGETHER)
+		var chaos: CrewTrial = _trial(0, players, AutoPilot.Style.CHAOS)
+		assert_int(together.won).is_equal(RUNS)
+		assert_int(chaos.won).is_greater_equal(RUNS / 2)
+		assert_float(together.sync_share()).is_greater(0.8)
+		assert_float(chaos.sync_share()).is_less(0.6)
+		assert_float(chaos.per_leg(chaos.bumps)).is_greater(together.per_leg(together.bumps) * 2.0)
+		assert_float(chaos.sideways_share()).is_greater(together.sideways_share() + 0.02)
+		assert_float(chaos.lost_share()).is_greater(together.lost_share() + 0.05)
+		assert_float(together.speed()).is_greater(chaos.speed() * 1.2)
+		assert_float(float(together.earned)).is_greater(float(chaos.earned) * 1.5)
+
+
+func test_solo_with_a_duck_does_not_max_the_sync_bonus() -> void:
+	var solo: CrewTrial = _trial(0, 1, AutoPilot.Style.NORMAL)
+	var pair: CrewTrial = _trial(0, 2, AutoPilot.Style.TOGETHER)
+	var cap: float = float(LegScoring.SYNC_BONUS_CAP)
+	assert_float(solo.per_leg(solo.sync_bonus)).is_between(cap * 0.3, cap * 0.85)
+	assert_float(pair.per_leg(pair.sync_bonus)).is_greater(solo.per_leg(solo.sync_bonus))

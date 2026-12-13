@@ -95,8 +95,9 @@ func test_a_calm_deck_keeps_its_crates_and_a_hard_knock_slides_them() -> void:
 
 
 func test_a_violent_knock_throws_crates_over_the_rail() -> void:
-	_cargo.setup(_types(["ducks"]))
+	_cargo.setup(_types(["ducks", "anvils"]))
 	_cargo.place_on_deck(_cargo.crates[0], Vector2.ZERO)
+	_cargo.place_on_deck(_cargo.crates[1], Vector2(0.0, 1.6))
 	_cargo_ticks(40, Vector2(4.0, 0.0))
 	assert_int(_cargo.crates[0].zone).is_equal(CrateState.Zone.WATER)
 	assert_bool(_has_event(_cargo.events, SimEvent.Type.CRATE_OVERBOARD)).is_true()
@@ -141,14 +142,24 @@ func test_fragile_crates_crack_down_to_a_floor() -> void:
 	_cargo.place_on_deck(_cargo.crates[0], Vector2(0.0, -0.9))
 	_cargo.place_on_deck(_cargo.crates[1], Vector2(0.0, 0.9))
 	var rng: SimRng = SimRng.new(3)
-	_cargo.scatter(2.0, rng)
+	_cargo.scatter(2.0, rng, _boat)
 	assert_float(_cargo.crates[0].condition).is_equal(1.0 - CrateDefs.CRACK_STEP)
 	assert_float(_cargo.crates[1].condition).is_equal(1.0)
 	assert_bool(_has_event(_cargo.events, SimEvent.Type.CRATE_CRACK)).is_true()
 	for hit: int in 10:
-		_cargo.scatter(2.0, rng)
+		_cargo.scatter(2.0, rng, _boat)
 	assert_float(_cargo.crates[0].condition).is_equal(CrateDefs.CONDITION_FLOOR)
 	assert_float(_cargo.crates[0].slide.length()).is_greater(0.0)
+
+
+func test_the_last_crate_aboard_is_tied_down() -> void:
+	_cargo.setup(_types(["ducks", "ducks"]))
+	_cargo.place_on_deck(_cargo.crates[0], Vector2(0.0, -0.9))
+	_cargo.place_on_deck(_cargo.crates[1], Vector2(0.0, 0.9))
+	for crate: CrateState in _cargo.crates:
+		crate.slide = Vector2(14.0, 0.0)
+	_cargo_ticks(60)
+	assert_int(_cargo.aboard_count()).is_equal(1)
 
 
 func test_crates_push_each_other_apart() -> void:

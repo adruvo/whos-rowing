@@ -11,7 +11,8 @@ src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine t
 src/data/       Plain data and file formats: GameConfig, rivers, crates, hats, boatyard catalog,
                 save store + migrations, settings data.
 src/net/        NetSession (lobby roster, messages), NetTransport with EnetTransport and
-                LobbyTransport (Steam), SnapshotCodec, GameSession (how the game was started).
+                LobbyTransport (Steam), SnapshotCodec, GameSession (how the game was started),
+                prediction and playback for guests, NetConditions (a simulated bad line).
 src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
@@ -48,7 +49,8 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     OarSim x seats   stroke phases; RhythmMeter finds strokes in sync
     CargoSim         crates on the dock, on deck (sliding), overboard, sunk
     CrewSim          walking, sitting, carrying, swimming, climbing, rescue
-    RowBot           rows an empty seat, copies the humans' rhythm
+    CrewMotion       walking and swimming as pure functions, shared with the guest prediction
+    RowBot           a duck at an empty seat: mood, focus and slips
   LegScoring         LegResult: cargo pay and bonuses
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
 ```
@@ -62,8 +64,37 @@ the host and are shown the same way.
 
 Messages (`NetSession`, one byte type first): HELLO and ROSTER (lobby), VOYAGE (state
 dictionary, reliable, on every phase change or purchase), SNAPSHOT (binary, unreliable,
-every second tick), INPUT (7 bytes, unreliable, every tick), COMMAND (ready, buy).
-Guests rebuild the river from the seed in the voyage state; it is never sent.
+every second tick), INPUT (a running number and the last three inputs, unreliable, every
+tick), COMMAND (ready, buy). Guests rebuild the river from the seed in the voyage state; it
+is never sent.
+
+### A guest on a slow line
+
+```
+host   InputQueue        one input per tick and guest: sorts out repeats, bridges gaps
+guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the measured jitter
+       GuestPredictor    own oar and character: runs the sim classes ahead of the host
+       GuestView         buffer + predictor + events at the moment they come on screen
+```
+
+- Each snapshot carries the number of the last input the host used per player
+  (`player_ack`). The predictor restarts from that state, replays the newer inputs and
+  fades out what is left of the difference. A stroke that the host confirms within
+  `OAR_SLACK` ticks is never corrected, so the oar does not jump.
+- Events the guest has already played from its prediction (`is_own_event`) are skipped when
+  the host's copy arrives.
+- A fresh press of an oar button starts the next input tick early (`FixedTick.rush`), so
+  the answer takes at most 2 frames at any frame rate, not a whole 30 Hz tick.
+- Only the own oar and character are predicted. The boat is not: it depends on everybody.
+- `NetConditions` in `NetSession.conditions` adds delay, jitter and loss for tests.
+
+### The view
+
+`WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river,
+`RiverCamera` follows and swings to the side at waterfalls, `RiverEffects` pools foam,
+splashes and chips, `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
+carries crates and people in an arc when their state changes, `PopBoard` places floating
+texts. `RiverSynth` makes the sounds of water, wood and ducks at start.
 
 ## Autoloads
 
@@ -177,6 +208,6 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 ## Dev tools
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
-`--autoplay=smoke` (scripted playtest with screenshots), `--netplay=host|client` (two
-process network test) and `--bench=N` (performance bench).
+`--autoplay=smoke` (scripted playtest with screenshots), `--netplay=host|guest1` (network
+test with 2 to 4 processes) and `--bench=N` (performance bench).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.

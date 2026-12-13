@@ -10,6 +10,8 @@ const BANK_OFFSETS: PackedFloat32Array = [-1.6, 0.4, 3.5, 12.0, 55.0, 150.0]
 const BANK_HEIGHTS: PackedFloat32Array = [-1.1, 0.3, 1.1, 1.7, 3.0, 12.0]
 const GORGE_HEIGHTS: PackedFloat32Array = [-1.1, 3.0, 7.5, 9.0, 10.0, 16.0]
 const BRIDGE_HEIGHT: float = 2.7
+const FALL_SHADER: Shader = preload("res://src/game/waterfall.gdshader")
+const FALL_CLEARING: float = 12.0
 const LEAD_IN: float = 50.0
 const LEAD_OUT: float = 80.0
 ## Per river: water deep, water shallow, sand, grass, grass dark, cliff, tree, tree alt, sky.
@@ -17,26 +19,26 @@ const PALETTE_SIZE: int = 9
 const PALETTE_HEX: PackedStringArray = [
 	"0a8fb5",
 	"48d6c9",
-	"e2c58c",
-	"8fd14f",
-	"5aa83a",
+	"e3bd80",
+	"7fbf45",
+	"4f9c3c",
 	"a89078",
 	"3f9b46",
 	"f08c3a",
 	"9be3f5",
 	"12809c",
 	"5fd0b4",
-	"e8c58a",
-	"d9b44a",
-	"b8862e",
+	"d9b47c",
+	"c09a3e",
+	"9c7028",
 	"9a6b4f",
-	"d9662b",
+	"c9592a",
 	"f2b134",
 	"ffd9a8",
 	"1565a8",
 	"4fb8e0",
 	"cfd4d8",
-	"5fae7a",
+	"4f9a66",
 	"2f7d5c",
 	"6d7a86",
 	"1f6b4f",
@@ -55,7 +57,7 @@ var _foam_material: ShaderMaterial
 static func surface_height(river: River, y: float) -> float:
 	var height: float = 0.0
 	for fall_y: float in river.falls:
-		height -= River.FALL_DROP * smoothstep(fall_y - 0.5, fall_y + 3.0, y)
+		height -= River.FALL_DROP * smoothstep(fall_y, fall_y + 1.2, y)
 	return height
 
 
@@ -102,12 +104,12 @@ func sky_color() -> Color:
 
 
 ## 0 in open country, 1 between gorge walls.
-func _gorge(y: float) -> float:
-	return clampf((8.6 - _river.half_width_at(y)) / 2.0, 0.0, 1.0)
+static func gorge(river: River, y: float) -> float:
+	return clampf((8.6 - river.half_width_at(y)) / 2.0, 0.0, 1.0)
 
 
 func _bank_height(offset: float, y: float) -> float:
-	var gorge: float = _gorge(y)
+	var gorge: float = gorge(_river, y)
 	for index: int in range(1, BANK_OFFSETS.size()):
 		if offset <= BANK_OFFSETS[index]:
 			var t: float = inverse_lerp(BANK_OFFSETS[index - 1], BANK_OFFSETS[index], offset)
@@ -128,11 +130,11 @@ func _build_water() -> void:
 		for column: int in columns.size() - 1:
 			var corners: Array[Vector2] = [
 				Vector2(columns[column], y0),
+				Vector2(columns[column + 1], y1),
 				Vector2(columns[column + 1], y0),
-				Vector2(columns[column + 1], y1),
 				Vector2(columns[column], y0),
-				Vector2(columns[column + 1], y1),
 				Vector2(columns[column], y1),
+				Vector2(columns[column + 1], y1),
 			]
 			for corner: Vector2 in corners:
 				var half: float = _river.half_width_at(corner.y) + 1.4
@@ -181,7 +183,7 @@ func _bank_point(side: float, column: int, y: float) -> Vector3:
 	var bump: float = 0.0
 	if column >= 2:
 		bump = (_hash(roundi(y * 3.0) + column * 977 + int(side) * 31) - 0.5) * float(column) * 0.5
-	var gorge: float = _gorge(y)
+	var gorge: float = gorge(_river, y)
 	var height: float = lerpf(BANK_HEIGHTS[column], GORGE_HEIGHTS[column], gorge) + bump
 	return Vector3(x, surface_height(_river, y) + height, -y)
 
@@ -199,7 +201,7 @@ func _bank_color(column: int, y: float, row: int) -> Color:
 	else:
 		base = palette[4].lerp(palette[8], 0.35)
 	var cliff: Color = palette[5].lightened(0.1 * float(column % 2))
-	base = base.lerp(cliff, _gorge(y) * (1.0 if column < 3 else 0.5))
+	base = base.lerp(cliff, gorge(_river, y) * (1.0 if column < 3 else 0.5))
 	return base.darkened(_hash(row * 13 + column * 101) * 0.07)
 
 
@@ -264,9 +266,11 @@ func _build_trees() -> void:
 		for side: float in [-1.0, 1.0]:
 			index += 1
 			var offset: float = 4.5 + pow(_hash(index * 17), 1.6) * 50.0
-			if _gorge(y) > 0.3 and offset < 13.0:
+			if gorge(_river, y) > 0.3 and offset < 13.0:
 				continue
 			if y > River.DOCK_Y - 9.0 and y < River.DOCK_Y + 9.0 and side < 0.0 and offset < 10.0:
+				continue
+			if offset < FALL_CLEARING and _is_near_fall(y):
 				continue
 			var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
 			var ground: float = surface_height(_river, y) + _bank_height(offset, y) - 0.2
@@ -287,6 +291,14 @@ func _build_trees() -> void:
 	add_child(node)
 
 
+## Where the waterfall camera swings past, trees would stand in the picture.
+func _is_near_fall(y: float) -> bool:
+	for fall_y: float in _river.falls:
+		if y > fall_y - 14.0 and y < fall_y + 18.0:
+			return true
+	return false
+
+
 func _build_props() -> void:
 	var tool: SurfaceTool = MeshKit.begin()
 	_dock(tool, LegSim.dock_position(_river))
@@ -297,6 +309,8 @@ func _build_props() -> void:
 	_finish(tool)
 	add_child(MeshKit.instance(tool))
 	for fall_y: float in _river.falls:
+		_curtain(fall_y)
+		_pool_foam(fall_y)
 		add_child(_mist(fall_y))
 
 
@@ -378,28 +392,100 @@ func _bridge(tool: SurfaceTool, y: float) -> void:
 		)
 
 
+## Cliffs and boulders on both sides of a waterfall.
 func _fall_lip(tool: SurfaceTool, y: float) -> void:
-	var rock_color: Color = palette[5].darkened(0.1)
-	var center: float = _river.center_at(y)
-	var half: float = _river.half_width_at(y)
+	var stone: Color = palette[5].darkened(0.08)
 	var top: float = surface_height(_river, y - 1.0)
 	for side: float in [-1.0, 1.0]:
-		MeshKit.box(
+		for rock: int in 9:
+			var along: float = -2.6 + float(rock % 5) * 1.5
+			var seed_value: int = rock * 31 + int(side) * 7 + roundi(y)
+			var half: float = _river.half_width_at(y + along)
+			var center: float = _river.center_at(y + along)
+			var size: float = 1.3 + _hash(seed_value) * 0.8
+			var height: float = top - 0.9 - (3.4 if rock >= 5 else 0.0)
+			if along > 1.0:
+				height -= 1.8
+			MeshKit.blob(
+				tool,
+				Vector3(center + side * (half + 1.2 + _hash(seed_value + 1)), height, -y - along),
+				Vector3(size, size * 1.35, size),
+				stone.lightened(_hash(seed_value + 2) * 0.12),
+				Basis(Vector3.UP, _hash(seed_value) * TAU),
+				7,
+				5
+			)
+
+
+## The sheet of falling water, a little in front of the step in the river bed.
+func _curtain(y: float) -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top: float = surface_height(_river, y - 1.0) + 0.07
+	var columns: int = 14
+	var rows: int = 8
+	for row: int in rows:
+		for column: int in columns:
+			var corners: Array[Vector2i] = [
+				Vector2i(0, 0),
+				Vector2i(1, 0),
+				Vector2i(1, 1),
+				Vector2i(0, 0),
+				Vector2i(1, 1),
+				Vector2i(0, 1)
+			]
+			for corner: Vector2i in corners:
+				var across: float = float(column + corner.x) / float(columns)
+				var down: float = float(row + corner.y) / float(rows)
+				var bulge: float = 0.22 * sin(across * 23.0) + 0.14 * sin(across * 41.0 + 2.0)
+				var out: float = y - 0.9 + sqrt(down) * (3.0 + bulge)
+				var half: float = _river.half_width_at(y) + 0.9
+				var x: float = _river.center_at(y) + (across * 2.0 - 1.0) * half
+				var height: float = top - (River.FALL_DROP + 0.1) * pow(down, 1.7)
+				tool.set_uv(Vector2(across, down))
+				tool.set_normal(Vector3(0.0, 0.5, -0.85).normalized())
+				tool.add_vertex(Vector3(x, height, -out))
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = FALL_SHADER
+	material.set_shader_parameter("deep_color", palette[0])
+	material.set_shader_parameter("shallow_color", palette[1])
+	material.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## Piles of foam where the water lands.
+func _pool_foam(y: float) -> void:
+	var tool: SurfaceTool = MeshKit.begin()
+	var water: float = surface_height(_river, y + 4.0)
+	var half: float = _river.half_width_at(y + 2.5)
+	for pile: int in 34:
+		var across: float = (float(pile) + 0.5) / 34.0 * 2.0 - 1.0
+		var seed_value: int = pile * 19 + roundi(y)
+		var size: float = 0.45 + _hash(seed_value) * 0.75
+		var out: float = y + 2.1 + _hash(seed_value + 3) * 1.6
+		MeshKit.blob(
 			tool,
-			Vector3(center + side * (half + 1.5), top - 0.6, -y - 1.5),
-			Vector3(3.6, 4.4, 5.0),
-			rock_color,
-			Basis(Vector3.UP, side * 0.3)
+			Vector3(_river.center_at(out) + across * half, water - 0.1, -out),
+			Vector3(size, size * 0.6, size),
+			Color.WHITE,
+			Basis.IDENTITY,
+			8,
+			5
 		)
+	add_child(MeshKit.instance(tool, false))
 
 
 func _mist(y: float) -> CPUParticles3D:
 	var mist: CPUParticles3D = CPUParticles3D.new()
 	var sphere: SphereMesh = SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 6
-	sphere.rings = 3
+	sphere.radius = 0.42
+	sphere.height = 0.84
+	sphere.radial_segments = 8
+	sphere.rings = 4
 	var white: StandardMaterial3D = StandardMaterial3D.new()
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	white.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
@@ -420,7 +506,7 @@ func _mist(y: float) -> CPUParticles3D:
 	shrink.add_point(Vector2(0.0, 1.0))
 	shrink.add_point(Vector2(1.0, 0.0))
 	mist.scale_amount_curve = shrink
-	mist.position = to_world(_river, Vector2(_river.center_at(y + 4.0), y + 4.0), 0.2)
+	mist.position = to_world(_river, Vector2(_river.center_at(y + 4.0), y + 2.8), 0.2)
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mist
 

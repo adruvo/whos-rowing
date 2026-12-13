@@ -5,6 +5,8 @@ extends "res://tools/playtest_base.gd"
 ##   --autoplay=smoke   full tour: menu, settings, crew screen, a whole voyage with pause,
 ##                      boatyard and resume from the save, then a lost voyage
 ##   --autoplay=peek    a quick look at one leg (--river=N --leg=N)
+##   --autoplay=falls   the first waterfall, before, in the air and after the landing
+##                      (--river=N --leg=N, by default the third leg of the first river)
 ##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
 ##                      Steam lobby (tools\steam_lobby_check.cmd). Prints no ids or names
 ##                      and takes no screenshots (the roster shows the account name).
@@ -19,6 +21,8 @@ const SEED: int = 4242
 func _run() -> void:
 	if argument == "peek":
 		await _peek()
+	elif argument == "falls":
+		await _falls()
 	elif argument == "steam":
 		await _steam()
 	else:
@@ -107,18 +111,8 @@ func _peek() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var river: String = DevTools.argument(arguments, "--river")
 	var leg_number: String = DevTools.argument(arguments, "--leg")
-	GameSession.seed_value = SEED
-	GameSession.start_solo(river.to_int())
-	SceneRouter.go_to_game()
-	await _wait(1.5)
+	await _open_leg(river.to_int(), leg_number.to_int())
 	var game: Game = _game()
-	for skipped: int in leg_number.to_int():
-		game.voyage.leg_index += 1
-	if leg_number.to_int() > 0:
-		game.voyage.start_leg()
-		game.play_leg_again()
-		await _wait(0.5)
-	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 	await _shot("dock")
 	var leg: LegSim = game.voyage.leg
 	Engine.time_scale = _speed
@@ -131,6 +125,56 @@ func _peek() -> void:
 		var target: float = leg.progress() + 0.16
 		await _until(func() -> bool: return leg.progress() >= target or leg.is_done(), 100.0)
 	Engine.time_scale = 1.0
+
+
+## Starts a solo voyage and jumps to one of its legs.
+func _open_leg(river: int, leg_number: int) -> void:
+	GameSession.seed_value = SEED
+	GameSession.start_solo(river)
+	SceneRouter.go_to_game()
+	await _wait(1.5)
+	var game: Game = _game()
+	if leg_number > 0:
+		game.voyage.leg_index = leg_number
+		game.voyage.start_leg()
+		game.play_leg_again()
+		await _wait(0.5)
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+
+
+func _falls() -> void:
+	await _wait(1.0)
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var leg_number: String = DevTools.argument(arguments, "--leg")
+	await _open_leg(
+		DevTools.argument(arguments, "--river").to_int(),
+		leg_number.to_int() if not leg_number.is_empty() else 2
+	)
+	var leg: LegSim = _game().voyage.leg
+	if leg.river.falls.is_empty():
+		_fail("this leg has no waterfall")
+		return
+	Engine.time_scale = _speed
+	var lip: float = leg.river.falls[0]
+	await _until(func() -> bool: return leg.boat.position.y > lip - 12.0 or leg.is_done(), 200.0)
+	Engine.time_scale = 0.5
+	_measure = true
+	await _until(func() -> bool: return leg.boat.position.y > lip - 1.0, 60.0)
+	await _shot("before")
+	for ticks: int in [26, 14, 4]:
+		await _until(
+			func() -> bool: return leg.boat.position.y > lip and leg.boat.air_ticks <= ticks, 30.0
+		)
+		await _shot("air_%d" % ticks)
+	await _until(func() -> bool: return leg.boat.air_ticks == 0, 30.0)
+	await _wait(0.12)
+	await _shot("landing")
+	await _wait(0.5)
+	await _shot("after")
+	await _wait(1.5)
+	await _shot("back_behind")
+	_measure = false
+	_report_frames()
 
 
 func _menu_and_settings() -> void:
@@ -252,8 +296,11 @@ func _play_leg(leg_index: int, detailed: bool) -> void:
 	var bumps: int = leg.bumps
 	var shots: int = 0
 	var next_progress: float = 0.3
+	var flown: float = -1.0
 	while not leg.is_done() and not _failed:
 		await get_tree().process_frame
+		if leg.boat.air_ticks > 0 and leg.boat.air_ticks < 22 and flown != leg.boat.position.y:
+			flown = await _shoot_flight(leg, leg_index)
 		var busy: bool = leg.bumps > bumps + 1 and shots < 2
 		if busy or leg.progress() >= next_progress:
 			if not busy:
@@ -271,6 +318,17 @@ func _play_leg(leg_index: int, detailed: bool) -> void:
 			_fail("leg %d did not end" % leg_index)
 	Engine.time_scale = 1.0
 	await _wait(1.6)
+
+
+## One picture in the air and one right after the landing. Returns where the boat landed.
+func _shoot_flight(leg: LegSim, leg_index: int) -> float:
+	Engine.time_scale = 1.0
+	await _shot("leg%d_waterfall" % (leg_index + 1))
+	await _until(func() -> bool: return leg.boat.air_ticks == 0, 10.0)
+	await _wait(0.12)
+	await _shot("leg%d_splashdown" % (leg_index + 1))
+	Engine.time_scale = _speed
+	return leg.boat.position.y
 
 
 ## Result and boatyard between two legs.

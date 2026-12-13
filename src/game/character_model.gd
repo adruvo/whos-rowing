@@ -1,46 +1,104 @@
 class_name CharacterModel
 extends Node3D
-## A chunky low-poly rower, or a giant rubber duck for bot seats. Built from prisms and
-## boxes; posed by the world view from the sim state, with squash and wobble on top.
+## A round little rower with a big head, or a giant rubber duck for bot seats. Built from
+## smooth blobs; posed by the world view from the sim state, with springy squash and
+## stretch, arms that hold the oar and a face that shows how it is going.
 
 const SHIRTS: PackedColorArray = [
-	Color("ff5d5d"), Color("4cc9f0"), Color("ffc93c"), Color("b388ff"), Color("8fd14f")
+	Color("f0413f"), Color("2fa8e0"), Color("ffb31a"), Color("9b6bf2"), Color("6cc234")
 ]
-const SKIN: Color = Color("ffd9b0")
-const PANTS: Color = Color("3b4a6b")
+const SKINS: PackedColorArray = [
+	Color("ffcf9f"), Color("a8683c"), Color("f2b483"), Color("7a4a2c"), Color("ffd9b0")
+]
+const PANTS: Color = Color("33415f")
+const DUCK_COLOR: Color = Color("ffc91f")
+const HEAD: Vector3 = Vector3(0.43, 0.41, 0.4)
+const DUCK_HEAD: Vector3 = Vector3(0.42, 0.39, 0.4)
+const HEAD_Y: float = 1.12
+const DUCK_HEAD_Y: float = 0.98
+const SHOULDER: Vector3 = Vector3(0.3, 0.72, 0.0)
+const ARM: float = 0.44
+const SIZE: float = 1.18
+const SPRING: float = 190.0
+const DAMPING: float = 11.0
 
 var is_duck: bool = false
 
 var _body: Node3D
-var _arm_left: Node3D
-var _arm_right: Node3D
-var _squash: float = 0.0
+var _head: Node3D
+var _face: FaceModel
+var _arms: Array[Node3D] = []
+var _legs: Array[Node3D] = []
+var _stretch: float = 0.0
+var _stretch_speed: float = 0.0
 var _time: float = 0.0
+var _mood: FaceModel.Mood = FaceModel.Mood.HAPPY
+var _cheer: float = 0.0
+var _slip: float = 0.0
+var _slip_mood: FaceModel.Mood = FaceModel.Mood.OOPS
 
 
-func build(slot: int, hat: String, duck: bool) -> void:
+func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.LATE) -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	_arms.clear()
+	_legs.clear()
 	is_duck = duck
+	_time = float(slot) * 1.7
 	_body = Node3D.new()
+	_body.scale = Vector3.ONE * SIZE
 	add_child(_body)
-	var tool: SurfaceTool = MeshKit.begin()
+	_head = Node3D.new()
+	_head.position.y = DUCK_HEAD_Y if duck else HEAD_Y
+	_body.add_child(_head)
+	var shirt: Color = SHIRTS[slot % SHIRTS.size()]
+	var skin: Color = DUCK_COLOR if duck else SKINS[slot % SKINS.size()]
+	var torso: SurfaceTool = MeshKit.begin()
+	var skull: SurfaceTool = MeshKit.begin()
 	if duck:
-		_duck(tool)
+		_duck_body(torso)
+		MeshKit.blob(skull, Vector3.ZERO, DUCK_HEAD, DUCK_COLOR)
+		HatModel.add_mood(skull, mood, Vector3(0.0, DUCK_HEAD.y, 0.0))
 	else:
-		_person(tool, SHIRTS[slot % SHIRTS.size()])
-		_hat(tool, hat)
-	_body.add_child(MeshKit.instance(tool))
-	_arm_left = _arm(-1.0, duck, SHIRTS[slot % SHIRTS.size()])
-	_arm_right = _arm(1.0, duck, SHIRTS[slot % SHIRTS.size()])
-	_body.add_child(_arm_left)
-	_body.add_child(_arm_right)
+		_person_body(torso, shirt)
+		_person_head(skull, skin, hat)
+	_body.add_child(MeshKit.instance(torso))
+	_head.add_child(MeshKit.instance(skull))
+	_face = FaceModel.new()
+	_head.add_child(_face)
+	_face.build(DUCK_HEAD if duck else HEAD, duck, skin)
+	for side: float in [-1.0, 1.0]:
+		_arms.append(_wing(side) if duck else _arm(side, shirt, skin))
+		_body.add_child(_arms[_arms.size() - 1])
+		if not duck:
+			_legs.append(_leg(side))
+			_body.add_child(_legs[_legs.size() - 1])
 
 
-## Squash and stretch kick, for landings, grabs and bumps.
+## Squash and stretch kick, for landings, grabs and bumps. Positive squashes.
 func squash(amount: float = 0.35) -> void:
-	_squash = amount
+	_stretch_speed -= amount * 14.0
+
+
+## Arms up and a big grin for a moment.
+func cheer(seconds: float = 0.7) -> void:
+	_cheer = maxf(_cheer, seconds)
+
+
+## A stroke went wrong: show it on the face for a moment.
+func blunder(mood: FaceModel.Mood, seconds: float = 1.3) -> void:
+	_slip = seconds
+	_slip_mood = mood
+	_stretch_speed += 3.0
+
+
+func set_mood(mood: FaceModel.Mood) -> void:
+	_mood = mood
+
+
+func mood() -> FaceModel.Mood:
+	return _face.mood()
 
 
 ## state is CrewMember.State. stroke -1..1 leans the rower with the oar, moving tells
@@ -49,124 +107,177 @@ func pose(
 	state: int, stroke: float, moving: bool, carrying: bool, stunned: bool, delta: float
 ) -> void:
 	_time += delta
-	_squash = move_toward(_squash, 0.0, delta * 1.8)
-	var wave: float = sin(_time * 11.0)
+	_cheer = maxf(_cheer - delta, 0.0)
+	_slip = maxf(_slip - delta, 0.0)
+	var feels: FaceModel.Mood = _mood
+	if _slip > 0.0:
+		feels = _slip_mood
+	elif _cheer > 0.0 and _mood != FaceModel.Mood.PANIC:
+		feels = FaceModel.Mood.CHEER
+	_face.set_mood(FaceModel.Mood.DIZZY if stunned else feels)
+	_face.animate(delta, sin(_time * 0.7) * 0.8)
+	_spring(delta)
+	var wave: float = sin(_time * 12.0)
 	var lean: float = 0.0
-	var arms: float = -1.1
-	var spread: float = 0.0
+	var arms: float = -0.25
+	var spread: float = 0.35
 	var lift: float = 0.0
 	var tilt: float = 0.0
+	var panic: bool = feels == FaceModel.Mood.PANIC
 	match state:
 		CrewMember.State.SEATED:
-			lean = stroke * 0.42
-			arms = -1.25 - stroke * 0.5
-			lift = -0.32
+			lean = stroke * 0.34
+			lift = -0.26
 		CrewMember.State.STANDING:
-			arms = wave * 0.7 if moving else 0.0
-			lift = absf(wave) * 0.07 if moving else 0.0
+			lift = absf(wave) * 0.1 if moving else 0.0
+			tilt = 0.0
 			if carrying:
-				arms = -2.9
+				arms = -2.75
+				spread = 0.12
 			if stunned:
 				tilt = -1.45
-				lift = -0.25
+				lift = 0.12
 				arms = -2.6 + wave * 0.5
+				spread = 0.7
 		CrewMember.State.SWIMMING:
-			lift = -1.0 + wave * 0.05
-			arms = -2.4 + sin(_time * 9.0) * 1.0
-			spread = 0.5
-			lean = 0.25 if moving else 0.0
+			lift = -0.95 + sin(_time * 5.0) * 0.06
+			arms = -2.3 + wave * 0.5
+			spread = 0.7
+			lean = -0.3 if moving else 0.0
 		CrewMember.State.CLIMBING:
-			lift = -0.5
+			lift = -0.45 + sin(_time * 20.0) * 0.05
 			arms = -2.7
 			lean = -0.5
-	var squish: float = 1.0 - _squash * sin(_squash * 14.0 + 1.5)
-	_body.scale = Vector3(2.0 - squish, squish, 2.0 - squish)
+	if _cheer > 0.0 and not carrying and state != CrewMember.State.SEATED:
+		arms = -2.8 + wave * 0.25
 	_body.position.y = lerpf(_body.position.y, lift, minf(delta * 14.0, 1.0))
 	_body.rotation.x = lerp_angle(_body.rotation.x, lean + tilt, minf(delta * 12.0, 1.0))
-	var swing: float = wave * 0.7 if moving and state == CrewMember.State.STANDING else 0.0
-	_arm_left.rotation = Vector3(arms + (swing if not carrying else 0.0), 0.0, -spread)
-	_arm_right.rotation = Vector3(arms - (swing if not carrying else 0.0), 0.0, spread)
+	_body.rotation.z = wave * 0.07 if moving and state == CrewMember.State.STANDING else 0.0
+	# The head stays upright while the body leans, and shakes in panic.
+	_head.rotation.x = -_body.rotation.x * 0.55 if not stunned else 0.0
+	_head.rotation.y = sin(_time * 30.0) * 0.1 if panic else sin(_time * 0.9) * 0.12
+	_head.rotation.z = sin(_time * 1.3) * 0.05
+	var walking: bool = moving and state == CrewMember.State.STANDING
+	for index: int in 2:
+		var side: float = -1.0 if index == 0 else 1.0
+		var swing: float = wave * 0.9 * side if walking and not carrying else 0.0
+		_arms[index].rotation = Vector3(arms + swing, 0.0, spread * side)
+		_arms[index].scale = Vector3.ONE
+		if index < _legs.size():
+			_legs[index].rotation.x = -wave * 0.9 * side if walking else 0.0
+			if state == CrewMember.State.SEATED:
+				_legs[index].rotation.x = 1.45
 
 
-func _person(tool: SurfaceTool, shirt: Color) -> void:
-	MeshKit.box(tool, Vector3(-0.13, 0.2, 0.0), Vector3(0.2, 0.4, 0.24), PANTS)
-	MeshKit.box(tool, Vector3(0.13, 0.2, 0.0), Vector3(0.2, 0.4, 0.24), PANTS)
-	MeshKit.prism(tool, Vector3(0.0, 0.38, 0.0), 0.3, 0.34, 0.26, 8, shirt.darkened(0.08))
-	MeshKit.prism(tool, Vector3(0.0, 0.64, 0.0), 0.34, 0.25, 0.4, 8, shirt)
-	MeshKit.prism(tool, Vector3(0.0, 1.04, 0.0), 0.24, 0.31, 0.16, 8, SKIN)
-	MeshKit.prism(tool, Vector3(0.0, 1.2, 0.0), 0.31, 0.29, 0.24, 8, SKIN)
-	MeshKit.prism(tool, Vector3(0.0, 1.44, 0.0), 0.29, 0.17, 0.12, 8, SKIN.darkened(0.04))
+## Puts both hands on a point in the world (the oar handle). Call after pose.
+func hold(point: Vector3) -> void:
+	if _arms.is_empty():
+		return
+	var local: Vector3 = _body.global_transform.affine_inverse() * point
+	for index: int in 2:
+		var side: float = -1.0 if index == 0 else 1.0
+		var arm: Node3D = _arms[index]
+		var target: Vector3 = local + Vector3(side * 0.07, 0.0, 0.0)
+		var way: Vector3 = target - arm.position
+		var reach: float = clampf(way.length() / ARM, 0.6, 1.9)
+		if way.length() < 0.05:
+			continue
+		# The arm mesh hangs along -Y.
+		var turn: Quaternion = Quaternion(Vector3.DOWN, way.normalized())
+		arm.basis = Basis(turn) * Basis.from_scale(Vector3(1.0, reach, 1.0))
+
+
+## Turns the head toward a point, as far as a neck allows (and then some). After pose.
+func look_toward(point: Vector3) -> void:
+	var local: Vector3 = _body.global_transform.affine_inverse() * point
+	_head.rotation.y = clampf(atan2(-local.x, -local.z), -2.1, 2.1) + sin(_time * 30.0) * 0.06
+
+
+func _spring(delta: float) -> void:
+	var rest: float = minf(delta, 0.05)
+	_stretch_speed += (-_stretch * SPRING - _stretch_speed * DAMPING) * rest
+	_stretch = clampf(_stretch + _stretch_speed * rest, -0.45, 0.45)
+	var tall: float = 1.0 + _stretch
+	var wide: float = 1.0 / sqrt(tall)
+	_body.scale = Vector3(wide, tall, wide) * SIZE
+
+
+func _person_body(tool: SurfaceTool, shirt: Color) -> void:
+	MeshKit.blob(tool, Vector3(0.0, 0.34, 0.0), Vector3(0.31, 0.2, 0.28), PANTS)
+	MeshKit.blob(tool, Vector3(0.0, 0.56, 0.0), Vector3(0.34, 0.34, 0.3), shirt)
+	# White sailor stripes.
+	for stripe: int in 2:
+		var y: float = 0.5 + 0.17 * float(stripe)
+		var wide: float = 0.345 - 0.03 * float(stripe)
+		MeshKit.prism(tool, Vector3(0.0, y, 0.0), wide, wide - 0.005, 0.07, 14, Color("fff6e0"))
+
+
+func _person_head(tool: SurfaceTool, skin: Color, hat: String) -> void:
+	MeshKit.blob(tool, Vector3.ZERO, HEAD, skin)
 	for side: float in [-1.0, 1.0]:
-		MeshKit.box(
-			tool, Vector3(side * 0.12, 1.3, -0.29), Vector3(0.07, 0.11, 0.05), Color("2b2b2b")
+		MeshKit.blob(
+			tool, Vector3(side * 0.42, -0.02, 0.03), Vector3(0.08, 0.11, 0.07), skin.darkened(0.08)
 		)
-	MeshKit.box(tool, Vector3(0.0, 1.16, -0.3), Vector3(0.2, 0.045, 0.04), Color("b5533c"))
-
-
-func _duck(tool: SurfaceTool) -> void:
-	var yellow: Color = Color("ffd23f")
-	MeshKit.prism(tool, Vector3(0.0, 0.1, 0.1), 0.34, 0.5, 0.3, 8, yellow.darkened(0.08))
-	MeshKit.prism(tool, Vector3(0.0, 0.4, 0.1), 0.5, 0.36, 0.34, 8, yellow)
-	MeshKit.prism(tool, Vector3(0.0, 0.74, -0.08), 0.26, 0.34, 0.2, 8, yellow)
-	MeshKit.prism(tool, Vector3(0.0, 0.94, -0.08), 0.34, 0.24, 0.28, 8, yellow.lightened(0.1))
-	MeshKit.box(tool, Vector3(0.0, 0.96, -0.46), Vector3(0.3, 0.1, 0.3), Color("ff8c42"))
-	MeshKit.box(tool, Vector3(0.0, 0.44, 0.62), Vector3(0.22, 0.2, 0.26), yellow.darkened(0.05))
-	for side: float in [-1.0, 1.0]:
-		MeshKit.box(
-			tool, Vector3(side * 0.16, 1.08, -0.36), Vector3(0.08, 0.12, 0.05), Color("2b2b2b")
+		# Rosy cheeks.
+		MeshKit.blob(
+			tool,
+			Vector3(side * 0.27, -0.12, -0.285),
+			Vector3(0.075, 0.05, 0.03),
+			skin.lerp(Color("ff6b6b"), 0.5)
 		)
-
-
-func _arm(side: float, duck: bool, shirt: Color) -> Node3D:
-	var pivot: Node3D = Node3D.new()
-	pivot.position = Vector3(side * 0.38, 0.72 if duck else 0.96, 0.0)
-	var tool: SurfaceTool = MeshKit.begin()
-	if duck:
-		MeshKit.box(tool, Vector3(side * 0.06, -0.2, 0.0), Vector3(0.1, 0.44, 0.3), Color("f2b90f"))
+	MeshKit.blob(tool, Vector3(0.0, -0.05, -0.4), Vector3(0.065, 0.06, 0.07), skin.darkened(0.06))
+	if hat.is_empty() or hat == "none":
+		# A tuft of hair for the hatless.
+		for tuft: int in 3:
+			MeshKit.blob(
+				tool,
+				Vector3(float(tuft - 1) * 0.13, 0.36, -0.04),
+				Vector3(0.14, 0.12, 0.2),
+				Color("6b3f23")
+			)
 	else:
-		MeshKit.box(tool, Vector3(0.0, -0.17, 0.0), Vector3(0.16, 0.34, 0.18), shirt.darkened(0.12))
-		MeshKit.box(tool, Vector3(0.0, -0.42, 0.0), Vector3(0.15, 0.18, 0.16), SKIN)
+		HatModel.add(tool, hat, Vector3(0.0, HEAD.y - 0.06, 0.0))
+
+
+func _duck_body(tool: SurfaceTool) -> void:
+	MeshKit.blob(tool, Vector3(0.0, 0.4, 0.08), Vector3(0.46, 0.36, 0.5), DUCK_COLOR)
+	MeshKit.blob(
+		tool,
+		Vector3(0.0, 0.62, 0.55),
+		Vector3(0.16, 0.12, 0.24),
+		DUCK_COLOR.darkened(0.04),
+		Basis(Vector3.RIGHT, -0.7)
+	)
+	MeshKit.blob(tool, Vector3(0.0, 0.36, -0.24), Vector3(0.3, 0.26, 0.22), Color("ffe17a"))
+
+
+func _arm(side: float, shirt: Color, skin: Color) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = SHOULDER * Vector3(side, 1.0, 1.0)
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(tool, Vector3(0.0, -0.12, 0.0), Vector3(0.115, 0.2, 0.115), shirt.darkened(0.08))
+	MeshKit.blob(tool, Vector3(0.0, -0.3, 0.0), Vector3(0.085, 0.14, 0.085), skin)
+	MeshKit.blob(tool, Vector3(0.0, -0.42, 0.0), Vector3(0.115, 0.1, 0.115), skin)
 	pivot.add_child(MeshKit.instance(tool))
 	return pivot
 
 
-func _hat(tool: SurfaceTool, hat: String) -> void:
-	var top: Vector3 = Vector3(0.0, 1.5, 0.0)
-	match hat:
-		"captain":
-			MeshKit.prism(tool, top, 0.3, 0.36, 0.2, 8, Color.WHITE)
-			MeshKit.box(
-				tool, top + Vector3(0.0, 0.02, -0.3), Vector3(0.42, 0.05, 0.24), Color("22303f")
-			)
-			MeshKit.box(
-				tool, top + Vector3(0.0, 0.1, -0.33), Vector3(0.12, 0.1, 0.04), Color("ffc93c")
-			)
-		"bucket":
-			MeshKit.prism(tool, top + Vector3(0.0, -0.08, 0.0), 0.36, 0.28, 0.4, 8, Color("8d99a6"))
-		"duck":
-			MeshKit.prism(tool, top, 0.2, 0.16, 0.16, 6, Color("ffd23f"))
-			MeshKit.prism(
-				tool, top + Vector3(0.0, 0.14, -0.08), 0.12, 0.1, 0.14, 6, Color("ffd23f")
-			)
-			MeshKit.box(
-				tool, top + Vector3(0.0, 0.2, -0.22), Vector3(0.1, 0.04, 0.1), Color("ff8c42")
-			)
-		"cone":
-			MeshKit.box(
-				tool, top + Vector3(0.0, 0.02, 0.0), Vector3(0.5, 0.05, 0.5), Color("ff7a1a")
-			)
-			MeshKit.prism(tool, top, 0.2, 0.05, 0.55, 8, Color("ff7a1a"))
-			MeshKit.prism(tool, top + Vector3(0.0, 0.2, 0.0), 0.15, 0.11, 0.12, 8, Color.WHITE)
-		"chef":
-			MeshKit.prism(tool, top, 0.24, 0.24, 0.22, 8, Color.WHITE)
-			MeshKit.prism(tool, top + Vector3(0.0, 0.22, 0.0), 0.36, 0.3, 0.24, 8, Color.WHITE)
-		"crown":
-			MeshKit.prism(tool, top, 0.28, 0.3, 0.14, 8, Color("ffc93c"))
-			for spike: int in 5:
-				var angle: float = TAU * float(spike) / 5.0
-				var at: Vector3 = top + Vector3(cos(angle) * 0.24, 0.14, sin(angle) * 0.24)
-				MeshKit.prism(tool, at, 0.07, 0.0, 0.18, 4, Color("ffdc7a"))
-		"pirate":
-			MeshKit.prism(tool, top, 0.44, 0.24, 0.12, 3, Color("22262b"), PI * 0.5)
-			MeshKit.prism(tool, top + Vector3(0.0, 0.1, 0.0), 0.24, 0.2, 0.16, 8, Color("22262b"))
-			MeshKit.box(tool, top + Vector3(0.0, 0.16, -0.24), Vector3(0.1, 0.1, 0.03), Color.WHITE)
+func _wing(side: float) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = Vector3(side * 0.4, 0.58, 0.0)
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(
+		tool, Vector3(0.0, -0.2, 0.02), Vector3(0.1, 0.27, 0.18), DUCK_COLOR.darkened(0.12)
+	)
+	pivot.add_child(MeshKit.instance(tool))
+	return pivot
+
+
+func _leg(side: float) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = Vector3(side * 0.14, 0.3, 0.0)
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(tool, Vector3(0.0, -0.1, 0.0), Vector3(0.12, 0.17, 0.12), PANTS)
+	MeshKit.blob(tool, Vector3(0.0, -0.24, -0.05), Vector3(0.13, 0.08, 0.19), Color("f2f2f2"))
+	pivot.add_child(MeshKit.instance(tool))
+	return pivot

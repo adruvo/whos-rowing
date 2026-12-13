@@ -207,7 +207,7 @@ func _client() -> void:
 		return
 	var game: Game = _game()
 	Engine.time_scale = _speed
-	game.set_input_source(_guest_input)
+	game.set_input_source(_guest_input, _is_pressing)
 	var shots: Dictionary[String, bool] = {}
 	var ended: bool = false
 	while not _failed and not ended:
@@ -306,6 +306,11 @@ func _guest_row(snapshot: LegSnapshot, slot: int) -> void:
 
 func _open_track() -> void:
 	_track = FileAccess.open(_out_dir.path_join("track.csv"), FileAccess.WRITE)
+
+
+## The scripted button went down after the last input tick, like a finger would do it.
+func _is_pressing() -> bool:
+	return _hold > OarSim.PULL_TICKS
 
 
 ## Prints and checks how the own input felt.

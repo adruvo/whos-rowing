@@ -135,43 +135,149 @@ func test_rhythm_ignores_same_side_and_bad_seats_and_decays() -> void:
 	assert_int(solo.streak).is_equal(3)
 
 
-func test_row_bot_follows_the_lead_after_a_short_delay() -> void:
-	var bot: RowBot = RowBot.new(1)
-	var rng: SimRng = SimRng.new(4)
-	var first_pull: int = -1
-	var pulled: int = 0
-	for tick: int in 60:
-		var row: float = bot.decide(tick == 0, false, 0.0, rng)
-		if row > 0.0:
-			pulled += 1
-			if first_pull < 0:
-				first_pull = tick
-			assert_float(row).is_equal_approx(RowBot.NEUTRAL_POWER, 0.0001)
-	assert_int(first_pull).is_between(RowBot.MIN_DELAY, RowBot.MAX_DELAY)
-	assert_int(pulled).is_equal(OarSim.PULL_TICKS + 1)
-	assert_float(bot.decide(false, false, 0.0, rng)).is_equal(0.0)
+## Ticks between the human's stroke and the duck's, per stroke. -1 = no stroke at all.
+func _duck_delays(bot: RowBot, beats: PackedInt32Array, seed_value: int) -> PackedInt32Array:
+	var rng: SimRng = SimRng.new(seed_value)
+	var delays: PackedInt32Array = PackedInt32Array()
+	for beat: int in beats:
+		var delay: int = -1
+		for tick: int in beat:
+			if bot.decide(tick == 0, false, 0.0, rng) != 0.0 and delay < 0:
+				delay = tick
+		delays.append(delay)
+	return delays
 
 
-func test_row_bot_steers_with_power_and_braces_with_the_crew() -> void:
+func _steady(count: int) -> PackedInt32Array:
+	var beats: PackedInt32Array = PackedInt32Array()
+	beats.resize(count)
+	beats.fill(32)
+	return beats
+
+
+func _slips(mood: RowBot.Mood, beats: PackedInt32Array, seed_value: int) -> PackedInt32Array:
+	var bot: RowBot = RowBot.new(1, mood)
+	var rng: SimRng = SimRng.new(seed_value)
+	var counts: PackedInt32Array = PackedInt32Array()
+	counts.resize(RowBot.Slip.size())
+	for beat: int in beats:
+		for tick: int in beat:
+			bot.decide(tick == 0, false, 0.0, rng)
+			counts[bot.slip] += 1
+	counts[RowBot.Slip.NONE] = 0
+	return counts
+
+
+func _total(counts: PackedInt32Array) -> int:
+	var total: int = 0
+	for value: int in counts:
+		total += value
+	return total
+
+
+func test_a_duck_follows_a_steady_beat_and_gets_focused() -> void:
+	var bot: RowBot = RowBot.new(1, RowBot.Mood.LATE)
+	var delays: PackedInt32Array = _duck_delays(bot, _steady(40), 4)
+	var close: int = 0
+	for delay: int in delays:
+		close += 1 if delay >= 0 and delay <= RowBot.SHARP_DELAY + 1 else 0
+	assert_int(close).is_greater(20)
+	assert_float(bot.focus).is_greater(RowBot.START_FOCUS)
+
+
+func test_hectic_rowing_confuses_the_ducks() -> void:
+	var hectic: PackedInt32Array = PackedInt32Array()
+	for stroke: int in 80:
+		hectic.append(24 + (stroke * 17) % 31)
+	for mood: int in RowBot.Mood.values():
+		var calm_slips: int = _total(_slips(mood as RowBot.Mood, _steady(80), 9))
+		var wild_slips: int = _total(_slips(mood as RowBot.Mood, hectic, 9))
+		assert_int(calm_slips).is_greater(0)
+		assert_int(wild_slips).is_greater(calm_slips)
+
+
+func test_every_mood_has_its_own_mistakes() -> void:
+	var late: PackedInt32Array = _slips(RowBot.Mood.LATE, _steady(200), 2)
+	assert_int(late[RowBot.Slip.LATE]).is_equal(_total(late))
+	var dreamy: PackedInt32Array = _slips(RowBot.Mood.DREAMY, _steady(200), 2)
+	assert_int(dreamy[RowBot.Slip.MISSED]).is_greater(0)
+	assert_int(dreamy[RowBot.Slip.LATE]).is_equal(0)
+	var eager: PackedInt32Array = _slips(RowBot.Mood.EAGER, _steady(200), 2)
+	assert_int(eager[RowBot.Slip.EARLY]).is_greater(0)
+	var moods: Array[int] = []
+	for seat: int in 3:
+		moods.append(RowBot.mood_for(seat, 7))
+	assert_array(moods).contains([RowBot.Mood.EAGER, RowBot.Mood.LATE, RowBot.Mood.DREAMY])
+
+
+func test_an_eager_duck_rows_alone_and_the_others_wait() -> void:
+	for mood: int in RowBot.Mood.values():
+		var bot: RowBot = RowBot.new(1, mood as RowBot.Mood)
+		var rng: SimRng = SimRng.new(1)
+		var rowed: bool = false
+		for tick: int in 200:
+			rowed = rowed or bot.decide(false, false, 0.0, rng) > 0.0
+		assert_bool(rowed).is_equal(mood == RowBot.Mood.EAGER)
+
+
+func test_a_shout_wakes_a_duck_up() -> void:
+	var bot: RowBot = RowBot.new(1, RowBot.Mood.DREAMY)
+	bot.focus = 0.1
+	bot.shout()
+	assert_float(bot.focus).is_equal_approx(0.1 + RowBot.SHOUT_FOCUS, 0.001)
+	bot.shout()
+	bot.shout()
+	assert_float(bot.focus).is_equal(1.0)
+
+
+func test_a_focused_duck_steers_and_braces_with_the_crew() -> void:
+	var powers: Array[float] = []
+	for steer: float in [-1.0, 1.0]:
+		var bot: RowBot = RowBot.new(1, RowBot.Mood.LATE)
+		bot.focus = 1.0
+		var rng: SimRng = SimRng.new(4)
+		var power: float = 0.0
+		for tick: int in 24:
+			power = maxf(power, bot.decide(tick == 0, false, steer, rng))
+		powers.append(power)
+	assert_float(powers[0]).is_greater(powers[1] + 0.4)
+	assert_float(powers[1]).is_greater_equal(RowBot.MIN_POWER)
+	assert_float(powers[0]).is_less_equal(RowBot.MAX_POWER)
+	var bracing: RowBot = RowBot.new(-1, RowBot.Mood.LATE)
 	var rng: SimRng = SimRng.new(4)
-	var right: RowBot = RowBot.new(1)
-	var strong: float = 0.0
-	for tick: int in 12:
-		strong = maxf(strong, right.decide(tick == 0, false, -1.0, rng))
-	var eased: RowBot = RowBot.new(1)
-	var weak: float = 0.0
-	for tick: int in 12:
-		weak = maxf(weak, eased.decide(tick == 0, false, 1.0, rng))
-	assert_float(strong).is_equal_approx(RowBot.MAX_POWER, 0.06)
-	assert_float(weak).is_equal_approx(RowBot.MIN_POWER, 0.001)
-	var bracing: RowBot = RowBot.new(-1)
-	var held: int = 0
 	for tick: int in 80:
-		if bracing.decide(tick == 0, tick > 3, 0.0, rng) > 0.0:
-			held += 1
-	assert_int(held).is_greater(70)
+		bracing.decide(tick == 0, tick > 3, 0.0, rng)
+	assert_float(bracing.decide(false, true, 0.0, rng)).is_greater(0.0)
 	assert_float(bracing.decide(false, false, 0.0, rng)).is_equal(0.0)
-	assert_float(RowBot.new(1).decide(false, true, 0.0, rng)).is_equal(0.0)
+
+
+func test_a_long_streak_pulls_harder() -> void:
+	assert_float(OarSim.sync_boost(1)).is_equal_approx(OarSim.SYNC_BOOST, 0.001)
+	assert_float(OarSim.sync_boost(5)).is_greater(OarSim.sync_boost(2))
+	assert_float(OarSim.sync_boost(99)).is_equal(OarSim.sync_boost(OarSim.STREAK_CAP + 1))
+
+
+func test_an_oar_can_be_restored_in_the_middle_of_a_stroke() -> void:
+	var original: OarSim = OarSim.new()
+	for tick: int in 7:
+		original.step(1.0, 0.0)
+	var copy: OarSim = OarSim.new()
+	copy.restore(original.phase, original.progress(), original.direction, true)
+	for tick: int in 40:
+		var row: float = 1.0 if tick < 5 else 0.0
+		original.step(row, 0.0)
+		copy.step(row, 0.0)
+		assert_int(copy.phase).is_equal(original.phase)
+		assert_int(copy.ticks).is_equal(original.ticks)
+
+
+func test_an_odd_boat_is_balanced() -> void:
+	for seats: int in [2, 3, 4]:
+		var spec: BoatSpec = BoatSpec.from_upgrades({}, seats)
+		var pull: float = 0.0
+		for seat: int in spec.seat_count:
+			pull += spec.side_balance(seat) * float(BoatSpec.seat_side(seat))
+		assert_float(pull).is_equal_approx(0.0, 0.001)
 
 
 func test_player_input_round_trips_through_bytes() -> void:

@@ -8,7 +8,7 @@ Four layers, from fast to slow. All of them are run by CI except the Windows scr
 | Unit and integration tests | `tools\run_tests.cmd --headless` | Rules, save, settings, platform, store, UI navigation |
 | Coverage report | `tools\coverage_report.cmd` | Every non-view class is named in a test |
 | Visual playtest | `tools\autoplay.cmd` | The real game plays a whole voyage from the menu; screenshots |
-| Network test | `tools\net_test.cmd` | Host and guest processes on localhost play a voyage and must agree |
+| Network test | `tools\net_test.cmd` | 2 to 4 processes play a voyage, also on a simulated bad line, and must agree |
 
 ## Lint and type check
 
@@ -115,6 +115,7 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 tools\autoplay.cmd                    1920x1080, screenshots in out\smoke
 tools\autoplay.cmd 1280x800           Steam Deck size
 tools\autoplay.cmd 1920x1080 peek --river=2 --leg=3     a quick look at one leg
+tools\autoplay.cmd 1920x1080 falls --river=1            the first waterfall, step by step
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -132,33 +133,46 @@ The screenshots are for looking at. After any visible change open them and check
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
 device. `out/` is ignored by git and by Godot (`out/.gdignore`).
 
-## Network test (two processes)
+## Network test (2 to 4 processes)
 
 ```
-tools\net_test.cmd                 windowed, screenshots in out\host and out\client
-tools\net_test.cmd --headless      as CI runs it (tools/net_test.sh on Linux)
-tools\net_test.cmd "" 1            real time, for honest bandwidth numbers
+tools\net_test.cmd                                windowed, screenshots in out\host, out\guest1
+tools\net_test.cmd --headless                     host and one guest (tools/net_test.sh on Linux)
+tools\net_test.cmd --headless 4 3 120 20 2        speed, guests, round trip ms, jitter ms, loss %
+tools\net_test.cmd --headless 1 3 120 20 2        the same in real time, for honest numbers
 ```
 
-Starts two instances of the real game (`--netplay=host`, `--netplay=client`,
-`tools/netplay.gd`). The host opens an ENet lobby on localhost, the guest joins, both sit
-down; the host's seat is rowed by the `AutoPilot`, the guest rows from what it sees in
-snapshots. They play the demo voyage (two legs with the boatyard between). Both write
-`out/<role>/track.csv`; `tools/net_compare.gd` then requires that
+Starts real instances of the game (`--netplay=host`, `--netplay=guest1` to `guest3`,
+`tools/netplay.gd`). The host opens an ENet lobby on localhost, the guests join, all sit
+down and every process rows its own seat. They play the demo voyage (two legs with the
+boatyard between). With a round trip, jitter or loss every process holds back and drops
+what it receives (`NetConditions`). Each writes `out/<role>/track.csv`;
+`tools/net_compare.gd` then requires that
 
-- snapshots with the same leg and tick hold the same boat position on both sides,
-- the boat each instance had on screen at the same wall clock moment is within 1 m
-  times the game speed of the run,
-- both reached the end of the last leg.
+- every process reached the end of the last leg,
+- snapshots with the same leg and tick hold the same boat position on all sides,
+- the own stroke of a guest was on its screen within 2 frames of the button,
+- the own character stays close to where the host has it,
+- the boat on a guest's screen is within a tolerance of the host's at the same wall clock
+  moment. The tolerance grows with the round trip and with the speed of the run.
 
-It prints bytes sent and received and frame times. The same session logic is also
-covered in one process by `test/unit/net_test.gd` and `test/integration/game_flow_test.gd`.
+It prints bytes sent and received and frame times. The same parts are covered in one
+process by `test/unit/guest_prediction_test.gd` (a host and a guest with 120 ms between
+them), `test/unit/net_test.gd` and `test/integration/game_flow_test.gd`.
 
 ## Balance test
 
-`test/unit/balance_test.gd` plays seeded voyages with `AutoPilot` crews of different
-skill on every river and checks that good crews win, sloppy crews lose cargo, payouts stay
-in the range the boatyard prices assume and the same seed gives the same result.
+`test/unit/balance_test.gd` plays seeded voyages with `AutoPilot` crews. Good crews win,
+sloppy crews lose cargo, payouts stay in the range the boatyard prices assume. The
+comparison that matters most: a crew that rows on one beat (`Style.TOGETHER`) against one
+that pulls whenever it likes (`Style.CHAOS`). The chaotic crew must bump at least twice as
+often, sit sideways, lose more cargo and earn much less, and still usually arrive.
+
+For tuning, the same crews with all numbers:
+
+```
+godot --headless --path . -s res://tools/sim_probe.gd -- [voyages] [river] [sloppy] [players]
+```
 
 ## Performance bench
 
@@ -177,7 +191,8 @@ it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame
 `chickensoft-games/setup-godot@v2`, Godot 4.7.2 without .NET, export templates included):
 
 1. `gdformat --check`, `gdlint`
-2. import, type check, all tests headless, two process network test, coverage report
+2. import, type check, all tests headless, network tests (2 processes, then 4 with 120 ms and loss),
+   coverage report
 3. export Windows and Linux (full and demo), start the Linux build headless for 120 frames
 4. upload test reports and builds as artifacts
 

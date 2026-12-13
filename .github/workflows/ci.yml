@@ -66,6 +66,9 @@ jobs:
       - name: Network test (host and guest processes on localhost must agree)
         run: sh tools/net_test.sh
 
+      - name: Network test (host and 3 guests, 120 ms round trip, 20 ms jitter, 2 % loss)
+        run: sh tools/net_test.sh 4 3 120 20 2
+
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
 

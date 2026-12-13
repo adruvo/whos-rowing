@@ -23,6 +23,24 @@ func _run(
 		boat.step(river, used, forces, braces, 0.0)
 
 
+func test_a_boat_wedged_between_rocks_is_lifted_free_by_the_river() -> void:
+	var river: River = SimFixtures.straight(300.0, 11.0, 2.0)
+	river.rocks.append(Vector3(-2.5, 60.0, 1.2))
+	river.rocks.append(Vector3(2.5, 60.0, 1.2))
+	var boat: BoatSim = BoatSim.new()
+	var spec: BoatSpec = BoatSpec.from_upgrades({}, 1)
+	boat.position = Vector2(0.0, 57.0)
+	boat.heading = PI * 0.5
+	var idle: PackedFloat32Array = [0.0, 0.0]
+	for tick: int in BoatSim.PINNED_TICKS:
+		boat.step(river, spec, idle, idle, 0.0)
+	assert_float(boat.position.y).is_less(60.0)
+	for tick: int in 300:
+		boat.step(river, spec, idle, idle, 0.0)
+	assert_float(boat.position.y).is_greater(64.0)
+	assert_float(boat.squeeze()).is_equal(0.0)
+
+
 func test_axes_and_local_conversion() -> void:
 	var boat: BoatSim = BoatSim.new()
 	assert_vector(boat.forward()).is_equal_approx(Vector2(0.0, 1.0), Vector2(0.001, 0.001))

@@ -1,8 +1,8 @@
 class_name MeshKit
 extends RefCounted
 ## Helpers for building flat shaded, vertex colored low-poly meshes in code.
-## Every triangle gets its own normal, turned to the side of a hint, and materials do
-## not cull, so the order of the corners never matters.
+## Every triangle gets its own normal and winding, turned to the side of a hint, so the
+## order of the corners never matters.
 
 static var _shared: StandardMaterial3D
 
@@ -18,6 +18,8 @@ static func material() -> StandardMaterial3D:
 	if _shared == null:
 		_shared = StandardMaterial3D.new()
 		_shared.vertex_color_use_as_albedo = true
+		# The palette is written in sRGB. Read as linear it washes out to near white.
+		_shared.vertex_color_is_srgb = true
 		_shared.roughness = 0.95
 		_shared.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _shared
@@ -46,8 +48,14 @@ static func tri(
 	tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color, hint: Vector3
 ) -> void:
 	var normal: Vector3 = (b - a).cross(c - a).normalized()
+	# Front faces are clockwise. The renderer turns the normal of a back face around, so a
+	# wrong order would light the triangle from the wrong side.
 	if normal.dot(hint) < 0.0:
 		normal = -normal
+	else:
+		var swap: Vector3 = b
+		b = c
+		c = swap
 	tool.set_color(color)
 	tool.set_normal(normal)
 	tool.add_vertex(a)
@@ -146,6 +154,64 @@ static func prism(
 			color.darkened(0.3),
 			Vector3.DOWN
 		)
+
+
+## A round pole that starts at a point and runs along the Y axis of a basis.
+## radii: at the start and at the end.
+static func prism_along(
+	tool: SurfaceTool, start: Vector3, basis: Basis, radii: Vector2, height: float, color: Color
+) -> void:
+	var sides: int = 8
+	var end: Vector3 = start + basis.y * height
+	for side: int in sides:
+		var angle_a: float = TAU * float(side) / float(sides)
+		var angle_b: float = TAU * float(side + 1) / float(sides)
+		var dir_a: Vector3 = basis.x * cos(angle_a) + basis.z * sin(angle_a)
+		var dir_b: Vector3 = basis.x * cos(angle_b) + basis.z * sin(angle_b)
+		quad(
+			tool,
+			start + dir_a * radii.x,
+			start + dir_b * radii.x,
+			end + dir_b * radii.y,
+			end + dir_a * radii.y,
+			color,
+			dir_a + dir_b
+		)
+		tri(tool, end, end + dir_a * radii.y, end + dir_b * radii.y, color, basis.y)
+		tri(tool, start, start + dir_a * radii.x, start + dir_b * radii.x, color, -basis.y)
+
+
+## A smooth, round shape: an ellipsoid with the given radii. Darker below, so it reads
+## as round in flat light too.
+static func blob(
+	tool: SurfaceTool,
+	center: Vector3,
+	radii: Vector3,
+	color: Color,
+	basis: Basis = Basis.IDENTITY,
+	sides: int = 14,
+	rings: int = 9
+) -> void:
+	for ring: int in rings:
+		for side: int in sides:
+			var corners: Array[Vector2] = [
+				Vector2(side, ring),
+				Vector2(side + 1, ring + 1),
+				Vector2(side + 1, ring),
+				Vector2(side, ring),
+				Vector2(side, ring + 1),
+				Vector2(side + 1, ring + 1),
+			]
+			for corner: Vector2 in corners:
+				var around: float = TAU * corner.x / float(sides)
+				var down: float = PI * corner.y / float(rings)
+				var unit: Vector3 = Vector3(
+					sin(down) * cos(around), cos(down), sin(down) * sin(around)
+				)
+				var normal: Vector3 = (basis * (unit / radii)).normalized()
+				tool.set_color(color.darkened(0.14 * clampf(-normal.y, 0.0, 1.0)))
+				tool.set_normal(normal)
+				tool.add_vertex(center + basis * (unit * radii))
 
 
 ## A lumpy rock around the origin with radius about 1, shaped by a seed.

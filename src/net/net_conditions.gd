@@ -14,6 +14,7 @@ var dropped: int = 0
 var _rng: SimRng
 var _held: Array[Dictionary] = []
 var _last_reliable: float = 0.0
+var _count: int = 0
 
 
 func _init(
@@ -35,7 +36,8 @@ func hold(from: int, bytes: PackedByteArray, reliable: bool, now_msec: float) ->
 	if reliable:
 		due = maxf(due, _last_reliable)
 		_last_reliable = due
-	_held.append({"due": due, "from": from, "bytes": bytes})
+	_held.append({"due": due, "from": from, "bytes": bytes, "order": _count})
+	_count += 1
 
 
 ## Packets whose time has come, as {"from": int, "bytes": PackedByteArray}, oldest first.
@@ -56,4 +58,9 @@ func take_due(now_msec: float) -> Array[Dictionary]:
 static func _by_due(a: Dictionary, b: Dictionary) -> bool:
 	var first: float = a["due"]
 	var second: float = b["due"]
-	return first < second
+	if first != second:
+		return first < second
+	# Equal times keep the order of arrival, the sort itself does not promise that.
+	var earlier: int = a["order"]
+	var later: int = b["order"]
+	return earlier < later

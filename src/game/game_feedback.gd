@@ -3,6 +3,12 @@ extends RefCounted
 ## Turns sim events into sound, splashes, shake and pop texts. No rules here: dropping an
 ## event only loses feedback.
 
+## A run of this many strokes in sync makes the crew cheer, and every further one again.
+const CHEER_STREAK: int = 5
+const SLIP_KEYS: Array[String] = [
+	"", "POP_SLIP_EARLY", "POP_SLIP_LATE", "POP_SLIP_MISSED", "POP_SLIP_BACK"
+]
+
 var world: WorldView
 var hud: Hud
 var my_slot: int = 0
@@ -19,24 +25,28 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 	var at: Vector2 = world.project(event.position)
 	match event.type:
 		SimEvent.Type.STROKE:
-			Audio.play_sfx(&"stroke" if event.value > 0.0 else &"stroke_back", 0.12)
-			if event.who % 2 == 0:
-				Audio.play_sfx(&"squeak", 0.2)
-			world.splash_at(world.blade_position(event.who), 0.3)
+			Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
+			Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
+			world.splash_at(world.blade_position(event.who), 0.42)
 		SimEvent.Type.SYNC:
 			Audio.play_sfx(&"sync", 0.04)
 			var text: String = hud.tr("POP_SYNC")
 			if event.value > 1.5:
 				text += " x%d" % roundi(event.value)
-			hud.pop(text, world.project(snapshot.boat_position, 3.2), Palette.ACCENT)
+			if roundi(event.value) >= CHEER_STREAK and roundi(event.value) % CHEER_STREAK == 0:
+				world.cheer(1.1)
+				Audio.play_sfx(&"hooray", 0.05)
+			hud.pop(text, world.project(snapshot.boat_position, 3.0), Palette.ACCENT, "sync")
+		SimEvent.Type.SLIP:
+			_slip(event)
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
 			hud.pop(hud.tr("POP_CRAB"), at, Palette.CORAL)
 		SimEvent.Type.BUMP:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
-			Audio.play_sfx(&"splash", 0.15)
-			world.splash(event.position, 0.8)
+			Audio.play_sfx(&"splash_mid", 0.15)
+			world.splash(event.position, 0.9)
 			hud.pop(_crate_text(snapshot, event.who, "POP_OVERBOARD"), at, Palette.CORAL)
 		SimEvent.Type.CRATE_LOST:
 			Audio.play_sfx(&"deny")
@@ -49,22 +59,35 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			world.squash_crate(event.who)
 			hud.pop(hud.tr("POP_CRACK"), at, Palette.CORAL)
 		_:
-			_crew(event, at)
+			_crew(event, at, snapshot)
+
+
+## A duck got it wrong. Only now and then worth a text, the face says the rest.
+func _slip(event: SimEvent) -> void:
+	var slip: int = clampi(roundi(event.value), 0, SLIP_KEYS.size() - 1)
+	world.blunder(event.who, slip)
+	Audio.play_sfx(&"quack_sleepy" if slip == RowBot.Slip.MISSED else &"quack_short", 0.12)
+	if slip > 0:
+		var at: Vector2 = world.project(event.position) + Vector2(120.0, 0.0)
+		hud.pop(hud.tr(SLIP_KEYS[slip]), at, Color("fff1d0"), "slip")
 
 
 func _bump(event: SimEvent) -> void:
 	var power: float = clampf(event.value / 4.0, 0.15, 1.0)
-	Audio.play_sfx(&"thunk", 0.2)
+	Audio.play_sfx(&"thunk_big" if event.value > 2.4 else &"thunk", 0.15)
+	if event.value > 1.2:
+		world.squash_crew(power * 0.5)
 	world.add_shake(power)
 	world.chips(event.position, power)
-	world.splash(event.position, power * 0.7)
+	world.splash(event.position, power * 0.9)
+	Audio.play_sfx(&"splash_small", 0.2)
 	if event.value > 2.4:
 		hud.pop(hud.tr("POP_OUCH"), world.project(event.position), Palette.CORAL)
 		if allow_hit_stop:
 			HitStop.trigger(hud.get_tree(), 0.05)
 
 
-func _crew(event: SimEvent, at: Vector2) -> void:
+func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 	match event.type:
 		SimEvent.Type.SPLASH:
 			Audio.play_sfx(&"splash_big", 0.1)
@@ -91,20 +114,28 @@ func _crew(event: SimEvent, at: Vector2) -> void:
 			Audio.play_sfx(&"place", 0.1)
 			world.squash_player(event.who)
 		SimEvent.Type.SIT, SimEvent.Type.STAND:
-			Audio.play_sfx(&"squeak", 0.1)
+			Audio.play_sfx(&"creak_a", 0.1)
 			world.squash_player(event.who)
 		SimEvent.Type.FALLS:
+			hud.clear_pops()
 			Audio.play_sfx(&"whoosh")
-			hud.pop(hud.tr("POP_FALLS"), at, Palette.WATER)
+			Audio.play_sfx(&"scream", 0.06)
+			var high: Vector2 = world.project(snapshot.boat_position, 5.2)
+			hud.pop(hud.tr("POP_FALLS"), high, Palette.ACCENT, "falls")
 		SimEvent.Type.LAND:
-			Audio.play_sfx(&"splash_big")
-			world.add_shake(0.9)
-			world.splash(event.position, 1.8)
+			Audio.play_sfx(&"splash_huge")
+			Audio.play_sfx(&"thunk_big")
+			world.add_shake(1.0)
+			world.squash_crew(0.9)
+			_landing(snapshot)
+			var high: Vector2 = world.project(snapshot.boat_position, 5.6)
+			hud.pop(hud.tr("POP_LANDING"), high, Palette.ACCENT, "falls")
 		SimEvent.Type.CAST_OFF:
 			Audio.play_sfx(&"sync")
 			hud.pop(hud.tr("POP_CAST_OFF"), at, Palette.ACCENT)
 		SimEvent.Type.FINISH:
 			Audio.play_sfx(&"fanfare")
+			world.cheer(2.5)
 		SimEvent.Type.SUNK:
 			Audio.play_sfx(&"sad")
 		SimEvent.Type.HONK:
@@ -113,6 +144,14 @@ func _crew(event: SimEvent, at: Vector2) -> void:
 		SimEvent.Type.DENY:
 			if event.who == my_slot:
 				Audio.play_sfx(&"deny")
+
+
+## The boat comes down: a crown of water all around the hull.
+func _landing(snapshot: LegSnapshot) -> void:
+	for drop: int in 8:
+		var angle: float = TAU * float(drop) / 8.0
+		var local: Vector2 = Vector2(sin(angle) * 2.0, cos(angle) * 4.2)
+		world.splash(snapshot.local_to_world(local), 1.9 if drop % 2 == 0 else 1.3)
 
 
 func _crate_text(snapshot: LegSnapshot, id: int, key: String) -> String:

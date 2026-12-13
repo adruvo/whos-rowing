@@ -150,14 +150,14 @@ func step(
 
 
 ## Throws every deck crate in a seeded random direction (waterfall landing).
-func scatter(strength: float, rng: SimRng) -> void:
+func scatter(strength: float, rng: SimRng, boat: BoatSim) -> void:
 	for crate: CrateState in crates:
 		if crate.zone != CrateState.Zone.DECK:
 			continue
 		var angle: float = rng.range_float(0.0, TAU)
 		var grip: float = CrateDefs.GRIP[crate.type]
 		crate.slide += Vector2.RIGHT.rotated(angle) * strength * rng.range_float(0.5, 1.0) / grip
-		_crack(crate, strength, Vector2.ZERO)
+		_crack(crate, strength, boat.to_world(crate.position))
 
 
 ## Sweeps crates at or above a level off the boat (low bridge).
@@ -194,7 +194,9 @@ func _slide(
 	var over_y: bool = absf(at.y) > BoatSpec.HALF_LENGTH - 0.42
 	if over_x or over_y:
 		var out_speed: float = absf(slide.x) if over_x else absf(slide.y)
-		if crate.level > 0 or out_speed > spec.rail_speed:
+		# The very last crate is tied down: nobody arrives with nothing to laugh about.
+		var loose: bool = crate.level > 0 or out_speed > spec.rail_speed
+		if loose and aboard_count() > 1:
 			var outward: Vector2 = (
 				Vector2(signf(at.x), 0.0) if over_x else Vector2(0.0, signf(at.y))
 			)

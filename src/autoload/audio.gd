@@ -5,6 +5,7 @@ extends Node
 const SFX_PLAYERS: int = 12
 const UI_PLAYERS: int = 4
 const MUSIC_FADE_SECONDS: float = 0.6
+const BED_SILENT_DB: float = -60.0
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -14,6 +15,8 @@ var _next_ui: int = 0
 var _music: AudioStreamPlayer
 var _ui_quiet_until_msec: int = 0
 var _shanty: AudioStream
+var _calm_bed: AudioStreamPlayer
+var _wild_bed: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -33,6 +36,11 @@ func _ready() -> void:
 	register(&"ui_back", SfxSynth.back())
 	register(&"ui_error", SfxSynth.error())
 	register(&"pickup", SfxSynth.pickup())
+	var river: Dictionary[StringName, AudioStreamWAV] = RiverSynth.sounds()
+	for sound: StringName in river:
+		register(sound, river[sound])
+	_calm_bed = _make_player(&"SFX")
+	_wild_bed = _make_player(&"SFX")
 	var game: Dictionary[StringName, AudioStream] = SfxSynth.game_sounds()
 	for sound: StringName in game:
 		register(sound, game[sound])
@@ -76,6 +84,39 @@ func play_shanty() -> void:
 	if _shanty == null:
 		_shanty = SfxSynth.shanty()
 	play_music(_shanty)
+
+
+## The sound of the river under everything else. wild 0 is calm water, 1 a waterfall.
+## Call every frame; the beds start on the first call.
+func set_river(wild: float, delta: float) -> void:
+	if _calm_bed.stream == null:
+		_calm_bed.stream = RiverSynth.river_bed(0.0)
+		_wild_bed.stream = RiverSynth.river_bed(1.0)
+	for bed: AudioStreamPlayer in [_calm_bed, _wild_bed]:
+		if not bed.playing:
+			bed.volume_db = BED_SILENT_DB
+			bed.play()
+	var part: float = clampf(wild, 0.0, 1.0)
+	var pace: float = minf(delta * 2.5, 1.0)
+	_set_bed(_calm_bed, lerpf(0.34, 0.16, part), pace)
+	_set_bed(_wild_bed, part * part * 0.62, pace)
+
+
+func stop_river() -> void:
+	_calm_bed.stop()
+	_wild_bed.stop()
+
+
+## Loudness of the calm and the wild river bed, 0..1.
+func river_levels() -> Vector2:
+	if not _calm_bed.playing:
+		return Vector2.ZERO
+	return Vector2(db_to_linear(_calm_bed.volume_db), db_to_linear(_wild_bed.volume_db))
+
+
+static func _set_bed(bed: AudioStreamPlayer, level: float, pace: float) -> void:
+	var now: float = db_to_linear(bed.volume_db)
+	bed.volume_db = maxf(linear_to_db(lerpf(now, level, pace)), BED_SILENT_DB)
 
 
 func stop_music() -> void:

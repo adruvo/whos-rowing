@@ -35,8 +35,8 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek), screenshots in out\<scenario>
-tools\net_test.cmd [--headless]      host + guest processes on localhost, then net_compare
+tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls), PNGs in out\<scenario>
+tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd                      frame time of the busiest leg, sim cost per tick
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
@@ -90,7 +90,12 @@ tools\export.cmd [demo]              release builds in build\
   `NetSession._pending_fail`.
 - A typed constant of nested packed arrays (`const X: Array[PackedColorArray] = [[...]]`)
   comes out empty in 4.7.2. Use one flat packed array and index it.
-- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek`, `--netplay=host|client`
+- A guest's own oar and character are predicted with the same sim classes the host runs
+  (`GuestPredictor`). Change movement in `CrewMotion` / `OarSim`, never only in `CrewSim`.
+- `MeshKit` needs `vertex_color_is_srgb` and correct winding: without the first the
+  palette looks washed out, with the wrong winding faces are lit from behind.
+- `Array.sort_custom` is not stable: give equal elements a tie breaker.
+- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls`, `--netplay=host|guest1`
   with `--speed=N --port=N --demo`.
 
 ## Changing shared pieces

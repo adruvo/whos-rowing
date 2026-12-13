@@ -3,8 +3,6 @@ extends Control
 ## Heads-up display of a leg: coins, crates aboard, river progress, hull, the local oar,
 ## crew sync, contextual input hints, the dock countdown and floating pop texts.
 
-const POP_POOL: int = 12
-
 var _coins: Label
 var _crates: Label
 var _title: Label
@@ -18,10 +16,10 @@ var _hints: HintBar
 var _hint_id: String = ""
 var _banner: Label
 var _banner_text: String = ""
-var _pops: Array[Label] = []
-var _next_pop: int = 0
-var _pop_stack: int = 0
-var _last_pop_msec: int = 0
+var _board: PopBoard = PopBoard.new()
+var _pops: Dictionary[PopBoard.Pop, Label] = {}
+var _free_pops: Array[Label] = []
+var _pop_tweens: Dictionary[Label, Tween] = {}
 var _shown_coins: int = -1
 
 
@@ -51,12 +49,12 @@ func _ready() -> void:
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_banner)
-	for index: int in POP_POOL:
+	for index: int in PopBoard.MAX_SHOWN + 1:
 		var pop: Label = _label("PopLabel", "")
 		pop.visible = false
 		pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(pop)
-		_pops.append(pop)
+		_free_pops.append(pop)
 
 
 func set_title(river_key: String, leg: int, legs: int) -> void:
@@ -135,35 +133,74 @@ func banner_text() -> String:
 	return _banner_text
 
 
-## Floating text at a screen position that rises and fades.
-func pop(text: String, at: Vector2, color: Color = Palette.ACCENT) -> void:
-	var label: Label = _pops[_next_pop]
-	_next_pop = (_next_pop + 1) % _pops.size()
-	label.text = text
-	label.visible = true
-	label.modulate = Color(color, 1.0)
-	label.reset_size()
-	var limit: Vector2 = size - label.size - Vector2(20.0, 20.0)
-	# Pops that come close together stack upward instead of covering each other.
+## Floating text at a screen position that pops up, drifts and fades. The same text
+## again while the first is still there counts up instead: "CRACK! x3". key groups texts
+## that replace each other, by default the text itself.
+func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String = "") -> void:
 	var now: int = Time.get_ticks_msec()
-	_pop_stack = _pop_stack + 1 if now - _last_pop_msec < 500 else 0
-	_last_pop_msec = now
-	var lifted: Vector2 = at - Vector2(0.0, 46.0 * float(_pop_stack % 4))
-	var start: Vector2 = (lifted - label.size * 0.5).clamp(Vector2(20.0, 120.0), limit)
-	label.position = start
+	_board.expire(now)
+	var group: String = text if key.is_empty() else key
+	var shown: PopBoard.Pop = _board.find(group)
+	if shown != null and _pops.has(shown):
+		_board.repeat(shown, now)
+		var old: Label = _pops[shown]
+		old.text = "%s x%d" % [text, shown.count] if key.is_empty() else text
+		old.reset_size()
+		old.position.x = shown.rect.get_center().x - old.size.x * 0.5
+		_animate_pop(old, false)
+		return
+	if _free_pops.is_empty():
+		_retire_pops()
+	var label: Label = _free_pops.pop_back()
+	label.text = text
+	label.reset_size()
+	var area: Rect2 = Rect2(20.0, 130.0, size.x - 40.0, size.y - 300.0)
+	# Room for the counter, so a growing text does not run into its neighbour.
+	var room: Vector2 = label.size + Vector2(64.0, 0.0)
+	var place: PopBoard.Pop = _board.add(group, at, room, area, now)
+	_retire_pops()
+	_pops[place] = label
+	label.position = place.rect.get_center() - label.size * 0.5
+	label.modulate = Color(color, 1.0)
+	label.visible = true
+	_animate_pop(label, true)
+
+
+## Wipes all floating texts, for a moment that needs the whole picture.
+func clear_pops() -> void:
+	_board.pops.clear()
+	_retire_pops()
+
+
+## Takes back the labels of texts the board has dropped.
+func _retire_pops() -> void:
+	for pop: PopBoard.Pop in _pops.keys():
+		if _board.pops.has(pop):
+			continue
+		var label: Label = _pops[pop]
+		_pops.erase(pop)
+		if _pop_tweens.has(label):
+			_pop_tweens[label].kill()
+		label.hide()
+		_free_pops.append(label)
+
+
+func _animate_pop(label: Label, fresh: bool) -> void:
+	if _pop_tweens.has(label):
+		_pop_tweens[label].kill()
 	label.pivot_offset = label.size * 0.5
+	label.modulate.a = 1.0
 	var tween: Tween = label.create_tween()
-	if Juice.reduced_motion:
-		tween.tween_interval(0.9)
-	else:
-		label.scale = Vector2.ONE * 0.5
+	_pop_tweens[label] = tween
+	if not Juice.reduced_motion:
+		label.scale = Vector2.ONE * (0.4 if fresh else 1.12)
 		(
 			tween
-			. tween_property(label, "scale", Vector2.ONE, 0.16)
+			. tween_property(label, "scale", Vector2.ONE, 0.18)
 			. set_trans(Tween.TRANS_BACK)
 			. set_ease(Tween.EASE_OUT)
 		)
-		tween.parallel().tween_property(label, "position", start - Vector2(0.0, 70.0), 0.9)
+	tween.tween_interval(0.65)
 	tween.tween_property(label, "modulate:a", 0.0, 0.25)
 	tween.tween_callback(label.hide)
 

@@ -6,7 +6,7 @@ extends RefCounted
 const STEP: float = 2.0
 const DOCK_Y: float = 12.0
 const FINISH_MARGIN: float = 22.0
-const FALL_DROP: float = 3.2
+const FALL_DROP: float = 5.0
 
 var length: float = 0.0
 var river_index: int = 0

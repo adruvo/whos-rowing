@@ -48,6 +48,19 @@ func test_negative_delta_is_ignored_and_reset_clears() -> void:
 	assert_float(ticker.alpha()).is_equal(0.0)
 
 
+func test_a_rushed_tick_comes_early_and_keeps_the_pace() -> void:
+	var ticker: FixedTick = FixedTick.new(30)
+	var frame: float = 1.0 / 120.0
+	assert_int(ticker.advance(frame)).is_equal(0)
+	assert_bool(ticker.rush()).is_true()
+	assert_bool(ticker.rush()).is_false()
+	assert_float(ticker.alpha()).is_equal(0.0)
+	var ticks: int = 1
+	for step: int in 119:
+		ticks += ticker.advance(frame)
+	assert_int(ticks).is_between(29, 30)
+
+
 func test_invalid_rates_are_made_safe() -> void:
 	var ticker: FixedTick = FixedTick.new(0, 0)
 	assert_float(ticker.tick_seconds).is_equal(1.0)

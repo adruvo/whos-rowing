@@ -60,13 +60,14 @@ func _snapshot() -> LegSnapshot:
 	var snapshot: LegSnapshot = LegSnapshot.new()
 	snapshot.capture(leg, events, 40)
 	snapshot.leg = 3
+	snapshot.player_ack[1] = 70000
 	return snapshot
 
 
 func test_snapshot_survives_the_codec_within_a_centimeter() -> void:
 	var snapshot: LegSnapshot = _snapshot()
 	var bytes: PackedByteArray = SnapshotCodec.encode(snapshot)
-	assert_int(bytes.size()).is_less(260)
+	assert_int(bytes.size()).is_less(268)
 	var back: LegSnapshot = SnapshotCodec.decode(bytes)
 	assert_object(back).is_not_null()
 	assert_int(back.tick).is_equal(snapshot.tick)
@@ -83,6 +84,7 @@ func test_snapshot_survives_the_codec_within_a_centimeter() -> void:
 	assert_float(back.sync_meter).is_equal_approx(snapshot.sync_meter, 0.005)
 	assert_int(back.streak).is_equal(snapshot.streak)
 	assert_int(back.loaded).is_equal(snapshot.loaded)
+	assert_array(Array(back.player_ack)).is_equal(Array(snapshot.player_ack))
 	assert_array(Array(back.oar_phase)).is_equal(Array(snapshot.oar_phase))
 	assert_array(Array(back.oar_direction)).is_equal(Array(snapshot.oar_direction))
 	assert_array(Array(back.oar_owner)).is_equal(Array(snapshot.oar_owner))

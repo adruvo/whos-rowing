@@ -20,6 +20,8 @@ func _init(ticks_per_second: int = 60, max_ticks: int = 5) -> void:
 ## Time above max_ticks_per_frame is dropped so a long stall cannot cause a spiral.
 func advance(delta: float) -> int:
 	_accumulator += maxf(delta, 0.0)
+	if _accumulator < 0.0:
+		return 0
 	var ticks: int = floori(_accumulator / tick_seconds + 0.000001)
 	if ticks > max_ticks_per_frame:
 		ticks = max_ticks_per_frame
@@ -28,6 +30,17 @@ func advance(delta: float) -> int:
 		_accumulator = maxf(_accumulator - float(ticks) * tick_seconds, 0.0)
 	tick_count += ticks
 	return ticks
+
+
+## Starts the next tick now instead of waiting for its time, for an input that should not
+## wait. The tick after it comes that much later, so the pace stays the same. Returns
+## false when the last tick was already early.
+func rush() -> bool:
+	if _accumulator < 0.0:
+		return false
+	_accumulator -= tick_seconds
+	tick_count += 1
+	return true
 
 
 ## Fraction of the next tick already elapsed, for render interpolation.

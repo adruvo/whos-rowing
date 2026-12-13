@@ -35,8 +35,8 @@ func _ready() -> void:
 	shade.anchor_right = 0.62
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
-	_world.camera_side = -6.5
-	_world.camera_distance = 0.95
+	_world.camera.side = -6.5
+	_world.camera.distance = 0.95
 	_restart()
 
 

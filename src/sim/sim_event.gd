@@ -28,6 +28,8 @@ enum Type {
 	SUNK,
 	HONK,
 	DENY,
+	## A duck got its stroke wrong: who is the seat, value the RowBot.Slip.
+	SLIP,
 }
 
 var type: int = Type.STROKE

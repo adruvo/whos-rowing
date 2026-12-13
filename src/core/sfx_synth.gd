@@ -113,18 +113,11 @@ static func melody(
 	return _stream(bytes, rate, loop)
 
 
-## Sounds of the river game by name.
+## Tones and tunes of the game by name. Water, wood and ducks are in RiverSynth.
 static func game_sounds() -> Dictionary[StringName, AudioStream]:
 	return {
-		&"stroke": noise_burst(0.26, 0.2, 0.22, 0.05, 5),
-		&"stroke_back": noise_burst(0.3, 0.2, 0.12, 0.04, 6),
-		&"squeak": tone(620.0, 980.0, 0.08, 0.1),
-		&"splash": noise_burst(0.5, 0.5, 0.55, 0.05, 7),
-		&"splash_big": noise_burst(0.8, 0.62, 0.4, 0.03, 8),
-		&"thunk": tone(150.0, 55.0, 0.2, 0.6, 0.3),
 		&"crack": noise_burst(0.12, 0.5, 0.9, 0.4, 9),
 		&"crab": tone(300.0, 140.0, 0.22, 0.3, 0.35),
-		&"quack": melody([76, 71], 0.07, 0.32, 1.0),
 		&"honk": melody([63, 63, 0, 63], 0.11, 0.42, 1.2),
 		&"shout": melody([72, 76], 0.06, 0.22, 0.4),
 		&"sync": melody([79, 84], 0.06, 0.22),

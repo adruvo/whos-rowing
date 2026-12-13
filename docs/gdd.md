@@ -35,8 +35,13 @@ slams into rocks and the cargo flies overboard.
 - An oar pushes at its own position, so one oar alone turns the boat. Left and right
   seats alternate along the hull.
 - Two oars that enter the water within a few ticks of each other are **in sync**: both
-  get 30 percent more push and a coin. The HUD shows every oar as a ring so the crew can
-  find a rhythm by eye, and a meter shows how in sync the last strokes were.
+  get 30 percent more push, and 4 percent more for every further stroke of the streak (up
+  to 8). The HUD shows every oar as a ring so the crew can find a rhythm by eye, and a
+  meter shows how in sync the last strokes were.
+- The sync bonus of a leg (up to 90 coins) pays for the **share** of strokes in sync, from
+  30 percent to 95 percent, not for rowing long.
+- A boat pinned on rocks for six seconds is lifted over them by the river. Nobody has to
+  restart because the boat got stuck.
 - A steering hint (arrow) shows which side must pull harder to stay in the deep lane.
 
 ## Crew
@@ -45,14 +50,19 @@ slams into rocks and the cargo flies overboard.
   aboard by standing next to them, grab a crate from the water and lift it on deck.
 - A swimmer left far behind is brought back by a rubber duck after a few seconds, so
   nobody is out of the game.
-- Solo and empty seats: bot rowers copy the rhythm of the humans. With no human rowing
-  they keep a slow stroke of their own.
+- Solo and empty seats: rubber ducks copy the rhythm of the humans, badly. Every duck has
+  a personality: the **eager** one jumps the beat (and rows alone when nobody else does),
+  the **late** one lags behind, the **dreamy** one watches butterflies and misses strokes.
+  Now and then one pulls backwards.
+- Ducks have focus. A steady human beat raises it and they slip less, hectic rowing makes
+  them worse, a shout wakes them up. Solo with one duck reaches about 75 percent in sync.
 
 ## Cargo
 
 Eight crate types with a silly label, value, mass, grip and fragility: rubber ducks,
 fine china, anvils, odd socks, pickles, fireworks, bees, hot soup. Fragile crates crack
-on hard hits and pay less. Anvils barely slide but make the boat heavy.
+on hard hits and pay less. Anvils barely slide but make the boat heavy. The very last
+crate aboard is tied down, so nobody arrives with nothing.
 
 ## Boatyard
 
@@ -88,8 +98,10 @@ only things kept between voyages, plus one saved solo voyage to continue.
 
 Host-authoritative, 2 to 4 players, invite only, no own servers.
 
-- The host simulates boat, cargo, crew and river. Guests send 7 bytes of input 30 times a
-  second and get a snapshot under 260 bytes 15 times a second, which they interpolate.
+- The host simulates boat, cargo, crew and river. Guests send their last three inputs 30
+  times a second and get a snapshot under 270 bytes 15 times a second.
+- A guest's own oar and character answer at once (predicted), everything else is played
+  back smoothly a moment later. Tuned for a round trip of 120 ms with some loss.
 - Transports behind one interface: ENet (direct address, also used by every automated
   test) and Steam lobbies with invites through the template's GodotSteam integration.
 - Lobby: Host / Join / Invite, pick a hat, cast off.
@@ -103,9 +115,16 @@ the pirate hat. The demo is the same build with the `demo` feature tag (or `--de
 
 ## Look, sound, feel
 
-Low-poly 3D built in code, no imported art: chunky boat, round crew with squash and
-wobble, stylized water shader with foam at rocks, banks and hull, bunting at the finish.
-Sounds are synthesized (squeaky oars, thunks, splashes, horn). Screen shake, short
+Low-poly 3D built in code, no imported art: chunky boat and oars, round sailors and ducks
+with big eyes, brows and mouths that show what they feel (row, cheer in sync, panic when
+tipping, shame after a slip), squash and stretch, cartoon foam, bunting at the finish.
+
+The waterfall is the big moment of a leg: the camera swings to the side, the crew looks
+into it screaming, the cargo lifts off the deck, then a crown of water at the landing.
+
+Floating texts never overlap: equal ones count up ("CRACK! x3"), others move aside.
+Sounds are synthesized (dipping blades, creaking wood, thunks, four sizes of splash,
+quacking ducks, a screaming crew, a river bed that grows in rapids). Screen shake, short
 hit-stop (solo only), splashes and coin pops; reduced motion and screen shake settings
 are respected. Display font Titan One, text font Outfit (both OFL).
 

@@ -54,6 +54,16 @@ static func seat_along(seat: int) -> float:
 	return -SEAT_ALONG if seat < 2 else SEAT_ALONG
 
 
+## With an odd number of oars the lonely one is longer, so both sides can pull the same.
+func side_balance(seat: int) -> float:
+	if seat_count % 2 == 0:
+		return 1.0
+	var left: float = float((seat_count + 1) / 2)
+	var right: float = float(seat_count / 2)
+	var middle: float = (left + right) * 0.5
+	return middle / (left if seat_side(seat) < 0 else maxf(right, 1.0))
+
+
 static func seat_position(seat: int) -> Vector2:
 	return Vector2(float(seat_side(seat)) * SEAT_X, seat_along(seat))
 

@@ -6,6 +6,10 @@ extends Node3D
 const DECK_Y: float = 0.12
 const OAR_PIVOT_Y: float = 0.66
 const SWEEP: float = 0.62
+## Rowers sit this far toward the bow of their seat's middle, facing the stern.
+const SEAT_BACK: float = 0.3
+const BLADE_AT: float = 2.55
+const HANDLE_AT: float = -0.72
 const DIP_IN: float = 0.3
 const DIP_OUT: float = -0.2
 ## Hull sections from stern to bow: position along the boat, half width, keel and rail height.
@@ -71,7 +75,15 @@ func blade_position(seat: int) -> Vector3:
 	if seat >= _oars.size():
 		return global_position
 	var side: float = float(BoatSpec.seat_side(seat))
-	return _oars[seat].to_global(Vector3(side * 2.5, 0.0, 0.0))
+	return _oars[seat].to_global(Vector3(side * BLADE_AT, 0.0, 0.0))
+
+
+## World position of the grip, where the rower's hands go.
+func handle_position(seat: int) -> Vector3:
+	if seat >= _oars.size():
+		return global_position
+	var side: float = float(BoatSpec.seat_side(seat))
+	return _oars[seat].to_global(Vector3(side * HANDLE_AT, 0.0, 0.0))
 
 
 func _hull(tool: SurfaceTool, plates: int) -> void:
@@ -174,22 +186,21 @@ func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
 func _make_oar(side: int, blades: int) -> Node3D:
 	var pivot: Node3D = Node3D.new()
 	var tool: SurfaceTool = MeshKit.begin()
-	var along: Basis = Basis(Vector3.FORWARD, PI * 0.5 * float(side))
-	var shaft_from: Vector3 = Vector3(-0.8 * float(side), 0.0, 0.0)
-	MeshKit.box(
-		tool,
-		shaft_from + Vector3(1.55 * float(side), 0.0, 0.0),
-		Vector3(0.1, 3.3, 0.1),
-		WOOD,
-		along
-	)
-	var blade: float = 0.3 + 0.07 * float(blades)
-	var paint: Color = Color("4cc9f0") if side < 0 else Color("ff7eb6")
-	MeshKit.box(
-		tool, Vector3(2.45 * float(side), 0.0, 0.0), Vector3(blade * 1.5, 0.75, 0.05), paint, along
-	)
-	MeshKit.box(
-		tool, Vector3(-0.78 * float(side), 0.0, 0.0), Vector3(0.13, 0.3, 0.13), WOOD_DARK, along
+	# Everything runs along X, away from the boat on the oar's side.
+	var out: float = float(side)
+	var along: Basis = Basis(Vector3.FORWARD, PI * 0.5 * out)
+	var start: Vector3 = Vector3(HANDLE_AT * out, 0.0, 0.0)
+	var grip: Vector3 = start - Vector3(0.2 * out, 0.0, 0.0)
+	MeshKit.prism_along(tool, start, along, Vector2(0.085, 0.075), BLADE_AT - HANDLE_AT, WOOD)
+	MeshKit.prism_along(tool, grip, along, Vector2(0.1, 0.1), 0.42, WOOD_DARK)
+	var collar: Vector3 = Vector3(-0.1 * out, 0.0, 0.0)
+	MeshKit.prism_along(tool, collar, along, Vector2(0.12, 0.12), 0.2, Color("4a4a4a"))
+	var width: float = 0.3 + 0.06 * float(blades)
+	var paint: Color = Color("2fa8e0") if side < 0 else Color("ff5fa8")
+	var blade: Vector3 = Vector3(BLADE_AT * out, 0.0, 0.0)
+	MeshKit.blob(tool, blade, Vector3(0.62, 0.07, width), paint)
+	MeshKit.blob(
+		tool, blade + Vector3(0.3 * out, 0.0, 0.0), Vector3(0.33, 0.075, width), Color("fff6e0")
 	)
 	pivot.add_child(MeshKit.instance(tool))
 	return pivot

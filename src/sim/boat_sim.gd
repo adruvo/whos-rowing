@@ -13,11 +13,16 @@ const ROCK_BOUNCE: float = 0.35
 const BANK_BOUNCE: float = 0.15
 const BRACE_DRAG: float = 300.0
 const DAMAGE_SPEED: float = 2.2
-const DAMAGE_PER_SPEED: float = 9.0
-const AIR_TICKS: int = 20
+const DAMAGE_PER_SPEED: float = 7.0
+const AIR_TICKS: int = 36
 const ANCHOR_IDLE_TICKS: int = 40
 const ANCHOR_DRAG: float = 1.4
 const MAX_SPEED: float = 14.0
+## A boat that rubs on a rock and gets nowhere for this long is pinned. The river then
+## lifts it over: rocks shrink to nothing within SQUEEZE_TICKS until it is free.
+const PINNED_TICKS: int = 180
+const SQUEEZE_TICKS: int = 90
+const FREE_DISTANCE: float = 3.0
 
 var position: Vector2 = Vector2.ZERO
 var heading: float = 0.0
@@ -37,6 +42,8 @@ var anchored: bool = false
 
 var _idle_ticks: int = 0
 var _next_fall: int = 0
+var _pinned_at: Vector2 = Vector2.ZERO
+var _pinned_ticks: int = 0
 
 
 func forward() -> Vector2:
@@ -64,6 +71,11 @@ func direction_to_local(world: Vector2) -> Vector2:
 ## World velocity of a point fixed to the boat, given as a world offset from the center.
 func point_velocity(offset: Vector2) -> Vector2:
 	return velocity + Vector2(offset.y, -offset.x) * turn_rate
+
+
+## 0 = free or only just stuck, 1 = the river has lifted the boat off the rocks.
+func squeeze() -> float:
+	return clampf(float(_pinned_ticks - PINNED_TICKS) / float(SQUEEZE_TICKS), 0.0, 1.0)
 
 
 func is_airborne() -> bool:
@@ -103,6 +115,9 @@ func step(
 		velocity *= MAX_SPEED / speed
 	position += velocity * DT
 	heading = wrapf(heading + turn_rate * DT, -PI, PI)
+	if position.distance_to(_pinned_at) > FREE_DISTANCE:
+		_pinned_at = position
+		_pinned_ticks = 0
 	if air_ticks == 0:
 		_collide_rocks(river, spec, mass, inertia)
 		_collide_banks(river, spec, mass, inertia)
@@ -135,7 +150,7 @@ func _apply_forces(
 			side * float(BoatSpec.seat_side(seat)) * BoatSpec.OAR_REACH
 			+ ahead * BoatSpec.seat_along(seat) * 0.4
 		)
-		var push: float = forces[seat] * spec.oar_force
+		var push: float = forces[seat] * spec.oar_force * spec.side_balance(seat)
 		if braces[seat] > 0.0:
 			var flow: float = (point_velocity(offset) - water).dot(ahead)
 			push -= flow * BRACE_DRAG * braces[seat]
@@ -155,6 +170,8 @@ func _apply_forces(
 func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -> void:
 	var reach: float = BoatSpec.HALF_LENGTH + HULL_RADIUS + 2.0
 	var index: int = river.first_rock_at(position.y - reach)
+	var size: float = 1.0 - squeeze()
+	var touched: bool = squeeze() > 0.0
 	while index < river.rocks.size() and river.rocks[index].y <= position.y + reach:
 		var rock: Vector3 = river.rocks[index]
 		index += 1
@@ -163,12 +180,15 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 			var offset: Vector2 = forward() * along
 			var apart: Vector2 = position + offset - rock_at
 			var distance: float = apart.length()
-			var overlap: float = HULL_RADIUS + rock.z - distance
+			var overlap: float = (HULL_RADIUS + rock.z) * size - distance
 			if overlap <= 0.0 or distance < 0.001:
 				continue
+			touched = true
 			var normal: Vector2 = apart / distance
 			position += normal * overlap
 			_bounce(offset - normal * HULL_RADIUS, normal, ROCK_BOUNCE, spec, mass, inertia)
+	if touched and not anchored:
+		_pinned_ticks += 1
 
 
 func _collide_banks(river: River, spec: BoatSpec, mass: float, inertia: float) -> void:

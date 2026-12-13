@@ -2,7 +2,7 @@ class_name DevTools
 extends RefCounted
 ## Starts development tools from user command line arguments (after "--"):
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
-##   --netplay=host     two instance network playtest, also =client (tools/netplay.gd)
+##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
 ## The tools folder is not exported, so release builds ignore these arguments.
 

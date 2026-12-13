@@ -30,43 +30,69 @@ func _count(events: Array[SimEvent], type: int) -> int:
 	return total
 
 
+func _rhythm(synced: int, strokes: int) -> RhythmMeter:
+	var meter: RhythmMeter = RhythmMeter.new([-1, 1])
+	meter.synced_total = synced
+	meter.strokes_total = strokes
+	return meter
+
+
+func test_sync_bonus_pays_for_the_share_of_strokes_in_time() -> void:
+	assert_int(LegScoring.sync_bonus(5, 10)).is_equal(0)
+	assert_int(LegScoring.sync_bonus(14, 100)).is_equal(0)
+	assert_int(LegScoring.sync_bonus(50, 100)).is_equal(LegScoring.SYNC_BONUS_CAP)
+	var half: int = LegScoring.sync_bonus(30, 100)
+	assert_int(half).is_between(30, 60)
+	# Rowing longer with the same rhythm does not pay more.
+	assert_int(LegScoring.sync_bonus(300, 1000)).is_equal(half)
+
+
 func test_scoring_pays_cargo_and_bonuses_only_for_a_delivery() -> void:
+	var rhythm: RhythmMeter = _rhythm(30, 80)
+	var bonus: int = LegScoring.sync_bonus(30, 80)
 	var types: PackedInt32Array = [0, 1]
 	var conditions: PackedFloat32Array = [1.0, 0.5]
 	var result: LegResult = LegScoring.compute(
-		LegResult.Outcome.DELIVERED, types, conditions, 3, 80.0, 100.0, 12, 0
+		LegResult.Outcome.DELIVERED, types, conditions, 3, 80.0, 100.0, rhythm, 0
 	)
 	assert_int(result.delivered).is_equal(2)
 	assert_int(result.loaded).is_equal(3)
 	assert_int(result.cargo_pay).is_equal(CrateDefs.VALUES[0] + CrateDefs.VALUES[1] / 2)
 	assert_int(result.time_bonus).is_equal(30)
-	assert_int(result.sync_bonus).is_equal(12)
+	assert_int(result.sync_bonus).is_equal(bonus)
 	assert_int(result.dry_bonus).is_equal(LegScoring.DRY_BONUS)
-	assert_int(result.total()).is_equal(result.cargo_pay + 30 + 12 + LegScoring.DRY_BONUS)
+	assert_int(result.total()).is_equal(result.cargo_pay + 30 + bonus + LegScoring.DRY_BONUS)
 	assert_bool(result.is_success()).is_true()
 	var sunk: LegResult = LegScoring.compute(
-		LegResult.Outcome.SUNK, types, conditions, 3, 80.0, 100.0, 12, 0
+		LegResult.Outcome.SUNK, types, conditions, 3, 80.0, 100.0, rhythm, 0
 	)
 	assert_int(sunk.total()).is_equal(0)
 	assert_bool(sunk.is_success()).is_false()
-	assert_int(sunk.synced).is_equal(12)
+	assert_int(sunk.synced).is_equal(30)
 
 
 func test_scoring_caps_bonuses_and_an_empty_boat_earns_nothing() -> void:
 	var one: PackedInt32Array = [3]
 	var fine: PackedFloat32Array = [1.0]
 	var capped: LegResult = LegScoring.compute(
-		LegResult.Outcome.DELIVERED, one, fine, 1, 0.0, 999.0, 999, 2
+		LegResult.Outcome.DELIVERED, one, fine, 1, 0.0, 999.0, _rhythm(200, 400), 2
 	)
 	assert_int(capped.time_bonus).is_equal(LegScoring.TIME_BONUS_CAP)
 	assert_int(capped.sync_bonus).is_equal(LegScoring.SYNC_BONUS_CAP)
 	assert_int(capped.dry_bonus).is_equal(0)
 	var late: LegResult = LegScoring.compute(
-		LegResult.Outcome.DELIVERED, one, fine, 1, 500.0, 100.0, 0, 0
+		LegResult.Outcome.DELIVERED, one, fine, 1, 500.0, 100.0, _rhythm(0, 0), 0
 	)
 	assert_int(late.time_bonus).is_equal(0)
 	var empty: LegResult = LegScoring.compute(
-		LegResult.Outcome.DELIVERED, PackedInt32Array(), PackedFloat32Array(), 4, 10.0, 100.0, 50, 0
+		LegResult.Outcome.DELIVERED,
+		PackedInt32Array(),
+		PackedFloat32Array(),
+		4,
+		10.0,
+		100.0,
+		_rhythm(50, 100),
+		0
 	)
 	assert_int(empty.total()).is_equal(0)
 	assert_bool(empty.is_success()).is_false()

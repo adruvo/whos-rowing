@@ -13,6 +13,9 @@ const CRAB_TICKS: int = 8
 const HOLD_THRESHOLD: float = 0.15
 const MIN_DEPTH: float = 0.3
 const SYNC_BOOST: float = 1.3
+## Extra push per stroke of a running streak, up to STREAK_CAP strokes.
+const STREAK_BOOST: float = 0.04
+const STREAK_CAP: int = 8
 
 var phase: Phase = Phase.READY
 var ticks: int = 0
@@ -65,6 +68,11 @@ func step(row: float, back: float) -> Change:
 				phase = Phase.READY
 				ticks = 0
 	return change
+
+
+## How much harder a stroke in sync pulls. A crew that stays in rhythm really flies.
+static func sync_boost(streak: int) -> float:
+	return SYNC_BOOST + STREAK_BOOST * float(clampi(streak - 1, 0, STREAK_CAP))
 
 
 ## Part of the current phase that is done, 0..1.

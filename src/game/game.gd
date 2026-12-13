@@ -36,6 +36,7 @@ var _panel_phase: int = -1
 var _pause_menu: PauseMenu
 var _leaving: bool = false
 var _input_source: Callable = Callable()
+var _input_urgent: Callable = Callable()
 var _input_ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
 var _recorded: bool = false
 var _new_hats: PackedStringArray = PackedStringArray()
@@ -89,12 +90,16 @@ func _process(delta: float) -> void:
 	else:
 		_shown.blend(_from, _to, _blend)
 	world.render(_shown, delta)
+	Audio.set_river(world.wildness(_shown), delta)
 	_update_hud()
 
 
 ## A guest's frame: own input first, so it shows on this very frame, then the playback.
 func _process_guest(delta: float) -> bool:
-	for tick: int in _input_ticker.advance(delta):
+	var ticks: int = _input_ticker.advance(delta)
+	if ticks == 0 and _is_stroke_waiting() and _input_ticker.rush():
+		ticks = 1
+	for tick: int in ticks:
 		_read_local_input()
 		_net.send_input(_my_input)
 		_guest.predictor.step(_net.input_number, _my_input)
@@ -152,9 +157,11 @@ func river() -> River:
 
 
 ## Replaces the keyboard for this player: called every input tick with the latest
-## snapshot, returns the input to use. For scripted playtests.
-func set_input_source(source: Callable) -> void:
+## snapshot, returns the input to use. urgent tells each frame whether a button went down
+## since the last call. For scripted playtests.
+func set_input_source(source: Callable, urgent: Callable = Callable()) -> void:
 	_input_source = source
+	_input_urgent = urgent
 
 
 func current_panel() -> GamePanel:
@@ -213,6 +220,7 @@ func leave_to_menu() -> void:
 	Save.save_game()
 	GameSession.leave()
 	Audio.stop_music()
+	Audio.stop_river()
 	SceneRouter.go_to_menu()
 
 
@@ -309,6 +317,20 @@ func _tick() -> void:
 		if _net != null:
 			_net.send_snapshot(SnapshotCodec.encode(_to))
 		publish()
+
+
+## True when an oar button went down since the last input tick. A guest then does not wait
+## for the next tick, its own oar moves on this frame.
+func _is_stroke_waiting() -> bool:
+	if _input_source.is_valid():
+		var waiting: bool = _input_urgent.is_valid() and _input_urgent.call()
+		return waiting
+	if _pause_menu != null or _panel != null:
+		return false
+	var limit: float = OarSim.HOLD_THRESHOLD
+	if _my_input.row <= limit and Input.get_action_strength(&"action_primary") > limit:
+		return true
+	return _my_input.back <= limit and Input.get_action_strength(&"action_secondary") > limit
 
 
 func _read_local_input() -> void:

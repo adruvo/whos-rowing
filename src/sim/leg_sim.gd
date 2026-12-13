@@ -6,9 +6,11 @@ extends RefCounted
 enum Phase { DOCK, RIVER, DONE }
 
 const TICKS_PER_SECOND: int = 30
+## How hard a waterfall landing throws the crates about, per m/s of the fall.
+const FALL_SCATTER: float = 0.45
 const DOCK_SECONDS: int = 75
 const CAST_OFF_TICKS: int = 45
-const LATE_FACTOR: float = 3.0
+const LATE_FACTOR: float = 4.0
 const STEER_LOOK: float = 14.0
 const BUMP_EVENT_SPEED: float = 0.5
 const BRIDGE_SWEEP_LEVEL: int = 2
@@ -60,7 +62,8 @@ func _init(
 		oars.append(OarSim.new())
 		sides.append(BoatSpec.seat_side(seat))
 		seat_owner.append(seat if seat < players else -1)
-		_bots.append(null if seat < players else RowBot.new(BoatSpec.seat_side(seat)))
+		var mood: RowBot.Mood = RowBot.mood_for(seat, new_river.leg_index)
+		_bots.append(null if seat < players else RowBot.new(BoatSpec.seat_side(seat), mood))
 	rhythm = RhythmMeter.new(sides)
 	_forces.resize(spec.seat_count)
 	_braces.resize(spec.seat_count)
@@ -141,7 +144,7 @@ func result() -> LegResult:
 		loaded,
 		float(river_ticks) / float(TICKS_PER_SECOND),
 		LegScoring.par_seconds(river.length),
-		rhythm.synced_total,
+		rhythm,
 		crew.total_swims()
 	)
 
@@ -153,6 +156,9 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 			member.last_honk = input.honk
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
+			for bot: RowBot in _bots:
+				if bot != null:
+					bot.shout()
 
 
 func _step_dock(inputs: Array[PlayerInput]) -> void:
@@ -197,7 +203,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		events.append(SimEvent.create(SimEvent.Type.FALLS, -1, 0.0, boat.position))
 	if boat.landing > 0.0:
 		events.append(SimEvent.create(SimEvent.Type.LAND, -1, boat.landing, boat.position))
-		cargo.scatter(boat.landing * 0.4, _rng)
+		cargo.scatter(boat.landing * FALL_SCATTER, _rng, boat)
 		crew.stun_standing(Vector2(0.0, 1.5))
 	cargo.step(boat, river, spec, knock, boat.turn_rate, boat.turn_rate - old_turn)
 	crew.step(inputs, boat, river, cargo, false, knock)
@@ -226,7 +232,10 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			lead_bracing = lead_bracing or oar.phase == OarSim.Phase.BRACE
 		else:
 			var power: float = _bots[seat].decide(lead_started, lead_bracing, steer, _rng)
-			change = oar.step(power, 0.0)
+			change = oar.step(maxf(power, 0.0), maxf(-power, 0.0))
+			var slip: RowBot.Slip = _bots[seat].slip
+			if slip != RowBot.Slip.NONE:
+				events.append(SimEvent.create(SimEvent.Type.SLIP, seat, float(slip), boat.position))
 		_oar_changed(seat, change)
 		_forces[seat] = oar.force_factor()
 		_braces[seat] = oar.brace_factor()
@@ -240,8 +249,8 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 			events.append(SimEvent.create(SimEvent.Type.STROKE, seat, float(oar.direction), at))
 			var partner: int = rhythm.stroke_started(seat, tick)
 			if partner >= 0:
-				oar.boost = OarSim.SYNC_BOOST
-				oars[partner].boost = OarSim.SYNC_BOOST
+				oar.boost = OarSim.sync_boost(rhythm.streak)
+				oars[partner].boost = oar.boost
 				events.append(
 					SimEvent.create(SimEvent.Type.SYNC, seat, float(rhythm.streak), boat.position)
 				)

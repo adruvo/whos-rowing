@@ -1,8 +1,8 @@
 class_name RhythmMeter
 extends RefCounted
 ## Scores how well the crew rows together. Two strokes on opposite sides that start
-## within WINDOW_TICKS of each other are "in sync": both get a power boost and the crew
-## earns style coins at the dock.
+## within WINDOW_TICKS of each other are "in sync": both get a power boost, and the share
+## of strokes in sync earns style coins at the dock.
 
 const WINDOW_TICKS: int = 5
 const NEVER: int = -100000
@@ -13,7 +13,9 @@ const METER_DECAY: float = 0.0035
 var meter: float = 0.0
 var streak: int = 0
 var best_streak: int = 0
+## Pairs of strokes in sync.
 var synced_total: int = 0
+var strokes_total: int = 0
 
 var _last_start: PackedInt32Array = PackedInt32Array()
 var _paired: PackedByteArray = PackedByteArray()
@@ -31,6 +33,7 @@ func _init(sides: PackedInt32Array = PackedInt32Array()) -> void:
 func stroke_started(seat: int, tick: int) -> int:
 	if seat < 0 or seat >= _sides.size():
 		return -1
+	strokes_total += 1
 	_last_start[seat] = tick
 	_paired[seat] = 0
 	for other: int in _sides.size():

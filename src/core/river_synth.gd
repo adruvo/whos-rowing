@@ -1,0 +1,247 @@
+class_name RiverSynth
+extends RefCounted
+## The sounds of the river, made from noise, resonators and a few sine waves: the water
+## bed, dipping blades, creaking wood, splashes in four sizes, ducks and the crew. Every
+## sound is mixed in floating point and then scaled to a fixed peak, so nothing clips.
+
+const RATE: int = 22050
+const PEAK: float = 0.86
+## Loops blend their end into their start over this many seconds.
+const SEAM: float = 0.4
+
+
+## Everything the game plays on the river, by name.
+static func sounds() -> Dictionary[StringName, AudioStreamWAV]:
+	return {
+		&"dip": dip(1.0, 0.5, 11),
+		&"dip_back": dip(0.72, 0.46, 12),
+		&"creak_a": creak(1.0, 0.3, 21),
+		&"creak_b": creak(1.3, 0.26, 22),
+		&"thunk": thunk(1.0, 0.34, 0.7),
+		&"thunk_big": thunk(0.62, 0.6, 0.86),
+		&"splash_small": splash(0.3, 0.34, 4, 31),
+		&"splash_mid": splash(0.55, 0.55, 7, 32),
+		&"splash_big": splash(0.85, 0.72, 10, 33),
+		&"splash_huge": splash(1.5, PEAK, 18, 34),
+		&"quack": quack(1.0, 0.2, 2),
+		&"quack_short": quack(1.18, 0.13, 1),
+		&"quack_sleepy": quack(0.7, 0.42, 1),
+		&"scream": crowd(470.0, 300.0, 1.0, 0.5),
+		&"hooray": crowd(330.0, 520.0, 0.6, 0.46),
+	}
+
+
+## The steady bed of the river. wild 0 is a lazy creek, 1 is white water.
+static func river_bed(wild: float, seconds: float = 3.0) -> AudioStreamWAV:
+	var frames: int = int(seconds * float(RATE))
+	var seam: int = int(SEAM * float(RATE))
+	var raw: PackedFloat32Array = PackedFloat32Array()
+	raw.resize(frames + seam)
+	var rng: RandomNumberGenerator = _rng(41 + roundi(wild * 10.0))
+	var low: float = 0.0
+	var mid: float = 0.0
+	var slow: float = 0.0
+	var open: float = lerpf(0.05, 0.3, wild)
+	for frame: int in raw.size():
+		var noise: float = rng.randf_range(-1.0, 1.0)
+		low += (noise - low) * 0.035
+		mid += (noise - mid) * open
+		slow += (noise - slow) * 0.0006
+		# The band between two filters is the hiss, the slow one makes it surge.
+		var swell: float = 1.0 + slow * 14.0
+		raw[frame] = low * lerpf(1.4, 1.0, wild) + (mid - low) * lerpf(0.5, 1.1, wild) * swell
+	if wild < 0.5:
+		_add_gurgles(raw, rng, frames)
+	var looped: PackedFloat32Array = raw.slice(0, frames)
+	for frame: int in seam:
+		var part: float = float(frame) / float(seam)
+		looped[frame] = raw[frame] * sqrt(part) + raw[frames + frame] * sqrt(1.0 - part)
+	return pack(looped, lerpf(0.4, 0.62, wild), true)
+
+
+## A blade going into the water: a hollow bloop with a wash of noise after it.
+static func dip(pitch: float, peak: float, seed_value: int) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(0.34)
+	var rng: RandomNumberGenerator = _rng(seed_value)
+	var phase: float = 0.0
+	var wash: float = 0.0
+	for frame: int in out.size():
+		var time: float = float(frame) / float(RATE)
+		var glide: float = 190.0 + 330.0 * exp(-time * 26.0) + 260.0 * time
+		phase += TAU * glide * pitch / float(RATE)
+		wash += (rng.randf_range(-1.0, 1.0) - wash) * lerpf(0.34, 0.06, minf(time * 4.0, 1.0))
+		var bloop: float = sin(phase) * exp(-time * 15.0)
+		out[frame] = bloop * 0.75 + wash * 1.7 * minf(time * 60.0, 1.0) * exp(-time * 11.0)
+	return pack(out, peak)
+
+
+## Dry wood under load: a quick row of tiny clicks that rings in a narrow band.
+static func creak(pitch: float, peak: float, seed_value: int) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(0.2)
+	var rng: RandomNumberGenerator = _rng(seed_value)
+	var clock: float = 0.0
+	for frame: int in out.size():
+		var part: float = float(frame) / float(out.size())
+		clock += lerpf(70.0, 150.0, part * part) * pitch / float(RATE)
+		if clock >= 1.0:
+			clock -= 1.0 + rng.randf_range(-0.12, 0.12)
+			out[frame] = 1.0 * sin(part * PI)
+	var body: PackedFloat32Array = _ring(out, 820.0 * pitch, 0.985)
+	var edge: PackedFloat32Array = _ring(out, 1730.0 * pitch, 0.975)
+	for frame: int in out.size():
+		out[frame] = body[frame] + edge[frame] * 0.6
+	return pack(out, peak)
+
+
+## The hull against a rock: uneven partials of a thick board plus the knock itself.
+static func thunk(pitch: float, seconds: float, peak: float) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var rng: RandomNumberGenerator = _rng(51)
+	var partials: PackedFloat32Array = [128.0, 297.0, 544.0, 861.0]
+	var decays: PackedFloat32Array = [11.0, 19.0, 30.0, 46.0]
+	var loud: PackedFloat32Array = [1.0, 0.62, 0.4, 0.22]
+	var knock: float = 0.0
+	for frame: int in out.size():
+		var time: float = float(frame) / float(RATE)
+		var value: float = 0.0
+		for partial: int in partials.size():
+			var ring: float = sin(TAU * partials[partial] * pitch * time)
+			value += ring * loud[partial] * exp(-time * decays[partial] * pitch)
+		knock += (rng.randf_range(-1.0, 1.0) - knock) * 0.45
+		out[frame] = value + knock * 1.3 * exp(-time * 85.0)
+	return pack(out, peak)
+
+
+## Water thrown up and falling back, with bubbles that rise in pitch at the end.
+static func splash(seconds: float, peak: float, bubbles: int, seed_value: int) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var rng: RandomNumberGenerator = _rng(seed_value)
+	var bright: float = 0.0
+	var body: float = 0.0
+	for frame: int in out.size():
+		var part: float = float(frame) / float(out.size())
+		var noise: float = rng.randf_range(-1.0, 1.0)
+		bright += (noise - bright) * lerpf(0.62, 0.1, part)
+		body += (noise - body) * 0.05
+		var slap: float = exp(-part * 11.0)
+		var rain: float = 0.45 * pow(1.0 - part, 2.0) * minf(part * 9.0, 1.0)
+		out[frame] = bright * (slap + rain) + body * 3.0 * slap * seconds
+	for bubble: int in bubbles:
+		var start: float = rng.randf_range(0.12, 0.72) * seconds
+		_add_bubble(out, start, rng.randf_range(380.0, 1300.0), rng.randf_range(0.08, 0.2))
+	return pack(out, peak)
+
+
+## A duck: a buzzing reed through two throat resonances.
+static func quack(pitch: float, seconds: float, times: int) -> AudioStreamWAV:
+	var gap: float = 0.05
+	var out: PackedFloat32Array = _silence((seconds + gap) * float(times))
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var time: float = fmod(float(frame) / float(RATE), seconds + gap)
+		if time > seconds:
+			continue
+		var part: float = time / seconds
+		phase += lerpf(255.0, 165.0, part) * pitch / float(RATE)
+		var reed: float = 1.0 - 2.0 * fposmod(phase, 1.0)
+		out[frame] = reed * minf(part * 14.0, 1.0) * pow(1.0 - part, 0.7) * 0.1
+	var throat: PackedFloat32Array = _ring(out, 1080.0 * sqrt(pitch), 0.965)
+	var nose: PackedFloat32Array = _ring(out, 2250.0 * sqrt(pitch), 0.955)
+	for frame: int in out.size():
+		out[frame] = throat[frame] + nose[frame] * 0.8
+	return pack(out, 0.42)
+
+
+## The whole crew shouting one vowel on a glide: down for a fall, up for a cheer.
+static func crowd(
+	pitch_start: float, pitch_end: float, seconds: float, peak: float
+) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var phases: PackedFloat32Array = [0.0, 0.3, 0.6, 0.1]
+	var detune: PackedFloat32Array = [1.0, 1.26, 0.84, 1.5]
+	for frame: int in out.size():
+		var part: float = float(frame) / float(out.size())
+		var wobble: float = 1.0 + 0.025 * sin(part * seconds * TAU * 7.0)
+		var value: float = 0.0
+		for voice: int in phases.size():
+			var pitch: float = lerpf(pitch_start, pitch_end, sqrt(part)) * detune[voice]
+			phases[voice] = fposmod(phases[voice] + pitch * wobble / float(RATE), 1.0)
+			value += 1.0 - 2.0 * phases[voice]
+		out[frame] = value * minf(part * 12.0, 1.0) * pow(1.0 - part, 0.8) * 0.05
+	var open: PackedFloat32Array = _ring(out, 820.0, 0.97)
+	var bright: PackedFloat32Array = _ring(out, 1250.0, 0.965)
+	for frame: int in out.size():
+		out[frame] = open[frame] + bright[frame] * 0.7
+	return pack(out, peak)
+
+
+## Scales to the peak, removes any offset, fades the edges and converts to 16 bit.
+static func pack(samples: PackedFloat32Array, peak: float, loop: bool = false) -> AudioStreamWAV:
+	var sum: float = 0.0
+	for value: float in samples:
+		sum += value
+	var middle: float = sum / maxf(float(samples.size()), 1.0)
+	var loudest: float = 0.0001
+	for value: float in samples:
+		loudest = maxf(loudest, absf(value - middle))
+	var gain: float = clampf(peak, 0.0, PEAK) / loudest * 32767.0
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	var edge: int = mini(100, samples.size() / 4)
+	for frame: int in samples.size():
+		var level: float = (samples[frame] - middle) * gain
+		if not loop:
+			level *= minf(float(mini(frame, samples.size() - 1 - frame)) / float(edge), 1.0)
+		bytes.encode_s16(frame * 2, int(level))
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = bytes
+	if loop:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = samples.size()
+	return stream
+
+
+static func _rng(seed_value: int) -> RandomNumberGenerator:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return rng
+
+
+static func _silence(seconds: float) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(maxi(int(seconds * float(RATE)), 8))
+	return out
+
+
+## Two pole resonator: lets a narrow band around freq ring. hold below 1 sets how long.
+static func _ring(samples: PackedFloat32Array, freq: float, hold: float) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(samples.size())
+	var turn: float = 2.0 * hold * cos(TAU * freq / float(RATE))
+	var back: float = hold * hold
+	var last: float = 0.0
+	var older: float = 0.0
+	for frame: int in samples.size():
+		var value: float = samples[frame] + turn * last - back * older
+		older = last
+		last = value
+		out[frame] = value
+	return out
+
+
+static func _add_bubble(out: PackedFloat32Array, start: float, freq: float, loud: float) -> void:
+	var first: int = int(start * float(RATE))
+	var length: int = int(0.07 * float(RATE))
+	var phase: float = 0.0
+	for frame: int in mini(length, out.size() - first):
+		var part: float = float(frame) / float(length)
+		phase += TAU * freq * (1.0 + part * 0.8) / float(RATE)
+		out[first + frame] += sin(phase) * loud * minf(part * 12.0, 1.0) * pow(1.0 - part, 2.0)
+
+
+static func _add_gurgles(out: PackedFloat32Array, rng: RandomNumberGenerator, frames: int) -> void:
+	for bubble: int in 16:
+		var start: float = rng.randf_range(SEAM, float(frames) / float(RATE) - 0.1)
+		_add_bubble(out, start, rng.randf_range(300.0, 760.0), rng.randf_range(0.02, 0.07))
