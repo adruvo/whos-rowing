@@ -36,6 +36,10 @@ var _mood: FaceModel.Mood = FaceModel.Mood.HAPPY
 var _cheer: float = 0.0
 var _slip: float = 0.0
 var _slip_mood: FaceModel.Mood = FaceModel.Mood.OOPS
+var _bucket: Node3D
+var _scoop: float = 0.0
+var _signal: float = 0.0
+var _signal_way: Vector3 = Vector3.UP
 
 
 func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.LATE) -> void:
@@ -44,6 +48,7 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 		child.queue_free()
 	_arms.clear()
 	_legs.clear()
+	_bucket = null
 	is_duck = duck
 	_time = float(slot) * 1.7
 	_body = Node3D.new()
@@ -191,6 +196,59 @@ func hold(point: Vector3) -> void:
 func look_toward(point: Vector3) -> void:
 	var local: Vector3 = _body.global_transform.affine_inverse() * point
 	_head.rotation.y = clampf(atan2(-local.x, -local.z), -2.1, 2.1) + sin(_time * 30.0) * 0.06
+
+
+## Throws water over the side with a bucket. Call after pose while it goes on, with false
+## when it is over.
+func bail(active: bool, delta: float) -> void:
+	if not active:
+		if _bucket != null:
+			_bucket.visible = false
+		return
+	if _bucket == null:
+		_bucket = _make_bucket()
+		_body.add_child(_bucket)
+	_bucket.visible = true
+	_scoop = fmod(_scoop + delta * 1.9, 1.0)
+	# Down into the water, up and out to the side.
+	var up: float = smoothstep(0.1, 0.55, _scoop) * (1.0 - smoothstep(0.8, 1.0, _scoop))
+	_body.rotation.x = lerpf(-0.6, 0.05, up)
+	_body.rotation.y = up * 0.9
+	_bucket.position = Vector3(0.0, lerpf(0.12, 0.95, up), -0.62)
+	_bucket.rotation = Vector3(-up * 1.5, 0.0, 0.0)
+	hold(_body.to_global(_bucket.position + Vector3(0.0, 0.2, 0.0)))
+
+
+## Sticks one arm out for a moment, in a direction of the world.
+func signal_way(way: Vector3) -> void:
+	_signal = 0.9
+	_signal_way = way
+	_stretch_speed += 2.5
+
+
+## The arm of signal_way. Call last, it wins over the oar.
+func finish_pose(delta: float) -> void:
+	if _scoop > 0.0 and (_bucket == null or not _bucket.visible):
+		_scoop = 0.0
+		_body.rotation.y = 0.0
+	if _signal <= 0.0 or _arms.is_empty():
+		return
+	_signal -= delta
+	var local: Vector3 = (_body.global_transform.basis.inverse() * _signal_way).normalized()
+	var index: int = 1 if local.x > 0.0 else 0
+	var shake: float = sin(_time * 16.0) * 0.12
+	_arms[index].basis = (
+		Basis(Quaternion(Vector3.DOWN, (local + Vector3(0.0, 0.25 + shake, 0.0)).normalized()))
+		* Basis.from_scale(Vector3(1.15, 1.5, 1.15))
+	)
+
+
+func _make_bucket() -> Node3D:
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.prism(tool, Vector3.ZERO, 0.17, 0.24, 0.34, 10, Color("9aa5b1"))
+	MeshKit.prism(tool, Vector3(0.0, 0.3, 0.0), 0.255, 0.255, 0.06, 10, Color("e4572e"))
+	MeshKit.prism(tool, Vector3(0.0, 0.345, 0.0), 0.2, 0.2, 0.02, 10, Color("48d6c9"))
+	return MeshKit.instance(tool)
 
 
 func _spring(delta: float) -> void:

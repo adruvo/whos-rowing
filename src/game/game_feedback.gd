@@ -11,6 +11,7 @@ const SLIP_KEYS: Array[String] = [
 
 var world: WorldView
 var hud: Hud
+var calls: CrewCalls
 var my_slot: int = 0
 ## Hit-stop slows the whole engine, so only solo games use it.
 var allow_hit_stop: bool = true
@@ -59,8 +60,53 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"crack", 0.1)
 			world.squash_crate(event.who)
 			hud.pop(hud.tr("POP_CRACK"), at, Palette.CORAL)
+		SimEvent.Type.BAIL, SimEvent.Type.QUACK, SimEvent.Type.WISP, SimEvent.Type.RELIEF:
+			_helpers(event)
 		_:
-			_crew(event, at, snapshot)
+			if not _special_crate(event, at):
+				_crew(event, at, snapshot)
+
+
+## What the crates do on their own. Returns false for any other event.
+func _special_crate(event: SimEvent, at: Vector2) -> bool:
+	match event.type:
+		SimEvent.Type.CRATE_HOP:
+			Audio.play_sfx(&"bleat", 0.12)
+			world.squash_crate(event.who)
+			hud.pop(hud.tr("POP_HOP"), at, Palette.ACCENT, "hop")
+		SimEvent.Type.CRATE_BLAST:
+			Audio.play_sfx(&"fizz", 0.06)
+			Audio.play_sfx(&"whoosh")
+			world.add_shake(0.8)
+			world.splash(event.position, 1.5)
+			world.squash_crew(0.6)
+			hud.pop(hud.tr("POP_BLAST"), at, Palette.CORAL)
+		SimEvent.Type.CRATE_COLD:
+			Audio.play_sfx(&"deny")
+			world.squash_crate(event.who)
+			hud.pop(hud.tr("POP_COLD"), at, Palette.WATER)
+		SimEvent.Type.CRATE_CALM:
+			Audio.play_sfx(&"relief", 0.05)
+			hud.pop(hud.tr("POP_CALM"), at, Palette.positive())
+		_:
+			return false
+	return true
+
+
+## Buckets, ducks that take over and ducks that see through fog.
+func _helpers(event: SimEvent) -> void:
+	match event.type:
+		SimEvent.Type.BAIL:
+			Audio.play_sfx(&"scoop", 0.15)
+			world.bucket(event.who)
+		SimEvent.Type.QUACK:
+			if calls != null:
+				calls.show_duck(event.who, roundi(event.value))
+		SimEvent.Type.WISP:
+			if event.who >= 0:
+				Audio.play_sfx(&"wisp")
+		SimEvent.Type.RELIEF:
+			Audio.play_sfx(&"relief" if event.value > 0.5 else &"quack")
 
 
 ## A duck got it wrong. Only now and then worth a text, the face says the rest.

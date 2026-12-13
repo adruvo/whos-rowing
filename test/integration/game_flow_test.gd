@@ -249,7 +249,7 @@ func test_host_and_guest_scenes_show_the_same_voyage() -> void:
 	await host_runner.simulate_frames(3)
 	var host_game: Game = _game(host_runner)
 	assert_int(host_game.voyage.player_count).is_equal(2)
-	assert_bool(host.locked).is_true()
+	assert_bool(host.accepting).is_true()
 	# The guest's scene in the same process: the session is handed over by hand.
 	GameSession.mode = GameSession.Mode.CLIENT
 	GameSession.net = guest

@@ -4,6 +4,9 @@ extends Control
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 
+## The invite the game was started with is followed once, not after every voyage.
+static var _launch_invite_used: bool = false
+
 var _hat_ids: PackedStringArray = PackedStringArray()
 var _rivers: PackedInt32Array = PackedInt32Array()
 var _river: int = 0
@@ -35,8 +38,11 @@ func _ready() -> void:
 	# Quit makes no sense on phones and consoles handle it themselves.
 	_quit.visible = not OS.has_feature("mobile")
 	_build_options()
+	_build_rejoin()
 	_refresh_best_score()
-	_continue.visible = VoyageSim.from_dict(SaveProfile.voyage(Save.data)) != null
+	_continue.visible = VoyageSim.can_resume(
+		SaveProfile.voyage(Save.data), Platform.entitlements.is_full_game()
+	)
 	# One yellow button: the thing the player most likely wants.
 	_play.theme_type_variation = &"" if _continue.visible else &"PrimaryButton"
 	UiOverlay.focus(_continue if _continue.visible else _play)
@@ -44,7 +50,11 @@ func _ready() -> void:
 	Audio.music.play(MusicBook.MENU)
 	var lobby: PlatformLobby = Platform.backend.lobby()
 	lobby.invite_accepted.connect(_on_invite)
-	var from_launch: String = lobby.launch_lobby_id()
+	var from_launch: String = GameSession.pending_invite
+	GameSession.pending_invite = ""
+	if from_launch.is_empty() and not _launch_invite_used:
+		_launch_invite_used = true
+		from_launch = lobby.launch_lobby_id()
 	if not from_launch.is_empty():
 		_on_invite.call_deferred(from_launch)
 
@@ -86,14 +96,33 @@ func _build_options() -> void:
 	hat.selected.connect(_on_hat)
 	var river_names: PackedStringArray = PackedStringArray()
 	var won: int = SaveProfile.stats(Save.data)["voyages_won"]
-	for river: int in RiverDefs.count():
-		if (full or RiverDefs.is_in_demo(river)) and won >= river:
-			_rivers.append(river)
-			river_names.append(RiverDefs.name_key(river))
+	_rivers = RiverDefs.unlocked(won, full)
+	for river: int in _rivers:
+		river_names.append(RiverDefs.name_key(river))
 	if _rivers.size() > 1:
 		var picker: OptionCycle = _option("MENU_RIVER", river_names, 0)
 		picker.name = "River"
 		picker.selected.connect(_on_river)
+
+
+## After a crash or a lost connection the way back to the crew is one press.
+func _build_rejoin() -> void:
+	var crew: Dictionary = SaveProfile.last_crew(Save.data)
+	if VoyageState.text(crew, "kind").is_empty():
+		return
+	var button: Button = Button.new()
+	button.name = "Rejoin"
+	button.text = "MENU_REJOIN"
+	button.custom_minimum_size = _friends.custom_minimum_size
+	button.pressed.connect(_on_rejoin.bind(crew))
+	_friends.add_sibling(button)
+
+
+func _on_rejoin(crew: Dictionary) -> void:
+	var screen: LobbyScreen = LobbyScreen.new()
+	screen.river = _river
+	screen.rejoin = crew
+	UiOverlay.open(_content, screen, self)
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:
@@ -132,12 +161,7 @@ func _on_river(index: int) -> void:
 func _on_continue() -> void:
 	Audio.play_ui(&"ui_confirm")
 	var saved: Dictionary = SaveProfile.voyage(Save.data)
-	var raw: Variant = saved.get("river", 0)
-	var river: int = 0
-	if raw is int or raw is float:
-		var number: float = raw
-		river = int(number)
-	GameSession.start_solo(river, saved)
+	GameSession.start_solo(maxi(VoyageSim.saved_river(saved), 0), saved)
 	SceneRouter.go_to_game()
 
 

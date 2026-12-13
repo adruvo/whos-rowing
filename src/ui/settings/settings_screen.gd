@@ -11,6 +11,9 @@ const LANGUAGE_NAMES: PackedStringArray = ["SETTINGS_LANGUAGE_SYSTEM", "English"
 const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
+const VOICE_MODES: PackedStringArray = [
+	"SETTINGS_VOICE_OFF", "SETTINGS_VOICE_PUSH", "SETTINGS_VOICE_OPEN"
+]
 
 var _first_control: Control
 var _listening_action: StringName = &""
@@ -82,6 +85,8 @@ func _build_rows() -> void:
 	_first_control = _slider("SETTINGS_MASTER", data.master_volume, Settings.set_master_volume)
 	_slider("SETTINGS_MUSIC", data.music_volume, Settings.set_music_volume)
 	_slider("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume)
+	_cycle("SETTINGS_VOICE", VOICE_MODES, int(data.voice_mode), _on_voice_mode)
+	_slider("SETTINGS_VOICE_VOLUME", data.voice_volume, Settings.set_voice_volume)
 
 	_section("SETTINGS_DISPLAY")
 	_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
@@ -211,6 +216,10 @@ func _on_bind_pressed(action: StringName, button: Button) -> void:
 func _on_device_changed(_device: int) -> void:
 	if not is_listening():
 		_refresh_bindings()
+
+
+func _on_voice_mode(index: int) -> void:
+	Settings.set_voice_mode(index as SettingsData.VoiceMode)
 
 
 func _on_window_mode(index: int) -> void:

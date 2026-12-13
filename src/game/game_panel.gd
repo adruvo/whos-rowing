@@ -83,6 +83,13 @@ static func ready_text(state: Dictionary) -> String:
 	if not raw is Array:
 		return ""
 	var flags: Array = raw
-	if flags.size() <= 1:
+	var here: int = 0
+	var ready: int = 0
+	for slot: int in flags.size():
+		if VoyageState.is_set(state, "away", slot):
+			continue
+		here += 1
+		ready += 1 if VoyageState.is_set(state, "ready", slot) else 0
+	if here <= 1:
 		return ""
-	return "%d/%d" % [flags.count(1), flags.size()]
+	return "%d/%d" % [ready, here]

@@ -139,7 +139,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
-	for step: int in 6:
+	for step: int in 8:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -157,7 +157,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 10:
+	for step: int in 12:
 		await _key(runner, KEY_DOWN)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")

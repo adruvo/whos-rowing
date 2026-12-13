@@ -8,6 +8,7 @@ const FONT: Font = preload("res://assets/fonts/TitanOne-Regular.ttf")
 var _wobble: float = 0.0
 var _box: MeshInstance3D
 var _type: int = 0
+var _extras: CrateExtras = CrateExtras.new()
 var _labels: Array[Label3D] = []
 
 
@@ -16,6 +17,10 @@ func build(type: int) -> void:
 	var color: Color = CrateDefs.COLORS[type]
 	var tool: SurfaceTool = MeshKit.begin()
 	var half: float = SIZE * 0.5
+	add_child(_extras)
+	if CrateDefs.nature(type) == CrateDefs.Nature.MELTS:
+		_ice_block(color)
+		return
 	MeshKit.box(
 		tool,
 		Vector3(0.0, half, 0.0),
@@ -37,7 +42,41 @@ func build(type: int) -> void:
 	_box = MeshKit.instance(tool)
 	add_child(_box)
 	_label(type, Vector3(0.0, half, half + 0.012), Vector3.ZERO)
-	_label(type, Vector3(0.0, SIZE + 0.012, 0.0), Vector3(-PI * 0.5, 0.0, 0.0))
+	_extras.build(type)
+	if _extras.get_child_count() == 0:
+		_label(type, Vector3(0.0, SIZE + 0.012, 0.0), Vector3(-PI * 0.5, 0.0, 0.0))
+
+
+## Ice has no box around it, so everybody sees how much is left.
+func _ice_block(color: Color) -> void:
+	var half: float = SIZE * 0.5
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.box(
+		tool, Vector3(0.0, half, 0.0), Vector3.ONE * SIZE, color, Basis.IDENTITY, Color("e6fbff")
+	)
+	var glass: StandardMaterial3D = MeshKit.material().duplicate()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(1.0, 1.0, 1.0, 0.66)
+	glass.roughness = 0.12
+	glass.cull_mode = BaseMaterial3D.CULL_BACK
+	_box = MeshKit.instance(tool)
+	_box.material_override = glass
+	add_child(_box)
+	# A fish that was in the way when the pond froze.
+	var fish: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(
+		fish, Vector3(0.05, half, 0.05), Vector3(0.2, 0.11, 0.07), Color("ff8a4c"), Basis(), 10, 6
+	)
+	MeshKit.tri(
+		fish,
+		Vector3(-0.12, half, 0.05),
+		Vector3(-0.28, half + 0.12, 0.05),
+		Vector3(-0.28, half - 0.12, 0.05),
+		Color("e4572e"),
+		Vector3.BACK
+	)
+	add_child(MeshKit.instance(fish, false))
+	_label(_type, Vector3(0.0, SIZE + 0.012, 0.0), Vector3(-PI * 0.5, 0.0, 0.0))
 
 
 func _notification(what: int) -> void:
@@ -50,10 +89,15 @@ func kick(amount: float = 0.3) -> void:
 	_wobble = amount
 
 
-func animate(delta: float) -> void:
+## stress and condition 0..1 are those of the sim's crate.
+func animate(delta: float, stress: float = 0.0, condition: float = 1.0) -> void:
 	_wobble = move_toward(_wobble, 0.0, delta * 1.5)
 	var squish: float = 1.0 + _wobble * sin(_wobble * 30.0)
 	scale = Vector3(2.0 - squish, squish, 2.0 - squish)
+	if CrateDefs.nature(_type) == CrateDefs.Nature.MELTS:
+		scale *= lerpf(0.42, 1.0, clampf(condition, 0.0, 1.0))
+	else:
+		_extras.animate(stress, delta)
 
 
 func _label(type: int, at: Vector3, turn: Vector3) -> void:

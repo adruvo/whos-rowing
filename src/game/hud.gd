@@ -3,12 +3,21 @@ extends Control
 ## Heads-up display of a leg: coins, crates aboard, river progress, hull, the local oar,
 ## crew sync, contextual input hints, the dock countdown and floating pop texts.
 
+## Contract of the leg (ContractDefs id), "" for none.
+var contract: String = ""
+
 var _coins: Label
 var _crates: Label
 var _title: Label
 var _progress: MeterBar
 var _hull: MeterBar
 var _hull_label: Label
+var _water: MeterBar
+var _water_panel: PanelContainer
+var _contract: Label
+var _contract_state: int = -1
+var _contract_shown: String = ""
+var _notice: Label
 var _sync: MeterBar
 var _streak: Label
 var _ring: OarRing
@@ -16,6 +25,7 @@ var _hints: HintBar
 var _hint_id: String = ""
 var _banner: Label
 var _banner_text: String = ""
+var _banner_age: float = 0.0
 var _board: PopBoard = PopBoard.new()
 var _pops: Dictionary[PopBoard.Pop, Label] = {}
 var _free_pops: Array[Label] = []
@@ -49,6 +59,11 @@ func _ready() -> void:
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_banner)
+	_notice = _label("BigLabel", "")
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_notice)
 	for index: int in PopBoard.MAX_SHOWN + 1:
 		var pop: Label = _label("PopLabel", "")
 		pop.visible = false
@@ -94,6 +109,10 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_hull.value = hull
 	_hull.fill = Palette.positive() if hull > 0.4 else Palette.negative()
 	_hull_label.text = str(roundi(snapshot.hull))
+	_water.value = snapshot.water
+	_water.fill = Palette.WATER if snapshot.water < 0.6 else Palette.negative()
+	_water_panel.visible = snapshot.water > 0.02
+	_show_contract(snapshot.contract)
 	_sync.value = snapshot.sync_meter
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
 	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
@@ -102,6 +121,25 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 		_ring.phase = snapshot.oar_phase[my_seat]
 		_ring.progress = snapshot.oar_progress[my_seat]
 		_ring.direction = snapshot.oar_direction[my_seat]
+
+
+func _show_contract(now: int) -> void:
+	if now == _contract_state and contract == _contract_shown:
+		return
+	_contract_state = now
+	_contract_shown = contract
+	_contract.visible = now != Contract.State.NONE and not contract.is_empty()
+	var failed: bool = now == Contract.State.FAILED
+	_contract.text = tr("CONTRACT_FAILED" if failed else "CONTRACT_OPEN").format(
+		{"name": tr(ContractDefs.name_key(contract))}
+	)
+	_contract.theme_type_variation = &"DimLabel" if failed else &"AccentLabel"
+
+
+## Big line in the middle of the picture, for things that stop the game. "" hides it.
+func set_notice(text: String) -> void:
+	_notice.text = text
+	_notice.visible = not text.is_empty()
 
 
 ## Shows input hints. id names the set so the bar is only rebuilt when it changes.
@@ -116,10 +154,16 @@ func hint_id() -> String:
 	return _hint_id
 
 
-## Big line under the top bar, for the dock countdown. "" hides it.
-func set_banner(text: String) -> void:
+## Big line under the top bar, for the dock countdown. "" hides it. seconds above 0: it
+## leaves by itself after that time, until the text changes.
+func set_banner(text: String, seconds: float = 0.0) -> void:
 	if text == _banner_text:
+		if seconds > 0.0:
+			_banner_age += get_process_delta_time()
+			_banner.modulate.a = clampf((seconds - _banner_age) * 2.0, 0.0, 1.0)
 		return
+	_banner_age = 0.0
+	_banner.modulate.a = 1.0
 	var appear: bool = _banner_text.is_empty()
 	_banner_text = text
 	_banner.text = text
@@ -243,10 +287,17 @@ func _build_center(top: HBoxContainer) -> void:
 	_progress.fill = Palette.WATER
 	_progress.knob = true
 	column.add_child(_progress)
+	_contract = _label("AccentLabel", "")
+	_contract.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_contract.visible = false
+	column.add_child(_contract)
 
 
 func _build_right(top: HBoxContainer) -> void:
-	var panel: PanelContainer = _panel(top)
+	var side: VBoxContainer = VBoxContainer.new()
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(side)
+	var panel: PanelContainer = _panel(side)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	panel.add_child(row)
@@ -260,6 +311,18 @@ func _build_right(top: HBoxContainer) -> void:
 	_hull_label = _label("BigLabel", "100")
 	_hull_label.custom_minimum_size = Vector2(70.0, 0.0)
 	row.add_child(_hull_label)
+	_water_panel = _panel(side)
+	_water_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var wet: HBoxContainer = HBoxContainer.new()
+	wet.add_theme_constant_override("separation", 14)
+	_water_panel.add_child(wet)
+	var wet_caption: Label = _label("SectionLabel", "HUD_WATER")
+	wet_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	wet.add_child(wet_caption)
+	_water = MeterBar.new()
+	_water.custom_minimum_size = Vector2(160.0, 22.0)
+	_water.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wet.add_child(_water)
 
 
 func _build_bottom(margin: MarginContainer) -> void:

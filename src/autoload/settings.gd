@@ -7,6 +7,7 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
+const BUS_VOICE: StringName = &"Voice"
 ## Actions the player may rebind. ui_* actions stay fixed so menus always work.
 const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"move_up",
@@ -18,6 +19,9 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"interact",
 	&"grab",
 	&"honk",
+	&"call_wheel",
+	&"call_point",
+	&"talk",
 	&"pause",
 ]
 
@@ -85,6 +89,18 @@ func set_sfx_volume(value: float) -> void:
 	data.sfx_volume = clampf(value, 0.0, 1.0)
 	_apply_audio()
 	_changed(&"sfx_volume")
+
+
+## Voice never starts by itself: the default is off.
+func set_voice_mode(mode: SettingsData.VoiceMode) -> void:
+	data.voice_mode = mode
+	_changed(&"voice_mode")
+
+
+func set_voice_volume(value: float) -> void:
+	data.voice_volume = clampf(value, 0.0, 1.0)
+	_apply_audio()
+	_changed(&"voice_volume")
 
 
 func set_window_mode(mode: SettingsData.WindowMode) -> void:
@@ -164,6 +180,7 @@ func _apply_audio() -> void:
 	_set_bus(BUS_MUSIC, data.music_volume)
 	_set_bus(BUS_SFX, data.sfx_volume)
 	_set_bus(BUS_UI, data.sfx_volume)
+	_set_bus(BUS_VOICE, data.voice_volume)
 
 
 func _set_bus(bus: StringName, linear: float) -> void:

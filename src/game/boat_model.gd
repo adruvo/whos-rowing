@@ -27,7 +27,13 @@ const TRIM_COLOR: Color = Color("fff1d0")
 const WOOD: Color = Color("d9a066")
 const WOOD_DARK: Color = Color("9c6b3c")
 
+## Water in the boat: the level when dry and when it is full.
+const WATER_LOW: float = 0.1
+const WATER_HIGH: float = 0.46
+
 var _oars: Array[Node3D] = []
+var _water: MeshInstance3D
+var _water_paint: StandardMaterial3D
 
 
 ## levels: ShopCatalog id to level, so bought parts show on the boat.
@@ -47,6 +53,44 @@ func build(seat_count: int, levels: Dictionary) -> void:
 		oar.position = Vector3(float(BoatSpec.seat_side(seat)) * 1.42, OAR_PIVOT_Y, -at.y)
 		add_child(oar)
 		_oars.append(oar)
+
+	_water = _bilge()
+	add_child(_water)
+
+
+## level 0..1 of the water in the boat, slosh tilts it against the roll of the hull.
+func set_water(level: float, slosh: float, color: Color) -> void:
+	_water.visible = level > 0.01
+	_water.position.y = lerpf(WATER_LOW, WATER_HIGH, pow(level, 0.8))
+	_water.rotation.z = slosh
+	_water_paint.albedo_color = Color(color, 0.78)
+
+
+func _bilge() -> MeshInstance3D:
+	var tool: SurfaceTool = MeshKit.begin()
+	for index: int in SECTIONS.size() - 1:
+		var a: Vector4 = SECTIONS[index]
+		var b: Vector4 = SECTIONS[index + 1]
+		var wide_a: float = maxf(a.y - 0.15, 0.0)
+		var wide_b: float = maxf(b.y - 0.15, 0.0)
+		MeshKit.quad(
+			tool,
+			Vector3(-wide_a, 0.0, -a.x),
+			Vector3(wide_a, 0.0, -a.x),
+			Vector3(wide_b, 0.0, -b.x),
+			Vector3(-wide_b, 0.0, -b.x),
+			Color.WHITE,
+			Vector3.UP
+		)
+	_water_paint = StandardMaterial3D.new()
+	_water_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_water_paint.roughness = 0.25
+	_water_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = _water_paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 ## Poses one oar from the sim's phase (OarSim.Phase), progress 0..1 and stroke direction.

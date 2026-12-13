@@ -32,6 +32,7 @@ func _ready() -> void:
 	_ensure_bus(&"Music")
 	_ensure_bus(&"SFX")
 	_ensure_bus(&"UI")
+	_ensure_bus(&"Voice")
 	for index: int in SFX_PLAYERS:
 		_sfx_players.append(_make_player(&"SFX"))
 	for index: int in UI_PLAYERS:
@@ -71,6 +72,13 @@ func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
 	if DUCKS.has(sound):
 		music.duck(DUCKS[sound].x, DUCKS[sound].y)
+
+
+## Plays a sound at a fixed pitch, so voices can be told apart.
+func play_pitched(sound: StringName, pitch: float) -> void:
+	var player: AudioStreamPlayer = _sfx_players[_next_sfx]
+	_next_sfx = _play(_sfx_players, _next_sfx, sound, 0.0)
+	player.pitch_scale = pitch
 
 
 func play_ui(sound: StringName) -> void:

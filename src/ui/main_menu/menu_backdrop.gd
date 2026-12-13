@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 
 
 func set_hat(hat: String) -> void:
-	_world.setup_boat(_leg.seat_owner, {"sail": 1}, PackedStringArray([hat]))
+	_world.setup_boat(_leg.oars.size(), {"sail": 1}, PackedStringArray([hat]))
 
 
 func _restart() -> void:

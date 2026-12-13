@@ -171,7 +171,6 @@ LOBBY_FAILED,That did not work. Check the address and try again.,Nepodarilo sa. 
 LOBBY_EMPTY_SEAT,empty seat (a duck will row),voľné miesto (vesluje kačka)
 LOBBY_YOU,(you),(ty)
 LOBBY_INFO_PORT,"Friends join with your address, port {port}.","Kamaráti sa pridajú cez tvoju adresu, port {port}."
-LOBBY_INFO_STEAM,Invite only Steam lobby.,Steam lobby len pre pozvaných.
 LOBBY_NO_OVERLAY,The Steam overlay is not available here.,Steam overlay tu nie je dostupný.
 LOBBY_ROWER,Rower,Veslár
 NET_WAITING_HOST,Waiting for the captain...,Čaká sa na kapitána...
@@ -196,3 +195,96 @@ CRATE_PICKLES,PICKLES,UHORKY
 CRATE_FIREWORKS,FIREWORKS,OHŇOSTROJ
 CRATE_BEES,BEES?,VČELY?
 CRATE_SOUP,SOUP (OPEN),POLIEVKA (OTVORENÁ)
+RIVER_MURMUR,Murmur Marsh,Šepkavé močiare
+CRATE_BOWLING,BOWLING BALLS,BOWLINGOVÉ GULE
+CRATE_GOAT,ONE GOAT,JEDNA KOZA
+CRATE_SODA,SODA. DON'T SHAKE,SÓDA. NETRIASŤ
+CRATE_ICE,FRESH ICE,ČERSTVÝ ĽAD
+CRATE_EGG,WARM EGG,TEPLÉ VAJCE
+CALL_LEFT,Left!,Vľavo!
+CALL_RIGHT,Right!,Vpravo!
+CALL_ROW,Row!,Vesluj!
+CALL_STOP,Stop!,Stoj!
+CALL_BAIL,Bail water!,Vylievaj!
+CALL_LOOK,Look there!,Pozri tam!
+CALL_NICE,Nice one!,Paráda!
+CALL_OOPS,"Oops, sorry","Ups, prepáč"
+CALL_DUCK,quack,kvak
+ACTION_CALL_WHEEL,Quick calls,Rýchle povely
+ACTION_CALL_POINT,Point at a spot,Ukázať na miesto
+ACTION_TALK,Push to talk,Hovoriť (podržať)
+HINT_CALLS,Calls,Povely
+HINT_CALLS_SEATED,Shout left / right / row / stop,Krič vľavo / vpravo / vesluj / stoj
+HINT_CALL_PICK,"Point, then let go",Ukáž smer a pusti
+HINT_BAIL,Hold to bail water,Podrž a vylievaj vodu
+HINT_FOG_YOU,You see the way. Shout left or right!,Ty vidíš cestu. Krič vľavo alebo vpravo!
+HINT_FOG_OTHER,{name} sees the way. Listen!,Cestu vidí {name}. Počúvaj!
+HINT_FOG_DUCK,"A duck sees the way. It quacks, you row.","Cestu vidí kačka. Ona kváka, ty vesluješ."
+HUD_WATER,Water in the boat,Voda v člne
+NET_REJOINING,Connection lost. Getting you back aboard...,Spojenie vypadlo. Vraciame ťa na palubu...
+NET_REJOINED,You are back at your oar.,Si späť pri svojom vesle.
+NET_KICKED,The captain put you ashore.,Kapitán ťa vysadil na breh.
+NET_VERSION,"The captain has another version of the game ({theirs}, you have {yours}). Update and try again.","Kapitán má inú verziu hry ({theirs}, ty máš {yours}). Aktualizujte a skúste znova."
+NET_FULL,This crew is full.,Táto posádka je plná.
+NET_NOT_ACCEPTING,The captain takes nobody new right now.,Kapitán teraz nikoho nového neberie.
+NET_NOT_INVITED,Only the captain's friends can join this crew.,Do tejto posádky môžu len kamaráti kapitána.
+NET_PLAYER_JOINED,{name} came aboard.,{name} prichádza na palubu.
+NET_PLAYER_BACK,{name} is back.,{name} je späť.
+NET_PLAYER_LOST,{name} dropped out. A duck rows until they are back.,"{name} vypadol. Kým sa vráti, vesluje kačka."
+LOBBY_ACCESS,Who can join,Kto sa môže pridať
+LOBBY_ACCESS_FRIENDS,My friends,Moji kamaráti
+LOBBY_ACCESS_INVITE,Only invited,Len pozvaní
+LOBBY_ACCESS_CLOSED,Nobody new,Nikto nový
+LOBBY_ACCESS_OPEN,Anyone with my address,Každý s mojou adresou
+LOBBY_INFO_FRIENDS,"Only your Steam friends can join, with an invite or from the friends list.","Pridajú sa len tvoji kamaráti zo Steamu, cez pozvánku alebo zoznam."
+LOBBY_INFO_INVITE,Nobody sees this crew. Only people who got an invite can join.,"Túto posádku nikto nevidí. Pridá sa len ten, kto dostal pozvánku."
+LOBBY_INFO_CLOSED,The door is shut. Whoever drops out can still come back.,"Dvere sú zavreté. Kto vypadne, môže sa vrátiť."
+LOBBY_VOYAGE,Voyage,Plavba
+LOBBY_VOYAGE_NEW,New voyage,Nová plavba
+LOBBY_VOYAGE_SAVED,"Continue: {river}, leg {leg}","Pokračovať: {river}, úsek {leg}"
+LOBBY_KICK,Put ashore,Vysadiť
+LOBBY_MUTE,Mute,Stlmiť
+LOBBY_UNMUTE,Unmute,Zrušiť stlmenie
+LOBBY_AWAY,"away, a duck rows","mimo, vesluje kačka"
+LOBBY_KICK_TITLE,Put {name} ashore?,Vysadiť hráča {name}?
+LOBBY_KICK_TEXT,They cannot come back into this crew.,Do tejto posádky sa už nevráti.
+LOBBY_PING,{ms} ms,{ms} ms
+MENU_REJOIN,Back to your crew,Späť k posádke
+MENU_RIVER_LOCKED,Win a voyage to open the next river.,Vyhraj plavbu a otvorí sa ďalšia rieka.
+PAUSE_CREW,Crew,Posádka
+PAUSE_TO_MENU_TEXT_CREW,The voyage goes on without you and a duck takes your oar. You can come back.,Plavba ide ďalej bez teba a tvoje veslo vezme kačka. Môžeš sa vrátiť.
+PAUSE_TO_MENU_TEXT_HOST,You are the captain: the voyage ends for everybody here. It is saved from the last boatyard for the whole crew.,Si kapitán: plavba sa tu skončí pre všetkých. Celá posádka ju má uloženú z poslednej lodenice.
+SETTINGS_VOICE,Voice chat,Hlasový chat
+SETTINGS_VOICE_OFF,Off,Vypnutý
+SETTINGS_VOICE_PUSH,Push to talk,Hovoriť tlačidlom
+SETTINGS_VOICE_OPEN,Open microphone,Otvorený mikrofón
+SETTINGS_VOICE_VOLUME,Voice volume,Hlasitosť hlasu
+CONTRACT_TITLE,Contract for the next leg,Zákazka na ďalší úsek
+CONTRACT_HINT,Pick one if you dare. Failing costs nothing.,"Vyber si jednu, ak máš odvahu. Neúspech nič nestojí."
+CONTRACT_PAYS,+{coins},+{coins}
+CONTRACT_TAKEN,Taken,Berieme
+CONTRACT_TAKE,Take it,Vziať
+CONTRACT_FRAGILE,Handle with care,"Opatrne, krehké"
+CONTRACT_FRAGILE_DESC,Not a single crate gets a crack. Two crates of china included.,Žiadna debna nesmie puknúť. Dve debny porcelánu navyše.
+CONTRACT_EXPRESS,Express,Expres
+CONTRACT_EXPRESS_DESC,Arrive a little before the usual time.,Príďte o chlp skôr ako zvyčajne.
+CONTRACT_DRY,Dry socks,Suché ponožky
+CONTRACT_DRY_DESC,Nobody falls into the river.,Nikto nespadne do rieky.
+CONTRACT_FULL_LOAD,The whole load,Všetko do jednej
+CONTRACT_FULL_LOAD_DESC,Load every crate on the dock and lose none.,Naložte všetky debny z móla a žiadnu nestraťte.
+CONTRACT_RHYTHM,Show rowers,Vzorní veslári
+CONTRACT_RHYTHM_DESC,Six strokes out of ten in sync.,Šesť záberov z desiatich do rytmu.
+CONTRACT_ZOO,Goat farm,Kozia farma
+CONTRACT_ZOO_DESC,"Three more goats. Bring at least two, they like company.","Tri kozy navyše. Dovezte aspoň dve, majú rady spoločnosť."
+CONTRACT_ICEBOX,Cold drinks,Studené nápoje
+CONTRACT_ICEBOX_DESC,Three blocks of ice. Two must arrive at least half their size.,Tri kocky ľadu. Dve musia prísť aspoň v polovičnej veľkosti.
+CONTRACT_TOWER,Tower,Veža
+CONTRACT_TOWER_DESC,Arrive with three crates on top of each other.,Príďte s tromi debnami na sebe.
+CONTRACT_OPEN,Contract: {name},Zákazka: {name}
+CONTRACT_FAILED,Contract lost: {name},Zákazka padla: {name}
+RESULT_CONTRACT,Contract: {name},Zákazka: {name}
+RESULT_CONTRACT_FAILED,"Contract: {name}, not this time","Zákazka: {name}, tentoraz nie"
+POP_HOP,BAAA!,MÉÉÉ!
+POP_BLAST,FSSSHHH!,PŠŠŠŠ!
+POP_COLD,BRRR!,BRRR!
+POP_CALM,phew,uf

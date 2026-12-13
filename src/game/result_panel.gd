@@ -25,6 +25,12 @@ func setup(state: Dictionary) -> void:
 	_line("RESULT_TIME", result.time_bonus)
 	_line("RESULT_SYNC", result.sync_bonus)
 	_line("RESULT_DRY", result.dry_bonus)
+	if not result.contract.is_empty():
+		var met: bool = result.contract_pay > 0
+		var title: String = tr("RESULT_CONTRACT" if met else "RESULT_CONTRACT_FAILED").format(
+			{"name": tr(ContractDefs.name_key(result.contract))}
+		)
+		_line(title, result.contract_pay)
 	column.add_child(HSeparator.new())
 	var total: Label = add_row("RESULT_TOTAL", "+%d" % result.total())
 	total.theme_type_variation = &"ScoreLabel"

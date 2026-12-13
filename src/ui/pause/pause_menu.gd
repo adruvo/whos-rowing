@@ -7,6 +7,9 @@ signal menu_requested
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 
+## The crew's session, null when rowing alone. Set before opening.
+var session: NetSession
+
 var _content: CenterContainer
 var _panel: PanelContainer
 var _resume: Button
@@ -25,7 +28,7 @@ func _ready() -> void:
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_content)
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(620.0, 0.0)
+	_panel.custom_minimum_size = Vector2(620.0 if session == null else 980.0, 0.0)
 	_content.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
@@ -41,6 +44,8 @@ func _ready() -> void:
 	column.add_child(gap)
 	_resume = _button(column, "PAUSE_RESUME", true)
 	_resume.pressed.connect(resume)
+	if session != null:
+		_build_crew(column)
 	_button(column, "MENU_SETTINGS", false).pressed.connect(_on_settings)
 	_button(column, "PAUSE_TO_MENU", false).pressed.connect(_on_menu)
 	var gap2: Control = Control.new()
@@ -87,14 +92,51 @@ func _button(parent: Control, text: String, primary: bool) -> Button:
 	return button
 
 
+func _build_crew(column: VBoxContainer) -> void:
+	var crew: CrewList = CrewList.new()
+	crew.name = "Crew"
+	crew.show_empty = false
+	column.add_child(crew)
+	crew.setup(session)
+	crew.kick_requested.connect(_on_kick)
+	if session.is_host():
+		var door: CrewDoor = CrewDoor.new()
+		door.name = "Door"
+		column.add_child(door)
+		var port: int = 0
+		if session.transport_used() is EnetTransport:
+			var direct: EnetTransport = session.transport_used()
+			port = direct.port
+		door.setup(session, port)
+
+
+## Throwing somebody out in the middle of a voyage takes a second press.
+func _on_kick(slot: int) -> void:
+	var who: String = GameSession.name_of(slot)
+	var dialog: ConfirmDialog = ConfirmDialog.create(
+		tr("LOBBY_KICK_TITLE").format({"name": who}), "LOBBY_KICK_TEXT", "LOBBY_KICK"
+	)
+	UiOverlay.open(_content, dialog, self)
+	dialog.finished.connect(_on_kick_answer.bind(slot, who))
+
+
+func _on_kick_answer(confirmed: bool, slot: int, who: String) -> void:
+	# Seats do not move during a voyage, but the player may have gone meanwhile.
+	if confirmed and GameSession.name_of(slot) == who:
+		session.kick(slot)
+
+
 func _on_settings() -> void:
 	var screen: Control = SETTINGS_SCENE.instantiate()
 	UiOverlay.open(_content, screen, self)
 
 
 func _on_menu() -> void:
+	var text: String = "PAUSE_TO_MENU_TEXT"
+	if session != null:
+		text = "PAUSE_TO_MENU_TEXT_HOST" if session.is_host() else "PAUSE_TO_MENU_TEXT_CREW"
 	var dialog: ConfirmDialog = ConfirmDialog.create(
-		"PAUSE_TO_MENU_TITLE", "PAUSE_TO_MENU_TEXT", "PAUSE_TO_MENU_CONFIRM"
+		"PAUSE_TO_MENU_TITLE", text, "PAUSE_TO_MENU_CONFIRM"
 	)
 	UiOverlay.open(_content, dialog, self)
 	dialog.finished.connect(_on_menu_answer)

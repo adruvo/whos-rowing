@@ -2,24 +2,26 @@ class_name Game
 extends Control
 ## The game scene. Runs a voyage as solo player or host (owns the VoyageSim, steps it at a
 ## fixed rate, sends snapshots) or as a crew guest (sends input, shows what the host
-## sends). Everything on screen is drawn from LegSnapshots and one state dictionary, so
-## all three modes share the same view code.
+## sends). Everything on screen is drawn from LegSnapshots and one state dictionary
+## (VoyageState), so all three modes share the same view code.
 
 const SNAPSHOT_EVERY: int = 2
 const EVENT_MEMORY: int = SnapshotCodec.MAX_EVENTS
 
 ## The voyage, on the host and in solo games. Null for guests.
 var voyage: VoyageSim
-## What the panels and the HUD show: phase, coins, upgrades, result. Same keys in all modes.
+## What the panels and the HUD show, see VoyageState. Same keys in all modes.
 var state: Dictionary = {}
 ## Set by tools: slots played by an AutoPilot instead of the keyboard.
 var pilots: Dictionary[int, AutoPilot] = {}
 var world: WorldView = WorldView.new()
 var hud: Hud = Hud.new()
+## Quick calls: the wheel, the bubbles and the marks in the world.
+var calls: CrewCalls = CrewCalls.new()
 
 var _ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
 var _inputs: Array[PlayerInput] = []
-var _my_input: PlayerInput = PlayerInput.new()
+var _own: OwnInput = OwnInput.new()
 var _from: LegSnapshot = LegSnapshot.new()
 var _to: LegSnapshot = LegSnapshot.new()
 var _shown: LegSnapshot = LegSnapshot.new()
@@ -29,39 +31,53 @@ var _river_key: String = ""
 var _boat_key: String = ""
 var _recent: Array[SimEvent] = []
 var _event_seq: int = 0
-var _seen_seq: int = 0
 var _feedback: GameFeedback
 var _panel: GamePanel
 var _panel_phase: int = -1
 var _pause_menu: PauseMenu
 var _leaving: bool = false
-var _input_source: Callable = Callable()
-var _input_urgent: Callable = Callable()
+## Why the crew ended, waiting for the scene change to finish before leaving.
+var _end_reason: String = ""
 var _input_ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
-var _recorded: bool = false
 var _new_hats: PackedStringArray = PackedStringArray()
+var _keeper: VoyageKeeper
 var _net: NetSession
-## Host: the numbered inputs of every guest. Guest: playback and prediction.
-var _queues: Dictionary[int, InputQueue] = {}
+## Host: the numbered inputs of the guests. Guest: playback and prediction.
+var _guests: CrewInputs = CrewInputs.new()
 var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
+var _voice: VoiceChat
 
 
 func _ready() -> void:
 	add_child(world)
 	add_child(hud)
+	add_child(calls)
 	_feedback = GameFeedback.new(world, hud)
 	_mode = GameSession.mode
 	_net = GameSession.net if _mode != GameSession.Mode.SOLO else null
+	_keeper = VoyageKeeper.new(_net != null)
 	_feedback.allow_hit_stop = _mode == GameSession.Mode.SOLO
 	_feedback.my_slot = my_slot()
+	_feedback.calls = calls
+	calls.setup(world)
+	calls.called.connect(_on_own_call)
 	Audio.music.play(MusicBook.GAME)
+	Platform.backend.lobby().invite_accepted.connect(_on_invite)
 	if _net != null:
+		if not _net.is_active():
+			_end_reason = "NET_LOST"
 		_net.closed.connect(_on_net_closed)
+		_net.call_received.connect(_on_crew_call)
+		_voice = VoiceChat.new()
+		add_child(_voice)
+		_voice.setup(_net, Platform.backend.voice())
 	if _mode == GameSession.Mode.CLIENT:
 		_guest = GuestView.new()
 		_net.voyage_received.connect(_apply_state)
 		_net.snapshot_received.connect(_on_snapshot)
+		_net.rejoining.connect(_on_rejoining)
+		_net.rejoined.connect(_on_rejoined)
 		hud.set_banner(tr("NET_WAITING_HOST"))
 		if not GameSession.pending_state.is_empty():
 			_apply_state(GameSession.pending_state)
@@ -71,13 +87,19 @@ func _ready() -> void:
 		_net.input_received.connect(_on_remote_input)
 		_net.command_received.connect(_on_remote_command)
 		_net.roster_changed.connect(publish)
-		_net.lock()
+		_net.seat_taken.connect(_on_seat_taken)
+		_net.seat_dropped.connect(_on_seat_dropped)
+		_net.set_sailing(true)
 	_start_voyage()
 
 
 func _process(delta: float) -> void:
 	if _net != null:
 		_net.poll()
+	if not _end_reason.is_empty() and not _leaving and not SceneRouter.is_transitioning:
+		Events.toast_requested.emit(LobbyScreen.reason_text(_end_reason, _net))
+		leave_to_menu()
+		return
 	if voyage != null and voyage.phase == VoyageSim.Phase.LEG:
 		for tick: int in _ticker.advance(delta):
 			_tick()
@@ -89,23 +111,27 @@ func _process(delta: float) -> void:
 		return
 	else:
 		_shown.blend(_from, _to, _blend)
-	world.render(_shown, delta)
+	world.render(_shown, delta, my_slot())
 	var wild: float = world.wildness(_shown)
 	Audio.set_river(wild, delta)
 	var rowing: bool = _shown.phase == LegSim.Phase.RIVER and _panel == null
 	Audio.music.set_levels(RiverMood.levels(rowing, _shown.sync_meter, wild))
 	_update_hud()
+	if _voice != null:
+		_voice.place(world, _shown)
 
 
 ## A guest's frame: own input first, so it shows on this very frame, then the playback.
 func _process_guest(delta: float) -> bool:
 	var ticks: int = _input_ticker.advance(delta)
-	if ticks == 0 and _is_stroke_waiting() and _input_ticker.rush():
+	if ticks == 0 and _own.is_stroke_waiting(_is_blocked()) and _input_ticker.rush():
 		ticks = 1
+	if _net.is_rejoining():
+		ticks = 0
 	for tick: int in ticks:
-		_read_local_input()
-		_net.send_input(_my_input)
-		_guest.predictor.step(_net.input_number, _my_input)
+		_own.read(_to, _is_blocked(), calls.is_open())
+		_net.send_input(_own.input)
+		_guest.predictor.step(_net.input_number, _own.input)
 		for event: SimEvent in _guest.predictor.events:
 			_feedback.handle(event, _shown)
 	if _river == null or not _guest.show(_shown, delta, _input_ticker.alpha()):
@@ -120,14 +146,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		open_pause()
 		return
-	if _pause_menu != null or _panel != null:
-		return
-	if event.is_action_pressed(&"interact"):
-		_my_input.press_interact()
-	elif event.is_action_pressed(&"grab"):
-		_my_input.press_grab()
-	elif event.is_action_pressed(&"honk"):
-		_my_input.press_honk()
+	if not _is_blocked():
+		_own.press(event)
 
 
 func _notification(what: int) -> void:
@@ -163,8 +183,7 @@ func river() -> River:
 ## snapshot, returns the input to use. urgent tells each frame whether a button went down
 ## since the last call. For scripted playtests.
 func set_input_source(source: Callable, urgent: Callable = Callable()) -> void:
-	_input_source = source
-	_input_urgent = urgent
+	_own.set_source(source, urgent)
 
 
 func current_panel() -> GamePanel:
@@ -186,7 +205,9 @@ func open_pause() -> void:
 	if _mode == GameSession.Mode.SOLO:
 		get_tree().paused = true
 	Events.pause_changed.emit(true)
+	calls.close_wheel()
 	_pause_menu = PauseMenu.new()
+	_pause_menu.session = _net
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(leave_to_menu)
 	var below: Control = _panel if _panel != null else hud
@@ -198,11 +219,9 @@ func command_ready(slot: int = -1) -> void:
 	if voyage == null:
 		_net.send_command(NetSession.Command.READY)
 		return
-	var old_leg: int = voyage.leg_index
+	var old_leg: LegSim = voyage.leg
 	voyage.set_ready(my_slot() if slot < 0 else slot)
-	if voyage.phase == VoyageSim.Phase.LEG and voyage.leg_index != old_leg:
-		_begin_leg()
-	publish()
+	_after_yard(old_leg)
 
 
 func command_buy(id: String) -> void:
@@ -214,14 +233,23 @@ func command_buy(id: String) -> void:
 	publish()
 
 
+func command_contract(id: String) -> void:
+	if voyage == null:
+		_net.send_command(NetSession.Command.CONTRACT, id)
+		return
+	voyage.choose_contract(id)
+	publish()
+
+
 func leave_to_menu() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if state.get("phase", -1) != VoyageSim.Phase.ENDED and _mode == GameSession.Mode.SOLO:
-		_save_voyage()
+	if _mode == GameSession.Mode.HOST or _is_over():
+		SaveProfile.set_last_crew(Save.data, {})
 	Save.save_game()
 	GameSession.leave()
+	Platform.backend.lobby().leave()
 	Audio.stop_river()
 	SceneRouter.go_to_menu()
 
@@ -235,26 +263,36 @@ func play_leg_again() -> void:
 func play_again() -> void:
 	if voyage == null:
 		return
-	_recorded = false
+	if _net != null:
+		# Seats nobody came back to are given up, everybody else may move up.
+		_net.set_sailing(false)
+		_net.set_sailing(true)
 	_start_voyage()
+
+
+func _is_over() -> bool:
+	return VoyageState.number(state, "phase") == VoyageSim.Phase.ENDED
+
+
+func _is_blocked() -> bool:
+	return _pause_menu != null or _panel != null
 
 
 func _start_voyage() -> void:
 	var players: int = GameSession.player_count()
 	var limit: int = RiverDefs.DEMO_LEGS if Platform.entitlements.is_demo() else 0
 	voyage = null
-	if _mode == GameSession.Mode.SOLO and not GameSession.resume.is_empty():
-		voyage = VoyageSim.from_dict(GameSession.resume, 1, limit)
+	_guests.clear()
+	if not GameSession.resume.is_empty():
+		voyage = VoyageSim.from_dict(GameSession.resume, players, limit)
 		GameSession.resume = {}
+	_keeper.begin(voyage == null)
 	if voyage == null:
 		var seed_value: int = GameSession.seed_value
 		if seed_value == 0:
 			seed_value = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
 		voyage = VoyageSim.new(GameSession.river_index, players, seed_value & 0x7FFFFFFF, limit)
-		SaveProfile.set_voyage(Save.data, {})
-	_inputs.clear()
-	for slot: int in players:
-		_inputs.append(PlayerInput.new())
+	_fit_inputs()
 	if voyage.phase == VoyageSim.Phase.LEG:
 		_begin_leg()
 	else:
@@ -262,6 +300,13 @@ func _start_voyage() -> void:
 		voyage.leg = _preview_leg()
 		_capture_fresh()
 	publish()
+
+
+func _fit_inputs() -> void:
+	while _inputs.size() < voyage.player_count:
+		_inputs.append(PlayerInput.new())
+	while _inputs.size() > voyage.player_count:
+		_inputs.pop_back()
 
 
 ## The leg after the saved one, only to have something to draw behind the shop.
@@ -275,7 +320,6 @@ func _begin_leg() -> void:
 	_ticker.reset()
 	_recent.clear()
 	_event_seq = 0
-	_seen_seq = 0
 	_capture_fresh()
 
 
@@ -288,14 +332,12 @@ func _capture_fresh() -> void:
 
 func _tick() -> void:
 	var leg: LegSim = voyage.leg
-	_read_local_input()
-	_inputs[my_slot()].copy_from(_my_input)
+	_own.read(_to, _is_blocked(), calls.is_open())
+	_inputs[my_slot()].copy_from(_own.input)
 	for slot: int in pilots:
 		if slot < _inputs.size():
 			_inputs[slot].copy_from(pilots[slot].step(leg))
-	for slot: int in _queues:
-		if slot < _inputs.size():
-			_inputs[slot].copy_from(_queues[slot].pop())
+	_guests.pull(_inputs)
 	voyage.step(_inputs)
 	var swap: LegSnapshot = _from
 	_from = _to
@@ -307,12 +349,9 @@ func _tick() -> void:
 		_recent.pop_front()
 	_to.capture(leg, _recent, _event_seq)
 	_to.leg = voyage.leg_index
-	for slot: int in _queues:
-		if slot < _to.player_ack.size():
-			_to.player_ack[slot] = _queues[slot].acked
+	_guests.acknowledge(_to)
 	for event: SimEvent in leg.events:
 		_feedback.handle(event, _to)
-	_seen_seq = _event_seq
 	if _net != null and leg.tick % SNAPSHOT_EVERY == 0:
 		_net.send_snapshot(SnapshotCodec.encode(_to))
 	if voyage.phase != VoyageSim.Phase.LEG:
@@ -321,70 +360,18 @@ func _tick() -> void:
 		publish()
 
 
-## True when an oar button went down since the last input tick. A guest then does not wait
-## for the next tick, its own oar moves on this frame.
-func _is_stroke_waiting() -> bool:
-	if _input_source.is_valid():
-		var waiting: bool = _input_urgent.is_valid() and _input_urgent.call()
-		return waiting
-	if _pause_menu != null or _panel != null:
-		return false
-	var limit: float = OarSim.HOLD_THRESHOLD
-	if _my_input.row <= limit and Input.get_action_strength(&"action_primary") > limit:
-		return true
-	return _my_input.back <= limit and Input.get_action_strength(&"action_secondary") > limit
-
-
-func _read_local_input() -> void:
-	if _input_source.is_valid():
-		var scripted: PlayerInput = _input_source.call(_to)
-		_my_input.copy_from(scripted)
-		return
-	var blocked: bool = _pause_menu != null or _panel != null
-	_my_input.row = 0.0 if blocked else Input.get_action_strength(&"action_primary")
-	_my_input.back = 0.0 if blocked else Input.get_action_strength(&"action_secondary")
-	_my_input.move = (
-		Vector2.ZERO
-		if blocked
-		else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	)
-
-
 ## Builds the state dictionary from the voyage, applies it here and sends it to guests.
 func publish() -> void:
-	if voyage == null:
+	if voyage == null or voyage.leg == null:
 		return
-	var leg: LegSim = voyage.leg
 	var hats: Array = []
+	var names: Array = []
 	for slot: int in voyage.player_count:
 		hats.append(_hat_of(slot))
-	var fresh: Dictionary = {
-		"phase": int(voyage.phase),
-		"river": voyage.river_index,
-		"seed": voyage.seed_value,
-		"leg": voyage.leg_index,
-		"legs": voyage.leg_total,
-		"players": voyage.player_count,
-		"coins": voyage.coins,
-		"hull": roundi(voyage.hull_now()),
-		"hull_max": roundi(voyage.hull_max()),
-		"upgrades": voyage.upgrades.duplicate(),
-		"ready": Array(voyage.ready),
-		"result": voyage.last_result.to_dict(),
-		"won": voyage.won,
-		"demo": voyage.demo_capped,
-		"earned": voyage.earned,
-		"delivered": voyage.delivered,
-		"swims": voyage.swims,
-		"synced": voyage.synced,
-		"hats": hats,
-		"seats": Array(leg.seat_owner),
-		"tick": leg.tick,
-	}
+		names.append(GameSession.name_of(slot))
+	var fresh: Dictionary = VoyageState.build(voyage, hats, names)
 	if _net != null:
 		_net.send_voyage(fresh)
-	if voyage.phase != VoyageSim.Phase.LEG:
-		_save_voyage()
 	_apply_state(fresh)
 
 
@@ -404,18 +391,21 @@ func _apply_state(fresh: Dictionary) -> void:
 	if key != _river_key:
 		_river_key = key
 		_build_world()
-	var boat_key: String = (
-		"%s/%s/%s/%s"
-		% [key, str(state.get("upgrades")), str(state.get("seats")), str(state.get("hats"))]
-	)
+	var hats: PackedStringArray = VoyageState.strings(state, "hats")
+	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
+	var seats: int = clampi(state_int("seats"), 0, BoatSpec.MAX_SEATS)
+	var boat_key: String = "%s/%s/%d/%s" % [key, str(upgrades), seats, str(hats)]
 	if boat_key != _boat_key:
 		_boat_key = boat_key
-		_build_boat()
+		world.setup_boat(seats, upgrades, hats)
 	hud.set_coins(state_int("coins"))
+	hud.contract = VoyageState.text(state, "contract")
 	_feedback.my_slot = my_slot()
+	calls.my_slot = my_slot()
+	_keeper.update(state)
 	var phase: int = state_int("phase")
 	if phase == VoyageSim.Phase.ENDED:
-		_record_voyage()
+		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
 	if phase != _panel_phase:
 		_open_panel(phase)
 	elif _panel is ResultPanel:
@@ -435,36 +425,14 @@ func _build_world() -> void:
 	for y: float in _river.bridges + _river.falls:
 		marks.append((y - River.DOCK_Y) / span)
 	hud.set_marks(marks)
-	if _mode == GameSession.Mode.CLIENT:
-		var horn: bool = _upgrades().get("horn", 0) != 0
+	if _guest != null:
 		_to = LegSnapshot.new()
-		_guest.begin_leg(state_int("leg"), my_slot(), _river, horn)
+		_begin_guest_leg()
 
 
-func _build_boat() -> void:
-	var seats: PackedInt32Array = PackedInt32Array()
-	var raw_seats: Variant = state.get("seats", [])
-	if raw_seats is Array:
-		var list: Array = raw_seats
-		for seat: Variant in list:
-			if seat is int:
-				var owner_slot: int = seat
-				seats.append(owner_slot)
-	var hats: PackedStringArray = PackedStringArray()
-	var raw_hats: Variant = state.get("hats", [])
-	if raw_hats is Array:
-		var list: Array = raw_hats
-		for hat: Variant in list:
-			hats.append(str(hat))
-	world.setup_boat(seats, _upgrades(), hats)
-
-
-func _upgrades() -> Dictionary:
-	var raw: Variant = state.get("upgrades", {})
-	if raw is Dictionary:
-		var upgrades: Dictionary = raw
-		return upgrades
-	return {}
+func _begin_guest_leg() -> void:
+	var horn: bool = VoyageState.dictionary(state, "upgrades").get("horn", 0) != 0
+	_guest.begin_leg(state_int("leg"), my_slot(), _river, horn)
 
 
 func _on_snapshot(bytes: PackedByteArray) -> void:
@@ -473,10 +441,7 @@ func _on_snapshot(bytes: PackedByteArray) -> void:
 
 
 func _on_remote_input(slot: int, number: int, input: PlayerInput) -> void:
-	if slot > 0 and slot < _inputs.size():
-		if not _queues.has(slot):
-			_queues[slot] = InputQueue.new()
-		_queues[slot].push(number, input)
+	_guests.push(slot, number, input, _inputs, voyage.leg if voyage != null else null)
 
 
 func _on_remote_command(slot: int, command: int, argument: String) -> void:
@@ -484,10 +449,85 @@ func _on_remote_command(slot: int, command: int, argument: String) -> void:
 		command_ready(slot)
 	elif command == NetSession.Command.BUY:
 		command_buy(argument)
+	elif command == NetSession.Command.CONTRACT:
+		command_contract(argument)
+
+
+## Host: somebody sits down, in the old seat or in a new one, also in the middle of a leg.
+func _on_seat_taken(slot: int) -> void:
+	if voyage == null:
+		return
+	# A quick comeback may overtake the news that the old connection is gone.
+	_guests.drop(slot, _inputs)
+	var back: bool = slot < voyage.player_count
+	if back:
+		voyage.set_away(slot, false)
+	elif voyage.add_player() < 0:
+		publish()
+		return
+	_fit_inputs()
+	publish()
+	_tell(slot, "NET_PLAYER_BACK" if back else "NET_PLAYER_JOINED")
+
+
+func _on_seat_dropped(slot: int) -> void:
+	_guests.drop(slot, _inputs)
+	if voyage == null:
+		return
+	var old_leg: LegSim = voyage.leg
+	voyage.set_away(slot, true)
+	_after_yard(old_leg)
+	_tell(slot, "NET_PLAYER_LOST")
+
+
+func _tell(slot: int, key: String) -> void:
+	Events.toast_requested.emit(tr(key).format({"name": GameSession.name_of(slot)}))
+
+
+## The crew may have moved on to the next leg.
+func _after_yard(old_leg: LegSim) -> void:
+	if voyage.phase == VoyageSim.Phase.LEG and voyage.leg != old_leg:
+		_begin_leg()
+	publish()
+
+
+func _on_rejoining() -> void:
+	hud.set_notice(tr("NET_REJOINING"))
+
+
+func _on_rejoined() -> void:
+	hud.set_notice("")
+	Events.toast_requested.emit("NET_REJOINED")
+	if _river != null:
+		_begin_guest_leg()
+
+
+## This player called something: the others hear it, the ducks too.
+func _on_own_call(call: int, point: Vector2) -> void:
+	if _net != null:
+		_net.send_call(call, point)
+	if voyage != null:
+		voyage.hear(my_slot(), call)
+
+
+func _on_crew_call(slot: int, call: int, point: Vector2) -> void:
+	if slot == my_slot():
+		return
+	if voyage != null:
+		voyage.hear(slot, call)
+	if not GameSession.is_muted(slot):
+		calls.show_call(slot, call, point)
 
 
 func _on_net_closed(reason: String) -> void:
-	Events.toast_requested.emit(reason)
+	if reason != "NET_LOST":
+		SaveProfile.set_last_crew(Save.data, {})
+	_end_reason = reason
+
+
+## A friend's invite was accepted while this game runs: leave it and go there.
+func _on_invite(id: String) -> void:
+	GameSession.pending_invite = id
 	leave_to_menu()
 
 
@@ -500,7 +540,8 @@ func _update_hud() -> void:
 		me < _shown.player_state.size() and _shown.player_state[me] == CrewMember.State.SEATED
 	)
 	hud.update_leg(_shown, (_shown.boat_position.y - River.DOCK_Y) / span, me if seated else -1)
-	GameHints.apply(hud, _shown, me)
+	GameHints.apply(hud, _shown, me, VoyageState.strings(state, "names"))
+	calls.update(_shown, not _is_blocked() and not _own.is_scripted())
 
 
 func _open_panel(phase: int) -> void:
@@ -508,6 +549,7 @@ func _open_panel(phase: int) -> void:
 	if _panel != null:
 		UiOverlay.close(_panel)
 		_panel = null
+	calls.close_wheel()
 	match phase:
 		VoyageSim.Phase.RESULT:
 			var result: ResultPanel = ResultPanel.new()
@@ -519,6 +561,7 @@ func _open_panel(phase: int) -> void:
 			var shop: ShopPanel = ShopPanel.new()
 			shop.setup(state)
 			shop.buy_pressed.connect(command_buy)
+			shop.contract_pressed.connect(command_contract)
 			shop.continue_pressed.connect(command_ready)
 			_panel = shop
 		VoyageSim.Phase.ENDED:
@@ -527,50 +570,13 @@ func _open_panel(phase: int) -> void:
 			end.again_pressed.connect(play_again)
 			end.menu_pressed.connect(leave_to_menu)
 			_panel = end
-			var won: bool = state.get("won", false) == true
+			var won: bool = VoyageState.flag(state, "won")
 			Audio.music.sting(MusicBook.WON if won else MusicBook.LOST)
 	if _panel != null:
 		hud.set_banner("")
 		UiOverlay.open(hud, _panel, self)
 		if _pause_menu != null:
 			move_child(_pause_menu, -1)
-
-
-## Lifetime stats, hats and the leaderboard-free best score, once per voyage.
-func _record_voyage() -> void:
-	if _recorded:
-		return
-	_recorded = true
-	var full: bool = Platform.entitlements.is_full_game()
-	var before: PackedStringArray = HatDefs.unlocked(SaveProfile.stats(Save.data), full)
-	var won: bool = state.get("won", false) == true and not state.get("demo", false) == true
-	var best: bool = SaveProfile.record_voyage(
-		Save.data,
-		state_int("earned"),
-		state_int("delivered"),
-		state_int("swims"),
-		state_int("synced"),
-		won
-	)
-	_new_hats = PackedStringArray()
-	for hat: String in HatDefs.unlocked(SaveProfile.stats(Save.data), full):
-		if not before.has(hat):
-			_new_hats.append(hat)
-	SaveProfile.set_voyage(Save.data, {})
-	Save.save_game()
-	if best:
-		Events.toast_requested.emit("TOAST_NEW_BEST")
-
-
-## Keeps a solo voyage resumable from the boatyard.
-func _save_voyage() -> void:
-	if _mode != GameSession.Mode.SOLO or voyage == null:
-		return
-	var in_yard: bool = (
-		voyage.phase == VoyageSim.Phase.RESULT or voyage.phase == VoyageSim.Phase.SHOP
-	)
-	SaveProfile.set_voyage(Save.data, voyage.to_dict() if in_yard else {})
-	Save.save_game()
 
 
 func _on_resumed() -> void:
@@ -581,8 +587,4 @@ func _on_resumed() -> void:
 
 ## A number of the voyage state, 0 when missing.
 func state_int(key: String) -> int:
-	var raw: Variant = state.get(key, 0)
-	if raw is int or raw is float:
-		var number: float = raw
-		return int(number)
-	return 0
+	return VoyageState.number(state, key)

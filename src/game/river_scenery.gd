@@ -26,6 +26,15 @@ const PALETTE_HEX: PackedStringArray = [
 	"3f9b46",
 	"f08c3a",
 	"9be3f5",
+	"2d4f7c",
+	"5f8fa8",
+	"8d7f78",
+	"5d8a5c",
+	"3d6a58",
+	"6b6480",
+	"6aa77a",
+	"b58bc4",
+	"c9a9d6",
 	"12809c",
 	"5fd0b4",
 	"d9b47c",
@@ -47,6 +56,8 @@ const PALETTE_HEX: PackedStringArray = [
 ]
 
 var palette: PackedColorArray = PackedColorArray()
+## Marsh, lamps and the stumps in the fog, only on rivers that have fog.
+var fen: FenScenery
 
 var _river: River
 var _water_material: ShaderMaterial
@@ -87,6 +98,15 @@ func build(river: River) -> void:
 	_build_rocks()
 	_build_trees()
 	_build_props()
+	fen = null
+	if _is_fen():
+		fen = FenScenery.new()
+		add_child(fen)
+		fen.build(river)
+
+
+func _is_fen() -> bool:
+	return RiverDefs.IDS[_river.river_index] == "murmur"
 
 
 func set_motion(amount: float) -> void:
@@ -97,10 +117,6 @@ func set_motion(amount: float) -> void:
 
 func foam_material() -> ShaderMaterial:
 	return _foam_material
-
-
-func sky_color() -> Color:
-	return palette[8]
 
 
 ## 0 in open country, 1 between gorge walls.
@@ -182,7 +198,9 @@ func _bank_point(side: float, column: int, y: float) -> Vector3:
 	var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
 	var bump: float = 0.0
 	if column >= 2:
-		bump = (_hash(roundi(y * 3.0) + column * 977 + int(side) * 31) - 0.5) * float(column) * 0.5
+		bump = (
+			(hash_of(roundi(y * 3.0) + column * 977 + int(side) * 31) - 0.5) * float(column) * 0.5
+		)
 	var gorge: float = gorge(_river, y)
 	var height: float = lerpf(BANK_HEIGHTS[column], GORGE_HEIGHTS[column], gorge) + bump
 	return Vector3(x, surface_height(_river, y) + height, -y)
@@ -202,24 +220,28 @@ func _bank_color(column: int, y: float, row: int) -> Color:
 		base = palette[4].lerp(palette[8], 0.35)
 	var cliff: Color = palette[5].lightened(0.1 * float(column % 2))
 	base = base.lerp(cliff, gorge(_river, y) * (1.0 if column < 3 else 0.5))
-	return base.darkened(_hash(row * 13 + column * 101) * 0.07)
+	return base.darkened(hash_of(row * 13 + column * 101) * 0.07)
 
 
-static func _hash(value: int) -> float:
+static func hash_of(value: int) -> float:
 	var mixed: int = (value * 1103515245 + 12345) & 0x7FFFFFFF
 	mixed = (mixed ^ (mixed >> 13)) * 1274126177 & 0x7FFFFFFF
 	return float(mixed % 10007) / 10007.0
 
 
 func _build_rocks() -> void:
-	if _river.rocks.is_empty():
+	var stones: Array[int] = []
+	for index: int in _river.rocks.size():
+		if _river.fog_at(_river.rocks[index].y) < 0:
+			stones.append(index)
+	if stones.is_empty():
 		return
 	var tool: SurfaceTool = MeshKit.begin()
 	MeshKit.rock(tool, 11, palette[5].lerp(Color("8d99a6"), 0.5))
 	var rocks: MultiMesh = MultiMesh.new()
 	rocks.transform_format = MultiMesh.TRANSFORM_3D
 	rocks.mesh = MeshKit.commit(tool)
-	rocks.instance_count = _river.rocks.size()
+	rocks.instance_count = stones.size()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2.ONE
 	plane.material = _foam_material
@@ -227,18 +249,19 @@ func _build_rocks() -> void:
 	foam.transform_format = MultiMesh.TRANSFORM_3D
 	foam.use_colors = true
 	foam.mesh = plane
-	foam.instance_count = _river.rocks.size()
-	for index: int in _river.rocks.size():
+	foam.instance_count = stones.size()
+	for place: int in stones.size():
+		var index: int = stones[place]
 		var rock: Vector3 = _river.rocks[index]
 		var at: Vector3 = to_world(_river, Vector2(rock.x, rock.y))
-		var tall: float = 0.8 + _hash(index * 7 + 3) * 0.7
-		var basis: Basis = Basis(Vector3.UP, _hash(index * 5 + 1) * TAU).scaled(
+		var tall: float = 0.8 + hash_of(index * 7 + 3) * 0.7
+		var basis: Basis = Basis(Vector3.UP, hash_of(index * 5 + 1) * TAU).scaled(
 			Vector3(rock.z, rock.z * tall, rock.z)
 		)
-		rocks.set_instance_transform(index, Transform3D(basis, at))
+		rocks.set_instance_transform(place, Transform3D(basis, at))
 		var ring: Basis = Basis.IDENTITY.scaled(Vector3(rock.z * 3.6, 1.0, rock.z * 3.6))
-		foam.set_instance_transform(index, Transform3D(ring, at + Vector3(0.0, 0.07, 0.0)))
-		foam.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.9))
+		foam.set_instance_transform(place, Transform3D(ring, at + Vector3(0.0, 0.07, 0.0)))
+		foam.set_instance_color(place, Color(1.0, 1.0, 1.0, 0.9))
 	var rock_node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	rock_node.multimesh = rocks
 	add_child(rock_node)
@@ -250,10 +273,10 @@ func _build_rocks() -> void:
 
 func _build_trees() -> void:
 	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.prism(tool, Vector3.ZERO, 0.22, 0.16, 1.2, 5, Color("7a5230"))
-	MeshKit.prism(tool, Vector3(0.0, 0.9, 0.0), 1.3, 0.0, 1.9, 6, Color.WHITE)
-	MeshKit.prism(tool, Vector3(0.0, 1.9, 0.0), 1.0, 0.0, 1.7, 6, Color.WHITE.darkened(0.06), 0.5)
-	MeshKit.prism(tool, Vector3(0.0, 2.9, 0.0), 0.65, 0.0, 1.3, 6, Color.WHITE, 1.0)
+	if _is_fen():
+		FenScenery.willow(tool)
+	else:
+		_pine(tool)
 	var trees: MultiMesh = MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.use_colors = true
@@ -265,7 +288,7 @@ func _build_trees() -> void:
 	while y < _river.length + LEAD_OUT:
 		for side: float in [-1.0, 1.0]:
 			index += 1
-			var offset: float = 4.5 + pow(_hash(index * 17), 1.6) * 50.0
+			var offset: float = 4.5 + pow(hash_of(index * 17), 1.6) * 50.0
 			if gorge(_river, y) > 0.3 and offset < 13.0:
 				continue
 			if y > River.DOCK_Y - 9.0 and y < River.DOCK_Y + 9.0 and side < 0.0 and offset < 10.0:
@@ -274,13 +297,13 @@ func _build_trees() -> void:
 				continue
 			var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
 			var ground: float = surface_height(_river, y) + _bank_height(offset, y) - 0.2
-			var size: float = 0.9 + _hash(index * 29 + 5) * 1.1
-			var basis: Basis = Basis(Vector3.UP, _hash(index) * TAU).scaled(
-				Vector3(size, size * (0.9 + _hash(index * 3) * 0.4), size)
+			var size: float = 0.9 + hash_of(index * 29 + 5) * 1.1
+			var basis: Basis = Basis(Vector3.UP, hash_of(index) * TAU).scaled(
+				Vector3(size, size * (0.9 + hash_of(index * 3) * 0.4), size)
 			)
 			places.append(Transform3D(basis, Vector3(x, ground, -y)))
-			var leaf: Color = palette[6] if _hash(index * 41) > 0.22 else palette[7]
-			colors.append(leaf.darkened(_hash(index * 53) * 0.18))
+			var leaf: Color = palette[6] if hash_of(index * 41) > 0.22 else palette[7]
+			colors.append(leaf.darkened(hash_of(index * 53) * 0.18))
 		y += 2.6
 	trees.instance_count = places.size()
 	for at: int in places.size():
@@ -289,6 +312,13 @@ func _build_trees() -> void:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = trees
 	add_child(node)
+
+
+func _pine(tool: SurfaceTool) -> void:
+	MeshKit.prism(tool, Vector3.ZERO, 0.22, 0.16, 1.2, 5, Color("7a5230"))
+	MeshKit.prism(tool, Vector3(0.0, 0.9, 0.0), 1.3, 0.0, 1.9, 6, Color.WHITE)
+	MeshKit.prism(tool, Vector3(0.0, 1.9, 0.0), 1.0, 0.0, 1.7, 6, Color.WHITE.darkened(0.06), 0.5)
+	MeshKit.prism(tool, Vector3(0.0, 2.9, 0.0), 0.65, 0.0, 1.3, 6, Color.WHITE, 1.0)
 
 
 ## Where the waterfall camera swings past, trees would stand in the picture.
@@ -323,7 +353,7 @@ func _dock(tool: SurfaceTool, boat: Vector2) -> void:
 	for plank: int in planks:
 		var t: float = (float(plank) + 0.5) / float(planks)
 		var z: float = lerpf(-CrewSim.DOCK_Y - 0.4, CrewSim.DOCK_Y + 0.4, t)
-		var tint: Color = wood.darkened(0.1 * float(plank % 2)).lightened(_hash(plank * 7) * 0.06)
+		var tint: Color = wood.darkened(0.1 * float(plank % 2)).lightened(hash_of(plank * 7) * 0.06)
 		MeshKit.box(
 			tool,
 			Vector3((left + right) * 0.5, height - 0.09, -(boat.y + z)),
@@ -402,16 +432,16 @@ func _fall_lip(tool: SurfaceTool, y: float) -> void:
 			var seed_value: int = rock * 31 + int(side) * 7 + roundi(y)
 			var half: float = _river.half_width_at(y + along)
 			var center: float = _river.center_at(y + along)
-			var size: float = 1.3 + _hash(seed_value) * 0.8
+			var size: float = 1.3 + hash_of(seed_value) * 0.8
 			var height: float = top - 0.9 - (3.4 if rock >= 5 else 0.0)
 			if along > 1.0:
 				height -= 1.8
 			MeshKit.blob(
 				tool,
-				Vector3(center + side * (half + 1.2 + _hash(seed_value + 1)), height, -y - along),
+				Vector3(center + side * (half + 1.2 + hash_of(seed_value + 1)), height, -y - along),
 				Vector3(size, size * 1.35, size),
-				stone.lightened(_hash(seed_value + 2) * 0.12),
-				Basis(Vector3.UP, _hash(seed_value) * TAU),
+				stone.lightened(hash_of(seed_value + 2) * 0.12),
+				Basis(Vector3.UP, hash_of(seed_value) * TAU),
 				7,
 				5
 			)
@@ -465,8 +495,8 @@ func _pool_foam(y: float) -> void:
 	for pile: int in 34:
 		var across: float = (float(pile) + 0.5) / 34.0 * 2.0 - 1.0
 		var seed_value: int = pile * 19 + roundi(y)
-		var size: float = 0.45 + _hash(seed_value) * 0.75
-		var out: float = y + 2.1 + _hash(seed_value + 3) * 1.6
+		var size: float = 0.45 + hash_of(seed_value) * 0.75
+		var out: float = y + 2.1 + hash_of(seed_value + 3) * 1.6
 		MeshKit.blob(
 			tool,
 			Vector3(_river.center_at(out) + across * half, water - 0.1, -out),
