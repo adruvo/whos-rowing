@@ -57,6 +57,10 @@ A loop is rendered as a circle: notes and reverb that run over the end continue 
 nothing is faded at the seam. `MusicRenderer` scales the stems so that the full mix has the
 loudness the theme asks for and no mix of layers can exceed 0.9 of full scale.
 
+Without a sound device (`Dummy` driver: headless runs, tests, CI) `Audio` gives the player no
+themes and nothing is rendered. So the CI playtest does not cover music inside the game; run
+`tools\autoplay.cmd` on a computer with sound for that.
+
 The cache key holds the whole composition and `MusicCache.VERSION`. **Raise `VERSION` after
 changing a voice, the reverb or the mixing.** Wrong or damaged files are rendered again.
 
@@ -118,7 +122,8 @@ cheap or whether a loop gets on your nerves. That needs ears.
    `static func themes() -> Array[MusicTheme]`. The theme of the first screen comes first.
 3. In `src/autoload/audio.gd` replace `_music`, `play_music()` and `stop_music()` with
    `var music: MusicPlayer = MusicPlayer.new()`; in `_ready()` after the buses exist:
-   `add_child(music)` and `music.setup(MusicBook.themes())`. The autoload must have
+   `add_child(music)` and, unless `AudioServer.get_driver_name()` is `Dummy`,
+   `music.setup(MusicBook.themes())`. The autoload must have
    `PROCESS_MODE_ALWAYS`. Call `music.duck(...)` for loud sounds in `play_sfx()`.
 4. Call `Audio.music.play(MusicBook.MENU)` in the menu and `play(MusicBook.GAME)` in the game.
 5. Write a small plain class like `RiverMood` with a test and call

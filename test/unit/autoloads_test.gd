@@ -171,6 +171,15 @@ func test_audio_has_placeholder_sounds_and_plays() -> void:
 	assert_bool(Audio.has_sound(&"custom")).is_true()
 
 
+func test_music_is_only_rendered_when_there_is_a_sound_device() -> void:
+	var before: StringName = Audio.music.current()
+	Audio.music.play(MusicBook.MENU)
+	var silent: bool = AudioServer.get_driver_name() == "Dummy"
+	assert_bool(Audio.music.current() == &"").is_equal(silent)
+	if before == &"":
+		Audio.music.stop(0.0)
+
+
 func test_loud_sounds_push_the_music_down() -> void:
 	Audio.play_sfx(&"splash_huge")
 	Audio.music.advance(0.2)

@@ -38,7 +38,9 @@ func _ready() -> void:
 		_ui_players.append(_make_player(&"UI"))
 	music.name = "Music"
 	add_child(music)
-	music.setup(MusicBook.themes())
+	# Without a sound device (servers, CI) nobody hears it, so nothing is rendered.
+	if AudioServer.get_driver_name() != "Dummy":
+		music.setup(MusicBook.themes())
 	# Placeholder sounds generated in code. Register real streams over the same names.
 	register(&"ui_hover", SfxSynth.hover())
 	register(&"ui_click", SfxSynth.click())

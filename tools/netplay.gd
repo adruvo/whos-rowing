@@ -24,6 +24,7 @@ var _back: bool = false
 var _scripted: PlayerInput = PlayerInput.new()
 var _press_frame: int = -1
 var _press_msec: int = -1
+var _press_leg: int = -1
 var _response: PackedInt32Array = PackedInt32Array()
 var _confirm: PackedInt32Array = PackedInt32Array()
 
@@ -74,8 +75,13 @@ func _watch_response() -> void:
 	var game: Game = _game()
 	if game == null or game.guest_view() == null or _press_msec < 0:
 		return
+	if game.state_int("leg") != _press_leg or game.snapshot().phase == LegSim.Phase.DONE:
+		# The leg ended under the stroke: no oar will ever answer it.
+		_press_frame = -1
+		_press_msec = -1
+		return
 	var slot: int = game.my_slot()
-	if slot >= game.shown().oar_phase.size():
+	if slot >= mini(game.shown().oar_phase.size(), game.snapshot().oar_phase.size()):
 		return
 	if _press_frame >= 0 and game.shown().oar_phase[slot] == OarSim.Phase.PULL:
 		_response.append(Engine.get_process_frames() - _press_frame)
@@ -302,6 +308,7 @@ func _guest_row(snapshot: LegSnapshot, slot: int) -> void:
 	_rest = AutoPilot.REST_TICKS + _hold
 	_press_frame = Engine.get_process_frames()
 	_press_msec = Time.get_ticks_msec()
+	_press_leg = _game().state_int("leg")
 
 
 func _open_track() -> void:
