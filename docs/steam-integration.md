@@ -95,10 +95,13 @@ Also run by hand: the Windows export and the demo export start with Steam
 (`Platform: steam`), with `--no-steam` and with `NO_STEAM=1` (`Platform: null`), and with
 `SteamAppId` preset as Steam does.
 
+Since 0.2.0 the backend refuses every write while the app id is 480 or the process runs as
+480 (`SteamBackend.may_write`), and the check proves that instead: stats, achievement and
+score come back unchanged. The rows about writing above are from the run of 2026-12-12.
+
 Side effect of the first check run, to be honest about it: the Spacewar stats are increment
 only, so `NumGames` went from 0 to 1 and `FeetTraveled` from 0 to 1.5 on the account that
-ran it and Steam refused to set them back. The check now writes the current value back by
-default; `tools\steam_check.cmd --write-stats` raises them on purpose.
+ran it and Steam refused to set them back. Nothing writes there any more.
 
 ## What could not be verified on app 480
 
@@ -280,9 +283,19 @@ Signals: `leaderboard_find_result(handle, found)`,
 ## Who's Rowing? on top of this
 
 `LobbyScreen` (Play with friends) asks `Platform.backend.lobby()`. With Steam it creates a
-private lobby for four and hosts the `NetSession` on the lobby's `SteamMultiplayerPeer`
+lobby for four friends (`k_ELobbyTypeFriendsOnly`) and hosts the `NetSession` on the lobby's `SteamMultiplayerPeer`
 through `LobbyTransport`; without Steam the same screen hosts and joins by address over
 ENet. An accepted invite or a `+connect_lobby` launch opens the screen and joins.
+
+The host can change who may come in at any time (`CrewDoor`): friends, invite only
+(`k_ELobbyTypePrivate`) or closed (`setLobbyJoinable(false)`). Steam has no call that reads
+a lobby type back, so the lobby also carries it as data (`access`) together with `protocol` and
+`version`. The check reads that data and the answer of `setLobbyType`; it cannot see the type
+itself.
+
+Voice: GodotSteam 4.24 has `startVoiceRecording`, `getVoice`, `decompressVoice` and
+`getVoiceOptimalSampleRate`. `SteamVoice` wraps them, the pieces travel in the game's own VOICE
+message. The check asks only whether the calls are there and never opens the microphone.
 
 ```
 tools\steam_lobby_check.cmd

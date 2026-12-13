@@ -35,8 +35,9 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls), PNGs in out\<scenario>
+tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog), PNGs in out\<scenario>
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
+tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd                      frame time of the busiest leg, sim cost per tick
 tools\music_export.cmd [theme]       WAV files, spectrograms and numbers in out\music
@@ -87,6 +88,11 @@ tools\export.cmd [demo]              release builds in build\
   clamp every index it reads, the bytes come from the network.
 - `Game` reads input through `set_input_source`; tests and tools drive it with
   `AutoPilot` (`game.pilots[slot]`), never by faking rules in the view.
+- A changed message or snapshot needs a higher `NetWire.PROTOCOL`. A seat belongs to an
+  identity (`CrewRoster`), never to a peer id: guests come and go.
+- Voice: `VoiceChat.may_record` is the only door to the microphone. Never record in automated
+  runs, never store a piece of voice.
+- A river is saved by id, not by number. New rivers may come in between.
 - Never write Steam stats, achievements or leaderboard scores while the app id is 480.
   Stats live in the save (`SaveProfile.stats`).
 - Do not close a `MultiplayerPeer` inside its own `poll()` (engine crash): see

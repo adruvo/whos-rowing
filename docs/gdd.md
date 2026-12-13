@@ -1,7 +1,8 @@
 # Who's Rowing? - game design
 
 Online co-op physics comedy for 2 to 4 friends, playable alone with bot rowers.
-PC only. Steam, planned price $5.99, with a free demo.
+Desktop only. Steam, planned price $7.99, with a free demo. What 1.0 holds and what is done
+of it: [plan.md](plan.md).
 
 References: How to Fish, RV There Yet?, PEAK, Chained Together, Moving Out.
 
@@ -57,12 +58,46 @@ slams into rocks and the cargo flies overboard.
 - Ducks have focus. A steady human beat raises it and they slip less, hectic rowing makes
   them worse, a shout wakes them up. Solo with one duck reaches about 75 percent in sync.
 
+## Calls
+
+Everything the crew must say can be said without a voice, in any language.
+
+- **Seated**, the walk keys shout: left, right, row, stop. Both hands stay on the oar.
+- **The wheel** (hold, push, let go) has eight calls: row, look there, right, sorry, stop,
+  bail, left, nice one. A call is a bubble over the head, a whistle with its own tune and a
+  pose. Ducks obey left, right, row and stop.
+- **Look there** puts a marker on the spot in the river the player points at.
+- A crew member can be muted: no calls and no voice from that person on this machine.
+
+## Voice
+
+Voice of the crew from where they sit, dull when they swim. Off by default; then push to
+talk, an open microphone is the player's own choice. Works only over Steam, pieces are
+passed on at once and never stored. Automated runs never open the microphone.
+
 ## Cargo
 
-Eight crate types with a silly label, value, mass, grip and fragility: rubber ducks,
-fine china, anvils, odd socks, pickles, fireworks, bees, hot soup. Fragile crates crack
-on hard hits and pay less. Anvils barely slide but make the boat heavy. The very last
-crate aboard is tied down, so nobody arrives with nothing.
+Thirteen crate types with a silly label, value, mass, grip and fragility. Eight just sit
+there: rubber ducks, grandma's china, anvils, socks, pickles, fireworks, bees, soup. Fragile
+crates crack on hard hits and pay less. Anvils barely slide but make the boat heavy. The
+very last crate aboard is tied down, so nobody arrives with nothing.
+
+Five live (`CargoLife`), and come one at a time, from the second leg on:
+
+| Crate | What it does | What the crew does |
+| --- | --- | --- |
+| Bowling balls | roll with hardly any friction and crack what they hit | wedge them in |
+| One goat | gets bored and hops, in the end over the side | somebody stands next to it |
+| Soda | every knock adds pressure, then it shoots off | keep it still, row softly |
+| Fresh ice | melts, pays by what is left, wets the deck | be quick, bail the water |
+| Warm egg | cools down when nobody is near | keep it by a rower |
+
+## Water in the boat
+
+Hard hits, waterfalls and melting ice fill the boat. Water makes it heavy, crates slide and a
+full boat takes damage.
+Standing on the deck with empty hands, hold the row button to bail. It is work for a person,
+so somebody has to leave an oar (a duck bails too, slowly, when it is told to).
 
 ## Boatyard
 
@@ -81,31 +116,55 @@ crate aboard is tied down, so nobody arrives with nothing.
 
 Prices are fixed and visible. Nothing is random and nothing costs real money.
 
+Between two legs the board shows two of eight **contracts**: one extra goal for the next leg
+for a fixed pay (china without a crack, beat the clock, nobody in the water, the whole load,
+rhythm, a zoo of goats, cold drinks, a tower of three crates). Taking one is free and failing
+costs nothing, so a weak crew is never punished for trying.
+
 ## Rivers
 
-Three rivers, each with four legs of rising difficulty: Mellow Creek, Gravel Gorge,
-Thunder Falls. Each won voyage unlocks the next river. The seed shuffles the
+Four rivers, each with four legs of rising difficulty: Mellow Creek, Murmur Marsh, Gravel
+Gorge, Thunder Falls. Each won voyage unlocks the next river. The seed shuffles the
 middle segments, stretches lengths and places rocks, so a leg is never quite the same;
 host and guests build the same river from the same seed.
+
+**Murmur Marsh** is the river that makes the crew talk. Lilac dusk, willows, reeds, lamps and
+pads. In its fog nobody sees further than the bow, except one: the **wisp** sits on one rower
+at a time and that player sees the stumps ahead. Every fog bank it picks another rower,
+so everybody leads and everybody listens. When it picks a duck, the duck quacks the way. Tested
+with bots: crews that call win, silent crews hit five to fifteen times as much.
 
 ## Hats
 
 Eight hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
 strokes in sync, voyages won). The pirate hat needs the full game. Hats and stats are the
-only things kept between voyages, plus one saved solo voyage to continue.
+only things kept between voyages, plus one saved solo voyage and one saved crew voyage.
+There is no lasting power: friends of different hours can always row together.
 
 ## Multiplayer
 
-Host-authoritative, 2 to 4 players, invite only, no own servers.
+Host-authoritative, 1 to 4 players, no own servers.
 
 - The host simulates boat, cargo, crew and river. Guests send their last three inputs 30
-  times a second and get a snapshot under 270 bytes 15 times a second.
+  times a second and get a snapshot of about 300 bytes 15 times a second.
 - A guest's own oar and character answer at once (predicted), everything else is played
   back smoothly a moment later. Tuned for a round trip of 120 ms with some loss.
-- Transports behind one interface: ENet (direct address, also used by every automated
-  test) and Steam lobbies with invites through the template's GodotSteam integration.
-- Lobby: Host / Join / Invite, pick a hat, cast off.
-- Proximity voice is not built. The planned interface is in [plan.md](plan.md).
+- **Who may come in** is chosen by the host and can be changed at any time: friends
+  (default), only with an invite, closed. There is no public lobby list, so no strangers.
+- **A lost guest keeps the seat.** A duck rows for them, the game tries to get back by
+  itself, and after a crash the menu offers the way back to the crew. The seat is theirs for
+  90 seconds, after that also when nobody else took it.
+- **Late guests** come in at the dock, on the river or in the boatyard.
+- The host can throw a player out; they stay out until the crew ends.
+- Every end has a reason on the screen: captain left, line lost, thrown out, other version
+  (with the number of the captain's version), crew full, closed.
+- **The voyage is saved by everybody** after each leg. Whoever hosts next can go on with it,
+  with more or fewer players.
+
+## Alone
+
+Solo is a full game, with one duck and the same rivers. The duck keeps the beat, listens to
+the calls and shows the way in the fog when the wisp picks it.
 
 ## Demo and full game
 
@@ -139,5 +198,14 @@ are respected. Display font Titan One, text font Outfit (both OFL).
 | Walk / swim | WASD or arrows | left stick or D-pad |
 | Sit down / stand up | E | Y |
 | Grab / put down | F | B |
-| Shout / honk | H | right stick click |
+| Calls: hold, push, let go | Q | LB |
+| Look there | C or middle mouse button | right stick click |
+| Talk (when voice is on) | V | left stick click |
+| Shout / honk | H | RB |
+
+Seated, the walk keys shout left, right, row and stop. On the deck with empty hands the row
+button bails.
+
+| Other | Keyboard | Gamepad |
+| --- | --- | --- |
 | Pause | Esc | Start |

@@ -52,8 +52,11 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     CargoSim         crates on the dock, on deck (sliding), overboard, sunk
     CrewSim          walking, sitting, carrying, swimming, climbing, rescue
     CrewMotion       walking and swimming as pure functions, shared with the guest prediction
+    CargoLife        crates that do something: roll, hop, fizz, melt, get cold
+    Bilge            water in the boat: mass, grip, damage, buckets
     RowBot           a duck at an empty seat: mood, focus and slips
   LegScoring         LegResult: cargo pay and bonuses
+    Contract         the extra goal of a leg and whether it still can be met
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
 ```
 
@@ -64,11 +67,48 @@ the voyage, turns `LegSim.events` into feedback and keeps the last two `LegSnaps
 runs the same `Game` without a sim: snapshots and the voyage state dictionary arrive from
 the host and are shown the same way.
 
-Messages (`NetSession`, one byte type first): HELLO and ROSTER (lobby), VOYAGE (state
-dictionary, reliable, on every phase change or purchase), SNAPSHOT (binary, unreliable,
-every second tick), INPUT (a running number and the last three inputs, unreliable, every
-tick), COMMAND (ready, buy). Guests rebuild the river from the seed in the voyage state; it
-is never sent.
+Fog: `River` knows the fog banks, `LegSim.wisp_seat` is the one seat that sees. Only the view
+hides things (`RiverAir.sight`), the snapshot carries the seat. A guest with a changed game
+could look through the fog; among friends that is fine.
+
+Messages (`NetSession`, formats in `NetWire`, one byte type first): HELLO, ROSTER and BYE (who is
+in, why somebody is out), PING and PONG, VOYAGE (state dictionary, reliable, on every phase
+change or purchase), SNAPSHOT (binary, unreliable, every second tick), INPUT (a running
+number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, contract),
+CALL (reliable) and VOICE (unreliable). Guests rebuild the river from the seed in the voyage
+state; it is never sent.
+
+### Seats, not connections
+
+```
+CrewRoster     host: who sits where. A seat belongs to an identity, a peer id only fills it.
+               Says why somebody may not come in (kicked, closed, not invited).
+LinkWatch      both: pings, round trip, silence. 7 s without a packet = line lost.
+NetSession     HELLO with protocol, identity and name -> seat -> ROSTER. A guest that loses
+               the line retries every 1.5 s with the same identity.
+CrewInputs     host: one InputQueue per guest that is here, reset when somebody comes back.
+VoyageState    the voyage dictionary with type checked getters, bytes from the net are untrusted.
+VoyageKeeper   saves the solo or crew voyage in the own profile, on every machine.
+```
+
+- `NetWire.PROTOCOL` goes up with every change of a message or the snapshot. A guest with
+  another number is told the host's version and leaves.
+- Over ENet the identity is a random token from the save, over Steam the Steam id that the
+  lobby knows. The token is a seat number between friends, not a password.
+- A seat of a lost guest is kept for 90 seconds, then a new player may take it. A voyage
+  in progress never shrinks: `LegSim` marks the member as away and a duck rows.
+- A leaving host waits up to 250 ms for its guests to read the goodbye
+  (`NetTransport.see_off`), else ENet throws the packet away with the connection.
+- Who may come in is a property of the platform lobby (`PlatformLobby.Visibility`, data key
+  `access`), read by `CrewDoor` in the crew screen and the pause menu.
+
+### Calls and voice
+
+`CrewCalls` turns the wheel, the walk keys and pointing into a call (`CallDefs`), sends it
+and shows it. The host puts it into `LegSim.call_out`, so ducks hear it. `VoiceChat` asks
+`PlatformVoice` (`SteamVoice` or nothing) for pieces while `may_record` allows it, sends them
+as VOICE and plays them through an `AudioStreamPlayer3D` per seat on the Voice bus. Nothing is
+written to disk, and `DevTools.is_automated` keeps the microphone shut in every tool and test.
 
 ### A guest on a slow line
 
@@ -96,7 +136,9 @@ guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the meas
 `RiverCamera` follows and swings to the side at waterfalls, `RiverEffects` pools foam,
 splashes and chips, `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
 carries crates and people in an arc when their state changes, `PopBoard` places floating
-texts. `RiverSynth` makes the sounds of water, wood and ducks at start.
+texts. `RiverAir` sets light and fog per river,
+`FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
+who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
 
 ## Autoloads
 
@@ -211,5 +253,5 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
 `--autoplay=smoke` (scripted playtest with screenshots), `--netplay=host|guest1` (network
-test with 2 to 4 processes) and `--bench=N` (performance bench).
+test with 2 to 4 processes), `--trouble=...` (crash and kick test) and `--bench=N` (performance bench).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.

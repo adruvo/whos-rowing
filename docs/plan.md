@@ -1,5 +1,54 @@
 # Who's Rowing? - plan
 
+## Roadmap to 1.0
+
+Own designs only: no level, name or art of another game. One evening is one river, a crew
+should find 8 to 12 hours in the whole game.
+
+| Part | 1.0 | Now |
+| --- | --- | --- |
+| Rivers, four legs each | 6 | 4 |
+| Cargo types | 18 | 13 |
+| Hulls | 5 | 1 |
+| Add-ons in the boatyard | 18 | 10 |
+| Contracts | 25 | 8 |
+| Difficulties | 3 | 1 |
+| Daily river with a crew leaderboard | yes | no |
+| Cosmetics | 40 | 8 hats |
+| Achievements | 40 | 0 |
+| Crew: reconnect, late join, kick, saved voyage | yes | done, see below |
+| Calls without voice, voice over Steam | yes | done, voice untested between people |
+
+Price $7.99, desktop only (Windows, Linux, Steam Deck), free demo.
+
+**Not planned**, on purpose: lasting power or a long grind (it splits friends by hours
+played), eight players, player against player, a public lobby list.
+
+Milestones:
+
+1. **Crew that holds together** (this one): connection, calls, second river, contracts,
+   living cargo, solo.
+2. **Reasons to come back**: daily river with one shared seed, three difficulties, two new
+   hulls that row differently, 8 more contracts, own Steam app with stats and achievements.
+   Before it: an evening with 2 to 4 real people on real lines.
+3. **Content**: rivers five and six, five cargo types, eight add-ons, cosmetics.
+4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
+
+## Done in the crew milestone (0.2.0)
+
+- A seat belongs to a player. Dropped guest: a duck takes the oar, the game reconnects by
+  itself, after a crash the menu offers the way back. Late join at the dock, on the river and in
+  the boatyard. Kick, reasons for every end, protocol and version check.
+- Steam lobbies for friends by default, by invite or closed; never public.
+- The crew voyage is saved by everybody after each leg and can go on with another host.
+- Call wheel, calls from the walk keys, pointing, whistles, bubbles, poses; mute.
+- Voice over Steam behind a setting (off by default, push to talk, mute per player, place
+  in the boat).
+- Murmur Marsh, 4 legs: fog that only one rower sees through.
+- Bowling balls, goat, soda, ice, egg. Water in the boat and bailing. Eight contracts.
+- Ducks obey calls and quack the way, so all of it works alone.
+- Save version 5, settings for calls and voice, English and Slovak.
+
 ## Done in the first playable slice
 
 - Deterministic sim in `src/sim` at 30 ticks per second: oars, boat, river, cargo, crew,
@@ -29,6 +78,36 @@
 - Crates left on the dock stay there (they used to sail along beside the boat).
 
 ## Measured (2026-12-13, desktop PC with a mid-range GPU)
+
+- `tools\bench.cmd` (last leg of Thunder Falls, four seats, vsync off): 3.0 ms average frame at
+  1920x1080 (p95 3.5 ms, worst 5.5 ms), 207 draw calls. One sim tick with four rowers: 192
+  microseconds, 70 % more than before because of living crates and water.
+- `tools\net_test.cmd --headless 1 3 120 20 2` (host and 3 guests in real time, 120 ms round
+  trip, 20 ms jitter, 2 % loss, 259 s): won on all four, own stroke on screen after 2 frames
+  at worst, the host's answer after 265 to 276 ms, 3 to 4 oar corrections per guest, own
+  character off by 0.12 m at most. Boat on a guest's screen 0.58 m on average and 0.90 m at
+  worst from the host's. The host sends 3.4 kB/s per guest, a guest 0.8 kB/s.
+- `tools\net_trouble.cmd`, perfect line and 120 ms / 20 ms / 2 %: a killed guest was back in
+  its seat about 0.45 s after pressing the button, a cut line came back in 0.15 to 0.6 s. A
+  killed guest is noticed after at most 7 s of silence, then a duck rows. Late
+  join, old version, kick and goodbye of the host as designed.
+- `tools\steam_check.cmd` on app 480: 23 passed, 0 failed, 2 not checkable. All writes refused,
+  lobby for friends and by invite read back, microphone closed.
+- `tools/sim_probe.gd`, 3 voyages per row on Murmur Marsh:
+
+| Crew | Won | Bumps per leg | Cargo lost |
+| --- | --- | --- | --- |
+| solo and a duck, talking | 3/3 | 7.9 | 15 % |
+| 2 players, talking | 3/3 | 1.7 | 8 % |
+| 2 players, silent | 1/3 | 26.4 | 68 % |
+| 4 players, talking | 3/3 | 4.9 | 7 % |
+| 4 players, silent | 2/3 | 27.2 | 56 % |
+| solo and a duck, chaotic | 3/3 | 44.6 | 40 % |
+
+  Three voyages are few: the direction is clear, the exact numbers are not. A chaotic crew is
+  slow (5 minutes per leg) and bumps all the time, but still arrives.
+
+From the second round, not repeated for this milestone:
 
 - `tools\bench.cmd` (last leg of the hardest river, every add-on, vsync off): 3.4 ms
   average frame at 1920x1080 (p95 4.2 ms, worst 5.0 ms), 225 draw calls. One sim tick with
@@ -66,41 +145,22 @@
 - Sounds are checked by numbers (no clipping, loudness, loop seam), not by a listener. The
   same is true for the music.
 - Characters have moods and squash, but no hand made animation. Collisions are 2D.
-- No reconnect: a guest who drops is out until the next voyage; the host leaving ends it.
+- Voice was never heard by two people: the codec and the sending are tested with a fake
+  Steam, the microphone was never opened by a test. Echo, loudness and delay are unknown.
+- The host is still the crew: when the captain's machine crashes everybody goes to the menu and
+  somebody has to host the saved voyage again. There is no host migration.
+- A saved crew voyage starts at the boatyard or dock before the leg, not in the middle of the river.
+- Solo is sound but thinner than a crew. On Murmur Marsh a careful bot wins every voyage with
+  about 8 bumps per leg; a careless one arrives with a fraction of the cargo. Half of the
+  fog is led by a duck, which is less funny than a friend.
+- The share of lost cargo on the marsh depends a lot on the seed (0 to 7 of 8 crates with the
+  same bot). Needs real players before it is tuned.
+- The fog is a flat wall of colour, the sky in it has no shape.
 
 ## Next
 
-1. Playtest with 2 to 4 real people; tune stroke timing, damage, ducks and prices.
+See milestone 2 of the roadmap. First of all:
+
+1. Playtest with 2 to 4 real people over the internet, voice included.
 2. Verify Steam guest join and invites with a second account; move to an own app id.
 3. Stats and achievements on the own Steam app (none are written to app 480).
-4. More add-ons (cannon that fires crates, fishing net), boat hulls, a fourth river.
-5. Emotes, gamepad rumble, ambience per river.
-6. Store page material, demo build on Steam.
-
-## Backlog: proximity voice
-
-Not built. Planned shape so it can be added without touching the game rules:
-
-```gdscript
-class_name VoiceChannel
-extends RefCounted
-
-## Starts capturing and playing. Returns false when voice is not available.
-func open(local_slot: int) -> bool
-func close() -> void
-## Called by the view each frame with positions from the shown snapshot.
-func set_listener(position: Vector3) -> void
-func set_speaker(slot: int, position: Vector3, in_water: bool) -> void
-func set_muted(slot: int, muted: bool) -> void
-func set_push_to_talk(enabled: bool) -> void
-## 0..1, for a mouth or a ring in the HUD.
-func level(slot: int) -> float
-```
-
-- `NullVoice`: does nothing, used in tests and solo.
-- `SteamVoice`: `Steam.getVoice` / `decompressVoice` (Opus, about 2 to 4 kB/s per
-  speaker), packets sent on an own unreliable channel of the existing peer, played by an
-  `AudioStreamPlayer3D` per crew member so distance and direction come from the engine.
-  Swimmers under water get a low-pass filter (comedy).
-- Settings: voice volume, push to talk, mute per player. Text of the settings in CSV.
-- Cost: about two days with a second machine to test; that is why it is not in the slice.

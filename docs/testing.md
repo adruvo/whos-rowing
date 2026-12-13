@@ -9,6 +9,7 @@ Four layers, from fast to slow. All of them are run by CI except the Windows scr
 | Coverage report | `tools\coverage_report.cmd` | Every non-view class is named in a test |
 | Visual playtest | `tools\autoplay.cmd` | The real game plays a whole voyage from the menu; screenshots |
 | Network test | `tools\net_test.cmd` | 2 to 4 processes play a voyage, also on a simulated bad line, and must agree |
+| Crew trouble | `tools\net_trouble.cmd` | Real processes: crash and way back, late join, cut line, old version, kick, host leaves |
 
 ## Lint and type check
 
@@ -116,6 +117,7 @@ tools\autoplay.cmd                    1920x1080, screenshots in out\smoke
 tools\autoplay.cmd 1280x800           Steam Deck size
 tools\autoplay.cmd 1920x1080 peek --river=2 --leg=3     a quick look at one leg
 tools\autoplay.cmd 1920x1080 falls --river=1            the first waterfall, step by step
+tools\autoplay.cmd 1920x1080 fog                        fog, calls, bailing, contracts
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -160,6 +162,22 @@ It prints bytes sent and received and frame times. The same parts are covered in
 process by `test/unit/guest_prediction_test.gd` (a host and a guest with 120 ms between
 them), `test/unit/net_test.gd` and `test/integration/game_flow_test.gd`.
 
+## Crew trouble test
+
+```
+tools\net_trouble.cmd                 perfect line
+tools\net_trouble.cmd 120 20 2        round trip ms, jitter ms, loss %
+```
+
+`tools/net_trouble_run.gd` starts six real processes of the game (`tools/net_trouble.gd`) one
+after the other and reads their logs (`out/trouble_<role>.log`). A guest kills its own
+process on the river without a goodbye, a duck must take the oar. The same player starts the
+game again with the same save, presses the way back in the menu and must sit in the same seat.
+Another guest joins while the boat is moving, loses the line and must come back by itself. A
+third speaks an old protocol and must be told the host's version. A fourth is thrown out and
+must stay out. At last the host leaves and all guests must be told so. Takes a little over a
+minute. The bad line is applied to the game's messages, not to the ENet handshake.
+
 ## Balance test
 
 `test/unit/balance_test.gd` plays seeded voyages with `AutoPilot` crews. Good crews win,
@@ -197,7 +215,7 @@ it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame
 `chickensoft-games/setup-godot@v2`, Godot 4.7.2 without .NET, export templates included):
 
 1. `gdformat --check`, `gdlint`
-2. import, type check, all tests headless, network tests (2 processes, then 4 with 120 ms and loss),
+2. import, type check, all tests headless, network tests (2 processes, then 4 with 120 ms and loss), crew trouble,
    coverage report
 3. export Windows and Linux (full and demo), start the Linux build headless for 120 frames
 4. upload test reports and builds as artifacts

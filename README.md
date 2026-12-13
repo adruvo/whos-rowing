@@ -5,7 +5,7 @@ oar, nobody rows in rhythm. The boat spins, slams into rocks and the cargo flies
 overboard. Also playable alone with rubber duck bot rowers.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. PC (Windows, Linux).
-Status: first playable slice. Design: [docs/gdd.md](docs/gdd.md), what is next and what is
+Status: early, four rivers playable. Design: [docs/gdd.md](docs/gdd.md), what is next and what is
 weak: [docs/plan.md](docs/plan.md).
 
 ## What is playable
@@ -15,8 +15,12 @@ weak: [docs/plan.md](docs/plan.md).
   river (calm, rocks, rapids, gorge, low bridge, waterfall), get paid for what is left,
   buy boat parts and silly add-ons, win or sink, play again.
 - Crew: walk on deck, fall in, swim, climb back, carry and fish out crates.
-- Multiplayer for 2 to 4, host-authoritative: direct address (ENet) or Steam lobby with
-  invites. No own servers.
+- Multiplayer for 2 to 4, host-authoritative: direct address (ENet) or Steam lobby for
+  friends or by invite. Late join, way back after a crash, kick, saved crew voyages. No own
+  servers.
+- Murmur Marsh: one rower sees the way through the fog and has to say it. Call wheel,
+  pointing, optional push to talk voice over Steam.
+- Living cargo (goat, soda, ice, egg, bowling balls), water to bail, contracts.
 - English and Slovak, keyboard + mouse and gamepad.
 
 ## Controls
@@ -28,7 +32,10 @@ weak: [docs/plan.md](docs/plan.md).
 | Walk / swim | WASD or arrows | left stick or D-pad |
 | Sit down / stand up | E | Y |
 | Grab / put down | F | B |
-| Shout / honk | H | right stick click |
+| Calls: hold, push, let go | Q | LB |
+| Look there | C or middle mouse button | right stick click |
+| Talk (when voice is on) | V | left stick click |
+| Shout / honk | H | RB |
 | Pause | Esc | Start |
 
 ## Requirements
@@ -47,6 +54,7 @@ tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
 tools\net_test.cmd                host + guest processes on localhost, compared
+tools\net_trouble.cmd             crash, late guest, cut line, kick with real processes
 tools\autoplay.cmd                scripted playtest, screenshots in out\smoke
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\bench.cmd                   frame time of the busiest leg and sim cost per tick
