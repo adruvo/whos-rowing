@@ -41,6 +41,8 @@ var _last_position: Vector2 = Vector2.ZERO
 var _error: Vector2 = Vector2.ZERO
 var _idle: PlayerInput = PlayerInput.new()
 var _honks: int = 0
+## The press counters of the next input are where counting starts, not presses.
+var _adopt: bool = true
 
 
 func clear(new_slot: int, new_river: River) -> void:
@@ -55,6 +57,7 @@ func clear(new_slot: int, new_river: River) -> void:
 	_oar_phases.clear()
 	_oar_ticks.clear()
 	_base = null
+	_adopt = true
 	_error = Vector2.ZERO
 	events.clear()
 
@@ -70,6 +73,10 @@ func step(number: int, input: PlayerInput) -> void:
 		return
 	var copy: PlayerInput = PlayerInput.new()
 	copy.copy_from(input)
+	if _adopt:
+		_adopt = false
+		member.last_interact = input.interact
+		_honks = input.honk
 	_last_position = member.position
 	_ahead += 1
 	if input.honk != _honks:
@@ -117,7 +124,6 @@ func reconcile(snapshot: LegSnapshot) -> void:
 			_oar_phases[index] = oar.phase
 			_oar_ticks[index] = oar.ticks
 	if first:
-		_honks = member.last_honk
 		_last_position = member.position
 		return
 	if member.state != old_state:
@@ -144,6 +150,7 @@ func apply(shown: LegSnapshot, alpha: float, delta: float) -> void:
 	shown.player_position[slot] = _relative(at) + _error
 	shown.player_facing[slot] = member.facing
 	shown.player_stun[slot] = member.stun
+	shown.player_scoop[slot] = member.scoop
 	shown.oar_phase[slot] = oar.phase
 	shown.oar_direction[slot] = oar.direction
 	shown.oar_progress[slot] = _smooth_progress(alpha)
@@ -189,7 +196,12 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 				if loud:
 					_emit(SimEvent.Type.STAND, slot, 0.0)
 		CrewMember.State.STANDING:
-			CrewMotion.walk(member, input.move, _heading(), docked)
+			var bailing: bool = not docked and CrewMotion.is_bailing(member, input.row)
+			if bailing and _base.water > 0.0:
+				member.scoop = 1
+			else:
+				member.scoop = 0
+				CrewMotion.walk(member, input.move, _heading(), docked)
 			if not docked and CrewMotion.is_off_deck(member.position):
 				var push: Vector2 = member.position.normalized() * 0.8
 				member.state = CrewMember.State.SWIMMING

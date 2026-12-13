@@ -1,0 +1,92 @@
+class_name VoyageState
+extends RefCounted
+## The voyage as one plain dictionary: what the host sends to its guests and what every
+## panel and the HUD read, also in solo games. Everything moves with snapshots except
+## this, so it only changes between the moments of a leg.
+
+
+## hats and names: one per player slot.
+static func build(voyage: VoyageSim, hats: Array, names: Array) -> Dictionary:
+	var leg: LegSim = voyage.leg
+	return {
+		"phase": int(voyage.phase),
+		"river": voyage.river_index,
+		"seed": voyage.seed_value,
+		"leg": voyage.leg_index,
+		"legs": voyage.leg_total,
+		"players": voyage.player_count,
+		"coins": voyage.coins,
+		"hull": roundi(voyage.hull_now()),
+		"hull_max": roundi(voyage.hull_max()),
+		"upgrades": voyage.upgrades.duplicate(),
+		"ready": Array(voyage.ready),
+		"away": Array(voyage.away),
+		"contract": voyage.contract,
+		"offers": Array(voyage.offers),
+		"result": voyage.last_result.to_dict(),
+		"won": voyage.won,
+		"demo": voyage.demo_capped,
+		"earned": voyage.earned,
+		"delivered": voyage.delivered,
+		"swims": voyage.swims,
+		"synced": voyage.synced,
+		"contracts": voyage.contracts_done,
+		"hats": hats,
+		"names": names,
+		"seats": leg.oars.size() if leg != null else 0,
+		"tick": leg.tick if leg != null else 0,
+		"save": voyage.to_dict() if is_yard(voyage.phase) else {},
+	}
+
+
+## Between two legs, where a voyage can be saved and continued another day.
+static func is_yard(phase: int) -> bool:
+	return phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP
+
+
+## A number of the state, 0 when missing.
+static func number(state: Dictionary, key: String) -> int:
+	var raw: Variant = state.get(key, 0)
+	if raw is int or raw is float:
+		var value: float = raw
+		return int(value)
+	return 0
+
+
+static func text(state: Dictionary, key: String) -> String:
+	var raw: Variant = state.get(key, "")
+	return raw if raw is String else ""
+
+
+static func flag(state: Dictionary, key: String) -> bool:
+	var raw: Variant = state.get(key, false)
+	return raw if raw is bool else false
+
+
+static func dictionary(state: Dictionary, key: String) -> Dictionary:
+	var raw: Variant = state.get(key, {})
+	if raw is Dictionary:
+		var found: Dictionary = raw
+		return found
+	return {}
+
+
+static func strings(state: Dictionary, key: String) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var raw: Variant = state.get(key, [])
+	if raw is Array:
+		var list: Array = raw
+		for item: Variant in list:
+			found.append(str(item))
+	return found
+
+
+## Entry of a per player list that holds 0 and 1.
+static func is_set(state: Dictionary, key: String, slot: int) -> bool:
+	var raw: Variant = state.get(key, [])
+	if raw is Array:
+		var list: Array = raw
+		if slot >= 0 and slot < list.size() and (list[slot] is int or list[slot] is float):
+			var value: float = list[slot]
+			return value > 0.5
+	return false

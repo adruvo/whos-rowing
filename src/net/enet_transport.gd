@@ -4,7 +4,8 @@ extends NetTransport
 ## All automated tests use this on localhost.
 
 const DEFAULT_PORT: int = 24642
-const MAX_CLIENTS: int = 3
+## More than a crew needs, so somebody who is turned away can be told why.
+const MAX_CLIENTS: int = 8
 
 var address: String = "127.0.0.1"
 var port: int = DEFAULT_PORT

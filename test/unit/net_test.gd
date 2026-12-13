@@ -40,6 +40,14 @@ func _connect_pair() -> void:
 			return
 
 
+func _until(condition: Callable, frames: int = 400) -> void:
+	for frame: int in frames:
+		await _pump(1)
+		var done: bool = condition.call()
+		if done:
+			return
+
+
 func _snapshot() -> LegSnapshot:
 	var leg: LegSim = SimFixtures.leg_on_river(SimFixtures.straight(), 2, [1, 2, 3])
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(2)
@@ -226,7 +234,6 @@ func test_guest_joins_and_both_see_the_same_roster() -> void:
 	await _pump()
 	assert_int(_host.roster[1]["hat"]).is_equal(5)
 	assert_int(_guest.roster[0]["hat"]).is_equal(6)
-	assert_int(_host.slot_of_peer(12345)).is_equal(-1)
 
 
 func test_voyage_snapshot_input_and_commands_travel() -> void:
@@ -287,28 +294,33 @@ func test_guest_leaving_frees_the_seat_before_the_voyage_and_keeps_it_after() ->
 	_next_port += 100
 	_host.close()
 	await _connect_pair()
-	_host.lock()
-	assert_bool(_host.locked).is_true()
+	_host.set_sailing(true)
 	_guest.close()
 	for attempt: int in 60:
 		await _pump(5)
 		if _host.roster[1]["peer"] == 0:
 			break
 	assert_int(_host.player_count()).is_equal(2)
-	assert_int(_host.roster[1]["peer"]).is_equal(0)
+	assert_bool(_host.is_away(1)).is_true()
+	# Between two voyages the seat nobody came back to is given up.
+	_host.set_sailing(false)
+	assert_int(_host.player_count()).is_equal(1)
 
 
 func test_guest_is_told_when_the_host_leaves() -> void:
 	await _connect_pair()
 	var reasons: Array[String] = []
 	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
-	_host.close()
-	for attempt: int in 80:
-		await _pump(5)
+	# The host waits for its guests to read the goodbye, so it has to run next to them.
+	var parting: Thread = Thread.new()
+	parting.start(_host.close)
+	for frame: int in 300:
+		_guest.poll()
+		await get_tree().process_frame
 		if not reasons.is_empty():
 			break
-	assert_int(reasons.size()).is_equal(1)
-	assert_bool(reasons[0] == "NET_HOST_LEFT" or reasons[0] == "NET_LOST").is_true()
+	parting.wait_to_finish()
+	assert_array(reasons).is_equal(["NET_HOST_LEFT"])
 	assert_bool(_guest.is_active()).is_false()
 	assert_int(_guest.player_count()).is_equal(0)
 
@@ -334,13 +346,16 @@ func test_joining_nobody_fails_with_a_reason() -> void:
 	assert_array(reasons).is_equal(["NET_LOST"])
 
 
-func test_a_locked_or_full_crew_turns_new_guests_away() -> void:
+func test_a_closed_door_turns_new_guests_away_with_a_reason() -> void:
 	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	var reasons: Array[String] = []
+	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
 	_host.host(transport, "Host", 0)
-	_host.lock()
+	_host.accepting = false
 	_guest.join(transport, "Late", 0)
-	await _pump(60)
-	assert_bool(_guest.is_joined()).is_false()
+	await _until(func() -> bool: return not reasons.is_empty())
+	assert_array(reasons).is_equal(["NET_NOT_ACCEPTING"])
+	assert_bool(_guest.is_active()).is_false()
 	assert_int(_host.player_count()).is_equal(1)
 
 

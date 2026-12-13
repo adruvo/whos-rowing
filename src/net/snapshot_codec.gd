@@ -3,8 +3,10 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 2
+const VERSION: int = 3
 const MAX_EVENTS: int = 10
+## State number of a standing player with the bucket. Only on the wire.
+const BAILING: int = 5
 const CM: float = 100.0
 const ANGLE: float = 10000.0
 
@@ -14,7 +16,8 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	out.put_u8(VERSION)
 	out.put_u32(snapshot.tick)
 	out.put_u8(snapshot.leg)
-	out.put_u8(snapshot.phase | (snapshot.outcome << 2) | (int(snapshot.anchored) << 5))
+	var flags: int = snapshot.phase | (snapshot.outcome << 2) | (int(snapshot.anchored) << 5)
+	out.put_u8(flags | (snapshot.contract << 6))
 	out.put_u16(clampi(snapshot.dock_ticks_left, 0, 65535))
 	out.put_8(clampi(snapshot.cast_off_ticks, -1, 127))
 	out.put_float(snapshot.boat_position.x)
@@ -28,6 +31,8 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	out.put_u8(clampi(roundi(snapshot.sync_meter * 255.0), 0, 255))
 	out.put_u8(clampi(snapshot.streak, 0, 255))
 	out.put_u8(clampi(snapshot.loaded, 0, 255))
+	# Water in 31 steps, the seat with the wisp in the other 3 bits.
+	out.put_u8(clampi(roundi(snapshot.water * 31.0), 0, 31) | ((snapshot.wisp_seat + 1) << 5))
 	var oars: int = snapshot.oar_phase.size()
 	var players: int = snapshot.player_state.size()
 	var crates: int = snapshot.crate_zone.size()
@@ -36,17 +41,22 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	for seat: int in oars:
 		var back: int = 1 if snapshot.oar_direction[seat] < 0 else 0
 		out.put_u8(snapshot.oar_phase[seat] | (back << 3) | ((snapshot.oar_owner[seat] + 1) << 4))
-		out.put_u8(clampi(roundi(snapshot.oar_progress[seat] * 255.0), 0, 255))
+		var progress: int = clampi(roundi(snapshot.oar_progress[seat] * 127.0), 0, 127)
+		out.put_u8(progress | (snapshot.oar_bail[seat] << 7))
 	for slot: int in players:
-		out.put_u8(snapshot.player_state[slot] | (mini(snapshot.player_stun[slot], 31) << 3))
+		var state: int = snapshot.player_state[slot]
+		if snapshot.player_scoop[slot] == 1 and state == CrewMember.State.STANDING:
+			state = BAILING
+		out.put_u8(state | (mini(snapshot.player_stun[slot], 31) << 3))
 		_put_cm(out, snapshot.player_position[slot])
 		out.put_8(clampi(roundi(snapshot.player_facing[slot] * 40.0), -127, 127))
 		out.put_8(snapshot.player_held[slot])
 		out.put_u32(snapshot.player_ack[slot])
 	for id: int in crates:
-		var condition: int = clampi(roundi(snapshot.crate_condition[id] * 4.0) - 1, 0, 3)
+		var condition: int = clampi(roundi(snapshot.crate_condition[id] * 8.0) - 1, 0, 7)
 		out.put_u8(snapshot.crate_zone[id] | (snapshot.crate_level[id] << 3) | (condition << 5))
-		out.put_u8(snapshot.crate_type[id])
+		var stress: int = clampi(roundi(snapshot.crate_stress[id] * 7.0), 0, 7)
+		out.put_u8(snapshot.crate_type[id] | (stress << 5))
 		_put_cm(out, snapshot.crate_position[id])
 	var count: int = mini(snapshot.events.size(), MAX_EVENTS)
 	out.put_u32(snapshot.event_seq)
@@ -63,7 +73,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 ## Returns null for data that is too short or from another version. Every index in the
 ## result is safe to use: values a broken or hostile sender made up are clamped.
 static func decode(bytes: PackedByteArray) -> LegSnapshot:
-	if bytes.size() < 30 or bytes[0] != VERSION:
+	if bytes.size() < 31 or bytes[0] != VERSION:
 		return null
 	var data: StreamPeerBuffer = StreamPeerBuffer.new()
 	data.data_array = bytes
@@ -75,6 +85,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	snapshot.phase = mini(flags & 3, LegSim.Phase.DONE)
 	snapshot.outcome = mini((flags >> 2) & 7, LegResult.Outcome.LATE)
 	snapshot.anchored = (flags >> 5) & 1 == 1
+	snapshot.contract = flags >> 6
 	snapshot.dock_ticks_left = data.get_u16()
 	snapshot.cast_off_ticks = data.get_8()
 	snapshot.boat_position = Vector2(data.get_float(), data.get_float())
@@ -89,9 +100,12 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	snapshot.sync_meter = float(data.get_u8()) / 255.0
 	snapshot.streak = data.get_u8()
 	snapshot.loaded = data.get_u8()
+	var wet: int = data.get_u8()
+	snapshot.water = float(wet & 31) / 31.0
 	var sizes: int = data.get_u8()
 	var oars: int = sizes & 15
 	var players: int = sizes >> 4
+	snapshot.wisp_seat = mini((wet >> 5) - 1, oars - 1)
 	var crates: int = data.get_u8()
 	if data.get_size() - data.get_position() < oars * 2 + players * 11 + crates * 6 + 5:
 		return null
@@ -101,10 +115,16 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		snapshot.oar_phase[seat] = mini(packed & 7, OarSim.Phase.RECOVER)
 		snapshot.oar_direction[seat] = -1 if (packed >> 3) & 1 == 1 else 1
 		snapshot.oar_owner[seat] = mini((packed >> 4) - 1, players - 1)
-		snapshot.oar_progress[seat] = float(data.get_u8()) / 255.0
+		var progress: int = data.get_u8()
+		snapshot.oar_progress[seat] = float(progress & 127) / 127.0
+		snapshot.oar_bail[seat] = progress >> 7
 	for slot: int in players:
 		var packed: int = data.get_u8()
-		snapshot.player_state[slot] = mini(packed & 7, CrewMember.State.CLIMBING)
+		var state: int = packed & 7
+		snapshot.player_scoop[slot] = 1 if state == BAILING else 0
+		if state >= BAILING:
+			state = CrewMember.State.STANDING
+		snapshot.player_state[slot] = state
 		snapshot.player_stun[slot] = packed >> 3
 		snapshot.player_position[slot] = _get_cm(data)
 		snapshot.player_facing[slot] = float(data.get_8()) / 40.0
@@ -114,8 +134,10 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		var packed: int = data.get_u8()
 		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.LOST)
 		snapshot.crate_level[id] = (packed >> 3) & 3
-		snapshot.crate_condition[id] = float((packed >> 5) + 1) / 4.0
-		snapshot.crate_type[id] = mini(data.get_u8(), CrateDefs.count() - 1)
+		snapshot.crate_condition[id] = float((packed >> 5) + 1) / 8.0
+		var kind: int = data.get_u8()
+		snapshot.crate_type[id] = mini(kind & 31, CrateDefs.count() - 1)
+		snapshot.crate_stress[id] = float(kind >> 5) / 7.0
 		snapshot.crate_position[id] = _get_cm(data)
 	snapshot.event_seq = data.get_u32()
 	var count: int = data.get_u8()

@@ -14,6 +14,10 @@ static var resume: Dictionary = {}
 static var seed_value: int = 0
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
 static var pending_state: Dictionary = {}
+## A platform lobby to join as soon as the main menu opens (invite accepted in a game).
+static var pending_invite: String = ""
+## Names of crew members whose calls and voice are not played here, until the crew parts.
+static var muted: Dictionary[String, bool] = {}
 
 
 static func start_solo(river: int, resume_data: Dictionary = {}) -> void:
@@ -23,11 +27,11 @@ static func start_solo(river: int, resume_data: Dictionary = {}) -> void:
 	resume = resume_data
 
 
-static func start_host(session: NetSession, river: int) -> void:
+static func start_host(session: NetSession, river: int, resume_data: Dictionary = {}) -> void:
 	mode = Mode.HOST
 	net = session
 	river_index = river
-	resume = {}
+	resume = resume_data
 
 
 static func start_client(session: NetSession) -> void:
@@ -44,6 +48,7 @@ static func leave() -> void:
 	mode = Mode.SOLO
 	resume = {}
 	pending_state = {}
+	muted.clear()
 
 
 static func player_count() -> int:
@@ -52,3 +57,19 @@ static func player_count() -> int:
 
 static func my_slot() -> int:
 	return net.my_slot if net != null and mode == Mode.CLIENT else 0
+
+
+## Name of a crew member, "" when nobody sits there.
+static func name_of(slot: int) -> String:
+	if net == null or slot < 0 or slot >= net.roster.size():
+		return ""
+	return str(net.roster[slot].get("name", ""))
+
+
+static func is_muted(slot: int) -> bool:
+	return muted.get(name_of(slot), false)
+
+
+static func set_muted(slot: int, quiet: bool) -> void:
+	if not name_of(slot).is_empty():
+		muted[name_of(slot)] = quiet
