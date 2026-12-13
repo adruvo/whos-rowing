@@ -97,7 +97,7 @@ func _host() -> void:
 	await _wait(1.0)
 	_open_track()
 	GameSession.seed_value = SEED
-	_focus("Friends")
+	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
@@ -113,7 +113,7 @@ func _host() -> void:
 	await _shot("crew_%d_players" % crew)
 	screen.cast_off()
 	await _wait(1.5)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	if _failed:
 		return
 	var game: Game = _game()
@@ -177,7 +177,7 @@ func _client() -> void:
 		Engine.max_fps = 120
 	await _wait(1.0)
 	_open_track()
-	_focus("Friends")
+	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
 	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)

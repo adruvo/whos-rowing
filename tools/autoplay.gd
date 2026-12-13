@@ -4,9 +4,9 @@ extends "res://tools/playtest_base.gd"
 ##
 ##   --autoplay=smoke   full tour: menu, settings, crew screen, a whole voyage with pause,
 ##                      boatyard and resume from the save, then a lost voyage
-##   --autoplay=peek    a quick look at one leg (--river=N --leg=N)
+##   --autoplay=peek    a quick look at one leg (--river=N --leg=N, both from 0)
 ##   --autoplay=falls   the first waterfall, before, in the air and after the landing
-##                      (--river=N --leg=N, by default the third leg of the first river)
+##                      (--river=N --leg=N from 0, by default the third leg of the first river)
 ##   --autoplay=fog     the Murmur: fog seen by the blind and by the rower with the wisp, the
 ##                      call wheel, a call, pointing, bailing and the boatyard's contracts
 ##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
@@ -17,7 +17,10 @@ extends "res://tools/playtest_base.gd"
 ## Run: tools\autoplay.cmd [WxH] [scenario]
 ## Exit code 0 means every step saw what it expected.
 
+const FogCheck := preload("res://tools/fog_check.gd")
 const SEED: int = 4242
+## Ticks to walk to the nearest crate, far more than it takes.
+const WALK_TICKS: int = 450
 
 
 func _run() -> void:
@@ -35,7 +38,7 @@ func _run() -> void:
 
 func _smoke() -> void:
 	await _wait(1.2)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	await _shot("menu")
 	await _menu_and_settings()
 	await _crew_screen()
@@ -43,10 +46,10 @@ func _smoke() -> void:
 		return
 	# A whole voyage.
 	GameSession.seed_value = SEED
-	_focus("Play")
+	await _focus("Play")
 	await _key(KEY_ENTER)
 	await _wait(1.2)
-	_expect_scene("Game")
+	await _expect_scene("Game")
 	if _failed:
 		return
 	await _shot("dock_start")
@@ -71,13 +74,13 @@ func _smoke() -> void:
 	if _failed:
 		return
 	await _wait(1.2)
-	_expect_node("EndPanel")
+	await _expect_node("EndPanel")
 	if not game.voyage.won:
 		_fail("the scripted voyage should be won")
 	await _shot("end_won")
 	_report_frames()
 	# A lost voyage: a careless crew on a boat that is one bump from sinking.
-	_focus("Again")
+	await _focus("Again")
 	await _key(KEY_ENTER)
 	await _wait(1.0)
 	game.pilots[0] = AutoPilot.new(0, 3, 0.5)
@@ -93,18 +96,18 @@ func _smoke() -> void:
 	)
 	Engine.time_scale = 1.0
 	await _wait(1.2)
-	_expect_node("EndPanel")
+	await _expect_node("EndPanel")
 	if game.voyage.won:
 		_fail("the sunk voyage should be lost")
 	await _shot("end_lost")
-	_focus("Menu")
+	await _focus("Menu")
 	await _key(KEY_ENTER)
 	await _wait(1.4)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	await _shot("menu_after_voyages")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
-	_expect_node("ConfirmDialog")
+	await _expect_node("ConfirmDialog")
 	await _shot("quit_confirm")
 
 
@@ -138,6 +141,9 @@ func _open_leg(river: int, leg_number: int) -> void:
 	SceneRouter.go_to_game()
 	await _wait(1.5)
 	var game: Game = _game()
+	if leg_number < 0 or leg_number >= game.voyage.leg_total:
+		_fail("--leg counts from 0, this river has %d legs" % game.voyage.leg_total)
+		return
 	if leg_number > 0:
 		game.voyage.leg_index = leg_number
 		game.voyage.start_leg()
@@ -201,9 +207,15 @@ func _fog() -> void:
 		)
 		Engine.time_scale = 1.0
 		_measure = true
-		await _wait(3.2)
+		await _wait(1.6)
+		await _shot("fog_banner_duck" if blind else "fog_banner_you")
+		await _wait(1.8)
 		await _shot("fog_duck_sees" if blind else "fog_you_see")
 		_measure = false
+		if blind:
+			var problem: String = await FogCheck.new(game).run()
+			if not problem.is_empty():
+				_fail(problem)
 	# The wheel: hold, push a direction, let go.
 	_press(KEY_Q, true)
 	await _wait(0.15)
@@ -247,33 +259,33 @@ func _fog() -> void:
 	await _wait(1.8)
 	await _key(KEY_ENTER)
 	await _wait(0.8)
-	_expect_node("ShopPanel")
+	await _expect_node("ShopPanel")
 	if _failed:
 		return
-	_focus("Contract_" + game.voyage.offers[0])
+	await _focus("Contract_" + game.voyage.offers[0])
 	await _key(KEY_ENTER)
 	await _wait(0.3)
 	if game.voyage.contract != game.voyage.offers[0]:
 		_fail("pressing a contract should take it")
 	await _shot("contracts")
-	_focus("Continue")
+	await _focus("Continue")
 	await _key(KEY_ENTER)
 	await _wait(1.5)
 	await _shot("contract_on_the_river")
 
 
 func _menu_and_settings() -> void:
-	_focus("Hat")
+	await _focus("Hat")
 	await _key(KEY_RIGHT)
 	await _wait(0.4)
 	await _shot("menu_hat")
 	await _key(KEY_LEFT)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _shot("menu_gamepad_hints")
-	_focus("Settings")
+	await _focus("Settings")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
-	_expect_node("SettingsScreen")
+	await _expect_node("SettingsScreen")
 	await _shot("settings")
 	for step: int in 8:
 		await _key(KEY_DOWN)
@@ -288,10 +300,10 @@ func _menu_and_settings() -> void:
 
 
 func _crew_screen() -> void:
-	_focus("Friends")
+	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
-	_expect_node("LobbyScreen")
+	await _expect_node("LobbyScreen")
 	await _shot("crew")
 	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
 	if screen == null:
@@ -302,8 +314,7 @@ func _crew_screen() -> void:
 	await _wait(0.4)
 	await _shot("crew_hosting")
 	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	if get_tree().current_scene.find_child("LobbyScreen", true, false) != null:
+	if not await _patience(func() -> bool: return _find("LobbyScreen") == null):
 		_fail("the crew screen should close on cancel")
 
 
@@ -316,15 +327,20 @@ func _carry_one_crate_by_hand() -> void:
 	if crate == null:
 		_fail("no crates on the dock")
 		return
-	for step: int in 200:
-		var offset: Vector2 = crate.position + Vector2(0.9, 0.0) - me.position
-		if offset.length() < 0.25:
-			break
-		_steer_keys(offset)
+	# Everything here waits for the sim, not for the screen: on a slow machine one frame is
+	# several ticks and the sailor walks half a meter between two looks.
+	var late: int = leg.tick + WALK_TICKS
+	while leg.tick < late and me.position.distance_to(crate.position) > CrewSim.GRAB_REACH * 0.7:
+		_steer_keys(crate.position - me.position)
 		await get_tree().process_frame
 	_steer_keys(Vector2.ZERO)
+	var stopped_at: int = leg.tick
+	await _until(func() -> bool: return leg.tick > stopped_at + 2, 60.0)
+	if me.position.distance_to(crate.position) > CrewSim.GRAB_REACH:
+		_fail("the sailor should have walked to the crate")
 	await _key(KEY_F)
-	await _wait(0.3)
+	var pressed_at: int = leg.tick
+	await _until(func() -> bool: return me.held >= 0 or leg.tick > pressed_at + 30, 60.0)
 	if me.held < 0:
 		_fail("pressing grab next to a crate should pick it up")
 	Input.action_press(&"move_right")
@@ -368,7 +384,7 @@ func _play_leg(leg_index: int, detailed: bool) -> void:
 		await _shot("river_rowing")
 		await _key(KEY_ESCAPE)
 		await _wait(0.5)
-		_expect_node("PauseMenu")
+		await _expect_node("PauseMenu")
 		await _shot("pause")
 		var tick: int = leg.tick
 		await _wait(0.5)
@@ -418,11 +434,11 @@ func _shoot_flight(leg: LegSim, leg_index: int) -> float:
 
 ## Result and boatyard between two legs.
 func _yard(leg_index: int) -> void:
-	_expect_node("ResultPanel")
+	await _expect_node("ResultPanel")
 	await _shot("leg%d_result" % (leg_index + 1))
 	await _key(KEY_ENTER)
 	await _wait(0.7)
-	_expect_node("ShopPanel")
+	await _expect_node("ShopPanel")
 	if _failed:
 		return
 	var game: Game = _game()
@@ -431,7 +447,7 @@ func _yard(leg_index: int) -> void:
 	for id: String in ["high_rails", "repair", "big_blades", "grippy_deck", "horn", "hull_plates"]:
 		if not game.voyage.blocked_reason(id).is_empty() or bought >= 2:
 			continue
-		_focus("Buy_" + id)
+		await _focus("Buy_" + id)
 		await _key(KEY_ENTER)
 		bought += 1
 	await _wait(0.3)
@@ -439,7 +455,7 @@ func _yard(leg_index: int) -> void:
 		_fail("buying should cost coins")
 	await _shot("leg%d_shop" % (leg_index + 1))
 	if leg_index > 0:
-		_focus("Continue")
+		await _focus("Continue")
 		await _key(KEY_ENTER)
 		await _wait(0.6)
 
@@ -449,30 +465,30 @@ func _leave_and_resume() -> void:
 	var coins: int = _game().voyage.coins
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
-	_expect_node("PauseMenu")
+	await _expect_node("PauseMenu")
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _wait(0.5)
-	_expect_node("ConfirmDialog")
+	await _expect_node("ConfirmDialog")
 	await _shot("pause_leave_confirm")
 	await _key(KEY_RIGHT)
 	await _key(KEY_ENTER)
 	await _wait(1.4)
-	_expect_scene("MainMenu")
-	_expect_node("Continue")
+	await _expect_scene("MainMenu")
+	await _expect_node("Continue")
 	await _shot("menu_continue")
 	if _failed:
 		return
-	_focus("Continue")
+	await _focus("Continue")
 	await _key(KEY_ENTER)
 	await _wait(1.4)
-	_expect_scene("Game")
-	_expect_node("ShopPanel")
+	await _expect_scene("Game")
+	await _expect_node("ShopPanel")
 	if _game() != null and _game().voyage.coins != coins:
 		_fail("the resumed voyage should keep its coins")
 	await _shot("resumed_in_shop")
-	_focus("Continue")
+	await _focus("Continue")
 
 
 ## The Host button with a running Steam client: a real lobby, the game session hosted on
@@ -483,14 +499,14 @@ func _steam() -> void:
 	if not lobby.is_available() or lobby is LocalLobby:
 		_fail("no Steam lobby: is Steam running, and was this started without NO_STEAM?")
 		return
-	_focus("Friends")
+	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
-	_expect_node("LobbyScreen")
+	await _expect_node("LobbyScreen")
 	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
 	if screen == null:
 		return
-	_focus("Host")
+	await _focus("Host")
 	await _key(KEY_ENTER)
 	await _until(func() -> bool: return screen.session().is_host(), 20.0)
 	if _failed:
@@ -515,7 +531,7 @@ func _steam() -> void:
 	print("STEAM access after hosting: %s" % access)
 	if access != "friends":
 		_fail("a new lobby should be for friends")
-	_focus("Access")
+	await _focus("Access")
 	await _key(KEY_RIGHT)
 	await _wait(0.4)
 	print("STEAM access after one step: %s" % lobby.get_data(PlatformLobby.ACCESS_KEY))

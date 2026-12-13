@@ -63,7 +63,7 @@ func _say(text: String) -> void:
 
 
 func _screen() -> LobbyScreen:
-	_focus("Friends")
+	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.4)
 	var screen: LobbyScreen = get_tree().current_scene.find_child("LobbyScreen", true, false)
@@ -151,7 +151,7 @@ func _host_leave(game: Game, _net: NetSession) -> void:
 	_say("sent %d B, received %d B" % [bytes.x, bytes.y])
 	game.leave_to_menu()
 	await _wait(2.0)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 
 
 func _is_aboard(slot: int) -> bool:
@@ -228,7 +228,7 @@ func _return() -> void:
 	if button == null:
 		_fail("the menu should offer the way back to the crew")
 		return
-	_focus("Rejoin")
+	await _focus("Rejoin")
 	await _key(KEY_ENTER)
 	var started: int = Time.get_ticks_msec()
 	await _aboard()
@@ -277,7 +277,7 @@ func _until_the_end() -> void:
 	await _until(func() -> bool: return _game() == null, 150.0)
 	await _wait(1.0)
 	_say("told: %s" % _closed_with)
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	if _closed_with != "NET_HOST_LEFT":
 		_fail("the goodbye should say that the captain left")
 
@@ -313,7 +313,7 @@ func _rude() -> void:
 	_say("told: %s" % _closed_with)
 	if _closed_with != "NET_KICKED":
 		_fail("a kicked guest should be told so")
-	_expect_scene("MainMenu")
+	await _expect_scene("MainMenu")
 	if get_tree().current_scene.find_child("Rejoin", true, false) != null:
 		_fail("a kicked guest gets no way back in the menu")
 	var screen: LobbyScreen = await _screen()

@@ -2,6 +2,9 @@ extends Node
 ## Shared parts of the scripted playtests (tools/autoplay.gd and tools/netplay.gd): own
 ## settings and save files, simulated keys, waiting, screenshots and frame times.
 
+## Longest wait for a scene or panel that should come, real seconds.
+const PATIENCE: float = 20.0
+
 ## Scenario name from the command line.
 var argument: String = "smoke"
 
@@ -109,8 +112,30 @@ func _report_frames() -> void:
 	)
 
 
+## Real seconds, but never less than two frames: a slow machine draws a frame in half a
+## second and what was asked for has to happen first.
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Gives the game time to get somewhere. The caller checks the result.
+func _patience(check: Callable, seconds: float = PATIENCE) -> bool:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while true:
+		var done: bool = check.call()
+		if done:
+			return true
+		if Time.get_ticks_msec() > deadline:
+			return false
+		await get_tree().process_frame
+	return false
+
+
+func _find(node_name: String) -> Node:
+	var scene: Node = get_tree().current_scene
+	return scene.find_child(node_name, true, false) if scene != null else null
 
 
 ## Waits until check returns true. Fails the run after the given real seconds.
@@ -127,8 +152,8 @@ func _until(check: Callable, seconds: float) -> void:
 
 
 func _focus(node_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	var found: Node = scene.find_child(node_name, true, false) if scene != null else null
+	await _patience(func() -> bool: return _find(node_name) is Control)
+	var found: Node = _find(node_name)
 	if found is Control:
 		var control: Control = found
 		control.grab_focus()
@@ -175,14 +200,19 @@ func _shot(label: String) -> void:
 
 
 func _expect_scene(scene_name: String) -> void:
+	await _patience(
+		func() -> bool:
+			var now: Node = get_tree().current_scene
+			return now != null and now.name == scene_name and not SceneRouter.is_transitioning
+	)
 	var scene: Node = get_tree().current_scene
 	if scene == null or scene.name != scene_name:
 		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])
 
 
 func _expect_node(node_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	if scene == null or scene.find_child(node_name, true, false) == null:
+	await _patience(func() -> bool: return _find(node_name) != null)
+	if _find(node_name) == null:
 		_fail("expected node %s on screen" % node_name)
 
 
