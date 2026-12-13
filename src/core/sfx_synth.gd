@@ -131,45 +131,6 @@ static func game_sounds() -> Dictionary[StringName, AudioStream]:
 	}
 
 
-## A short jaunty loop for the menu and the river, generated once.
-static func shanty() -> AudioStreamWAV:
-	var tune: PackedInt32Array = [
-		62,
-		0,
-		69,
-		0,
-		66,
-		69,
-		74,
-		0,
-		73,
-		0,
-		69,
-		0,
-		66,
-		0,
-		64,
-		0,
-		62,
-		0,
-		67,
-		0,
-		71,
-		67,
-		74,
-		0,
-		73,
-		71,
-		69,
-		0,
-		66,
-		64,
-		62,
-		0,
-	]
-	return melody(tune, 0.21, 0.16, 0.25, 22050, true)
-
-
 static func _stream(bytes: PackedByteArray, rate: int, loop: bool) -> AudioStreamWAV:
 	var stream: AudioStreamWAV = AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

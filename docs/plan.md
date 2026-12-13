@@ -23,6 +23,9 @@
   its own camera, flight and splashdown, texts that never overlap, corrected colours.
 - New sounds of water, wood and ducks, a river bed that grows in rapids, no clipping.
 - A pinned boat is lifted over the rocks (a test crew was stuck for nine minutes).
+- Adaptive music rendered in code: a menu waltz, a river theme with five layers that follow
+  rhythm and rapids, drum hits on the strokes, stings for waterfall, win and loss
+  (`docs/music.md`).
 - Crates left on the dock stay there (they used to sail along beside the boat).
 
 ## Measured (2026-12-13, desktop PC with a mid-range GPU)
@@ -60,7 +63,8 @@
 - The boat itself is not predicted: a guest feels the push of its stroke about a quarter of
   a second after the oar moved at 120 ms round trip.
 - Balance was tuned with bots, not with four shouting humans. The bots' "chaos" is a guess.
-- Sounds are checked by numbers (no clipping, loudness, loop seam), not by a listener.
+- Sounds are checked by numbers (no clipping, loudness, loop seam), not by a listener. The
+  same is true for the music.
 - Characters have moods and squash, but no hand made animation. Collisions are 2D.
 - No reconnect: a guest who drops is out until the next voyage; the host leaving ends it.
 
@@ -70,7 +74,7 @@
 2. Verify Steam guest join and invites with a second account; move to an own app id.
 3. Stats and achievements on the own Steam app (none are written to app 480).
 4. More add-ons (cannon that fires crates, fishing net), boat hulls, a fourth river.
-5. Emotes, gamepad rumble, more music, ambience per river.
+5. Emotes, gamepad rumble, ambience per river.
 6. Store page material, demo build on Steam.
 
 ## Backlog: proximity voice

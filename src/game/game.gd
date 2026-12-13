@@ -55,7 +55,7 @@ func _ready() -> void:
 	_net = GameSession.net if _mode != GameSession.Mode.SOLO else null
 	_feedback.allow_hit_stop = _mode == GameSession.Mode.SOLO
 	_feedback.my_slot = my_slot()
-	Audio.play_shanty()
+	Audio.music.play(MusicBook.GAME)
 	if _net != null:
 		_net.closed.connect(_on_net_closed)
 	if _mode == GameSession.Mode.CLIENT:
@@ -90,7 +90,10 @@ func _process(delta: float) -> void:
 	else:
 		_shown.blend(_from, _to, _blend)
 	world.render(_shown, delta)
-	Audio.set_river(world.wildness(_shown), delta)
+	var wild: float = world.wildness(_shown)
+	Audio.set_river(wild, delta)
+	var rowing: bool = _shown.phase == LegSim.Phase.RIVER and _panel == null
+	Audio.music.set_levels(RiverMood.levels(rowing, _shown.sync_meter, wild))
 	_update_hud()
 
 
@@ -219,7 +222,6 @@ func leave_to_menu() -> void:
 		_save_voyage()
 	Save.save_game()
 	GameSession.leave()
-	Audio.stop_music()
 	Audio.stop_river()
 	SceneRouter.go_to_menu()
 
@@ -525,7 +527,8 @@ func _open_panel(phase: int) -> void:
 			end.again_pressed.connect(play_again)
 			end.menu_pressed.connect(leave_to_menu)
 			_panel = end
-			Audio.play_sfx(&"fanfare" if state.get("won", false) == true else &"sad")
+			var won: bool = state.get("won", false) == true
+			Audio.music.sting(MusicBook.WON if won else MusicBook.LOST)
 	if _panel != null:
 		hud.set_banner("")
 		UiOverlay.open(hud, _panel, self)

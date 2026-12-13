@@ -15,6 +15,8 @@ src/net/        NetSession (lobby roster, messages), NetTransport with EnetTrans
                 prediction and playback for guests, NetConditions (a simulated bad line).
 src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
+src/music/      Music engine: themes as data, voices, renderer, cache, player (docs/music.md).
+                Knows nothing about the game.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
                 PlatformLobby with LocalLobby (ENet on localhost) and SteamLobby (co-op).
 src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap).
@@ -24,7 +26,7 @@ src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 ```
 
 Allowed direction of dependencies: `game` and `ui` may use everything. `autoload` may use
-`core`, `data`, `platform`, `store`. `sim` may use only `sim` (and plain data classes).
+`core`, `data`, `music`, `platform`, `store`. `data` may use `music` (the compositions are data). `sim` may use only `sim` (and plain data classes).
 Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
 Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
 
@@ -106,7 +108,7 @@ Order in `project.godot` matters (later ones use earlier ones).
 | `Settings` | `src/autoload/settings.gd` | Loads `user://settings.cfg` into `SettingsData`, applies it at boot and on change. |
 | `Platform` | `src/autoload/platform.gd` | Owns `backend`, `iap`, `entitlements`. Pumps SDK callbacks. |
 | `Save` | `src/autoload/save.gd` | Holds the loaded save dictionary; files are handled by `SaveStore`. |
-| `Audio` | `src/autoload/audio.gd` | Pooled SFX and UI players, music player, automatic button sounds. |
+| `Audio` | `src/autoload/audio.gd` | Pooled SFX and UI players, `music` (a `MusicPlayer`), ducking, automatic button sounds. |
 | `InputHints` | `src/autoload/input_hints.gd` | Tracks the last used device for glyph hints. |
 | `SceneRouter` | `src/autoload/scene_router.gd` | Scene changes with a fade, global toast, dev tools hook. |
 

@@ -1,20 +1,28 @@
 extends Node
-## Plays sounds through pooled players on the SFX and UI buses and one music player.
+## Plays sounds through pooled players on the SFX and UI buses; music is a MusicPlayer.
 ## Buttons get hover and click sounds automatically. No game rules here.
 
 const SFX_PLAYERS: int = 12
 const UI_PLAYERS: int = 4
-const MUSIC_FADE_SECONDS: float = 0.6
 const BED_SILENT_DB: float = -60.0
+## Loud sounds that push the music down: how far (0..1) and for how many seconds.
+const DUCKS: Dictionary[StringName, Vector2] = {
+	&"splash_huge": Vector2(0.6, 0.7),
+	&"scream": Vector2(0.5, 0.6),
+	&"hooray": Vector2(0.4, 0.5),
+	&"fanfare": Vector2(0.6, 0.8),
+	&"sad": Vector2(0.6, 0.7),
+	&"honk": Vector2(0.35, 0.3),
+}
+
+var music: MusicPlayer = MusicPlayer.new()
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _ui_players: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
 var _next_ui: int = 0
-var _music: AudioStreamPlayer
 var _ui_quiet_until_msec: int = 0
-var _shanty: AudioStream
 var _calm_bed: AudioStreamPlayer
 var _wild_bed: AudioStreamPlayer
 
@@ -28,7 +36,9 @@ func _ready() -> void:
 		_sfx_players.append(_make_player(&"SFX"))
 	for index: int in UI_PLAYERS:
 		_ui_players.append(_make_player(&"UI"))
-	_music = _make_player(&"Music")
+	music.name = "Music"
+	add_child(music)
+	music.setup(MusicBook.themes())
 	# Placeholder sounds generated in code. Register real streams over the same names.
 	register(&"ui_hover", SfxSynth.hover())
 	register(&"ui_click", SfxSynth.click())
@@ -57,6 +67,8 @@ func has_sound(sound: StringName) -> bool:
 
 func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
+	if DUCKS.has(sound):
+		music.duck(DUCKS[sound].x, DUCKS[sound].y)
 
 
 func play_ui(sound: StringName) -> void:
@@ -70,20 +82,9 @@ func quiet_ui(seconds: float = 0.15) -> void:
 	_ui_quiet_until_msec = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
-func play_music(stream: AudioStream) -> void:
-	if _music.stream == stream and _music.playing:
-		return
-	_music.stream = stream
-	_music.volume_db = -40.0
-	_music.play()
-	create_tween().tween_property(_music, "volume_db", 0.0, MUSIC_FADE_SECONDS)
-
-
-## Starts the generated river tune (kept quiet under the sound effects).
-func play_shanty() -> void:
-	if _shanty == null:
-		_shanty = SfxSynth.shanty()
-	play_music(_shanty)
+## The drum of an oar stroke, on the next line of the music's grid. side 0 left, 1 right.
+func stroke(side: int) -> void:
+	music.hit(MusicBook.STROKES[clampi(side, 0, 1)], MusicBook.STROKE_GRID)
 
 
 ## The sound of the river under everything else. wild 0 is calm water, 1 a waterfall.
@@ -117,12 +118,6 @@ func river_levels() -> Vector2:
 static func _set_bed(bed: AudioStreamPlayer, level: float, pace: float) -> void:
 	var now: float = db_to_linear(bed.volume_db)
 	bed.volume_db = maxf(linear_to_db(lerpf(now, level, pace)), BED_SILENT_DB)
-
-
-func stop_music() -> void:
-	var tween: Tween = create_tween()
-	tween.tween_property(_music, "volume_db", -40.0, MUSIC_FADE_SECONDS)
-	tween.tween_callback(_music.stop)
 
 
 func _play(

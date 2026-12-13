@@ -41,7 +41,7 @@ func _ready() -> void:
 	_play.theme_type_variation = &"" if _continue.visible else &"PrimaryButton"
 	UiOverlay.focus(_continue if _continue.visible else _play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
-	Audio.play_shanty()
+	Audio.music.play(MusicBook.MENU)
 	var lobby: PlatformLobby = Platform.backend.lobby()
 	lobby.invite_accepted.connect(_on_invite)
 	var from_launch: String = lobby.launch_lobby_id()

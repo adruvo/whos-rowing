@@ -185,6 +185,12 @@ it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame
 `Performance` monitors and the cost of one sim tick. Measured numbers are kept in
 [plan.md](plan.md).
 
+## Music
+
+`test/unit/music_engine_test.gd` and `music_book_test.gd` render the music and measure it;
+`tools\music_export.cmd` writes it to `out\music` to listen to and look at. See
+`docs/music.md`, also for what these checks cannot tell.
+
 ## CI
 
 `.github/workflows/ci.yml` on every push to `main` and every pull request (Ubuntu,

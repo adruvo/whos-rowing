@@ -39,6 +39,7 @@ tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls), PNG
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\bench.cmd                      frame time of the busiest leg, sim cost per tick
+tools\music_export.cmd [theme]       WAV files, spectrograms and numbers in out\music
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
 ```
@@ -71,6 +72,8 @@ tools\export.cmd [demo]              release builds in build\
   test runner's scene. Scene changes are covered by the autoplay smoke run.
 - Typed parameters reject freed objects at the call site. Hold possibly freed nodes in a
   `Variant` and check `is_instance_valid` first (see `ObjectPool.acquire`).
+- Music: read `docs/music.md`. Own compositions only. `src/music/` is shared between games:
+  keep game names out of it and raise `MusicCache.VERSION` when the sound of a voice changes.
 - gdtoolkit 4.5.0 parses everything used here, including typed dictionaries. If a newer
   syntax breaks `gdformat`, avoid the syntax.
 

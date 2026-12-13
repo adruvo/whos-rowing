@@ -27,6 +27,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.STROKE:
 			Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
 			Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
+			Audio.stroke(event.who % 2)
 			world.splash_at(world.blade_position(event.who), 0.42)
 		SimEvent.Type.SYNC:
 			Audio.play_sfx(&"sync", 0.04)
@@ -118,6 +119,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			world.squash_player(event.who)
 		SimEvent.Type.FALLS:
 			hud.clear_pops()
+			Audio.music.sting(MusicBook.FALLS)
 			Audio.play_sfx(&"whoosh")
 			Audio.play_sfx(&"scream", 0.06)
 			var high: Vector2 = world.project(snapshot.boat_position, 5.2)
@@ -134,10 +136,10 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"sync")
 			hud.pop(hud.tr("POP_CAST_OFF"), at, Palette.ACCENT)
 		SimEvent.Type.FINISH:
-			Audio.play_sfx(&"fanfare")
+			# The panel that opens on the same tick plays the fanfare or the sting.
 			world.cheer(2.5)
 		SimEvent.Type.SUNK:
-			Audio.play_sfx(&"sad")
+			pass  # The end panel opens on the same tick and plays the sting of a lost voyage.
 		SimEvent.Type.HONK:
 			Audio.play_sfx(&"honk" if event.value > 0.5 else &"shout", 0.05)
 			hud.pop(hud.tr("POP_HONK" if event.value > 0.5 else "POP_HEY"), at, Palette.ACCENT)
