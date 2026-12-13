@@ -3,10 +3,10 @@ extends SceneTree
 ## Run: tools\steam_check.cmd   (app id from GameConfig.STEAM_APP_ID)
 ##
 ## Uses the same path as the game (the Platform autoload and its SteamBackend) and Valve's
-## test app 480 (Spacewar) names. It changes nothing for good: stats get their current
-## value written back (unless "-- --write-stats" is given), a test achievement is cleared
-## again without being stored, a score is only re-sent when the player already has the same
-## score on the board, the lobby is private and left at the end.
+## test app 480 (Spacewar) names. It changes nothing: on app 480 the backend refuses every
+## stat, achievement and score, and this check proves exactly that. The lobby is private
+## or for friends and left at the end. Voice is only asked whether it is there, the
+## microphone stays closed.
 ## It never prints the Steam id or the player's name.
 
 const TIMEOUT_SECONDS: float = 15.0
@@ -61,42 +61,37 @@ func _run() -> void:
 	_finish()
 
 
+## Reading works, writing has to be refused while the app is Valve's test app.
 func _check_stats(steam: SteamBackend) -> void:
-	# The Spacewar stats are increment only: Steam refuses a lower value (set returns
-	# false). So the default run writes the current value back and changes nothing;
-	# "--write-stats" raises both by one for good, to prove a real write end to end.
-	var step: int = 1 if OS.get_cmdline_user_args().has("--write-stats") else 0
-	var original: int = steam.get_stat_int(STAT_INT)
-	var set_ok: bool = steam.set_stat_int(STAT_INT, original + step)
-	var read_back: int = steam.get_stat_int(STAT_INT)
+	var blocked: bool = not SteamBackend.may_write(GameConfig.STEAM_APP_ID)
+	if not blocked:
+		_skip("stat writes", "own app id: not checked here, it would write for real")
+		return
+	var games: int = steam.get_stat_int(STAT_INT)
+	var feet: float = steam.get_stat_float(STAT_FLOAT)
+	_pass("stat read", "getStatInt %s, getStatFloat %s answered" % [STAT_INT, STAT_FLOAT])
+	var int_refused: bool = not steam.set_stat_int(STAT_INT, games + 1)
+	var float_refused: bool = not steam.set_stat_float(STAT_FLOAT, feet + 1.0)
+	var same: bool = steam.get_stat_int(STAT_INT) == games
+	same = same and is_equal_approx(steam.get_stat_float(STAT_FLOAT), feet)
 	_check(
-		"stat int",
-		set_ok and read_back == original + step,
-		"setStatInt / getStatInt on %s (raised by %d)" % [STAT_INT, step]
+		"stat writes blocked",
+		int_refused and float_refused and same and not steam.store_stats(),
+		"the test app refuses setStat and storeStats, values unchanged"
 	)
-	var original_float: float = steam.get_stat_float(STAT_FLOAT)
-	var float_ok: bool = steam.set_stat_float(STAT_FLOAT, original_float + float(step))
-	var float_back: float = steam.get_stat_float(STAT_FLOAT)
-	_check(
-		"stat float",
-		float_ok and is_equal_approx(float_back, original_float + float(step)),
-		"setStatFloat / getStatFloat on %s (raised by %d)" % [STAT_FLOAT, step]
-	)
-	_check("store stats", steam.store_stats(), "storeStats accepted")
 
 
 func _check_achievement(steam: SteamBackend) -> void:
-	if steam.is_achievement_unlocked(ACHIEVEMENT):
-		_pass("achievement", "getAchievement read %s (already unlocked, left alone)" % ACHIEVEMENT)
+	if SteamBackend.may_write(GameConfig.STEAM_APP_ID):
+		_skip("achievement writes", "own app id: not checked here")
 		return
-	var set_ok: bool = steam.unlock_achievement(ACHIEVEMENT)
-	var unlocked: bool = steam.is_achievement_unlocked(ACHIEVEMENT)
-	var cleared: bool = steam.clear_achievement(ACHIEVEMENT)
-	var locked_again: bool = not steam.is_achievement_unlocked(ACHIEVEMENT)
+	var before: bool = steam.is_achievement_unlocked(ACHIEVEMENT)
+	var refused: bool = not steam.unlock_achievement(ACHIEVEMENT)
+	refused = refused and not steam.clear_achievement(ACHIEVEMENT)
 	_check(
-		"achievement",
-		set_ok and unlocked and cleared and locked_again,
-		"setAchievement / getAchievement / clearAchievement on %s, not stored" % ACHIEVEMENT
+		"achievement writes blocked",
+		refused and steam.is_achievement_unlocked(ACHIEVEMENT) == before,
+		"the test app refuses setAchievement and clearAchievement on %s" % ACHIEVEMENT
 	)
 
 
@@ -146,15 +141,13 @@ func _check_leaderboards(steam: SteamBackend) -> void:
 			% [around.size(), "found" if own != null else "absent (player has no score)"]
 		)
 	)
-	if own == null:
-		_skip("leaderboard upload", "player has no entry; a new public entry is not harmless")
+	if SteamBackend.may_write(GameConfig.STEAM_APP_ID):
+		_skip("leaderboard upload", "own app id: not checked here")
 		return
-	steam.submit_score(board, own.score, PackedInt32Array(), true)
-	if not await _wait("score"):
-		_fail("leaderboard upload", "no answer")
-		return
-	var uploaded: bool = _signals["score"][0][1]
-	_check("leaderboard upload", uploaded, "uploadLeaderboardScore keep best, same score re-sent")
+	steam.submit_score(board, 1, PackedInt32Array(), true)
+	var answered: bool = await _wait("score")
+	var refused: bool = answered and _signals["score"][0][1] == false
+	_check("leaderboard upload blocked", refused, "the test app refuses scores")
 
 
 func _check_inventory(steam: SteamBackend) -> void:
@@ -223,6 +216,34 @@ func _check_lobby(steam: SteamBackend) -> void:
 		peer.close()
 	lobby.leave()
 	_check("lobby leave", not lobby.is_in_lobby(), "leaveLobby")
+	await _check_lobby_access(lobby)
+	var voice: PlatformVoice = steam.voice()
+	_check(
+		"voice",
+		voice.is_available() and not voice.is_recording() and voice.sample_rate() > 0,
+		"voice codec there, %d Hz, microphone closed" % voice.sample_rate()
+	)
+
+
+## The lobby the game really makes: for friends, then invite only. Steam has no call that
+## reads the type back, so the answer of setLobbyType and the lobby data are checked.
+func _check_lobby_access(lobby: PlatformLobby) -> void:
+	_signals["created"] = []
+	lobby.create(4, PlatformLobby.Visibility.FRIENDS)
+	if not await _wait("created"):
+		_fail("lobby for friends", "no lobby_created")
+		return
+	var friends: String = lobby.get_data(PlatformLobby.ACCESS_KEY)
+	_check("lobby for friends", friends == "friends", "access reads back as '%s'" % friends)
+	var changed: bool = lobby.set_visibility(PlatformLobby.Visibility.PRIVATE)
+	var invite: String = lobby.get_data(PlatformLobby.ACCESS_KEY)
+	_check(
+		"lobby invite only",
+		changed and invite == "invite",
+		"setLobbyType accepted, access reads back as '%s'" % invite
+	)
+	lobby.leave()
+	_check("lobby leave again", not lobby.is_in_lobby(), "leaveLobby")
 
 
 func _watch(source: Signal, key: String) -> void:

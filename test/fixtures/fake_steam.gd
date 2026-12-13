@@ -51,6 +51,12 @@ var lobby_owner: int = STEAM_ID
 var lobby_members: Array[int] = []
 var lobby_data: Dictionary[String, String] = {}
 var left_lobbies: Array[int] = []
+var lobby_type: int = -1
+var lobby_joinable: bool = true
+var friends: Array[int] = [FRIEND_ID]
+var voice_recording: bool = false
+## Compressed voice the microphone has ready.
+var voice_ready: PackedByteArray = PackedByteArray()
 var shut_down: bool = false
 
 var _next_handle: int = 1
@@ -246,11 +252,12 @@ func clearRichPresence() -> void:
 	rich_presence.clear()
 
 
-func createLobby(lobby_type: int, max_members: int = 2) -> void:
-	calls.append("createLobby:%d:%d" % [lobby_type, max_members])
+func createLobby(new_type: int, max_members: int = 2) -> void:
+	calls.append("createLobby:%d:%d" % [new_type, max_members])
 	if lobby_create_result != 1:
 		_queue.append(lobby_created.emit.bind(lobby_create_result, 0))
 		return
+	lobby_type = new_type
 	lobby_owner = STEAM_ID
 	lobby_members = [STEAM_ID]
 	_queue.append(lobby_created.emit.bind(1, NEW_LOBBY_ID))
@@ -290,6 +297,53 @@ func setLobbyData(_steam_lobby_id: int, key: String, value: String) -> bool:
 
 func getLobbyData(_steam_lobby_id: int, key: String) -> String:
 	return lobby_data.get(key, "")
+
+
+func setLobbyType(_steam_lobby_id: int, new_type: int) -> bool:
+	lobby_type = new_type
+	return true
+
+
+func setLobbyJoinable(_steam_lobby_id: int, joinable: bool) -> bool:
+	lobby_joinable = joinable
+	return true
+
+
+func hasFriend(steam_id: int, _friend_flags: int) -> bool:
+	return friends.has(steam_id)
+
+
+func startVoiceRecording() -> void:
+	voice_recording = true
+
+
+func stopVoiceRecording() -> void:
+	voice_recording = false
+
+
+func getVoice(_buffer_size: int = 1024) -> Dictionary:
+	if voice_ready.is_empty():
+		return {"result": 3 if voice_recording else 2, "buffer": PackedByteArray(), "size": 0}
+	var bytes: PackedByteArray = voice_ready
+	voice_ready = PackedByteArray()
+	return {"result": 0, "buffer": bytes, "size": bytes.size()}
+
+
+func getVoiceOptimalSampleRate() -> int:
+	return 24000
+
+
+## The fake codec: every byte becomes one 16 bit sample. Like the real one the answer is
+## longer than what it holds.
+func decompressVoice(
+	voice_data: PackedByteArray, _sample_rate: int = 11025, _buffer_size: int = 20480
+) -> Dictionary:
+	var samples: Array = []
+	for byte: int in voice_data:
+		samples.append(0)
+		samples.append(byte)
+	samples.append_array([9, 9, 9])
+	return {"result": 0, "size": voice_data.size() * 2, "uncompressed": samples}
 
 
 func _all_items() -> Array:

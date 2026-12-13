@@ -23,6 +23,9 @@ const PURCHASE_STARTED: String = "success"
 const STORE_URL: String = "https://store.steampowered.com/app/%d"
 ## Steam sets this for a game it starts. Then the app id comes from Steam (full game, demo).
 const APP_ID_ENVIRONMENT: String = "SteamAppId"
+## Valve's public test app. What is written there stays on the player's account for good,
+## so nothing is: no achievement, no stat, no score.
+const TEST_APP_ID: int = 480
 
 ## Opens a web address when the overlay is not there. Tests replace it.
 var open_url: Callable = OS.shell_open
@@ -39,6 +42,8 @@ var _inventory_requests: Array[int] = []
 var _pending_purchases: Array[int] = []
 var _inventory_loaded: bool = false
 var _lobby: SteamLobby
+var _voice: SteamVoice
+var _may_write: bool = false
 
 
 func _init(steam_singleton: Object, app_id: int) -> void:
@@ -73,10 +78,22 @@ func initialize() -> bool:
 	_connect("inventory_request_prices_result", _on_prices_result)
 	_steam.set("leaderboard_details_max", DETAILS_MAX)
 	_lobby = SteamLobby.new(_steam)
+	_voice = SteamVoice.new(_steam)
+	_may_write = may_write(_app_id)
 	_ready = true
 	_steam.call("loadItemDefinitions")
 	refresh_inventory()
 	return true
+
+
+## False on the test app, whichever way the process got that id.
+static func may_write(app_id: int, environment_value: String = "?") -> bool:
+	var value: String = environment_value
+	if value == "?":
+		value = OS.get_environment(APP_ID_ENVIRONMENT)
+	if value.is_valid_int() and value.to_int() > 0:
+		return value.to_int() != TEST_APP_ID and app_id != TEST_APP_ID
+	return app_id != TEST_APP_ID
 
 
 ## The id to give steamInitEx: 0 when Steam started the process and already set the id.
@@ -93,7 +110,9 @@ func shutdown() -> void:
 	_ready = false
 	if _lobby != null:
 		_lobby.leave()
-	_steam.call("storeStats")
+	if _may_write:
+		_steam.call("storeStats")
+	_voice.stop()
 	_steam.call("steamShutdown")
 
 
@@ -117,7 +136,7 @@ func player_name() -> String:
 
 
 func unlock_achievement(id: String) -> bool:
-	if not _ready:
+	if not _ready or not _may_write:
 		return false
 	var ok: bool = _steam.call("setAchievement", id)
 	return ok
@@ -136,14 +155,14 @@ func is_achievement_unlocked(id: String) -> bool:
 
 ## For development and tools only: takes an achievement back.
 func clear_achievement(id: String) -> bool:
-	if not _ready:
+	if not _ready or not _may_write:
 		return false
 	var ok: bool = _steam.call("clearAchievement", id)
 	return ok
 
 
 func set_stat_int(id: String, value: int) -> bool:
-	if not _ready:
+	if not _ready or not _may_write:
 		return false
 	var ok: bool = _steam.call("setStatInt", id, value)
 	return ok
@@ -157,7 +176,7 @@ func get_stat_int(id: String) -> int:
 
 
 func set_stat_float(id: String, value: float) -> bool:
-	if not _ready:
+	if not _ready or not _may_write:
 		return false
 	var ok: bool = _steam.call("setStatFloat", id, value)
 	return ok
@@ -171,7 +190,7 @@ func get_stat_float(id: String) -> float:
 
 
 func store_stats() -> bool:
-	if not _ready:
+	if not _ready or not _may_write:
 		return false
 	var ok: bool = _steam.call("storeStats")
 	return ok
@@ -190,6 +209,9 @@ func submit_score(
 	details: PackedInt32Array = PackedInt32Array(),
 	keep_best: bool = true
 ) -> void:
+	if not _may_write:
+		score_submitted.emit(board, false, 0)
+		return
 	_queue_board_op(
 		{"kind": "submit", "board": board, "score": score, "details": details, "keep": keep_best}
 	)
@@ -267,6 +289,10 @@ func lobby() -> PlatformLobby:
 	if _lobby != null:
 		return _lobby
 	return super.lobby()
+
+
+func voice() -> PlatformVoice:
+	return _voice if _voice != null else super.voice()
 
 
 func _connect(signal_name: String, target: Callable) -> void:

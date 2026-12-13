@@ -10,6 +10,8 @@ const PEER_CLASS: StringName = &"SteamMultiplayerPeer"
 const RESULT_OK: int = 1
 ## Steam.ChatRoomEnterResponse.CHAT_ROOM_ENTER_RESPONSE_SUCCESS
 const ENTER_SUCCESS: int = 1
+## Steam.FriendFlags.FRIEND_FLAG_IMMEDIATE
+const FRIEND_IMMEDIATE: int = 4
 ## Steam.LobbyType values by Visibility.
 const LOBBY_TYPES: Dictionary[int, int] = {
 	Visibility.PRIVATE: 0,
@@ -21,6 +23,7 @@ var _steam: Object
 var _peer_factory: Callable
 var _lobby: int = 0
 var _creating: bool = false
+var _wanted: Visibility = Visibility.PRIVATE
 var _joining: int = 0
 
 
@@ -39,12 +42,13 @@ func is_available() -> bool:
 	return _steam != null
 
 
-func create(max_members: int = 2, visibility: Visibility = Visibility.PRIVATE) -> void:
+func create(max_members: int = 2, new_visibility: Visibility = Visibility.PRIVATE) -> void:
 	if _steam == null or _creating or _lobby != 0:
 		created.emit(false)
 		return
 	_creating = true
-	_steam.call("createLobby", LOBBY_TYPES[visibility], maxi(max_members, 1))
+	_wanted = new_visibility
+	_steam.call("createLobby", LOBBY_TYPES[new_visibility], maxi(max_members, 1))
 
 
 func join(id: String) -> void:
@@ -115,6 +119,42 @@ func show_invite_dialog() -> bool:
 	return true
 
 
+func set_visibility(new_visibility: Visibility) -> bool:
+	if not is_owner():
+		return false
+	var changed: bool = _steam.call("setLobbyType", _lobby, LOBBY_TYPES[new_visibility])
+	return changed and set_data(ACCESS_KEY, ACCESS_NAMES[new_visibility])
+
+
+func set_joinable(joinable: bool) -> bool:
+	if not is_owner():
+		return false
+	var changed: bool = _steam.call("setLobbyJoinable", _lobby, joinable)
+	return changed
+
+
+func knows_players() -> bool:
+	return _steam != null
+
+
+func local_player_id() -> String:
+	return str(_local_id()) if _steam != null else ""
+
+
+func is_friend(player_id: String) -> bool:
+	if _steam == null or not player_id.is_valid_int():
+		return false
+	var friend: bool = _steam.call("hasFriend", player_id.to_int(), FRIEND_IMMEDIATE)
+	return friend
+
+
+func player_of_peer(peer: MultiplayerPeer, peer_id: int) -> String:
+	if peer == null or not peer.has_method("get_steam_id_for_peer_id"):
+		return ""
+	var id: int = peer.call("get_steam_id_for_peer_id", peer_id)
+	return str(id) if id != 0 else ""
+
+
 func create_host_peer() -> MultiplayerPeer:
 	if not is_owner():
 		return null
@@ -167,6 +207,7 @@ func _on_lobby_created(result: int, id: int) -> void:
 		created.emit(false)
 		return
 	_lobby = id
+	set_data(ACCESS_KEY, ACCESS_NAMES[_wanted])
 	created.emit(true)
 	members_changed.emit()
 

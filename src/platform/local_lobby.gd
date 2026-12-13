@@ -22,11 +22,11 @@ func is_available() -> bool:
 	return true
 
 
-func create(max_members: int = 2, _visibility: Visibility = Visibility.PRIVATE) -> void:
+func create(max_members: int = 2, new_visibility: Visibility = Visibility.PRIVATE) -> void:
 	_in_lobby = true
 	_owner = true
 	_max_members = maxi(max_members, 1)
-	_data = {}
+	_data = {ACCESS_KEY: ACCESS_NAMES[new_visibility]}
 	created.emit(true)
 	members_changed.emit()
 
@@ -80,6 +80,10 @@ func set_data(key: String, value: String) -> bool:
 
 func get_data(key: String) -> String:
 	return _data.get(key, "")
+
+
+func set_visibility(new_visibility: Visibility) -> bool:
+	return set_data(ACCESS_KEY, ACCESS_NAMES[new_visibility])
 
 
 func create_host_peer() -> MultiplayerPeer:

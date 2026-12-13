@@ -22,6 +22,13 @@ signal members_changed
 
 enum Visibility { PRIVATE, FRIENDS, PUBLIC }
 
+## Lobby data key that says who may join, readable by every member.
+const ACCESS_KEY: String = "access"
+## Lobby data that tells a guest about another game version before it connects.
+const PROTOCOL_KEY: String = "protocol"
+const VERSION_KEY: String = "version"
+const ACCESS_NAMES: PackedStringArray = ["invite", "friends", "public"]
+
 ## Launch argument Steam adds when the game is started from an invite.
 const LAUNCH_ARGUMENT: String = "+connect_lobby"
 
@@ -75,6 +82,39 @@ func set_data(_key: String, _value: String) -> bool:
 
 
 func get_data(_key: String) -> String:
+	return ""
+
+
+## Changes who may join from now on. Only the owner can.
+func set_visibility(_visibility: Visibility) -> bool:
+	return false
+
+
+## False closes the door: not even an invite works.
+func set_joinable(_joinable: bool) -> bool:
+	return false
+
+
+## Who may join, as the lobby itself says. PRIVATE when it says nothing.
+func visibility() -> Visibility:
+	return maxi(ACCESS_NAMES.find(get_data(ACCESS_KEY)), 0) as Visibility
+
+
+## True when the platform can tell who the members are and who is a friend.
+func knows_players() -> bool:
+	return false
+
+
+func local_player_id() -> String:
+	return ""
+
+
+func is_friend(_player_id: String) -> bool:
+	return false
+
+
+## Player id behind a connection of a peer made by create_host_peer(), "" when unknown.
+func player_of_peer(_peer: MultiplayerPeer, _peer_id: int) -> String:
 	return ""
 
 

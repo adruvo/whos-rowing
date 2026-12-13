@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 
 const BOARD: String = "daily_seed"
+## Any own app. On the test app 480 all writes are blocked.
+const APP: int = 2000000
 
 var _steam: FakeSteam
 var _submitted: Array = []
@@ -22,7 +24,7 @@ func before_test() -> void:
 
 
 func _backend() -> SteamBackend:
-	var backend: SteamBackend = SteamBackend.new(_steam, 480)
+	var backend: SteamBackend = SteamBackend.new(_steam, APP)
 	backend.score_submitted.connect(_on_submitted)
 	backend.leaderboard_received.connect(_on_received)
 	backend.purchase_finished.connect(_on_purchase)
@@ -288,7 +290,7 @@ func test_store_page_uses_overlay_or_browser() -> void:
 	var backend: SteamBackend = _ready_backend()
 	backend.open_url = func(url: String) -> void: opened.append(url)
 	assert_bool(backend.open_store_page()).is_true()
-	assert_array(opened).is_equal(["https://store.steampowered.com/app/480"])
+	assert_array(opened).is_equal(["https://store.steampowered.com/app/2000000"])
 	_steam.overlay_enabled = true
 	assert_bool(backend.open_store_page(1234)).is_true()
 	assert_bool(_steam.calls.has("overlayStore:1234:0")).is_true()
@@ -312,3 +314,36 @@ func test_lobby_is_a_steam_lobby_and_is_left_on_shutdown() -> void:
 	assert_bool(lobby.is_in_lobby()).is_true()
 	backend.shutdown()
 	assert_array(_steam.left_lobbies).is_equal([FakeSteam.NEW_LOBBY_ID])
+
+
+func test_nothing_is_ever_written_on_the_test_app() -> void:
+	assert_bool(SteamBackend.may_write(480, "")).is_false()
+	assert_bool(SteamBackend.may_write(480, "2000000")).is_false()
+	assert_bool(SteamBackend.may_write(2000000, "480")).is_false()
+	assert_bool(SteamBackend.may_write(2000000, "")).is_true()
+	assert_bool(SteamBackend.may_write(2000000, "2000000")).is_true()
+	var backend: SteamBackend = SteamBackend.new(_steam, SteamBackend.TEST_APP_ID)
+	backend.score_submitted.connect(_on_submitted)
+	assert_bool(backend.initialize()).is_true()
+	_steam.calls.clear()
+	assert_bool(backend.unlock_achievement("A")).is_false()
+	assert_bool(backend.clear_achievement("A")).is_false()
+	assert_bool(backend.set_stat_int("s", 3)).is_false()
+	assert_bool(backend.set_stat_float("f", 3.0)).is_false()
+	assert_bool(backend.store_stats()).is_false()
+	backend.submit_score(BOARD, 100)
+	_pump(backend)
+	assert_int(_submitted.size()).is_equal(1)
+	assert_bool(_steam.achievements.is_empty()).is_true()
+	assert_bool(_steam.stats.is_empty()).is_true()
+	assert_array(Array(_steam.calls)).is_empty()
+	backend.shutdown()
+
+
+func test_voice_comes_from_the_backend() -> void:
+	assert_bool(PlatformBackend.new().voice().is_available()).is_false()
+	var backend: SteamBackend = _ready_backend()
+	assert_bool(backend.voice().is_available()).is_true()
+	backend.voice().start()
+	backend.shutdown()
+	assert_bool(_steam.voice_recording).is_false()

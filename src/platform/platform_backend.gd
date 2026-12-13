@@ -17,6 +17,7 @@ signal purchase_finished(item_def_id: int, success: bool)
 signal inventory_changed
 
 var _no_lobby: PlatformLobby
+var _no_voice: PlatformVoice
 
 
 func backend_name() -> String:
@@ -159,3 +160,10 @@ func lobby() -> PlatformLobby:
 	if _no_lobby == null:
 		_no_lobby = PlatformLobby.new()
 	return _no_lobby
+
+
+## Microphone and voice codec. Never null; ask is_available() first.
+func voice() -> PlatformVoice:
+	if _no_voice == null:
+		_no_voice = PlatformVoice.new()
+	return _no_voice
