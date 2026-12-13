@@ -236,7 +236,7 @@ func test_voyage_snapshot_input_and_commands_travel() -> void:
 	_guest.voyage_received.connect(func(state: Dictionary) -> void: states.append(state))
 	_guest.snapshot_received.connect(func(bytes: PackedByteArray) -> void: snapshots.append(bytes))
 	_host.input_received.connect(
-		func(slot: int, input: PlayerInput) -> void:
+		func(slot: int, _number: int, input: PlayerInput) -> void:
 			assert_int(slot).is_equal(1)
 			inputs.append(input)
 	)

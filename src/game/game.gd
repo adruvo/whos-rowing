@@ -6,7 +6,6 @@ extends Control
 ## all three modes share the same view code.
 
 const SNAPSHOT_EVERY: int = 2
-const SNAPSHOT_SECONDS: float = float(SNAPSHOT_EVERY) / float(LegSim.TICKS_PER_SECOND)
 const EVENT_MEMORY: int = SnapshotCodec.MAX_EVENTS
 
 ## The voyage, on the host and in solo games. Null for guests.
@@ -41,6 +40,9 @@ var _input_ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
 var _recorded: bool = false
 var _new_hats: PackedStringArray = PackedStringArray()
 var _net: NetSession
+## Host: the numbered inputs of every guest. Guest: playback and prediction.
+var _queues: Dictionary[int, InputQueue] = {}
+var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
 
 
@@ -56,6 +58,7 @@ func _ready() -> void:
 	if _net != null:
 		_net.closed.connect(_on_net_closed)
 	if _mode == GameSession.Mode.CLIENT:
+		_guest = GuestView.new()
 		_net.voyage_received.connect(_apply_state)
 		_net.snapshot_received.connect(_on_snapshot)
 		hud.set_banner(tr("NET_WAITING_HOST"))
@@ -78,15 +81,30 @@ func _process(delta: float) -> void:
 		for tick: int in _ticker.advance(delta):
 			_tick()
 		_blend = _ticker.alpha()
-	elif _mode == GameSession.Mode.CLIENT:
-		_blend = minf(_blend + delta / SNAPSHOT_SECONDS, 1.0)
-		if _input_ticker.advance(delta) > 0:
-			_send_input()
-	if _river == null or _to.oar_phase.is_empty():
+	if _guest != null:
+		if not _process_guest(delta):
+			return
+	elif _river == null or _to.oar_phase.is_empty():
 		return
-	_shown.blend(_from, _to, _blend)
+	else:
+		_shown.blend(_from, _to, _blend)
 	world.render(_shown, delta)
 	_update_hud()
+
+
+## A guest's frame: own input first, so it shows on this very frame, then the playback.
+func _process_guest(delta: float) -> bool:
+	for tick: int in _input_ticker.advance(delta):
+		_read_local_input()
+		_net.send_input(_my_input)
+		_guest.predictor.step(_net.input_number, _my_input)
+		for event: SimEvent in _guest.predictor.events:
+			_feedback.handle(event, _shown)
+	if _river == null or not _guest.show(_shown, delta, _input_ticker.alpha()):
+		return false
+	for event: SimEvent in _guest.take_events():
+		_feedback.handle(event, _shown)
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -122,6 +140,11 @@ func snapshot() -> LegSnapshot:
 ## The snapshot on screen, blended between the last two.
 func shown() -> LegSnapshot:
 	return _shown
+
+
+## Playback and prediction of a guest, null on the host and in solo games.
+func guest_view() -> GuestView:
+	return _guest
 
 
 func river() -> River:
@@ -260,6 +283,9 @@ func _tick() -> void:
 	for slot: int in pilots:
 		if slot < _inputs.size():
 			_inputs[slot].copy_from(pilots[slot].step(leg))
+	for slot: int in _queues:
+		if slot < _inputs.size():
+			_inputs[slot].copy_from(_queues[slot].pop())
 	voyage.step(_inputs)
 	var swap: LegSnapshot = _from
 	_from = _to
@@ -271,6 +297,9 @@ func _tick() -> void:
 		_recent.pop_front()
 	_to.capture(leg, _recent, _event_seq)
 	_to.leg = voyage.leg_index
+	for slot: int in _queues:
+		if slot < _to.player_ack.size():
+			_to.player_ack[slot] = _queues[slot].acked
 	for event: SimEvent in leg.events:
 		_feedback.handle(event, _to)
 	_seen_seq = _event_seq
@@ -295,11 +324,6 @@ func _read_local_input() -> void:
 		if blocked
 		else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	)
-
-
-func _send_input() -> void:
-	_read_local_input()
-	_net.send_input(_my_input)
 
 
 ## Builds the state dictionary from the voyage, applies it here and sends it to guests.
@@ -388,9 +412,9 @@ func _build_world() -> void:
 		marks.append((y - River.DOCK_Y) / span)
 	hud.set_marks(marks)
 	if _mode == GameSession.Mode.CLIENT:
-		_from = LegSnapshot.new()
+		var horn: bool = _upgrades().get("horn", 0) != 0
 		_to = LegSnapshot.new()
-		_seen_seq = 0
+		_guest.begin_leg(state_int("leg"), my_slot(), _river, horn)
 
 
 func _build_boat() -> void:
@@ -408,32 +432,27 @@ func _build_boat() -> void:
 		var list: Array = raw_hats
 		for hat: Variant in list:
 			hats.append(str(hat))
-	var upgrades: Dictionary = {}
-	var raw_upgrades: Variant = state.get("upgrades", {})
-	if raw_upgrades is Dictionary:
-		upgrades = raw_upgrades
-	world.setup_boat(seats, upgrades, hats)
+	world.setup_boat(seats, _upgrades(), hats)
+
+
+func _upgrades() -> Dictionary:
+	var raw: Variant = state.get("upgrades", {})
+	if raw is Dictionary:
+		var upgrades: Dictionary = raw
+		return upgrades
+	return {}
 
 
 func _on_snapshot(bytes: PackedByteArray) -> void:
-	var decoded: LegSnapshot = SnapshotCodec.decode(bytes)
-	if decoded == null or _river == null:
-		return
-	if decoded.leg != state_int("leg") or decoded.tick <= _to.tick:
-		return
-	_from = _to if not _to.oar_phase.is_empty() else decoded
-	_to = decoded
-	_blend = 0.0
-	var first: int = decoded.event_seq - decoded.events.size() + 1
-	for index: int in decoded.events.size():
-		if first + index > _seen_seq:
-			_feedback.handle(decoded.events[index], decoded)
-	_seen_seq = maxi(_seen_seq, decoded.event_seq)
+	if _river != null and _guest.receive(bytes):
+		_to = _guest.newest
 
 
-func _on_remote_input(slot: int, input: PlayerInput) -> void:
+func _on_remote_input(slot: int, number: int, input: PlayerInput) -> void:
 	if slot > 0 and slot < _inputs.size():
-		_inputs[slot].copy_from(input)
+		if not _queues.has(slot):
+			_queues[slot] = InputQueue.new()
+		_queues[slot].push(number, input)
 
 
 func _on_remote_command(slot: int, command: int, argument: String) -> void:
@@ -457,8 +476,6 @@ func _update_hud() -> void:
 		me < _shown.player_state.size() and _shown.player_state[me] == CrewMember.State.SEATED
 	)
 	hud.update_leg(_shown, (_shown.boat_position.y - River.DOCK_Y) / span, me if seated else -1)
-	if _mode == GameSession.Mode.CLIENT and _to.oar_phase.is_empty():
-		return
 	GameHints.apply(hud, _shown, me)
 
 

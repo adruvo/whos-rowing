@@ -20,9 +20,10 @@ var ticks: int = 0
 var direction: int = 1
 var depth: float = 1.0
 var boost: float = 1.0
+## Ticks the current recovery takes: a short stroke recovers faster.
+var recover_length: int = RECOVER_TICKS
 
 var _was_held: bool = false
-var _recover_length: int = RECOVER_TICKS
 
 
 ## Advances one tick with the player's row and back values (0..1, may be above 1 for bots).
@@ -43,7 +44,7 @@ func step(row: float, back: float) -> Change:
 		Phase.PULL:
 			ticks += 1
 			if not held:
-				_recover_length = maxi(roundi(float(RECOVER_TICKS) * progress()), 3)
+				recover_length = maxi(roundi(float(RECOVER_TICKS) * progress()), 3)
 				_enter_recover()
 				change = Change.ENDED
 			elif ticks >= PULL_TICKS:
@@ -53,14 +54,14 @@ func step(row: float, back: float) -> Change:
 		Phase.BRACE:
 			ticks += 1
 			if not held:
-				_recover_length = RECOVER_TICKS
+				recover_length = RECOVER_TICKS
 				_enter_recover()
 		Phase.RECOVER:
 			ticks += 1
 			if pressed:
 				ticks = maxi(ticks - CRAB_TICKS, 0)
 				change = Change.CRAB
-			elif ticks >= _recover_length:
+			elif ticks >= recover_length:
 				phase = Phase.READY
 				ticks = 0
 	return change
@@ -72,7 +73,7 @@ func progress() -> float:
 		Phase.PULL:
 			return clampf(float(ticks) / float(PULL_TICKS), 0.0, 1.0)
 		Phase.RECOVER:
-			return clampf(float(ticks) / float(maxi(_recover_length, 1)), 0.0, 1.0)
+			return clampf(float(ticks) / float(maxi(recover_length, 1)), 0.0, 1.0)
 	return 0.0
 
 
@@ -86,6 +87,21 @@ func force_factor() -> float:
 ## 1 while the blade drags in the water, else 0.
 func brace_factor() -> float:
 	return 1.0 if phase == Phase.BRACE else 0.0
+
+
+## Sets the oar to a state received over the network. held: the button was down then.
+func restore(new_phase: Phase, part: float, new_direction: int, held: bool) -> void:
+	phase = new_phase
+	direction = new_direction
+	recover_length = RECOVER_TICKS
+	_was_held = held
+	match phase:
+		Phase.PULL:
+			ticks = roundi(part * float(PULL_TICKS))
+		Phase.RECOVER:
+			ticks = roundi(part * float(RECOVER_TICKS))
+		_:
+			ticks = 0
 
 
 func is_busy() -> bool:

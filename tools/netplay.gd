@@ -1,15 +1,20 @@
 extends "res://tools/playtest_base.gd"
-## Two instance network playtest over ENet on localhost.
+## Network playtest with 2 to 4 real processes over ENet on localhost.
 ##
-##   --netplay=host     hosts, waits for one guest, plays the voyage with the AutoPilot
-##   --netplay=client   joins and plays as the guest, from snapshots only
-## Options: --speed=N (game speed of the host), --port=N, --demo (two leg voyage).
-## Both write out/<role>/track.csv; tools/net_compare.gd checks that they saw the same.
+##   --netplay=host      hosts, waits for the guests, plays the voyage with the AutoPilot
+##   --netplay=guest1    joins and plays as a guest (guest1 to guest3), from snapshots only
+## Options: --speed=N (game speed, the same on every instance), --port=N, --demo (two leg
+## voyage), --crew=N (players to wait for), and a simulated connection: --delay=N (round
+## trip in ms), --jitter=N (ms), --loss=N (percent). The connection is scaled with the
+## speed, so the game feels it the same at any speed.
+## All write out/<role>/track.csv; tools/net_compare.gd checks that they saw the same.
 ##
 ## Run: tools\net_test.cmd
 
 const SEED: int = 4242
 const TRACK_SECONDS: float = 0.25
+## Own input must be on screen after at most this many frames.
+const MAX_RESPONSE_FRAMES: int = 2
 
 var _track: FileAccess
 var _track_wait: float = 0.0
@@ -17,13 +22,18 @@ var _hold: int = 0
 var _rest: int = 0
 var _back: bool = false
 var _scripted: PlayerInput = PlayerInput.new()
+var _press_frame: int = -1
+var _press_msec: int = -1
+var _response: PackedInt32Array = PackedInt32Array()
+var _confirm: PackedInt32Array = PackedInt32Array()
 
 
 func _process(delta: float) -> void:
 	super(delta)
+	_watch_response()
 	if _track == null or _game() == null:
 		return
-	_track_wait -= delta / maxf(Engine.time_scale, 0.01)
+	_track_wait -= delta
 	var shown: LegSnapshot = _game().shown()
 	if _track_wait > 0.0 or shown.oar_phase.is_empty():
 		return
@@ -58,7 +68,39 @@ func _finished() -> void:
 		_track.close()
 
 
+## A stroke the guest just asked for: how many frames until its own oar moves on screen,
+## and how long until the host's answer arrives.
+func _watch_response() -> void:
+	var game: Game = _game()
+	if game == null or game.guest_view() == null or _press_msec < 0:
+		return
+	var slot: int = game.my_slot()
+	if slot >= game.shown().oar_phase.size():
+		return
+	if _press_frame >= 0 and game.shown().oar_phase[slot] == OarSim.Phase.PULL:
+		_response.append(Engine.get_process_frames() - _press_frame)
+		_press_frame = -1
+	if game.snapshot().oar_phase[slot] == OarSim.Phase.PULL:
+		_confirm.append(roundi(float(Time.get_ticks_msec() - _press_msec) * _speed))
+		_press_msec = -1
+
+
+## A slow, uneven and lossy line when the options ask for one.
+func _spoil(session: NetSession) -> void:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var delay: float = DevTools.argument(arguments, "--delay").to_float()
+	var jitter: float = DevTools.argument(arguments, "--jitter").to_float()
+	var loss: float = DevTools.argument(arguments, "--loss").to_float()
+	if delay + jitter + loss <= 0.0:
+		return
+	session.conditions = NetConditions.new(
+		delay / _speed, jitter / _speed, loss / 100.0, argument.hash() & 0xFFFF
+	)
+
+
 func _host() -> void:
+	if DisplayServer.get_name() == "headless":
+		Engine.max_fps = 120
 	await _wait(1.0)
 	_open_track()
 	GameSession.seed_value = SEED
@@ -71,9 +113,11 @@ func _host() -> void:
 		_fail("hosting on localhost failed")
 		return
 	var session: NetSession = screen.session()
-	await _until(func() -> bool: return session.player_count() >= 2, 60.0)
+	_spoil(session)
+	var crew: int = maxi(DevTools.argument(OS.get_cmdline_user_args(), "--crew").to_int(), 2)
+	await _until(func() -> bool: return session.player_count() >= crew, 60.0)
 	await _wait(0.5)
-	await _shot("crew_two_players")
+	await _shot("crew_%d_players" % crew)
 	screen.cast_off()
 	await _wait(1.5)
 	_expect_scene("Game")
@@ -82,6 +126,7 @@ func _host() -> void:
 	var game: Game = _game()
 	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 	var started: int = Time.get_ticks_msec()
+	Engine.time_scale = _speed
 	var leg_index: int = 0
 	while not _failed and game.voyage.phase != VoyageSim.Phase.ENDED:
 		await _host_leg(leg_index)
@@ -122,27 +167,21 @@ func _host() -> void:
 
 
 func _host_leg(leg_index: int) -> void:
-	var game: Game = _game()
-	var leg: LegSim = game.voyage.leg
-	Engine.time_scale = _speed
+	var leg: LegSim = _game().voyage.leg
 	await _until(func() -> bool: return leg.phase != LegSim.Phase.DOCK, 120.0)
-	Engine.time_scale = 1.0
 	_measure = true
-	await _wait(2.5)
+	await _wait(1.0)
 	await _shot("leg%d_cast_off" % (leg_index + 1))
-	_measure = false
-	Engine.time_scale = _speed
 	await _until(func() -> bool: return leg.progress() > 0.5 or leg.is_done(), 400.0)
-	Engine.time_scale = 1.0
-	await _wait(0.5)
 	await _shot("leg%d_river" % (leg_index + 1))
-	Engine.time_scale = _speed
 	await _until(func() -> bool: return leg.is_done(), 600.0)
-	Engine.time_scale = 1.0
+	_measure = false
 	await _wait(1.6)
 
 
 func _client() -> void:
+	if DisplayServer.get_name() == "headless":
+		Engine.max_fps = 120
 	await _wait(1.0)
 	_open_track()
 	_focus("Friends")
@@ -160,12 +199,14 @@ func _client() -> void:
 	if not session.is_joined():
 		_fail("could not join the host on localhost")
 		return
+	_spoil(session)
 	await _shot("crew_joined")
 	await _until(func() -> bool: return _game() != null, 60.0)
 	await _wait(1.0)
 	if _failed:
 		return
 	var game: Game = _game()
+	Engine.time_scale = _speed
 	game.set_input_source(_guest_input)
 	var shots: Dictionary[String, bool] = {}
 	var ended: bool = false
@@ -194,10 +235,11 @@ func _client() -> void:
 	var bytes: Vector2i = game.net_bytes()
 	print(
 		(
-			"NET client: won=%s coins=%d sent=%d B received=%d B"
-			% [game.state.get("won", false), game.state_int("coins"), bytes.x, bytes.y]
+			"NET %s: won=%s coins=%d sent=%d B received=%d B"
+			% [argument, game.state.get("won", false), game.state_int("coins"), bytes.x, bytes.y]
 		)
 	)
+	_report_response(game)
 	if game.state.get("won", false) != true:
 		_fail("the guest should see the voyage won")
 
@@ -258,7 +300,36 @@ func _guest_row(snapshot: LegSnapshot, slot: int) -> void:
 		return
 	_hold = OarSim.PULL_TICKS + 1
 	_rest = AutoPilot.REST_TICKS + _hold
+	_press_frame = Engine.get_process_frames()
+	_press_msec = Time.get_ticks_msec()
 
 
 func _open_track() -> void:
 	_track = FileAccess.open(_out_dir.path_join("track.csv"), FileAccess.WRITE)
+
+
+## Prints and checks how the own input felt.
+func _report_response(game: Game) -> void:
+	if _response.is_empty() or _confirm.is_empty():
+		_fail("the guest never rowed")
+		return
+	var frames: Array = Array(_response)
+	var slowest: int = frames.max()
+	var waited: int = 0
+	for msec: int in _confirm:
+		waited += msec
+	var predictor: GuestPredictor = game.guest_view().predictor
+	print(
+		(
+			"NET %s: own stroke on screen after %d frames at worst (%d strokes)"
+			% [argument, slowest, _response.size()]
+		)
+	)
+	print(
+		(
+			"NET %s: host confirmed strokes after %d ms, oar corrections %d, own position off by %.2f m"
+			% [argument, waited / _confirm.size(), predictor.oar_corrections, predictor.worst_error]
+		)
+	)
+	if slowest > MAX_RESPONSE_FRAMES:
+		_fail("own input took %d frames to show" % slowest)

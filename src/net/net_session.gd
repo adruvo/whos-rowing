@@ -7,7 +7,7 @@ extends RefCounted
 signal roster_changed
 signal voyage_received(state: Dictionary)
 signal snapshot_received(bytes: PackedByteArray)
-signal input_received(slot: int, input: PlayerInput)
+signal input_received(slot: int, number: int, input: PlayerInput)
 signal command_received(slot: int, command: int, argument: String)
 signal closed(reason: String)
 
@@ -18,6 +18,8 @@ enum Command { READY = 1, BUY }
 const HOST_PEER: int = 1
 const MAX_PLAYERS: int = 4
 const MAX_NAME: int = 16
+## Every input packet repeats the last inputs, so one lost packet loses nothing.
+const INPUT_REPEATS: int = 3
 
 var role: Role = Role.NONE
 var my_slot: int = 0
@@ -30,6 +32,10 @@ var packets_sent: int = 0
 var locked: bool = false
 ## How long a guest waits for the host to answer before giving up.
 var connect_timeout_msec: int = 6000
+## Simulated bad connection, for tests and tools. Null in real games.
+var conditions: NetConditions
+## Number of the last input this guest sent.
+var input_number: int = 0
 
 var _peer: MultiplayerPeer
 var _name: String = ""
@@ -37,6 +43,7 @@ var _hat: int = 0
 var _said_hello: bool = false
 var _pending_fail: String = ""
 var _join_started: int = 0
+var _sent_inputs: Array[PackedByteArray] = []
 
 
 func host(transport: NetTransport, player_name: String, hat: int) -> Error:
@@ -130,8 +137,19 @@ func poll() -> void:
 		var from: int = _peer.get_packet_peer()
 		var bytes: PackedByteArray = _peer.get_packet()
 		bytes_received += bytes.size()
-		if not bytes.is_empty():
+		if bytes.is_empty():
+			continue
+		if conditions == null:
 			_handle(from, bytes)
+		else:
+			var loose: bool = bytes[0] == Message.SNAPSHOT or bytes[0] == Message.INPUT
+			conditions.hold(from, bytes, not loose, float(Time.get_ticks_usec()) / 1000.0)
+	if conditions != null:
+		for packet: Dictionary in conditions.take_due(float(Time.get_ticks_usec()) / 1000.0):
+			var from: int = packet["from"]
+			var bytes: PackedByteArray = packet["bytes"]
+			if _peer != null:
+				_handle(from, bytes)
 
 
 func send_voyage(state: Dictionary) -> void:
@@ -146,7 +164,16 @@ func send_snapshot(bytes: PackedByteArray) -> void:
 
 func send_input(input: PlayerInput) -> void:
 	if role == Role.CLIENT and _said_hello:
-		_send(HOST_PEER, Message.INPUT, input.encode(), false)
+		input_number += 1
+		_sent_inputs.append(input.encode())
+		if _sent_inputs.size() > INPUT_REPEATS:
+			_sent_inputs.pop_front()
+		var body: PackedByteArray = PackedByteArray()
+		body.resize(4)
+		body.encode_u32(0, input_number)
+		for old: PackedByteArray in _sent_inputs:
+			body.append_array(old)
+		_send(HOST_PEER, Message.INPUT, body, false)
 
 
 func send_command(command: Command, argument: String = "") -> void:
@@ -165,6 +192,8 @@ func close() -> void:
 	locked = false
 	_said_hello = false
 	_pending_fail = ""
+	_sent_inputs.clear()
+	input_number = 0
 
 
 func slot_of_peer(peer_id: int) -> int:
@@ -230,10 +259,21 @@ func _handle_as_host(from: int, type: int, body: PackedByteArray) -> void:
 			roster_changed.emit()
 		Message.INPUT:
 			if slot > 0:
-				input_received.emit(slot, PlayerInput.decode(body))
+				_read_inputs(slot, body)
 		Message.COMMAND:
 			if slot > 0 and body.size() >= 1:
 				command_received.emit(slot, body[0], body.slice(1).get_string_from_utf8())
+
+
+## The number of the newest input, then the last few inputs, oldest first.
+func _read_inputs(slot: int, body: PackedByteArray) -> void:
+	if body.size() < 4 + PlayerInput.SIZE:
+		return
+	var newest: int = body.decode_u32(0)
+	var count: int = mini((body.size() - 4) / PlayerInput.SIZE, INPUT_REPEATS)
+	for index: int in count:
+		var input: PlayerInput = PlayerInput.decode(body, 4 + index * PlayerInput.SIZE)
+		input_received.emit(slot, newest - count + 1 + index, input)
 
 
 func _handle_as_client(type: int, body: PackedByteArray) -> void:

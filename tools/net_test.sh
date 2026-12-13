@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
-# Two instance network test on localhost, headless (what CI runs on Linux).
-# Needs GODOT_BIN or "godot" on the PATH. Exit code 0 = host and guest agree.
+# Network test on localhost, headless (what CI runs on Linux).
+#   tools/net_test.sh [speed] [guests] [round trip ms] [jitter ms] [loss percent]
+# Needs GODOT_BIN or "godot" on the PATH. Exit code 0 = host and guests agree.
 set -u
 cd "$(dirname "$0")/.."
 GODOT="${GODOT_BIN:-godot}"
 SPEED="${1:-4}"
+GUESTS="${2:-1}"
+DELAY="${3:-0}"
+JITTER="${4:-0}"
+LOSS="${5:-0}"
 PORT=24699
+LINE="--demo --speed=$SPEED --port=$PORT --crew=$((GUESTS + 1)) --delay=$DELAY --jitter=$JITTER --loss=$LOSS"
 mkdir -p out
-rm -f out/host/track.csv out/client/track.csv
-"$GODOT" --headless --path . -- --netplay=host --demo --speed="$SPEED" --port="$PORT" > out/host.log 2>&1 &
-HOST_PID=$!
-"$GODOT" --headless --path . -- --netplay=client --demo --port="$PORT" > out/client.log 2>&1
-CLIENT=$?
-wait "$HOST_PID"
-HOST=$?
-grep -h -E "NET |FRAMES|AUTOPLAY" out/host.log out/client.log
-if [ "$HOST" -ne 0 ] || [ "$CLIENT" -ne 0 ]; then
-	echo "host exit $HOST, guest exit $CLIENT"
+rm -f out/host.log out/guest*.log out/host/track.csv out/guest*/track.csv
+PIDS=""
+for ROLE in host $(seq -f "guest%g" 1 "$GUESTS"); do
+	# shellcheck disable=SC2086
+	"$GODOT" --headless --path . -- --netplay="$ROLE" $LINE > "out/$ROLE.log" 2>&1 &
+	PIDS="$PIDS $!"
+done
+FAILED=0
+for PID in $PIDS; do
+	wait "$PID" || FAILED=1
+done
+grep -H -E "NET |FRAMES|AUTOPLAY|SCRIPT ERROR" out/host.log out/guest*.log
+if [ "$FAILED" -ne 0 ]; then
+	echo "an instance failed"
 	exit 1
 fi
-"$GODOT" --headless --path . -s res://tools/net_compare.gd -- "$SPEED"
+"$GODOT" --headless --path . -s res://tools/net_compare.gd -- "$GUESTS" "$DELAY" "$JITTER"

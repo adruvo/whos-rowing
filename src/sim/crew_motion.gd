@@ -1,0 +1,81 @@
+class_name CrewMotion
+extends RefCounted
+## How a character moves, as pure functions. CrewSim uses them on the host and
+## GuestPredictor runs the same ones for a guest's own character, so a prediction only
+## differs from the host when something else (a knock, a friend) interfered.
+
+
+## One tick on foot: lying down after a knock or walking. The move is a screen direction.
+static func walk(member: CrewMember, move: Vector2, heading: float, docked: bool) -> void:
+	if member.stun > 0:
+		member.stun -= 1
+		member.position += member.slide * BoatSim.DT
+		member.slide = member.slide.move_toward(Vector2.ZERO, 0.14)
+	else:
+		var world: Vector2 = Vector2(move.x, -move.y).limit_length(1.0)
+		if world.length() > 0.12:
+			var local: Vector2 = turn_to_local(world, heading)
+			var speed: float = CrewSim.CARRY_SPEED if member.held >= 0 else CrewSim.WALK_SPEED
+			member.position += local * speed * BoatSim.DT
+			member.facing = atan2(local.x, local.y)
+	if docked:
+		member.position = clamp_docked(member.position)
+
+
+## One tick of swimming in world space: the current plus the swimmer's own strokes.
+static func swim(member: CrewMember, move: Vector2, heading: float, river: River) -> void:
+	var world: Vector2 = Vector2(move.x, -move.y).limit_length(1.0)
+	var speed: float = CrewSim.SWIM_CARRY_SPEED if member.held >= 0 else CrewSim.SWIM_SPEED
+	var at: Vector2 = member.position
+	at += (river.water_velocity(at) + world * speed) * BoatSim.DT
+	var half: float = river.half_width_at(at.y) - 0.5
+	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
+	member.position = at
+	if world.length() > 0.12:
+		var local: Vector2 = turn_to_local(world, heading)
+		member.facing = atan2(local.x, local.y)
+
+
+## A world direction in boat axes (x right, y forward).
+static func turn_to_local(world: Vector2, heading: float) -> Vector2:
+	var forward: Vector2 = Vector2(sin(heading), cos(heading))
+	var right: Vector2 = Vector2(cos(heading), -sin(heading))
+	return Vector2(world.dot(right), world.dot(forward))
+
+
+static func is_off_deck(at: Vector2) -> bool:
+	return absf(at.x) > CrewSim.DECK_X or absf(at.y) > CrewSim.DECK_Y
+
+
+## True when a swimmer at this point in boat axes can grab the rail.
+static func is_at_hull(local: Vector2) -> bool:
+	return (
+		absf(local.x) < CrewSim.DECK_X + CrewSim.CLIMB_REACH
+		and absf(local.y) < CrewSim.DECK_Y + CrewSim.CLIMB_REACH
+	)
+
+
+## Where a swimmer who grabbed the rail comes over it.
+static func climb_spot(local: Vector2) -> Vector2:
+	return Vector2(
+		clampf(local.x, -CrewSim.DECK_X + 0.3, CrewSim.DECK_X - 0.3),
+		clampf(local.y, -CrewSim.DECK_Y + 0.4, CrewSim.DECK_Y - 0.4)
+	)
+
+
+## Where a character lands after standing up from a seat.
+static func stand_spot(seat: int) -> Vector2:
+	return BoatSpec.seat_position(seat) * Vector2(0.5, 0.8)
+
+
+static func can_sit(member: CrewMember) -> bool:
+	var apart: float = member.position.distance_to(BoatSpec.seat_position(member.seat))
+	return member.held < 0 and member.stun <= 0 and apart <= CrewSim.SIT_REACH
+
+
+static func clamp_docked(at: Vector2) -> Vector2:
+	if at.x < -CrewSim.DECK_X:
+		return Vector2(maxf(at.x, CrewSim.DOCK_LEFT), clampf(at.y, -CrewSim.DOCK_Y, CrewSim.DOCK_Y))
+	return Vector2(
+		minf(at.x, CrewSim.DECK_X - 0.25), clampf(at.y, -CrewSim.DECK_Y + 0.3, CrewSim.DECK_Y - 0.3)
+	)

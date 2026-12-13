@@ -123,13 +123,13 @@ func stun_standing(slide: Vector2) -> void:
 
 func _stand_up(member: CrewMember, boat: BoatSim) -> void:
 	member.state = CrewMember.State.STANDING
-	member.position = BoatSpec.seat_position(member.seat) * Vector2(0.5, 0.8)
+	member.position = CrewMotion.stand_spot(member.seat)
 	_emit(SimEvent.Type.STAND, member.slot, 0.0, boat.to_world(member.position))
 
 
 func _try_sit(member: CrewMember, boat: BoatSim) -> void:
 	var seat_at: Vector2 = BoatSpec.seat_position(member.seat)
-	if member.held >= 0 or member.position.distance_to(seat_at) > SIT_REACH or member.stun > 0:
+	if not CrewMotion.can_sit(member):
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, boat.to_world(member.position))
 		return
 	member.state = CrewMember.State.SEATED
@@ -149,33 +149,16 @@ func _step_standing(
 	if not docked and knock.length() > STUN_KNOCK:
 		member.stun = STUN_TICKS
 		member.slide = -knock * 0.8
-	if member.stun > 0:
-		member.stun -= 1
-		member.position += member.slide * BoatSim.DT
-		member.slide = member.slide.move_toward(Vector2.ZERO, 0.14)
-	else:
-		var world: Vector2 = Vector2(input.move.x, -input.move.y).limit_length(1.0)
-		if world.length() > 0.12:
-			var local: Vector2 = boat.direction_to_local(world)
-			var speed: float = CARRY_SPEED if member.held >= 0 else WALK_SPEED
-			member.position += local * speed * BoatSim.DT
-			member.facing = atan2(local.x, local.y)
+	CrewMotion.walk(member, input.move, boat.heading, docked)
 	if docked:
-		member.position = _clamp_docked(member.position)
 		return
 	var at: Vector2 = member.position
-	if absf(at.x) > DECK_X or absf(at.y) > DECK_Y:
+	if CrewMotion.is_off_deck(at):
 		_fall_in(member, boat, at.normalized() * 0.8)
 		if member.held >= 0 and member.stun > 0:
 			cargo.drop_in_water(cargo.crates[member.held], member.position)
 			member.held = -1
 		member.stun = 0
-
-
-static func _clamp_docked(at: Vector2) -> Vector2:
-	if at.x < -DECK_X:
-		return Vector2(maxf(at.x, DOCK_LEFT), clampf(at.y, -DOCK_Y, DOCK_Y))
-	return Vector2(minf(at.x, DECK_X - 0.25), clampf(at.y, -DECK_Y + 0.3, DECK_Y - 0.3))
 
 
 func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
@@ -189,28 +172,15 @@ func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
 func _step_swimming(
 	member: CrewMember, input: PlayerInput, boat: BoatSim, river: River, cargo: CargoSim, grab: bool
 ) -> void:
-	var world: Vector2 = Vector2(input.move.x, -input.move.y).limit_length(1.0)
-	var speed: float = SWIM_CARRY_SPEED if member.held >= 0 else SWIM_SPEED
+	CrewMotion.swim(member, input.move, boat.heading, river)
 	var at: Vector2 = member.position
-	at += (river.water_velocity(at) + world * speed) * BoatSim.DT
-	var half: float = river.half_width_at(at.y) - 0.5
-	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
-	member.position = at
-	if world.length() > 0.12:
-		var local_move: Vector2 = boat.direction_to_local(world)
-		member.facing = atan2(local_move.x, local_move.y)
 	if grab:
 		_swim_grab(member, cargo)
 	var local: Vector2 = boat.to_local(at)
-	var near_x: bool = absf(local.x) < DECK_X + CLIMB_REACH
-	var near_y: bool = absf(local.y) < DECK_Y + CLIMB_REACH
-	if near_x and near_y and not boat.is_airborne():
+	if CrewMotion.is_at_hull(local) and not boat.is_airborne():
 		member.state = CrewMember.State.CLIMBING
 		member.timer = CLIMB_TICKS
-		member.position = Vector2(
-			clampf(local.x, -DECK_X + 0.3, DECK_X - 0.3),
-			clampf(local.y, -DECK_Y + 0.4, DECK_Y - 0.4)
-		)
+		member.position = CrewMotion.climb_spot(local)
 		return
 	if absf(boat.position.y - at.y) > RESCUE_DISTANCE:
 		member.timer += 1
@@ -289,7 +259,7 @@ func _place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) ->
 	var here: Vector2 = boat.to_world(target)
 	var on_deck: bool = absf(target.x) <= DECK_X and absf(target.y) <= DECK_Y
 	if docked and target.x < -DECK_X:
-		cargo.place_on_dock(crate, _clamp_docked(target))
+		cargo.place_on_dock(crate, CrewMotion.clamp_docked(target))
 	elif on_deck:
 		if not cargo.place_on_deck(crate, target):
 			_emit(SimEvent.Type.DENY, member.slot, 0.0, here)

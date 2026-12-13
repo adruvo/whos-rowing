@@ -3,7 +3,7 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 1
+const VERSION: int = 2
 const MAX_EVENTS: int = 10
 const CM: float = 100.0
 const ANGLE: float = 10000.0
@@ -42,6 +42,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		_put_cm(out, snapshot.player_position[slot])
 		out.put_8(clampi(roundi(snapshot.player_facing[slot] * 40.0), -127, 127))
 		out.put_8(snapshot.player_held[slot])
+		out.put_u32(snapshot.player_ack[slot])
 	for id: int in crates:
 		var condition: int = clampi(roundi(snapshot.crate_condition[id] * 4.0) - 1, 0, 3)
 		out.put_u8(snapshot.crate_zone[id] | (snapshot.crate_level[id] << 3) | (condition << 5))
@@ -92,7 +93,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	var oars: int = sizes & 15
 	var players: int = sizes >> 4
 	var crates: int = data.get_u8()
-	if data.get_size() - data.get_position() < oars * 2 + players * 7 + crates * 6 + 5:
+	if data.get_size() - data.get_position() < oars * 2 + players * 11 + crates * 6 + 5:
 		return null
 	snapshot.resize(oars, players, crates)
 	for seat: int in oars:
@@ -108,6 +109,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		snapshot.player_position[slot] = _get_cm(data)
 		snapshot.player_facing[slot] = float(data.get_8()) / 40.0
 		snapshot.player_held[slot] = clampi(data.get_8(), -1, crates - 1)
+		snapshot.player_ack[slot] = data.get_32()
 	for id: int in crates:
 		var packed: int = data.get_u8()
 		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.LOST)
