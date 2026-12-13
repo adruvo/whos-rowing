@@ -7,6 +7,8 @@ extends "res://tools/playtest_base.gd"
 ##   --autoplay=peek    a quick look at one leg (--river=N --leg=N)
 ##   --autoplay=falls   the first waterfall, before, in the air and after the landing
 ##                      (--river=N --leg=N, by default the third leg of the first river)
+##   --autoplay=fog     the Murmur: fog seen by the blind and by the rower with the wisp, the
+##                      call wheel, a call, pointing, bailing and the boatyard's contracts
 ##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
 ##                      Steam lobby (tools\steam_lobby_check.cmd). Prints no ids or names
 ##                      and takes no screenshots (the roster shows the account name).
@@ -23,6 +25,8 @@ func _run() -> void:
 		await _peek()
 	elif argument == "falls":
 		await _falls()
+	elif argument == "fog":
+		await _fog()
 	elif argument == "steam":
 		await _steam()
 	else:
@@ -177,6 +181,87 @@ func _falls() -> void:
 	_report_frames()
 
 
+func _fog() -> void:
+	await _wait(1.0)
+	var leg_number: String = DevTools.argument(OS.get_cmdline_user_args(), "--leg")
+	await _open_leg(1, leg_number.to_int() if not leg_number.is_empty() else 2)
+	var game: Game = _game()
+	var leg: LegSim = game.voyage.leg
+	for id: String in ["goat", "ice", "bowling"]:
+		leg.cargo.crates[["goat", "ice", "bowling"].find(id)].type = CrateDefs.index_of(id)
+	game.world.setup_crates(PackedByteArray())
+	await _wait(0.4)
+	await _shot("dock_new_cargo")
+	for blind: bool in [true, false]:
+		Engine.time_scale = _speed
+		await _until(
+			func() -> bool:
+				return leg.is_foggy() and (leg.wisp_seat != 0) == blind or leg.is_done(),
+			200.0
+		)
+		Engine.time_scale = 1.0
+		_measure = true
+		await _wait(3.2)
+		await _shot("fog_duck_sees" if blind else "fog_you_see")
+		_measure = false
+	# The wheel: hold, push a direction, let go.
+	_press(KEY_Q, true)
+	await _wait(0.15)
+	_press(KEY_A, true)
+	await _wait(0.2)
+	await _shot("call_wheel")
+	_press(KEY_Q, false)
+	await _wait(0.12)
+	_press(KEY_A, false)
+	if leg.last_call != CallDefs.Call.LEFT:
+		_fail("letting go of the wheel should call left")
+	await _wait(0.4)
+	await _shot("call_left")
+	if not game.calls.call_out(CallDefs.Call.LOOK, leg.boat.to_world(Vector2(2.0, 11.0))):
+		_fail("pointing should work after a moment")
+	await _wait(0.5)
+	await _shot("look_there")
+	# A wet boat: the player puts the oar down and takes the bucket.
+	leg.bilge.add(0.75)
+	game.pilots.clear()
+	await _wait(0.3)
+	if leg.crew.members[0].state == CrewMember.State.SEATED:
+		await _key(KEY_E)
+		await _wait(0.3)
+	var water: float = leg.bilge.level
+	Input.action_press(&"action_primary")
+	await _wait(1.2)
+	await _shot("bailing")
+	await _wait(0.8)
+	Input.action_release(&"action_primary")
+	if leg.bilge.level >= water:
+		_fail("holding the oar button on deck should bail")
+	_report_frames()
+	# A contract from the board.
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return game.voyage.phase != VoyageSim.Phase.LEG, 300.0)
+	Engine.time_scale = 1.0
+	if game.voyage.phase == VoyageSim.Phase.ENDED:
+		return
+	await _wait(1.8)
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	_expect_node("ShopPanel")
+	if _failed:
+		return
+	_focus("Contract_" + game.voyage.offers[0])
+	await _key(KEY_ENTER)
+	await _wait(0.3)
+	if game.voyage.contract != game.voyage.offers[0]:
+		_fail("pressing a contract should take it")
+	await _shot("contracts")
+	_focus("Continue")
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	await _shot("contract_on_the_river")
+
+
 func _menu_and_settings() -> void:
 	_focus("Hat")
 	await _key(KEY_RIGHT)
@@ -190,7 +275,7 @@ func _menu_and_settings() -> void:
 	await _wait(0.5)
 	_expect_node("SettingsScreen")
 	await _shot("settings")
-	for step: int in 6:
+	for step: int in 8:
 		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
@@ -426,6 +511,16 @@ func _steam() -> void:
 			]
 		)
 	)
+	var access: String = lobby.get_data(PlatformLobby.ACCESS_KEY)
+	print("STEAM access after hosting: %s" % access)
+	if access != "friends":
+		_fail("a new lobby should be for friends")
+	_focus("Access")
+	await _key(KEY_RIGHT)
+	await _wait(0.4)
+	print("STEAM access after one step: %s" % lobby.get_data(PlatformLobby.ACCESS_KEY))
+	if lobby.get_data(PlatformLobby.ACCESS_KEY) != "invite":
+		_fail("the second choice should be invite only")
 	if not lobby.is_in_lobby() or not lobby.is_owner() or lobby is LocalLobby:
 		_fail("hosting did not create a Steam lobby")
 	print(

@@ -69,6 +69,9 @@ jobs:
       - name: Network test (host and 3 guests, 120 ms round trip, 20 ms jitter, 2 % loss)
         run: sh tools/net_test.sh 4 3 120 20 2
 
+      - name: Crew trouble (crash and way back, late join, cut line, old version, kick)
+        run: sh tools/net_trouble.sh 120 20 2
+
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
 

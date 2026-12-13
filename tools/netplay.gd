@@ -91,19 +91,6 @@ func _watch_response() -> void:
 		_press_msec = -1
 
 
-## A slow, uneven and lossy line when the options ask for one.
-func _spoil(session: NetSession) -> void:
-	var arguments: PackedStringArray = OS.get_cmdline_user_args()
-	var delay: float = DevTools.argument(arguments, "--delay").to_float()
-	var jitter: float = DevTools.argument(arguments, "--jitter").to_float()
-	var loss: float = DevTools.argument(arguments, "--loss").to_float()
-	if delay + jitter + loss <= 0.0:
-		return
-	session.conditions = NetConditions.new(
-		delay / _speed, jitter / _speed, loss / 100.0, argument.hash() & 0xFFFF
-	)
-
-
 func _host() -> void:
 	if DisplayServer.get_name() == "headless":
 		Engine.max_fps = 120
@@ -119,7 +106,7 @@ func _host() -> void:
 		_fail("hosting on localhost failed")
 		return
 	var session: NetSession = screen.session()
-	_spoil(session)
+	session.conditions = conditions()
 	var crew: int = maxi(DevTools.argument(OS.get_cmdline_user_args(), "--crew").to_int(), 2)
 	await _until(func() -> bool: return session.player_count() >= crew, 60.0)
 	await _wait(0.5)
@@ -205,7 +192,7 @@ func _client() -> void:
 	if not session.is_joined():
 		_fail("could not join the host on localhost")
 		return
-	_spoil(session)
+	session.conditions = conditions()
 	await _shot("crew_joined")
 	await _until(func() -> bool: return _game() != null, 60.0)
 	await _wait(1.0)

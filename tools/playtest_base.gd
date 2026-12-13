@@ -5,6 +5,11 @@ extends Node
 ## Scenario name from the command line.
 var argument: String = "smoke"
 
+## Name of the settings and save files, the scenario name when empty.
+var profile: String = ""
+## Keeps the files of an earlier run with the same profile.
+var keep_files: bool = false
+
 var _out_dir: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
@@ -29,10 +34,11 @@ func _ready() -> void:
 	# Keeps Godot from importing the screenshots as project assets.
 	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
 	# Never touch the developer's real settings and save.
-	var settings_path: String = "user://autoplay_%s_settings.cfg" % argument
-	var save_path: String = "user://autoplay_%s_save.json" % argument
+	var who: String = profile if not profile.is_empty() else argument
+	var settings_path: String = "user://autoplay_%s_settings.cfg" % who
+	var save_path: String = "user://autoplay_%s_save.json" % who
 	for path: String in [settings_path, save_path, save_path + ".bak"]:
-		if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path) and not keep_files:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(settings_path)
 	Settings.set_language("en")
@@ -61,6 +67,20 @@ func _run() -> void:
 ## Called after the scenario, before the game quits.
 func _finished() -> void:
 	pass
+
+
+## A slow, uneven and lossy line when the options ask for one (--delay, --jitter, --loss),
+## else null. Scaled with the game speed, so the game feels it the same at any speed.
+func conditions() -> NetConditions:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var delay: float = DevTools.argument(arguments, "--delay").to_float()
+	var jitter: float = DevTools.argument(arguments, "--jitter").to_float()
+	var loss: float = DevTools.argument(arguments, "--loss").to_float()
+	if delay + jitter + loss <= 0.0:
+		return null
+	return NetConditions.new(
+		delay / _speed, jitter / _speed, loss / 100.0, argument.hash() & 0xFFFF
+	)
 
 
 func _game() -> Game:
@@ -118,13 +138,18 @@ func _focus(node_name: String) -> void:
 
 func _key(keycode: Key) -> void:
 	for pressed: bool in [true, false]:
-		var event: InputEventKey = InputEventKey.new()
-		event.keycode = keycode
-		event.physical_keycode = keycode
-		event.pressed = pressed
-		Input.parse_input_event(event)
+		_press(keycode, pressed)
 		await _wait(0.06)
 	await _wait(0.12)
+
+
+## One half of a key press, to hold keys down.
+func _press(keycode: Key, pressed: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = keycode
+	event.physical_keycode = keycode
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 func _pad(button: JoyButton) -> void:
