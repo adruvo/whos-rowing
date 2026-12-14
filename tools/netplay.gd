@@ -81,8 +81,9 @@ func _watch_response() -> void:
 	var game: Game = _game()
 	if game == null or game.guest_view() == null or _press_msec < 0:
 		return
-	if game.state_int("leg") != _press_leg or game.snapshot().phase == LegSim.Phase.DONE:
-		# The leg ended under the stroke: no oar will ever answer it.
+	var over: bool = game.state_int("leg") != _press_leg
+	if over or game.snapshot().phase == LegSim.Phase.DONE or game.snapshot().air_ticks > 0:
+		# The leg ended under the stroke, or the boat flies down a waterfall: no oar answers.
 		_press_frame = -1
 		_press_msec = -1
 		return
