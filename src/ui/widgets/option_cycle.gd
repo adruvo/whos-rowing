@@ -35,6 +35,12 @@ func set_options(options: PackedStringArray, current: int) -> void:
 	_refresh()
 
 
+## Shows another value without telling anybody.
+func show_option(current: int) -> void:
+	index = clampi(current, 0, maxi(_options.size() - 1, 0))
+	_refresh()
+
+
 func current_text() -> String:
 	return _label.text
 

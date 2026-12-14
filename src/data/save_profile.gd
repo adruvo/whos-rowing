@@ -85,9 +85,15 @@ static func hat(data: Dictionary) -> String:
 	return "captain"
 
 
+## False until the player picks a hat for the first time.
+static func has_chosen_hat(data: Dictionary) -> bool:
+	return _profile(data).get("hat_chosen", false) == true
+
+
 static func set_hat(data: Dictionary, id: String) -> void:
 	var profile: Dictionary = _profile(data)
 	profile["hat"] = id if HatDefs.IDS.has(id) else "captain"
+	profile["hat_chosen"] = true
 	data["profile"] = profile
 
 

@@ -171,8 +171,16 @@ func _on_play() -> void:
 	SceneRouter.go_to_game()
 
 
+## An invite counts wherever the player is: on the crew screen, in the settings, anywhere.
 func _on_invite(id: String) -> void:
-	if not _is_blocked():
+	var screen: Node = find_child("LobbyScreen", false, false)
+	if screen is LobbyScreen:
+		var lobby: LobbyScreen = screen
+		lobby.follow_invite(id)
+	elif _is_blocked():
+		GameSession.pending_invite = id
+		SceneRouter.go_to_menu()
+	else:
 		open_lobby(id)
 
 

@@ -213,3 +213,15 @@ func test_the_connection_quality_is_known() -> void:
 	assert_bool(await _until(func() -> bool: return _guest.pings.size() == 2)).is_true()
 	assert_int(_host.pings.size()).is_equal(2)
 	assert_int(_guest.pings[0]).is_equal(0)
+
+
+func test_two_rowers_of_the_same_name_can_be_told_apart() -> void:
+	var roster: CrewRoster = CrewRoster.new()
+	roster.open("a", "Player", 0)
+	assert_int(roster.claim(2, "b", "Player", 0, 0)).is_equal(1)
+	assert_int(roster.claim(3, "c", "Player", 0, 0)).is_equal(2)
+	assert_str(str(roster.seats[1]["name"])).is_equal("Player 2")
+	assert_str(str(roster.seats[2]["name"])).is_equal("Player 3")
+	# Coming back keeps the name.
+	assert_int(roster.claim(9, "b", "Player", 0, 0)).is_equal(1)
+	assert_str(str(roster.seats[1]["name"])).is_equal("Player 2")

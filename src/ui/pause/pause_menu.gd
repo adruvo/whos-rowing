@@ -78,10 +78,6 @@ func resume() -> void:
 	resumed.emit()
 
 
-func resume_button() -> Button:
-	return _resume
-
-
 func _button(parent: Control, text: String, primary: bool) -> Button:
 	var button: Button = Button.new()
 	button.text = text

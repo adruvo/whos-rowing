@@ -74,7 +74,7 @@ func claim(peer: int, id: String, player_name: String, hat: int, now_msec: int) 
 		slot = _given_up_seat(now_msec)
 	if slot <= 0:
 		return -1
-	seats[slot] = _entry(peer, id, player_name, hat)
+	seats[slot] = _entry(peer, id, _free_name(player_name, slot), hat)
 	return slot
 
 
@@ -130,6 +130,20 @@ func public_list() -> Array[Dictionary]:
 	for seat: Dictionary in seats:
 		list.append({"peer": seat["peer"], "name": seat["name"], "hat": seat["hat"]})
 	return list
+
+
+## Two people of the same name are hard to tell apart: the second one gets a number.
+func _free_name(wanted: String, slot: int) -> String:
+	var base: String = clean_name(wanted)
+	var result: String = base
+	for number: int in range(2, MAX_SEATS + 2):
+		var taken: bool = false
+		for other: int in seats.size():
+			taken = taken or (other != slot and seats[other].get("name", "") == result)
+		if not taken:
+			return result
+		result = "%s %d" % [base.left(MAX_NAME - 2), number]
+	return result
 
 
 func _given_up_seat(now_msec: int) -> int:

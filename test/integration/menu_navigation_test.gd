@@ -260,3 +260,36 @@ func test_joining_nobody_reports_a_failure_and_stays_usable() -> void:
 	assert_bool(screen.session().is_active()).is_false()
 	screen.close()
 	await runner.simulate_frames(3)
+
+
+func test_an_invite_counts_while_the_crew_screen_is_open() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	var screen: LobbyScreen = runner.find_child("LobbyScreen")
+	screen.port = 24719
+	assert_bool(screen.host_direct()).is_true()
+	await runner.simulate_frames(3)
+	# The crew of the invite is gone: out of the own crew, and the screen says why.
+	Platform.backend.lobby().invite_accepted.emit("no such lobby")
+	await runner.simulate_frames(3)
+	assert_bool(screen.session().is_active()).is_false()
+	assert_str(screen.status_text()).is_equal("LOBBY_INVITE_FAILED")
+	screen.close()
+	await runner.simulate_frames(3)
+
+
+func test_a_guest_who_never_picked_a_hat_does_not_look_like_the_captain() -> void:
+	Save.data = SaveMigrations.defaults()
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	assert_bool(SaveProfile.has_chosen_hat(Save.data)).is_false()
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	var screen: LobbyScreen = runner.find_child("LobbyScreen")
+	screen.port = 24720
+	screen.join_direct("127.0.0.1")
+	assert_str(SaveProfile.hat(Save.data)).is_equal(LobbyScreen.GUEST_HAT)
+	screen.close()
+	await runner.simulate_frames(3)

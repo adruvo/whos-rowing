@@ -30,5 +30,13 @@ func join_peer() -> MultiplayerPeer:
 	return peer
 
 
+## The address friends in the same house type, "" when there is none.
+static func home_address() -> String:
+	for found: String in IP.get_local_addresses():
+		if found.begins_with("192.168.") or found.begins_with("10."):
+			return found
+	return ""
+
+
 func label() -> String:
 	return "enet %s:%d" % [address, port]

@@ -4,6 +4,8 @@ extends Control
 ## Hosting works through the platform lobby (Steam, open to friends) when there is one,
 ## and always by direct address over ENet.
 
+const GUEST_HAT: String = "bucket"
+
 var river: int = 0
 ## Platform lobby id to join as soon as the screen opens (accepted invite).
 var invite: String = ""
@@ -31,6 +33,13 @@ var _river_list: PackedInt32Array = PackedInt32Array()
 var _resume: Dictionary = {}
 var _closing: bool = false
 var _starting: bool = false
+var _address_row: HBoxContainer
+var _by_address: Button
+var _more: Button
+## Steam did not open a lobby: the next try goes over the home network.
+var _steam_failed: bool = false
+## This guest had a seat in the crew it is joining.
+var _was_aboard: bool = false
 
 
 func _ready() -> void:
@@ -60,7 +69,7 @@ func _ready() -> void:
 	column.add_child(title)
 	_status = Label.new()
 	_status.theme_type_variation = &"DimLabel"
-	_status.text = "LOBBY_INTRO"
+	_status.text = "LOBBY_INTRO" if _has_platform() else "LOBBY_INTRO_NO_STEAM"
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_status)
 	_build_start(column)
@@ -73,6 +82,7 @@ func _ready() -> void:
 	column.add_child(hints)
 	_session.roster_changed.connect(_refresh)
 	_session.closed.connect(_on_closed)
+	_session.rejoining.connect(func() -> void: _status.text = "NET_REJOINING")
 	_session.voyage_received.connect(_on_voyage)
 	_lobby.created.connect(_on_lobby_created)
 	_lobby.joined.connect(_on_lobby_joined)
@@ -98,6 +108,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func session() -> NetSession:
 	return _session
+
+
+## The translation key of the line under the title.
+func status_text() -> String:
+	return _status.text
+
+
+## An invite was accepted while this screen is open: out of this crew, into that one.
+func follow_invite(id: String) -> void:
+	if _starting or _closing:
+		return
+	_session.close()
+	_lobby.leave()
+	_show_crew(false)
+	_join_lobby(id)
 
 
 ## What to tell the player about the end of a session.
@@ -148,9 +173,15 @@ func _build_start(column: VBoxContainer) -> void:
 	_host_button.pressed.connect(_on_host)
 	var row: HBoxContainer = HBoxContainer.new()
 	_start_box.add_child(row)
+	_address_row = row
+	row.visible = not _has_platform()
+	_by_address = _small_button(_start_box, "LOBBY_BY_ADDRESS")
+	_by_address.name = "ByAddress"
+	_by_address.visible = _has_platform()
+	_by_address.pressed.connect(_on_by_address)
 	_address = LineEdit.new()
 	_address.name = "Address"
-	_address.text = "127.0.0.1"
+	_address.text_submitted.connect(func(_text: String) -> void: _on_join())
 	_address.placeholder_text = "LOBBY_ADDRESS"
 	_address.custom_minimum_size = Vector2(0.0, 72.0)
 	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -179,7 +210,11 @@ func _build_crew(column: VBoxContainer) -> void:
 	_hat.selected.connect(_on_hat)
 	_build_voyage_options()
 	_door = CrewDoor.new()
+	_door.compact = true
 	_crew_box.add_child(_door)
+	_more = _small_button(_crew_box, "LOBBY_MORE")
+	_more.name = "More"
+	_more.pressed.connect(_on_more)
 	_cast_off = _button(_crew_box, "LOBBY_CAST_OFF", true)
 	_cast_off.name = "CastOff"
 	_cast_off.pressed.connect(cast_off)
@@ -245,6 +280,20 @@ func _button(parent: Control, text: String, primary: bool) -> Button:
 	return button
 
 
+func _small_button(parent: Control, text: String) -> Button:
+	var button: Button = Button.new()
+	button.theme_type_variation = &"SmallButton"
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(button)
+	return button
+
+
+## True when friends come through the platform (Steam) and not by address.
+func _has_platform() -> bool:
+	return _lobby.is_available() and not _lobby is LocalLobby
+
+
 func _show_crew(in_crew: bool) -> void:
 	_start_box.visible = not in_crew
 	_crew_box.visible = in_crew
@@ -254,7 +303,7 @@ func _show_crew(in_crew: bool) -> void:
 		_refresh()
 		var first: Control = _hat
 		if _session.is_host():
-			first = _cast_off
+			first = _door.invite_button() if _door.invite_button().visible else _cast_off
 		UiOverlay.focus(first)
 
 
@@ -262,6 +311,15 @@ func _refresh() -> void:
 	var host: bool = _session.is_host()
 	_cast_off.visible = host
 	_door.visible = host
+	_more.visible = host and _door.compact
+	_was_aboard = _was_aboard or _session.is_joined()
+	# Alone the next step is to invite somebody, with a crew it is to go.
+	var alone: bool = _session.player_count() < 2
+	_cast_off.text = "LOBBY_CAST_OFF_ALONE" if alone else "LOBBY_CAST_OFF"
+	if host and _door.invite_button() != null:
+		var inviting: bool = alone and _door.invite_button().visible
+		_cast_off.theme_type_variation = &"" if inviting else &"PrimaryButton"
+		_door.invite_button().theme_type_variation = &"PrimaryButton" if inviting else &""
 	var can_resume: bool = _voyage.visible
 	var row: Control = _voyage.get_parent()
 	row.visible = host and can_resume
@@ -269,7 +327,7 @@ func _refresh() -> void:
 	var fresh: bool = not can_resume or _voyage.index == 1
 	rivers.visible = host and fresh and _river_list.size() > 1
 	if host:
-		_status.text = "LOBBY_HOSTING"
+		_status.text = "LOBBY_HOSTING_ALONE" if alone else "LOBBY_HOSTING"
 	elif _session.is_joined():
 		_status.text = "LOBBY_WAITING"
 
@@ -283,6 +341,7 @@ func _host() -> bool:
 
 
 func _join() -> bool:
+	_tell_hats_apart()
 	if _session.join(_transport, _player_name(), _my_hat()) != OK:
 		_status.text = "LOBBY_FAILED"
 		return false
@@ -293,16 +352,20 @@ func _join() -> bool:
 
 func _on_host() -> void:
 	# With a real platform lobby (Steam) friends are invited; else it is direct address.
-	if _lobby.is_available() and not _lobby is LocalLobby:
+	if _has_platform() and not _steam_failed:
 		_status.text = "LOBBY_CREATING"
+		_host_button.disabled = true
 		_lobby.create(NetSession.MAX_PLAYERS, PlatformLobby.Visibility.FRIENDS)
 	else:
 		host_direct()
 
 
 func _on_lobby_created(success: bool) -> void:
+	_host_button.disabled = false
 	if not success:
-		host_direct()
+		_steam_failed = true
+		_status.text = "LOBBY_STEAM_FAILED"
+		UiOverlay.focus(_host_button)
 		return
 	_lobby.set_data(PlatformLobby.PROTOCOL_KEY, str(NetWire.PROTOCOL))
 	_lobby.set_data(PlatformLobby.VERSION_KEY, _session.version)
@@ -319,7 +382,7 @@ func _join_lobby(id: String) -> void:
 
 func _on_lobby_joined(success: bool) -> void:
 	if not success:
-		_status.text = "LOBBY_FAILED"
+		_status.text = "LOBBY_INVITE_FAILED"
 		return
 	# The lobby tells the version before any connection is made.
 	var protocol: String = _lobby.get_data(PlatformLobby.PROTOCOL_KEY)
@@ -342,7 +405,27 @@ func _rejoin_crew() -> void:
 
 
 func _on_join() -> void:
+	if _address.text.strip_edges().is_empty():
+		_status.text = "LOBBY_NO_ADDRESS"
+		_address.grab_focus()
+		return
 	join_direct(_address.text)
+
+
+func _on_by_address() -> void:
+	_by_address.visible = false
+	_address_row.visible = true
+	_address.grab_focus()
+
+
+## Who may join is right for most crews as it is, so the choice waits behind a button.
+func _on_more() -> void:
+	_door.show_access()
+	_more.visible = false
+	var access: Node = _door.find_child("Access", true, false)
+	if access is Control:
+		var cycle: Control = access
+		cycle.grab_focus()
 
 
 func _on_kick(slot: int) -> void:
@@ -391,12 +474,24 @@ func _on_closed(reason: String) -> void:
 		return
 	_lobby.leave()
 	_status.text = reason_text(reason, _session)
+	if reason == "NET_LOST" and not _was_aboard:
+		_status.text = "LOBBY_NO_ANSWER"
+	_was_aboard = false
 	# The old crew is gone for good: do not offer it again.
 	if not rejoin.is_empty():
 		SaveProfile.set_last_crew(Save.data, {})
 		rejoin = {}
 	_show_crew(false)
 	UiOverlay.focus(_host_button)
+
+
+## Everybody starts with the captain's hat, so two new players would look the same: a
+## guest who never picked one gets the bucket.
+func _tell_hats_apart() -> void:
+	if SaveProfile.has_chosen_hat(Save.data) or not _hat_ids.has(GUEST_HAT):
+		return
+	SaveProfile.set_hat(Save.data, GUEST_HAT)
+	_hat.show_option(_hat_ids.find(GUEST_HAT))
 
 
 func _my_hat() -> int:

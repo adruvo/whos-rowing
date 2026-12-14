@@ -41,12 +41,6 @@ func mute_button(slot: int) -> Button:
 	return _rows[slot]["mute"]
 
 
-## The line of a seat as text, for checks.
-func text_of(slot: int) -> String:
-	var label: Label = _rows[slot]["name"]
-	return label.text
-
-
 func refresh() -> void:
 	if _session == null:
 		return
@@ -66,7 +60,9 @@ func _refresh_row(slot: int) -> void:
 	kick_button(slot).visible = taken and not mine and _session.is_host()
 	ping.text = ""
 	if not taken:
-		label.text = "%d.  %s" % [slot + 1, tr("LOBBY_EMPTY_SEAT")]
+		# Somebody who is alone gets a duck on the second oar.
+		var empty: String = "LOBBY_DUCK_SEAT" if slot == 1 else "LOBBY_EMPTY_SEAT"
+		label.text = "%d.  %s" % [slot + 1, tr(empty)]
 		return
 	var entry: Dictionary = _session.roster[slot]
 	var raw_hat: Variant = entry.get("hat", 0)

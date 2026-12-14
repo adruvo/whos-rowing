@@ -6,12 +6,16 @@ extends VBoxContainer
 
 enum Access { FRIENDS, INVITE, CLOSED }
 
+## Only the invite button and one line, without the choice who may join.
+var compact: bool = false
+
 var _session: NetSession
 var _lobby: PlatformLobby
 var _cycle: OptionCycle
 var _info: Label
 var _invite: Button
 var _port: int = 0
+var _row: HBoxContainer
 var _access: Access = Access.FRIENDS
 
 
@@ -28,6 +32,8 @@ func setup(session: NetSession, port: int) -> void:
 	add_theme_constant_override("separation", 8)
 	_read_access()
 	var row: HBoxContainer = HBoxContainer.new()
+	row.visible = not compact
+	_row = row
 	add_child(row)
 	var title: Label = Label.new()
 	title.text = "LOBBY_ACCESS"
@@ -53,6 +59,15 @@ func setup(session: NetSession, port: int) -> void:
 	_invite.pressed.connect(_on_invite)
 	add_child(_invite)
 	_refresh()
+
+
+func show_access() -> void:
+	compact = false
+	_row.visible = true
+
+
+func invite_button() -> Button:
+	return _invite
 
 
 func access() -> Access:
@@ -112,7 +127,9 @@ func _refresh() -> void:
 			_info.text = (
 				tr("LOBBY_INFO_FRIENDS")
 				if _lobby != null
-				else tr("LOBBY_INFO_PORT").format({"port": _port})
+				else tr("LOBBY_INFO_PORT").format(
+					{"address": EnetTransport.home_address(), "port": _port}
+				)
 			)
 
 
