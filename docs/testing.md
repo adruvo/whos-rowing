@@ -121,6 +121,17 @@ tools\autoplay.cmd 1920x1080 fog                        fog, calls, bailing, con
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
+The first minutes of a new player, who loads and rows badly, as a picture book:
+
+```
+tools\first_minutes.cmd [WxH] [language] [minutes]      out\first
+```
+
+`tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
+(a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
+options show what a guest sees on the first evening. The run ends with the number of frames
+over 50 ms; saving a picture does not count.
+
 `tools/autoplay.gd` (on `tools/playtest_base.gd`) is attached when the game starts with
 `-- --autoplay=smoke`. It sends real key and gamepad events, checks the expected screen
 after each step and saves a PNG after `RenderingServer.frame_post_draw`. The smoke tour:
@@ -194,8 +205,11 @@ often, sit sideways, lose more cargo and earn much less, and still usually arriv
 For tuning, the same crews with all numbers:
 
 ```
-godot --headless --path . -s res://tools/sim_probe.gd -- [voyages] [river] [sloppy] [players]
+godot --headless --path . -s res://tools/sim_probe.gd -- [voyages] [river] [sloppy] [players] [talk|silent] [style]
 ```
+
+The styles are NORMAL, TOGETHER, CHAOS (rows when it likes) and MASH (hammers the button and
+never steers). "stuck" lists the places where the boat made less than 4 m in 20 seconds.
 
 ## Performance bench
 

@@ -37,13 +37,20 @@ slams into rocks and the cargo flies overboard.
   seats alternate along the hull.
 - Two oars that enter the water within a few ticks of each other are **in sync**: both
   get 30 percent more push, and 4 percent more for every further stroke of the streak (up
-  to 8). The HUD shows every oar as a ring so the crew can find a rhythm by eye, and a
-  meter shows how in sync the last strokes were.
+  to 8). A meter shows how in sync the last strokes were.
+- **Whose oar is it?** The blade has the color of the rower's shirt, ducks have plain ones. An
+  arrow stays over the own head, names show at the dock and on the first strokes.
+- A ring floats beside the own oar: the button, the moment it is ready again, and an arrow
+  for the way this oar turns the boat.
 - The sync bonus of a leg (up to 90 coins) pays for the **share** of strokes in sync, from
   30 percent to 95 percent, not for rowing long.
 - A boat pinned on rocks for six seconds is lifted over them by the river. Nobody has to
   restart because the boat got stuck.
-- A steering hint (arrow) shows which side must pull harder to stay in the deep lane.
+- Arrows on the water show where the boat goes if nobody touches an oar, red from the spot
+  where it hits something. In the fog they know no more than the rower.
+- The current swings a boat that lies across the river or points back up it around again, and
+  hard rowing up the river hardly holds it. Hammering the button is a bad way to row, but it
+  still gets down the river.
 
 ## Crew
 
@@ -101,6 +108,10 @@ so somebody has to leave an oar (a duck bails too, slowly, when it is told to).
 
 ## Boatyard
 
+The panel recommends four parts that help now, what the crew can pay for first. "All parts"
+opens the rest. The first boatyard of the first river has no contracts. A wreck is patched to
+half of its hull for free, so one bad leg does not doom the next.
+
 | Item | Effect | Levels |
 | --- | --- | --- |
 | Repair | restores 50 hull | any time |
@@ -142,6 +153,18 @@ Eight hats. Three are free, the rest unlock from profile stats (crates delivered
 strokes in sync, voyages won). The pirate hat needs the full game. Hats and stats are the
 only things kept between voyages, plus one saved solo voyage and one saved crew voyage.
 There is no lasting power: friends of different hours can always row together.
+
+## The next voyage
+
+The end panel says what the next voyage is good for: the river that just opened, or the
+closest hat and how much is missing. Everybody presses New voyage, guests too, and the crew is
+back at the dock without a lobby. The captain picks the river there.
+
+## The first river
+
+On the first leg the game says only what is needed: an arrow over the crate, the deck and the
+seat, one line about rowing together, and two buttons. Standing up, bailing and calls come
+when they are needed or on the second leg.
 
 ## Multiplayer
 

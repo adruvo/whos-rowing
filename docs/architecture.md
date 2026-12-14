@@ -88,6 +88,7 @@ NetSession     HELLO with protocol, identity and name -> seat -> ROSTER. A guest
                the line retries every 1.5 s with the same identity.
 CrewInputs     host: one InputQueue per guest that is here, reset when somebody comes back.
 VoyageState    the voyage dictionary with type checked getters, bytes from the net are untrusted.
+               Ready after the end of a voyage is a vote for another one.
 VoyageKeeper   saves the solo or crew voyage in the own profile, on every machine.
 ```
 
@@ -139,6 +140,9 @@ carries crates and people in an arc when their state changes, `PopBoard` places 
 texts. `RiverAir` sets light and fog per river,
 `FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
 everything farther away, then shapes that come only from the banks),
+`CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
+`CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
+oar, `GameHints` picks the words. `GamePanels` builds the panel of a phase.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
 who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
 

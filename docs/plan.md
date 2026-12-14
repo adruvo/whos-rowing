@@ -49,6 +49,42 @@ Milestones:
 - Ducks obey calls and quack the way, so all of it works alone.
 - Save version 5, settings for calls and voice, English and Slovak.
 
+## Done in the first evening round (0.2.1)
+
+No new content. The first 15 minutes were looked at through the eyes of a new player, alone and
+as a guest, in both languages. [playtest.md](playtest.md) is the page for the first real evening.
+
+- Everybody sees which oar is theirs (blade and shirt share a color, names, own arrow), what it
+  does (ring beside the oar) and where the boat goes (arrows on the water, red before a hit).
+- The first leg teaches with an arrow in the world, one line and two buttons. The boatyard shows
+  four parts and hides the rest, contracts come with the second one.
+- Crew screen: one big step at a time (host, invite, cast off). Address and door settings wait
+  behind buttons. An invite counts on every screen, every failure says what to do next.
+- After the end everybody votes for the next voyage, guests too, the captain picks the river.
+- The current turns a lost boat around and nobody can row himself to a standstill.
+- Two players with the same name get a number, a new guest does not wear the captain's hat.
+
+Crews of bots on the first river (10 voyages per row, 4 legs each). MASH hammers the button and
+never steers, CHAOS rows when it likes, TOGETHER keeps one beat. Stuck: 20 seconds without 4 m.
+
+| Crew | Arrived before | Arrived now | Stuck before | Stuck now | Cargo lost | Minutes per leg | Coins |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 MASH | 98 % | 90 % | 13 | 1 | 68 % | 2.8 | 309 |
+| 2 MASH | 44 % | 89 % | 39 | 0 | 75 % | 2.6 | 343 |
+| 3 MASH | 54 % | 84 % | 52 | 1 | 76 % | 2.4 | 394 |
+| 4 MASH | 58 % | 86 % | 79 | 0 | 79 % | 2.4 | 371 |
+| 1 CHAOS | 100 % | 95 % | 1 | 2 | 54 % | 3.1 | 467 |
+| 2 CHAOS | 100 % | 100 % | 0 | 0 | 29 % | 3.0 | 661 |
+| 3 CHAOS | 100 % | 100 % | 1 | 0 | 31 % | 3.0 | 698 |
+| 4 CHAOS | 100 % | 100 % | 0 | 0 | 26 % | 3.0 | 770 |
+| 1 TOGETHER | 100 % | 100 % | 0 | 0 | 14 % | 2.1 | 1243 |
+| 2 TOGETHER | 100 % | 100 % | 0 | 0 | 13 % | 2.0 | 1408 |
+| 3 TOGETHER | 100 % | 100 % | 0 | 0 | 12 % | 2.3 | 1142 |
+| 4 TOGETHER | 100 % | 100 % | 0 | 0 | 8 % | 2.0 | 1510 |
+
+("Before" is 12 voyages per row.) The solo player who only hammers sinks a little more often than
+before: the boat no longer hangs on the bank, it goes on to the next rock.
+
 ## Done in the first playable slice
 
 - Deterministic sim in `src/sim` at 30 ticks per second: oars, boat, river, cargo, crew,
@@ -76,6 +112,15 @@ Milestones:
   rhythm and rapids, drum hits on the strokes, stings for waterfall, win and loss
   (`docs/music.md`).
 - Crates left on the dock stay there (they used to sail along beside the boat).
+
+## Measured for 0.2.1 (2026-12-14, the same PC)
+
+- `tools\bench.cmd`: 2.2 ms average frame, p95 3.0 ms, worst 4.8 ms, 211 draw calls.
+- Two whole first sessions (38,000 frames each): 2 frames over 50 ms, both at the cut to a new leg
+  (about 135 ms, the river and the boat are built there). None while rowing.
+- One guest in real time, 80 ms round trip and 1 % loss: own stroke on screen after 2 frames at
+  worst, the host's answer after 214 ms, boat 0.42 m from the host's on average. 150 ms and 2 %: 2
+  frames, 301 ms, 0.61 m.
 
 ## Measured (2026-12-13, desktop PC with a mid-range GPU)
 

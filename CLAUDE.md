@@ -36,6 +36,7 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog), PNGs in out\<scenario>
+tools\first_minutes.cmd [WxH] [lang] [minutes]  a new player who rows badly, out\first
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
@@ -101,11 +102,12 @@ tools\export.cmd [demo]              release builds in build\
   comes out empty in 4.7.2. Use one flat packed array and index it.
 - A guest's own oar and character are predicted with the same sim classes the host runs
   (`GuestPredictor`). Change movement in `CrewMotion` / `OarSim`, never only in `CrewSim`.
+- Text on a first leg stays minimal (`GameHints`): show it in the world before you write it.
 - `MeshKit` needs `vertex_color_is_srgb` and correct winding: without the first the
   palette looks washed out, with the wrong winding faces are lit from behind.
 - `Array.sort_custom` is not stable: give equal elements a tie breaker.
-- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls`, `--netplay=host|guest1`
-  with `--speed=N --port=N --demo`.
+- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls`, `--first=N`,
+  `--netplay=host|guest1` with `--speed=N --port=N --demo --clumsy --album=N --lang=sk`.
 
 ## Mobile
 
