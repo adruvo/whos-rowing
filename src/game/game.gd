@@ -18,6 +18,7 @@ var world: WorldView = WorldView.new()
 var hud: Hud = Hud.new()
 ## Quick calls: the wheel, the bubbles and the marks in the world.
 var calls: CrewCalls = CrewCalls.new()
+var tags: CrewTags = CrewTags.new()
 
 var _ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
 var _inputs: Array[PlayerInput] = []
@@ -26,6 +27,8 @@ var _from: LegSnapshot = LegSnapshot.new()
 var _to: LegSnapshot = LegSnapshot.new()
 var _shown: LegSnapshot = LegSnapshot.new()
 var _blend: float = 1.0
+## Seconds since this leg left the dock.
+var _sailed: float = 0.0
 var _river: River
 var _river_key: String = ""
 var _boat_key: String = ""
@@ -51,6 +54,8 @@ var _voice: VoiceChat
 
 func _ready() -> void:
 	add_child(world)
+	add_child(tags)
+	tags.setup(world)
 	add_child(hud)
 	add_child(calls)
 	_feedback = GameFeedback.new(world, hud)
@@ -112,6 +117,8 @@ func _process(delta: float) -> void:
 	else:
 		_shown.blend(_from, _to, _blend)
 	world.render(_shown, delta, my_slot())
+	if _shown.phase != LegSim.Phase.DONE:
+		_sailed = _sailed + delta if _shown.phase == LegSim.Phase.RIVER else 0.0
 	var wild: float = world.wildness(_shown)
 	Audio.set_river(wild, delta)
 	var rowing: bool = _shown.phase == LegSim.Phase.RIVER and _panel == null
@@ -214,7 +221,8 @@ func open_pause() -> void:
 	UiOverlay.open(below, _pause_menu, self)
 
 
-## A player (this one or, on the host, a guest) is done with the result or the shop.
+## A player (this one or, on the host, a guest) is done with the result or the shop, or
+## wants another voyage.
 func command_ready(slot: int = -1) -> void:
 	if voyage == null:
 		_net.send_command(NetSession.Command.READY)
@@ -408,12 +416,8 @@ func _apply_state(fresh: Dictionary) -> void:
 		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
 	if phase != _panel_phase:
 		_open_panel(phase)
-	elif _panel is ResultPanel:
-		var result_panel: ResultPanel = _panel
-		result_panel.refresh(state)
-	elif _panel is ShopPanel:
-		var shop_panel: ShopPanel = _panel
-		shop_panel.refresh(state)
+	elif _panel != null:
+		_panel.refresh(state)
 
 
 func _build_world() -> void:
@@ -486,6 +490,9 @@ func _tell(slot: int, key: String) -> void:
 
 ## The crew may have moved on to the next leg.
 func _after_yard(old_leg: LegSim) -> void:
+	if voyage.phase == VoyageSim.Phase.ENDED and voyage.is_everyone_ready():
+		play_again()
+		return
 	if voyage.phase == VoyageSim.Phase.LEG and voyage.leg != old_leg:
 		_begin_leg()
 	publish()
@@ -540,7 +547,11 @@ func _update_hud() -> void:
 		me < _shown.player_state.size() and _shown.player_state[me] == CrewMember.State.SEATED
 	)
 	hud.update_leg(_shown, (_shown.boat_position.y - River.DOCK_Y) / span, me if seated else -1)
-	GameHints.apply(hud, _shown, me, VoyageState.strings(state, "names"))
+	var names: PackedStringArray = VoyageState.strings(state, "names")
+	if seated and not world.camera.is_position_behind(world.oar_side(me)):
+		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))
+	tags.update(_shown, me, names, _sailed)
+	GameHints.apply(hud, _shown, me, names, _sailed)
 	calls.update(_shown, not _is_blocked() and not _own.is_scripted())
 
 
@@ -550,28 +561,7 @@ func _open_panel(phase: int) -> void:
 		UiOverlay.close(_panel)
 		_panel = null
 	calls.close_wheel()
-	match phase:
-		VoyageSim.Phase.RESULT:
-			var result: ResultPanel = ResultPanel.new()
-			result.setup(state)
-			result.continue_pressed.connect(command_ready)
-			_panel = result
-			Audio.play_sfx(&"fanfare")
-		VoyageSim.Phase.SHOP:
-			var shop: ShopPanel = ShopPanel.new()
-			shop.setup(state)
-			shop.buy_pressed.connect(command_buy)
-			shop.contract_pressed.connect(command_contract)
-			shop.continue_pressed.connect(command_ready)
-			_panel = shop
-		VoyageSim.Phase.ENDED:
-			var end: EndPanel = EndPanel.new()
-			end.setup(state, _new_hats, voyage != null)
-			end.again_pressed.connect(play_again)
-			end.menu_pressed.connect(leave_to_menu)
-			_panel = end
-			var won: bool = VoyageState.flag(state, "won")
-			Audio.music.sting(MusicBook.WON if won else MusicBook.LOST)
+	_panel = GamePanels.make(self, phase, _new_hats, _keeper.is_best)
 	if _panel != null:
 		hud.set_banner("")
 		UiOverlay.open(hud, _panel, self)

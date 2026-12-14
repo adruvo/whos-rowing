@@ -5,14 +5,13 @@ extends GamePanel
 signal continue_pressed
 
 var _continue: Button
-var _waiting: Label
 var _rows: Array[Control] = []
 
 
 func setup(state: Dictionary) -> void:
 	name = "ResultPanel"
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
-	var result: LegResult = LegResult.from_dict(_dict(state, "result"))
+	var result: LegResult = LegResult.from_dict(VoyageState.dictionary(state, "result"))
 	add_label("RESULT_TITLE", "HeaderLabel")
 	var summary: Label = add_label(
 		tr("RESULT_DELIVERED").format({"count": result.delivered, "loaded": result.loaded}),
@@ -37,7 +36,7 @@ func setup(state: Dictionary) -> void:
 	total.name = "Total"
 	_rows.append(total.get_parent())
 	add_gap(6.0)
-	_waiting = add_label("", "DimLabel", false)
+	add_waiting()
 	_continue = add_button("RESULT_CONTINUE", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
@@ -59,12 +58,6 @@ func _ready() -> void:
 		Audio.play_sfx(&"coin", 0.08)
 
 
-func refresh(state: Dictionary) -> void:
-	var text: String = GamePanel.ready_text(state)
-	_waiting.text = tr("PANEL_WAITING").format({"ready": text}) if not text.is_empty() else ""
-	_waiting.visible = not text.is_empty()
-
-
 func _line(key: String, coins: int) -> void:
 	var value: Label = add_row(key, "+%d" % coins)
 	var row: Control = value.get_parent()
@@ -77,11 +70,3 @@ func _line(key: String, coins: int) -> void:
 func _on_continue() -> void:
 	_continue.disabled = true
 	continue_pressed.emit()
-
-
-static func _dict(state: Dictionary, key: String) -> Dictionary:
-	var raw: Variant = state.get(key, {})
-	if raw is Dictionary:
-		var found: Dictionary = raw
-		return found
-	return {}

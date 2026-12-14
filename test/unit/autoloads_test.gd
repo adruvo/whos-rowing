@@ -222,5 +222,5 @@ func test_scene_router_knows_existing_scenes() -> void:
 
 
 func test_toast_shows_message_from_event_bus() -> void:
-	Events.toast_requested.emit("TOAST_NEW_BEST")
-	assert_str(SceneRouter.toast_text()).is_equal("TOAST_NEW_BEST")
+	Events.toast_requested.emit("NET_REJOINED")
+	assert_str(SceneRouter.toast_text()).is_equal("NET_REJOINED")

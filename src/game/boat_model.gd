@@ -26,6 +26,7 @@ const HULL_COLOR: Color = Color("e4572e")
 const TRIM_COLOR: Color = Color("fff1d0")
 const WOOD: Color = Color("d9a066")
 const WOOD_DARK: Color = Color("9c6b3c")
+const DUCK_BLADE: Color = Color("e8c98a")
 
 ## Water in the boat: the level when dry and when it is full.
 const WATER_LOW: float = 0.1
@@ -36,19 +37,24 @@ var _water: MeshInstance3D
 var _water_paint: StandardMaterial3D
 
 
-## levels: ShopCatalog id to level, so bought parts show on the boat.
-func build(seat_count: int, levels: Dictionary) -> void:
+## levels: ShopCatalog id to level, so bought parts show on the boat. players: that many
+## blades wear the shirt colors of the crew, the ducks row with plain ones.
+func build(seat_count: int, levels: Dictionary, players: int = 1) -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 	_oars.clear()
 	var tool: SurfaceTool = MeshKit.begin()
-	_hull(tool, _level(levels, "hull_plates"))
+	_hull(tool, Loose.number(levels, "hull_plates"))
 	_deck(tool, seat_count)
 	_addons(tool, levels)
 	add_child(MeshKit.instance(tool))
 	for seat: int in seat_count:
-		var oar: Node3D = _make_oar(BoatSpec.seat_side(seat), _level(levels, "big_blades"))
+		var oar: Node3D = _make_oar(
+			BoatSpec.seat_side(seat),
+			Loose.number(levels, "big_blades"),
+			CharacterModel.SHIRTS[seat] if seat < players else DUCK_BLADE
+		)
 		var at: Vector2 = BoatSpec.seat_position(seat)
 		oar.position = Vector3(float(BoatSpec.seat_side(seat)) * 1.42, OAR_PIVOT_Y, -at.y)
 		add_child(oar)
@@ -193,7 +199,7 @@ func _deck(tool: SurfaceTool, seat_count: int) -> void:
 
 
 func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
-	for level: int in _level(levels, "high_rails"):
+	for level: int in Loose.number(levels, "high_rails"):
 		var y: float = 0.72 + 0.2 * float(level)
 		for side: float in [-1.0, 1.0]:
 			MeshKit.box(tool, Vector3(side * 1.36, y, 0.0), Vector3(0.1, 0.1, 4.2), Color("4cc9f0"))
@@ -202,13 +208,13 @@ func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
 				MeshKit.box(
 					tool, Vector3(side * 1.36, y - 0.12, z), Vector3(0.08, 0.26, 0.08), TRIM_COLOR
 				)
-	if _level(levels, "grippy_deck") > 0:
+	if Loose.number(levels, "grippy_deck") > 0:
 		for stripe: int in 6:
 			var z: float = -1.5 + 0.6 * float(stripe)
 			MeshKit.box(
 				tool, Vector3(0.0, DECK_Y + 0.045, z), Vector3(1.8, 0.02, 0.12), Color("3a3a3a")
 			)
-	if _level(levels, "sail") > 0:
+	if Loose.number(levels, "sail") > 0:
 		MeshKit.prism(tool, Vector3(0.0, DECK_Y, -3.0), 0.09, 0.07, 3.6, 6, WOOD_DARK)
 		MeshKit.tri(
 			tool,
@@ -218,16 +224,16 @@ func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
 			Color("ff7eb6"),
 			Vector3.RIGHT
 		)
-	if _level(levels, "horn") > 0:
+	if Loose.number(levels, "horn") > 0:
 		MeshKit.prism(tool, Vector3(0.5, 0.9, -3.3), 0.08, 0.3, 0.5, 8, Color("ffc93c"))
-	if _level(levels, "anchor") > 0:
+	if Loose.number(levels, "anchor") > 0:
 		MeshKit.box(tool, Vector3(-0.6, 0.5, -3.45), Vector3(0.12, 0.6, 0.12), Color("3c4650"))
 		MeshKit.box(tool, Vector3(-0.6, 0.25, -3.45), Vector3(0.5, 0.12, 0.12), Color("3c4650"))
-	if _level(levels, "keel") > 0:
+	if Loose.number(levels, "keel") > 0:
 		MeshKit.box(tool, Vector3(0.0, -0.7, 0.5), Vector3(0.1, 0.5, 3.0), Color("3d8fd1"))
 
 
-func _make_oar(side: int, blades: int) -> Node3D:
+func _make_oar(side: int, blades: int, paint: Color) -> Node3D:
 	var pivot: Node3D = Node3D.new()
 	var tool: SurfaceTool = MeshKit.begin()
 	# Everything runs along X, away from the boat on the oar's side.
@@ -240,19 +246,13 @@ func _make_oar(side: int, blades: int) -> Node3D:
 	var collar: Vector3 = Vector3(-0.1 * out, 0.0, 0.0)
 	MeshKit.prism_along(tool, collar, along, Vector2(0.12, 0.12), 0.2, Color("4a4a4a"))
 	var width: float = 0.3 + 0.06 * float(blades)
-	var paint: Color = Color("2fa8e0") if side < 0 else Color("ff5fa8")
 	var blade: Vector3 = Vector3(BLADE_AT * out, 0.0, 0.0)
 	MeshKit.blob(tool, blade, Vector3(0.62, 0.07, width), paint)
 	MeshKit.blob(
-		tool, blade + Vector3(0.3 * out, 0.0, 0.0), Vector3(0.33, 0.075, width), Color("fff6e0")
+		tool,
+		blade + Vector3(0.3 * out, 0.0, 0.0),
+		Vector3(0.3, 0.075, width * 0.8),
+		Color("fff6e0")
 	)
 	pivot.add_child(MeshKit.instance(tool))
 	return pivot
-
-
-static func _level(levels: Dictionary, id: String) -> int:
-	var raw: Variant = levels.get(id, 0)
-	if raw is int or raw is float:
-		var number: float = raw
-		return int(number)
-	return 0

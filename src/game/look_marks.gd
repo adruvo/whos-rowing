@@ -19,10 +19,6 @@ func show_mark(slot: int, at: Vector3, color: Color) -> void:
 	_marks[slot].visible = true
 
 
-func is_shown(slot: int) -> bool:
-	return _marks.has(slot) and _marks[slot].visible
-
-
 func _process(delta: float) -> void:
 	for slot: int in _marks:
 		var mark: Node3D = _marks[slot]

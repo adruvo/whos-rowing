@@ -1,6 +1,9 @@
 extends Node
 ## Tracks which input device the player used last so hints can show the right glyphs.
 
+## Stands for all four walking actions in a list of hints: "WASD", "LS".
+const MOVE: StringName = &"move"
+
 var device: int = InputGlyphs.Device.KEYBOARD
 
 
@@ -25,4 +28,6 @@ func set_device(new_device: int) -> void:
 
 ## Glyph text for an action on the current device, for example "Enter" or "A".
 func glyph(action: StringName) -> String:
+	if action == MOVE:
+		return InputGlyphs.move_text(device)
 	return InputGlyphs.action_text(action, device)

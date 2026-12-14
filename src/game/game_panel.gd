@@ -7,6 +7,7 @@ var column: VBoxContainer
 var panel: PanelContainer
 
 var _dim: ColorRect
+var _waiting: Label
 
 
 func _init() -> void:
@@ -75,6 +76,20 @@ func add_row(text: String, value: String, parent: Control = null) -> Label:
 	row.add_child(value_label)
 	(parent if parent != null else column).add_child(row)
 	return value_label
+
+
+## Shows a new state of the voyage. Panels with more to update extend this.
+func refresh(state: Dictionary) -> void:
+	if _waiting == null:
+		return
+	var ready: String = GamePanel.ready_text(state)
+	_waiting.text = tr("PANEL_WAITING").format({"ready": ready}) if not ready.is_empty() else ""
+	_waiting.visible = not ready.is_empty()
+
+
+## The line that says who the crew is waiting for.
+func add_waiting() -> void:
+	_waiting = add_label("", "DimLabel", false)
 
 
 ## "2/3 ready" for crews, "" when alone.

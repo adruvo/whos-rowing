@@ -1,6 +1,7 @@
 class_name ShopPanel
 extends GamePanel
-## The boatyard between legs: boat parts and silly add-ons for coins, then cast off.
+## The boatyard between legs: boat parts and silly add-ons for coins, then cast off. Shows
+## a few parts that make sense now, the whole catalog opens with one button.
 
 signal buy_pressed(id: String)
 signal contract_pressed(id: String)
@@ -11,8 +12,10 @@ var _buttons: Dictionary[String, Button] = {}
 var _states: Dictionary[String, Label] = {}
 var _contracts: Dictionary[String, ContractCard] = {}
 var _continue: Button
-var _waiting: Label
 var _description: Label
+var _contract_box: VBoxContainer = VBoxContainer.new()
+var _all: GridContainer
+var _more: Button
 
 
 func setup(state: Dictionary) -> void:
@@ -30,17 +33,32 @@ func setup(state: Dictionary) -> void:
 	_coins.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_coins.name = "Coins"
 	head.add_child(_coins)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 10)
-	column.add_child(grid)
+	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
+	var picks: PackedStringArray = ShopCatalog.picks(
+		upgrades, VoyageState.number(state, "coins"), _missing_hull(state)
+	)
+	var shelf: GridContainer = _grid()
+	for id: String in picks:
+		shelf.add_child(_item(id, true))
+	_all = _grid()
+	_all.visible = false
 	for id: String in ShopCatalog.IDS:
-		grid.add_child(_item(id))
+		if not picks.has(id):
+			_all.add_child(_item(id, false))
 	_description = add_label("", "DimLabel")
-	_description.custom_minimum_size = Vector2(0.0, 34.0)
-	_build_contracts(VoyageState.strings(state, "offers"))
-	_waiting = add_label("", "DimLabel", false)
+	_description.visible = false
+	_more = Button.new()
+	_more.name = "More"
+	_more.theme_type_variation = &"SmallButton"
+	_more.text = "SHOP_MORE"
+	_more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_more.pressed.connect(show_all)
+	column.add_child(_more)
+	column.add_child(_contract_box)
+	# The first boatyard of a voyage is enough to take in without a second list.
+	if VoyageState.number(state, "leg") > 0 or VoyageState.number(state, "river") > 0:
+		_build_contracts(VoyageState.strings(state, "offers"))
+	add_waiting()
 	_continue = add_button("SHOP_CAST_OFF", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
@@ -56,7 +74,20 @@ func item_button(id: String) -> Button:
 	return _buttons.get(id)
 
 
+## The whole catalog instead of the few picks and the contracts.
+func show_all() -> void:
+	_more.visible = false
+	_all.visible = true
+	_description.visible = true
+	_contract_box.visible = false
+	for id: String in _buttons:
+		if _all.is_ancestor_of(_buttons[id]):
+			UiOverlay.focus(_buttons[id])
+			return
+
+
 func refresh(state: Dictionary) -> void:
+	super(state)
 	var coins: int = VoyageState.number(state, "coins")
 	var text: String = "%d" % coins
 	if _coins.text != text:
@@ -64,9 +95,7 @@ func refresh(state: Dictionary) -> void:
 		_coins.pivot_offset = _coins.size * 0.5
 		Juice.punch(_coins, 0.25)
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
-	var missing: float = float(
-		VoyageState.number(state, "hull_max") - VoyageState.number(state, "hull")
-	)
+	var missing: float = _missing_hull(state)
 	for id: String in _buttons:
 		var level: int = VoyageState.number(upgrades, id)
 		var reason: String = ShopCatalog.blocked_reason(id, level, coins, missing)
@@ -78,14 +107,6 @@ func refresh(state: Dictionary) -> void:
 		)
 	for id: String in _contracts:
 		_contracts[id].set_taken(id == VoyageState.text(state, "contract"))
-	var ready: String = GamePanel.ready_text(state)
-	_waiting.text = tr("PANEL_WAITING").format({"ready": ready}) if not ready.is_empty() else ""
-	_waiting.visible = not ready.is_empty()
-
-
-## The button of a contract on the board, null when it is not offered.
-func contract_button(id: String) -> Button:
-	return _contracts.get(id)
 
 
 func _build_contracts(offers: PackedStringArray) -> void:
@@ -93,7 +114,7 @@ func _build_contracts(offers: PackedStringArray) -> void:
 		return
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 18)
-	column.add_child(head)
+	_contract_box.add_child(head)
 	var title: Label = Label.new()
 	title.theme_type_variation = &"SectionLabel"
 	title.text = "CONTRACT_TITLE"
@@ -104,7 +125,7 @@ func _build_contracts(offers: PackedStringArray) -> void:
 	head.add_child(hint)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	column.add_child(row)
+	_contract_box.add_child(row)
 	for id: String in offers:
 		if ContractDefs.index_of(id) < 0:
 			continue
@@ -120,12 +141,28 @@ func _on_contract(id: String) -> void:
 	contract_pressed.emit(id)
 
 
-func _item(id: String) -> Control:
+func _grid() -> GridContainer:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 10)
+	column.add_child(grid)
+	return grid
+
+
+static func _missing_hull(state: Dictionary) -> float:
+	return float(VoyageState.number(state, "hull_max") - VoyageState.number(state, "hull"))
+
+
+## explained: a tall card that says what the part does.
+func _item(id: String, explained: bool) -> Control:
 	var button: Button = Button.new()
 	button.name = "Buy_" + id
-	button.custom_minimum_size = Vector2(590.0, 70.0)
+	button.custom_minimum_size = Vector2(590.0, 122.0 if explained else 70.0)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
+	if explained:
+		_explain(button, id)
 	button.pressed.connect(_on_buy.bind(id))
 	button.focus_entered.connect(_describe.bind(id))
 	button.mouse_entered.connect(_describe.bind(id))
@@ -133,22 +170,40 @@ func _item(id: String) -> Control:
 	price.theme_type_variation = &"AccentLabel"
 	price.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	price.text = str(ShopCatalog.cost(id))
-	price.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	price.position.x -= 30.0
-	price.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_pin_right(price, 30.0, explained)
 	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(price)
 	var owned: Label = Label.new()
 	owned.theme_type_variation = &"DimLabel"
 	owned.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	owned.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	owned.position.x -= 110.0
-	owned.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_pin_right(owned, 110.0, explained)
 	owned.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(owned)
 	_buttons[id] = button
 	_states[id] = owned
 	return button
+
+
+## Beside the name: in the middle of a low card, at the top of a tall one.
+static func _pin_right(label: Label, inset: float, tall: bool) -> void:
+	label.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT if tall else Control.PRESET_CENTER_RIGHT
+	)
+	label.position += Vector2(-inset, 18.0 if tall else 0.0)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+
+func _explain(button: Button, id: String) -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
+		box.content_margin_bottom = 58.0
+		button.add_theme_stylebox_override(state, box)
+	var text: Label = Label.new()
+	text.theme_type_variation = &"DimLabel"
+	text.text = ShopCatalog.description_key(id)
+	text.position = Vector2(36.0, 68.0)
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(text)
 
 
 func _describe(id: String) -> void:

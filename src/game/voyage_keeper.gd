@@ -6,6 +6,9 @@ extends RefCounted
 
 var is_crew: bool = false
 
+## True when the finished voyage earned more than any before.
+var is_best: bool = false
+
 var _recorded: bool = false
 
 
@@ -38,7 +41,7 @@ func finish(state: Dictionary) -> PackedStringArray:
 	var full: bool = Platform.entitlements.is_full_game()
 	var before: PackedStringArray = HatDefs.unlocked(SaveProfile.stats(Save.data), full)
 	var won: bool = VoyageState.flag(state, "won") and not VoyageState.flag(state, "demo")
-	var best: bool = SaveProfile.record_voyage(
+	is_best = SaveProfile.record_voyage(
 		Save.data,
 		VoyageState.number(state, "earned"),
 		VoyageState.number(state, "delivered"),
@@ -52,8 +55,6 @@ func finish(state: Dictionary) -> PackedStringArray:
 			fresh.append(hat)
 	_keep({}, [])
 	Save.save_game()
-	if best:
-		Events.toast_requested.emit("TOAST_NEW_BEST")
 	return fresh
 
 

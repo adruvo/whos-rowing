@@ -20,6 +20,41 @@ const COSTS: PackedInt32Array = [40, 110, 90, 80, 100, 75, 80, 90, 130, 25]
 const MAX_LEVELS: PackedInt32Array = [0, 2, 2, 2, 2, 1, 1, 1, 2, 1]
 const REPAIR_AMOUNT: float = 50.0
 
+## How many parts the yard recommends, and in which order.
+const PICKS: int = 4
+const PICK_ORDER: PackedStringArray = [
+	"high_rails",
+	"grippy_deck",
+	"hull_plates",
+	"big_blades",
+	"horn",
+	"keel",
+	"spare_oar",
+	"sail",
+	"anchor",
+]
+## Hull points that must be missing before the repair is recommended.
+const PICK_REPAIR_FROM: float = 15.0
+
+
+## The few parts that help this boat the most right now: what the crew can pay for comes
+## first. The rest of the catalog is one press away.
+static func picks(levels: Dictionary, coins: int, hull_missing: float) -> PackedStringArray:
+	var now: PackedStringArray = PackedStringArray()
+	var later: PackedStringArray = PackedStringArray()
+	if hull_missing >= PICK_REPAIR_FROM:
+		now.append("repair")
+	for id: String in PICK_ORDER:
+		var level: int = levels.get(id, 0)
+		if level >= max_level(id):
+			continue
+		if coins >= cost(id):
+			now.append(id)
+		else:
+			later.append(id)
+	now.append_array(later)
+	return now.slice(0, PICKS)
+
 
 static func count() -> int:
 	return IDS.size()

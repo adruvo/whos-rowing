@@ -3,6 +3,8 @@ extends Node3D
 ## A cargo crate with a silly label. One node per crate; the world view moves it.
 
 const SIZE: float = 0.76
+const LABEL_SIZE: int = 46
+const LABEL_WIDTH: float = 196.0
 const FONT: Font = preload("res://assets/fonts/TitanOne-Regular.ttf")
 
 var _wobble: float = 0.0
@@ -83,6 +85,16 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		for label: Label3D in _labels:
 			label.text = tr(CrateDefs.label_key(_type))
+			label.font_size = fitting_size(label.text)
+
+
+## The biggest letters with which every word still fits on one line.
+static func fitting_size(text: String) -> int:
+	var widest: float = 1.0
+	for word: String in text.split(" "):
+		var wide: float = FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+		widest = maxf(widest, wide)
+	return mini(LABEL_SIZE, floori(float(LABEL_SIZE) * (LABEL_WIDTH - 4.0) / widest))
 
 
 func kick(amount: float = 0.3) -> void:
@@ -105,11 +117,11 @@ func _label(type: int, at: Vector3, turn: Vector3) -> void:
 	label.text = tr(CrateDefs.label_key(type))
 	_labels.append(label)
 	label.font = FONT
-	label.font_size = 44
+	label.font_size = fitting_size(label.text)
 	label.pixel_size = 0.0034
 	label.outline_size = 0
 	label.modulate = CrateDefs.COLORS[type].darkened(0.62)
-	label.width = 190.0
+	label.width = LABEL_WIDTH
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.line_spacing = -8.0
 	label.position = at

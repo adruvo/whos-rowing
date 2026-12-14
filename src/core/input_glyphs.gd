@@ -68,6 +68,17 @@ static func event_text(event: InputEvent) -> String:
 	return ""
 
 
+## The four walking keys as one glyph: "WASD", on a gamepad the stick.
+static func move_text(device: int) -> String:
+	if device == Device.GAMEPAD:
+		return "LS"
+	var text: String = ""
+	for action: StringName in [&"move_up", &"move_left", &"move_down", &"move_right"]:
+		var one: String = action_text(action, device)
+		text += one if one.length() <= 1 else " " + one
+	return text.strip_edges()
+
+
 ## Glyph of the first binding of an action that matches the device. Empty for touch or
 ## when nothing is bound.
 static func action_text(action: StringName, device: int) -> String:

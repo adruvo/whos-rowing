@@ -44,10 +44,6 @@ func is_recording() -> bool:
 	return _platform != null and _platform.is_recording()
 
 
-func is_speaking(slot: int) -> bool:
-	return Time.get_ticks_msec() - _heard.get(slot, -SPEAKING_MSEC) < SPEAKING_MSEC
-
-
 func _process(_delta: float) -> void:
 	if _platform == null:
 		return

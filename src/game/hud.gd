@@ -54,6 +54,9 @@ func _ready() -> void:
 	_build_center(top)
 	_build_right(top)
 	_build_bottom(margin)
+	_ring = OarRing.new()
+	_ring.visible = false
+	add_child(_ring)
 	# On a plate like the other panels: the fog behind it is nearly as light as the text.
 	_banner_plate = _panel(self)
 	_banner_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -129,11 +132,21 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_sync.value = snapshot.sync_meter
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
 	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
-	_ring.active = seated and snapshot.phase == LegSim.Phase.RIVER
+	_ring.visible = seated and snapshot.phase == LegSim.Phase.RIVER and snapshot.air_ticks == 0
 	if seated:
+		_ring.side = BoatSpec.seat_side(my_seat)
 		_ring.phase = snapshot.oar_phase[my_seat]
 		_ring.progress = snapshot.oar_progress[my_seat]
 		_ring.direction = snapshot.oar_direction[my_seat]
+
+
+## Where the own oar is on the screen: the button that moves it floats there.
+func place_ring(at: Vector2) -> void:
+	_ring.place(at, size)
+
+
+func ring() -> OarRing:
+	return _ring
 
 
 func _show_contract(now: int) -> void:
@@ -358,13 +371,11 @@ func _build_bottom(margin: MarginContainer) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(spacer)
 	var oar_panel: PanelContainer = _panel(bottom)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	oar_panel.add_child(row)
+	oar_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	var column: VBoxContainer = VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 4)
-	row.add_child(column)
+	oar_panel.add_child(column)
 	var caption_row: HBoxContainer = HBoxContainer.new()
 	column.add_child(caption_row)
 	var caption: Label = _label("SectionLabel", "HUD_SYNC")
@@ -376,8 +387,6 @@ func _build_bottom(margin: MarginContainer) -> void:
 	_sync.custom_minimum_size = Vector2(230.0, 24.0)
 	_sync.fill = Palette.ACCENT
 	column.add_child(_sync)
-	_ring = OarRing.new()
-	row.add_child(_ring)
 
 
 func _panel(parent: Control) -> PanelContainer:

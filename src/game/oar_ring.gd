@@ -1,36 +1,76 @@
 class_name OarRing
 extends Control
-## Shows the local player's oar: ready to pull, pulling, braking or recovering. The ring
-## fills during a pull and refills during the recovery, so rhythm can be read at a glance.
+## The local player's oar as a button next to the real one: which key, which way a stroke
+## turns the boat, and when the next stroke may start. The ring empties during a pull and
+## fills again while the blade comes back, green means now.
 
-var phase: int = OarSim.Phase.READY
+const RADIUS: float = 46.0
+## The key shows until the player has got the hang of it, and again after a rest.
+const LESSON_STROKES: int = 14
+const IDLE_SECONDS: float = 4.0
+
+var phase: int = OarSim.Phase.READY:
+	set(value):
+		if value == OarSim.Phase.PULL and phase != value:
+			_strokes += 1
+			_idle = 0.0
+		phase = value
 var progress: float = 0.0
 var direction: int = 1
-var active: bool = true
+## -1 for an oar on the left, 1 on the right.
+var side: int = -1
+
 var _time: float = 0.0
+var _idle: float = 0.0
+var _strokes: int = 0
+var _cap: PanelContainer = PanelContainer.new()
+var _key: Label = Label.new()
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(110.0, 110.0)
+	size = Vector2(120.0, 168.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cap.theme_type_variation = &"KeycapPanel"
+	_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_cap.position = Vector2(size.x * 0.5, 110.0)
+	_key.theme_type_variation = &"KeycapLabel"
+	_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_cap.add_child(_key)
+	add_child(_cap)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	_idle += delta
+	var glyph: String = InputHints.glyph(&"action_primary")
+	_cap.visible = is_teaching() and not glyph.is_empty()
+	if _key.text != glyph:
+		_key.text = glyph
+		_cap.reset_size()
+		_cap.position.x = (size.x - _cap.size.x) * 0.5
 	queue_redraw()
 
 
+func is_teaching() -> bool:
+	return _strokes < LESSON_STROKES or _idle > IDLE_SECONDS
+
+
+## Puts the middle of the ring at a place on the screen, never under the panels.
+func place(at: Vector2, area: Vector2) -> void:
+	var corner: Vector2 = at - Vector2(size.x * 0.5, 54.0)
+	position = corner.clamp(Vector2(44.0, 190.0), area - size - Vector2(44.0, 120.0))
+
+
 func _draw() -> void:
-	var center: Vector2 = size * 0.5
-	var radius: float = minf(size.x, size.y) * 0.5 - 8.0
-	var dim: float = 1.0 if active else 0.35
-	draw_circle(center, radius + 6.0, Color(Palette.BACKGROUND_DEEP, 0.78 * dim), true, -1.0, true)
-	var color: Color = Palette.ACCENT
+	var center: Vector2 = Vector2(size.x * 0.5, 54.0)
+	draw_circle(center, RADIUS + 6.0, Color(Palette.BACKGROUND_DEEP, 0.6), true, -1.0, true)
+	var color: Color = Palette.positive()
 	var amount: float = 1.0
 	match phase:
 		OarSim.Phase.READY:
 			var pulse: float = 0.0 if Juice.reduced_motion else sin(_time * 7.0) * 0.5 + 0.5
-			color = Palette.positive().lerp(Color.WHITE, pulse * 0.35)
+			color = color.lerp(Color.WHITE, pulse * 0.35)
 		OarSim.Phase.PULL:
 			color = Palette.WATER if direction > 0 else Palette.CORAL
 			amount = 1.0 - progress
@@ -39,9 +79,24 @@ func _draw() -> void:
 		OarSim.Phase.RECOVER:
 			color = Color(Palette.TEXT_DIM, 0.8)
 			amount = progress
-	color.a *= dim
-	draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * amount, 48, color, 12.0, true)
-	# A little oar blade in the middle.
-	var blade: Color = Color(Palette.TEXT, dim)
-	draw_line(center + Vector2(-16.0, 18.0), center + Vector2(10.0, -10.0), blade, 6.0, true)
-	draw_circle(center + Vector2(15.0, -16.0), 11.0, blade, true, -1.0, true)
+	draw_arc(center, RADIUS, -PI * 0.5, -PI * 0.5 + TAU * amount, 48, color, 11.0, true)
+	_draw_turn(center, Palette.TEXT if phase != OarSim.Phase.RECOVER else Palette.TEXT_DIM)
+
+
+## A bent arrow: a stroke on the left turns the boat to the right, a back stroke undoes it.
+func _draw_turn(center: Vector2, color: Color) -> void:
+	var way: float = -float(side)
+	if phase == OarSim.Phase.PULL and direction < 0:
+		way = -way
+	var bend: PackedVector2Array = PackedVector2Array()
+	for step: int in 9:
+		var part: float = float(step) / 8.0
+		bend.append(
+			center + Vector2((-13.0 + 22.0 * part * part) * way, 20.0 - 30.0 * sin(part * PI * 0.5))
+		)
+	draw_polyline(bend, color, 7.0, true)
+	var tip: Vector2 = center + Vector2(26.0 * way, -10.0)
+	var head: PackedVector2Array = [
+		tip, tip + Vector2(-17.0 * way, -14.0), tip + Vector2(-17.0 * way, 14.0)
+	]
+	draw_colored_polygon(head, color)

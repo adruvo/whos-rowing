@@ -17,7 +17,6 @@ HINT_BACK,Back,Späť
 HINT_QUIT,Quit,Ukončiť
 HINT_CHANGE,Change,Zmeniť
 HINT_RESUME,Resume,Pokračovať
-HINT_PAUSE,Pause,Pauza
 SETTINGS_TITLE,Settings,Nastavenia
 SETTINGS_AUDIO,Audio,Zvuk
 SETTINGS_MASTER,Master volume,Celková hlasitosť
@@ -56,7 +55,7 @@ PAUSE_TO_MENU,Main menu,Hlavné menu
 PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
 PAUSE_TO_MENU_TEXT,The voyage ends here. In the boatyard it is saved.,Plavba sa tu skončí. V lodenici je uložená.
 PAUSE_TO_MENU_CONFIRM,End voyage,Ukončiť plavbu
-TOAST_NEW_BEST,New best voyage!,Nová najlepšia plavba!
+END_NEW_BEST,New best voyage!,Nová najlepšia plavba!
 TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
 TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
 TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
@@ -70,23 +69,22 @@ MENU_RIVER,River,Rieka
 ACTION_INTERACT,Sit or stand,Sadnúť / vstať
 ACTION_GRAB,Grab or drop,Chytiť / položiť
 ACTION_HONK,Honk or shout,Trúbiť / kričať
-HINT_ROW,"Row: press in rhythm, hold to brake","Vesluj: stláčaj do rytmu, podrž na brzdenie"
-HINT_BACK_PADDLE,Back-paddle,Vzad
+HINT_ROW,"Row: tap, do not hold","Vesluj: stláčaj, nedrž"
+HINT_BACK_PADDLE,Row backwards,Vesluj dozadu
 HINT_STAND,Stand up,Vstať
 HINT_SIT,Sit at your oar,Sadni si k veslu
-HINT_HONK,Shout,Zakričať
 HINT_WALK,Walk,Chôdza
 HINT_SWIM,Swim to the boat,Plávaj k člnu
 HINT_GRAB,Grab,Chytiť
 HINT_DROP,Put it down,Položiť
 HUD_CRATES,Crates,Debny
 HUD_HULL,Hull,Trup
-HUD_SYNC,Crew sync,Zohratosť
-DOCK_LOAD,Carry crates onto the boat! Tide leaves in {seconds} s,Nanos debny na čln! Príliv odchádza o {seconds} s
-DOCK_SIT,Sit at your oar to cast off. Tide leaves in {seconds} s,Sadni si k veslu a vyrážame. Príliv odchádza o {seconds} s
+HUD_SYNC,Crew sync,Súhra
+DOCK_LOAD,Carry crates onto the boat! {seconds} s,Nanos debny na čln! {seconds} s
+DOCK_SIT,Sit down at your oar! {seconds} s,Sadni si k veslu! {seconds} s
 DOCK_CAST_OFF,Casting off!,Vyrážame!
-POP_SYNC,IN SYNC!,DO RYTMU!
-POP_CRAB,CRAB!,ZÁSEK!
+POP_SYNC,IN SYNC!,V RYTME!
+POP_CRAB,TOO FAST!,PRIRÝCHLO!
 POP_OUCH,CRUNCH!,CHRUP!
 POP_OVERBOARD,{crate} overboard!,{crate} cez palubu!
 POP_LOST,{crate} lost,{crate}: stratené
@@ -108,11 +106,11 @@ RESULT_TITLE,Delivered!,Doručené!
 RESULT_DELIVERED,{count} of {loaded} crates made it.,Dorazilo {count} z {loaded} debien.
 RESULT_CARGO,Cargo,Náklad
 RESULT_TIME,Early bird bonus,Bonus za rýchlosť
-RESULT_SYNC,Rowing in sync,Veslovanie do rytmu
+RESULT_SYNC,Rowing in sync,Veslovanie v rytme
 RESULT_DRY,Dry socks (nobody fell in),Suché ponožky (nikto nespadol)
 RESULT_TOTAL,Paid,Výplata
 RESULT_CONTINUE,To the boatyard,Do lodenice
-PANEL_WAITING,Waiting for the crew: {ready} ready,Čaká sa na posádku: pripravení {ready}
+PANEL_WAITING,Waiting for the crew: {ready} ready,"Čaká sa na posádku, pripravení: {ready}"
 SHOP_TITLE,Boatyard,Lodenica
 SHOP_CAST_OFF,Next leg,Ďalší úsek
 SHOP_OWNED,Have it,Máš
@@ -129,7 +127,7 @@ SHOP_HIGH_RAILS_DESC,Crates on the deck go overboard less easily.,Debny z paluby
 SHOP_GRIPPY_DECK,Grippy deck,Protišmyková paluba
 SHOP_GRIPPY_DECK_DESC,Rubber stripes: crates slide less.,Gumené pásy: debny sa šmýkajú menej.
 SHOP_BIG_BLADES,Big blades,Veľké lopatky
-SHOP_BIG_BLADES_DESC,Every stroke pushes harder.,Každý záber zaberie silnejšie.
+SHOP_BIG_BLADES_DESC,Every stroke pushes harder.,Každý záber potiahne silnejšie.
 SHOP_KEEL,Keel,Kýl
 SHOP_KEEL_DESC,The boat spins less. Also turns less.,Čln sa menej točí. Aj menej zatáča.
 SHOP_ANCHOR,Lazy anchor,Lenivá kotva
@@ -139,7 +137,7 @@ SHOP_SAIL_DESC,"A small push forward, all the time.",Stále trochu tlačí dopre
 SHOP_SPARE_OAR,Spare oar and duck,Náhradné veslo s kačkou
 SHOP_SPARE_OAR_DESC,One more rubber duck rows with you.,Vesluje s vami ďalšia gumená kačka.
 SHOP_HORN,Horn,Trúba
-SHOP_HORN_DESC,Your shout becomes a honk. That is all.,Z kriku je trúbenie. To je všetko.
+SHOP_HORN_DESC,Your shout becomes a honk. That is all.,Namiesto kriku budeš trúbiť. To je všetko.
 END_WON,Voyage complete!,Plavba dokončená!
 END_WON_TEXT,Every leg delivered. The river tips its hat.,Všetky úseky doručené. Rieka smeká.
 END_LOST,Voyage over,Koniec plavby
@@ -147,35 +145,36 @@ END_SUNK_TEXT,The boat sank. The crates are furniture for fish now.,Čln sa poto
 END_EMPTY_TEXT,You arrived with no cargo at all. Nobody pays for an empty boat.,Dorazili ste bez nákladu. Za prázdny čln nikto neplatí.
 END_LATE_TEXT,The tide went out before you arrived.,"Príliv odišiel skôr, než ste dorazili."
 END_DEMO,That was the demo!,To bolo demo!
-END_DEMO_TEXT,"The full game has four legs on every river, two more rivers, waterfalls and more boat parts and hats.","Plná hra má na každej rieke štyri úseky, ďalšie dve rieky, vodopády a viac dielov a klobúkov."
+END_DEMO_TEXT,"The full game has four legs on every river, more rivers, waterfalls and more boat parts and hats.","Plná hra má na každej rieke štyri úseky, ďalšie rieky, vodopády, viac dielov a klobúkov."
 END_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
 END_WISHLIST_TOAST,Search for Who's Rowing? on Steam. Thank you!,Hľadaj Kto vesluje? na Steame. Ďakujeme!
 END_EARNED,Coins earned,Zarobené mince
 END_DELIVERED,Crates delivered,Doručené debny
 END_SWIMS,Unplanned swims,Neplánované kúpanie
-END_SYNCED,Strokes in sync,Zábery do rytmu
+END_SYNCED,Strokes in sync,Zábery v rytme
 END_NEW_HAT,New hat: {hat},Nový klobúk: {hat}
 END_AGAIN,New voyage,Nová plavba
 LOBBY_TITLE,Crew,Posádka
-LOBBY_INTRO,"Two to four rowers, one boat. Host a crew or join one.","Dvaja až štyria veslári, jeden čln. Založ posádku alebo sa pridaj."
+LOBBY_INTRO,"Host and invite a friend, or accept the invite they sent you in Steam.","Založ posádku a pozvi kamaráta, alebo prijmi jeho pozvánku v Steame."
 LOBBY_HOST,Host a crew,Založiť posádku
-LOBBY_JOIN,Join,Pridať sa
+LOBBY_JOIN,Join,Pripojiť sa
 LOBBY_ADDRESS,Host's address,Adresa hostiteľa
 LOBBY_INVITE,Invite friends,Pozvať kamarátov
 LOBBY_CAST_OFF,Cast off!,Vyrážame!
-LOBBY_HOSTING,You are the captain. Cast off when everyone is aboard.,"Si kapitán. Vyraz, keď sú všetci na palube."
-LOBBY_WAITING,Waiting for the captain to cast off.,"Čaká sa, kým kapitán vyrazí."
+LOBBY_HOSTING,Everybody here? Cast off!,Ste všetci? Vyrážame!
+LOBBY_WAITING,You are aboard. The captain starts the voyage.,Si na palube. Plavbu spustí kapitán.
 LOBBY_JOINING,Joining...,Pripájam...
 LOBBY_CREATING,Opening the crew...,Zakladám posádku...
-LOBBY_FAILED,That did not work. Check the address and try again.,Nepodarilo sa. Skontroluj adresu a skús znova.
-LOBBY_EMPTY_SEAT,empty seat (a duck will row),voľné miesto (vesluje kačka)
+LOBBY_FAILED,That did not work. Check the address and try again.,Nepodarilo sa. Skontroluj adresu a skús to znova.
+LOBBY_EMPTY_SEAT,empty seat,voľné miesto
+LOBBY_DUCK_SEAT,empty seat (or a duck rows here),voľné miesto (alebo vesluje kačka)
 LOBBY_YOU,(you),(ty)
-LOBBY_INFO_PORT,"Friends join with your address, port {port}.","Kamaráti sa pridajú cez tvoju adresu, port {port}."
-LOBBY_NO_OVERLAY,The Steam overlay is not available here.,Steam overlay tu nie je dostupný.
+LOBBY_INFO_PORT,On the same network your friend types: {address},V tej istej sieti kamarát napíše: {address}
+LOBBY_NO_OVERLAY,Steam cannot show the invite window. Ask your friend to right-click your name in Steam and pick Join Game.,Steam nevie ukázať okno s pozvánkou. Nech kamarát klikne v Steame pravým na tvoje meno a zvolí Pripojiť sa k hre.
 LOBBY_ROWER,Rower,Veslár
 NET_WAITING_HOST,Waiting for the captain...,Čaká sa na kapitána...
-NET_LOST,Connection lost.,Spojenie sa stratilo.
-NET_HOST_LEFT,The captain left the crew.,Kapitán opustil posádku.
+NET_LOST,Connection lost. The captain can host the saved voyage again.,Spojenie sa stratilo. Kapitán môže uloženú plavbu založiť znova.
+NET_HOST_LEFT,"The captain left. You both have the voyage saved, either of you can host it.","Kapitán odišiel. Plavbu máte uloženú obaja, založiť ju môže ktokoľvek z vás."
 HAT_NONE,No hat,Bez klobúka
 HAT_CAPTAIN,Captain,Kapitán
 HAT_BUCKET,Bucket,Vedro
@@ -214,8 +213,6 @@ ACTION_CALL_WHEEL,Quick calls,Rýchle povely
 ACTION_CALL_POINT,Point at a spot,Ukázať na miesto
 ACTION_TALK,Push to talk,Hovoriť (podržať)
 HINT_CALLS,Calls,Povely
-HINT_CALLS_SEATED,Shout left / right / row / stop,Krič vľavo / vpravo / vesluj / stoj
-HINT_CALL_PICK,"Point, then let go",Ukáž smer a pusti
 HINT_BAIL,Hold to bail water,Podrž a vylievaj vodu
 HINT_FOG_YOU,You see the way. Shout left or right!,Ty vidíš cestu. Krič vľavo alebo vpravo!
 HINT_FOG_OTHER,{name} sees the way. Listen!,Cestu vidí {name}. Počúvaj!
@@ -224,10 +221,10 @@ HUD_WATER,Water in the boat,Voda v člne
 NET_REJOINING,Connection lost. Getting you back aboard...,Spojenie vypadlo. Vraciame ťa na palubu...
 NET_REJOINED,You are back at your oar.,Si späť pri svojom vesle.
 NET_KICKED,The captain put you ashore.,Kapitán ťa vysadil na breh.
-NET_VERSION,"The captain has another version of the game ({theirs}, you have {yours}). Update and try again.","Kapitán má inú verziu hry ({theirs}, ty máš {yours}). Aktualizujte a skúste znova."
-NET_FULL,This crew is full.,Táto posádka je plná.
-NET_NOT_ACCEPTING,The captain takes nobody new right now.,Kapitán teraz nikoho nového neberie.
-NET_NOT_INVITED,Only the captain's friends can join this crew.,Do tejto posádky môžu len kamaráti kapitána.
+NET_VERSION,"Different game versions: the captain has {theirs}, you have {yours}. Copy the same version to both computers.","Máte rôzne verzie hry: kapitán {theirs}, ty {yours}. Na oboch počítačoch musí byť rovnaká."
+NET_FULL,This crew is full: four rowers is the most.,Posádka je plná: viac ako štyria sa nezmestia.
+NET_NOT_ACCEPTING,The captain takes nobody new right now. Ask them to open the crew.,"Kapitán teraz nikoho nového neberie. Popros ho, nech posádku otvorí."
+NET_NOT_INVITED,Only the captain's Steam friends can join. Add each other first.,Pridať sa môžu len priatelia kapitána na Steame. Najprv sa tam pridajte.
 NET_PLAYER_JOINED,{name} came aboard.,{name} prichádza na palubu.
 NET_PLAYER_BACK,{name} is back.,{name} je späť.
 NET_PLAYER_LOST,{name} dropped out. A duck rows until they are back.,"{name} vypadol. Kým sa vráti, vesluje kačka."
@@ -236,7 +233,7 @@ LOBBY_ACCESS_FRIENDS,My friends,Moji kamaráti
 LOBBY_ACCESS_INVITE,Only invited,Len pozvaní
 LOBBY_ACCESS_CLOSED,Nobody new,Nikto nový
 LOBBY_ACCESS_OPEN,Anyone with my address,Každý s mojou adresou
-LOBBY_INFO_FRIENDS,"Only your Steam friends can join, with an invite or from the friends list.","Pridajú sa len tvoji kamaráti zo Steamu, cez pozvánku alebo zoznam."
+LOBBY_INFO_FRIENDS,Friends can also join from your name in their Steam friends list.,Kamaráti sa môžu pridať aj cez tvoje meno v zozname priateľov v Steame.
 LOBBY_INFO_INVITE,Nobody sees this crew. Only people who got an invite can join.,"Túto posádku nikto nevidí. Pridá sa len ten, kto dostal pozvánku."
 LOBBY_INFO_CLOSED,The door is shut. Whoever drops out can still come back.,"Dvere sú zavreté. Kto vypadne, môže sa vrátiť."
 LOBBY_VOYAGE,Voyage,Plavba
@@ -250,8 +247,6 @@ LOBBY_KICK_TITLE,Put {name} ashore?,Vysadiť hráča {name}?
 LOBBY_KICK_TEXT,They cannot come back into this crew.,Do tejto posádky sa už nevráti.
 LOBBY_PING,{ms} ms,{ms} ms
 MENU_REJOIN,Back to your crew,Späť k posádke
-MENU_RIVER_LOCKED,Win a voyage to open the next river.,Vyhraj plavbu a otvorí sa ďalšia rieka.
-PAUSE_CREW,Crew,Posádka
 PAUSE_TO_MENU_TEXT_CREW,The voyage goes on without you and a duck takes your oar. You can come back.,Plavba ide ďalej bez teba a tvoje veslo vezme kačka. Môžeš sa vrátiť.
 PAUSE_TO_MENU_TEXT_HOST,You are the captain: the voyage ends for everybody here. It is saved from the last boatyard for the whole crew.,Si kapitán: plavba sa tu skončí pre všetkých. Celá posádka ju má uloženú z poslednej lodenice.
 SETTINGS_VOICE,Voice chat,Hlasový chat
@@ -273,7 +268,7 @@ CONTRACT_DRY_DESC,Nobody falls into the river.,Nikto nespadne do rieky.
 CONTRACT_FULL_LOAD,The whole load,Všetko do jednej
 CONTRACT_FULL_LOAD_DESC,Load every crate on the dock and lose none.,Naložte všetky debny z móla a žiadnu nestraťte.
 CONTRACT_RHYTHM,Show rowers,Vzorní veslári
-CONTRACT_RHYTHM_DESC,Six strokes out of ten in sync.,Šesť záberov z desiatich do rytmu.
+CONTRACT_RHYTHM_DESC,Six strokes out of ten in sync.,Šesť záberov z desiatich v rytme.
 CONTRACT_ZOO,Goat farm,Kozia farma
 CONTRACT_ZOO_DESC,"Three more goats. Bring at least two, they like company.","Tri kozy navyše. Dovezte aspoň dve, majú rady spoločnosť."
 CONTRACT_ICEBOX,Cold drinks,Studené nápoje
@@ -288,3 +283,26 @@ POP_HOP,BAAA!,MÉÉÉ!
 POP_BLAST,FSSSHHH!,PŠŠŠŠ!
 POP_COLD,BRRR!,BRRR!
 POP_CALM,phew,uf
+TAG_YOU,YOU,TY
+HINT_LET_GO,"Braking! Let go, then tap",Brzdíš! Pusti a stláčaj
+HINT_STAND_BAIL,Stand up and bail water,Vstaň a vylievaj vodu
+HINT_LESSON,Row together and you go straight. Row alone and you turn.,"Spolu idete rovno. Kto vesluje sám, točí člnom."
+HINT_LESSON_SOLO,"You row, the duck copies you.","Ty vesluješ, kačka ťa napodobňuje."
+DOCK_MORE,"Load more, or sit down to cast off. {seconds} s",Nalož ďalšie alebo si sadni a vyrážame. {seconds} s
+DOCK_WAIT,Waiting for {name} to sit down. {seconds} s,"Čakáme, kým si sadne {name}. {seconds} s"
+LOBBY_INTRO_NO_STEAM,Steam is not running. Start it and restart the game to invite friends. At home you can join by address.,"Steam nie je spustený. Zapni ho a spusti hru znova, potom môžeš pozvať kamarátov. Doma sa dá pripojiť cez adresu."
+LOBBY_BY_ADDRESS,Join by address,Pripojiť sa cez adresu
+LOBBY_MORE,Who can join,Kto sa môže pridať
+LOBBY_CAST_OFF_ALONE,Cast off with a duck,Vyraziť s kačkou
+LOBBY_HOSTING_ALONE,Your friend must have the game open first. Then invite them.,Kamarát musí mať hru už spustenú. Potom ho pozvi.
+LOBBY_INVITE_FAILED,That crew is gone or full. Ask your friend for a new invite.,Tá posádka už nie je alebo je plná. Popros kamaráta o novú pozvánku.
+LOBBY_STEAM_FAILED,Steam did not answer. Is it online? Host again to play over the home network instead.,Steam neodpovedá. Je online? Ďalším stlačením založíš posádku cez domácu sieť.
+LOBBY_NO_ANSWER,Nobody answered. Is your friend still on the crew screen? Try again or ask for a new invite.,Nikto neodpovedal. Je kamarát ešte na obrazovke posádky? Skús to znova alebo ho popros o novú pozvánku.
+LOBBY_NO_ADDRESS,Type the address your friend sees on their crew screen.,"Napíš adresu, ktorú vidí kamarát na obrazovke posádky."
+SHOP_MORE,All parts,Všetky diely
+END_NEW_RIVER,New river: {river}!,Nová rieka: {river}!
+END_NEXT_HAT,Next hat: {hat}. {what} {now}/{goal},Ďalší klobúk: {hat}. {what} {now}/{goal}
+STAT_CRATES_DELIVERED,Crates delivered,Doručené debny
+STAT_SWIMS,Unplanned swims,Neplánované kúpanie
+STAT_SYNCED_STROKES,Strokes in sync,Zábery v rytme
+STAT_VOYAGES_WON,Voyages completed,Dokončené plavby

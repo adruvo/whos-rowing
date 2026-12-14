@@ -16,6 +16,7 @@ var boat_root: Node3D = Node3D.new()
 var boat: BoatModel = BoatModel.new()
 var air: RiverAir = RiverAir.new()
 var marks: LookMarks = LookMarks.new()
+var course: CourseLine = CourseLine.new()
 
 var _river: River
 var _players: Array[CharacterModel] = []
@@ -42,6 +43,7 @@ func _ready() -> void:
 	boat_root.add_child(boat)
 	add_child(effects)
 	add_child(marks)
+	add_child(course)
 	add_child(_wisp)
 
 
@@ -59,7 +61,7 @@ func setup_leg(river: River) -> void:
 ## Rebuilds the boat and the crew. hats: HatDefs id per player slot. Every seat gets its
 ## duck, shown while no player holds the oar, so a dropped rower is replaced at once.
 func setup_boat(seat_count: int, levels: Dictionary, hats: PackedStringArray) -> void:
-	boat.build(seat_count, levels)
+	boat.build(seat_count, levels, hats.size())
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
 	_players.clear()
@@ -232,6 +234,12 @@ func _speaker(who: int) -> CharacterModel:
 	return _players[who] if who >= 0 and who < _players.size() else null
 
 
+## Beside the own blade, a place for the button that moves it.
+func oar_side(seat: int) -> Vector3:
+	var at: Vector2 = BoatSpec.seat_position(seat)
+	return boat_root.to_global(Vector3(float(BoatSpec.seat_side(seat)) * 5.4, 0.3, 0.4 - at.y))
+
+
 func blade_position(seat: int) -> Vector3:
 	return boat.blade_position(seat)
 
@@ -270,6 +278,11 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	if scenery.fen != null:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
 	_place_wisp(snapshot, delta)
+	if slot >= 0:
+		var blind: bool = air.fog_amount() > 0.3 and not snapshot.sees(slot)
+		course.follow(_river, snapshot, LegSim.FOG_SIGHT if blind else INF, delta)
+	else:
+		course.hide()
 	effects.follow(snapshot, boat_root.position, _blades, delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
 

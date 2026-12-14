@@ -45,6 +45,23 @@ static func is_unlocked(id: String, stats: Dictionary, full_game: bool) -> bool:
 	return value >= UNLOCK_VALUES[index]
 
 
+## The locked hat that is closest: {"id", "stat", "now", "goal"}, empty when all are on
+## the shelf.
+static func next_goal(stats: Dictionary, full_game: bool) -> Dictionary:
+	var best: Dictionary = {}
+	var best_part: float = -1.0
+	for index: int in IDS.size():
+		var id: String = IDS[index]
+		if is_unlocked(id, stats, full_game) or (FULL_GAME_ONLY.has(id) and not full_game):
+			continue
+		var now: int = stats.get(UNLOCK_STATS[index], 0)
+		var part: float = float(now) / float(UNLOCK_VALUES[index])
+		if part > best_part:
+			best_part = part
+			best = {"id": id, "stat": UNLOCK_STATS[index], "now": now, "goal": UNLOCK_VALUES[index]}
+	return best
+
+
 static func unlocked(stats: Dictionary, full_game: bool) -> PackedStringArray:
 	var result: PackedStringArray = PackedStringArray()
 	for id: String in IDS:
