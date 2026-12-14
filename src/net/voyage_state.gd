@@ -46,11 +46,7 @@ static func is_yard(phase: int) -> bool:
 
 ## A number of the state, 0 when missing.
 static func number(state: Dictionary, key: String) -> int:
-	var raw: Variant = state.get(key, 0)
-	if raw is int or raw is float:
-		var value: float = raw
-		return int(value)
-	return 0
+	return Loose.number(state, key)
 
 
 static func text(state: Dictionary, key: String) -> String:

@@ -47,29 +47,21 @@ func to_dict() -> Dictionary:
 
 static func from_dict(data: Dictionary) -> LegResult:
 	var result: LegResult = LegResult.new()
-	result.outcome = clampi(_int(data, "outcome"), 0, Outcome.LATE) as Outcome
-	result.loaded = _int(data, "loaded")
-	result.delivered = _int(data, "delivered")
-	result.cargo_pay = _int(data, "cargo_pay")
-	result.time_bonus = _int(data, "time_bonus")
-	result.sync_bonus = _int(data, "sync_bonus")
-	result.dry_bonus = _int(data, "dry_bonus")
+	result.outcome = clampi(Loose.number(data, "outcome"), 0, Outcome.LATE) as Outcome
+	result.loaded = Loose.number(data, "loaded")
+	result.delivered = Loose.number(data, "delivered")
+	result.cargo_pay = Loose.number(data, "cargo_pay")
+	result.time_bonus = Loose.number(data, "time_bonus")
+	result.sync_bonus = Loose.number(data, "sync_bonus")
+	result.dry_bonus = Loose.number(data, "dry_bonus")
 	var raw_contract: Variant = data.get("contract", "")
 	if raw_contract is String:
 		var id: String = raw_contract
 		result.contract = id if ContractDefs.index_of(id) >= 0 else ""
-	result.contract_pay = _int(data, "contract_pay")
-	result.synced = _int(data, "synced")
-	result.swims = _int(data, "swims")
+	result.contract_pay = Loose.number(data, "contract_pay")
+	result.synced = Loose.number(data, "synced")
+	result.swims = Loose.number(data, "swims")
 	var raw: Variant = data.get("seconds", 0.0)
 	if raw is float or raw is int:
 		result.seconds = raw
 	return result
-
-
-static func _int(data: Dictionary, key: String) -> int:
-	var raw: Variant = data.get(key, 0)
-	if raw is int or raw is float:
-		var number: float = raw
-		return int(number)
-	return 0

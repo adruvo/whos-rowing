@@ -254,3 +254,25 @@ func test_same_inputs_give_the_same_path() -> void:
 		paths.append(Vector3(boat.position.x, boat.position.y, boat.heading))
 	assert_vector(paths[0]).is_equal(paths[1])
 	assert_float(paths[0].y).is_greater(River.DOCK_Y + 20.0)
+
+
+func test_the_current_swings_a_backward_boat_around() -> void:
+	var river: River = SimFixtures.straight(900.0, 11.0, 2.0)
+	var boat: BoatSim = _boat(river, 60.0)
+	boat.heading = 3.0
+	_run(boat, river, NONE, 30 * 12)
+	assert_float(absf(boat.drift_angle(river))).is_less(BoatSim.SWING_FULL)
+	# A boat that only points a little aside is left to its crew.
+	var calm: BoatSim = _boat(river, 60.0)
+	calm.heading = BoatSim.SWING_FROM * 0.8
+	_run(calm, river, NONE, 30)
+	assert_float(calm.heading).is_equal_approx(BoatSim.SWING_FROM * 0.8, 0.1)
+
+
+func test_hard_rowing_up_the_river_does_not_hold_the_boat() -> void:
+	var river: River = SimFixtures.straight(900.0, 11.0, 2.0)
+	var boat: BoatSim = _boat(river, 60.0)
+	boat.heading = 3.0
+	# Half of the full force is what steady strokes come to.
+	_run(boat, river, [0.5, 0.5], 30 * 20)
+	assert_float(boat.position.y).is_greater(64.0)

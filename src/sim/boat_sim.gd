@@ -23,6 +23,15 @@ const MAX_SPEED: float = 14.0
 const PINNED_TICKS: int = 180
 const SQUEEZE_TICKS: int = 90
 const FREE_DISTANCE: float = 3.0
+## The current swings a boat that lies across the river or points back up it around again,
+## so a crew that only hammers the button still gets somewhere. Nothing happens below
+## SWING_FROM (radians off the river), full strength is reached at SWING_FULL.
+const SWING: float = 1.5
+const SWING_FROM: float = 0.7
+const SWING_FULL: float = 1.7
+## Share of a forward stroke that is left when the bow points back up the river. Nobody
+## gets stuck by rowing hard against the current.
+const UPSTREAM: float = 0.35
 
 var position: Vector2 = Vector2.ZERO
 var heading: float = 0.0
@@ -147,13 +156,18 @@ func _apply_forces(
 	force -= side * relative.dot(side) * spec.drag_sideways * mass
 	force += ahead * spec.sail_force
 	var torque: float = -turn_rate * spec.drag_turn * inertia
+	var drift: float = drift_angle(river)
+	torque -= signf(drift) * SWING * smoothstep(SWING_FROM, SWING_FULL, absf(drift)) * inertia
 	var active: bool = false
+	var useful: float = lerpf(1.0, UPSTREAM, smoothstep(PI * 0.5, PI * 0.75, absf(drift)))
 	for seat: int in mini(forces.size(), spec.seat_count):
 		var offset: Vector2 = (
 			side * float(BoatSpec.seat_side(seat)) * BoatSpec.OAR_REACH
 			+ ahead * BoatSpec.seat_along(seat) * 0.4
 		)
 		var push: float = forces[seat] * spec.oar_force * spec.side_balance(seat)
+		if push > 0.0:
+			push *= useful
 		if braces[seat] > 0.0:
 			var flow: float = (point_velocity(offset) - water).dot(ahead)
 			push -= flow * BRACE_DRAG * braces[seat]

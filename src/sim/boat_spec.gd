@@ -30,17 +30,17 @@ var has_horn: bool = false
 ## levels: ShopCatalog id to how many times it was bought. players: humans aboard.
 static func from_upgrades(levels: Dictionary, players: int) -> BoatSpec:
 	var spec: BoatSpec = BoatSpec.new()
-	spec.seat_count = clampi(maxi(players, 2) + _level(levels, "spare_oar"), 2, MAX_SEATS)
-	spec.oar_force *= 1.0 + 0.18 * float(_level(levels, "big_blades"))
+	spec.seat_count = clampi(maxi(players, 2) + Loose.number(levels, "spare_oar"), 2, MAX_SEATS)
+	spec.oar_force *= 1.0 + 0.18 * float(Loose.number(levels, "big_blades"))
 	# More oars are stronger together, but each one counts for a little less.
 	spec.oar_force *= pow(2.0 / float(spec.seat_count), 0.55)
-	spec.drag_turn *= 1.0 + 0.45 * float(_level(levels, "keel"))
-	spec.rail_speed += 0.8 * float(_level(levels, "high_rails"))
-	spec.grip *= 1.0 + 0.35 * float(_level(levels, "grippy_deck"))
-	spec.hull_max += 40.0 * float(_level(levels, "hull_plates"))
-	spec.sail_force = 170.0 * float(_level(levels, "sail"))
-	spec.has_anchor = _level(levels, "anchor") > 0
-	spec.has_horn = _level(levels, "horn") > 0
+	spec.drag_turn *= 1.0 + 0.45 * float(Loose.number(levels, "keel"))
+	spec.rail_speed += 0.8 * float(Loose.number(levels, "high_rails"))
+	spec.grip *= 1.0 + 0.35 * float(Loose.number(levels, "grippy_deck"))
+	spec.hull_max += 40.0 * float(Loose.number(levels, "hull_plates"))
+	spec.sail_force = 170.0 * float(Loose.number(levels, "sail"))
+	spec.has_anchor = Loose.number(levels, "anchor") > 0
+	spec.has_horn = Loose.number(levels, "horn") > 0
 	return spec
 
 
@@ -74,11 +74,3 @@ func mass(cargo_mass: float) -> float:
 
 func inertia(cargo_mass: float) -> float:
 	return mass(cargo_mass) * inertia_scale
-
-
-static func _level(levels: Dictionary, id: String) -> int:
-	var raw: Variant = levels.get(id, 0)
-	if raw is int or raw is float:
-		var number: float = raw
-		return int(number)
-	return 0

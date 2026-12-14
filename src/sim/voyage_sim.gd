@@ -6,6 +6,9 @@ extends RefCounted
 
 enum Phase { LEG, RESULT, SHOP, ENDED }
 
+## Part of the hull every boat has at least when it leaves the boatyard.
+const YARD_HULL: float = 0.5
+
 var river_index: int = 0
 var player_count: int = 1
 var seed_value: int = 0
@@ -176,26 +179,28 @@ func hear(slot: int, call: int) -> void:
 
 
 ## A player is done with the result or the shop. When everyone is, the voyage moves on.
+## After the end it means "one more": see is_everyone_ready().
 func set_ready(slot: int) -> void:
-	if slot < 0 or slot >= ready.size():
-		return
-	if phase != Phase.RESULT and phase != Phase.SHOP:
+	if slot < 0 or slot >= ready.size() or phase == Phase.LEG:
 		return
 	ready[slot] = 1
 	_move_on_if_ready()
 
 
-func _move_on_if_ready() -> void:
-	if phase != Phase.RESULT and phase != Phase.SHOP:
-		return
+## True when nobody who is here has to be waited for.
+func is_everyone_ready() -> bool:
 	var here: int = 0
 	for slot: int in player_count:
 		if away[slot] == 1:
 			continue
 		here += 1
 		if ready[slot] == 0:
-			return
-	if here == 0:
+			return false
+	return here > 0
+
+
+func _move_on_if_ready() -> void:
+	if (phase != Phase.RESULT and phase != Phase.SHOP) or not is_everyone_ready():
 		return
 	ready.fill(0)
 	if phase == Phase.RESULT:
@@ -207,6 +212,8 @@ func _move_on_if_ready() -> void:
 
 func _open_yard() -> void:
 	phase = Phase.SHOP
+	# The yard patches the worst holes for free: a bad leg must not doom the next one.
+	hull = maxf(hull_now(), hull_max() * YARD_HULL)
 	contract = ""
 	offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
 
@@ -239,11 +246,13 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	var river: int = saved_river(data)
 	if river < 0:
 		return null
-	var voyage: VoyageSim = VoyageSim.new(river, players, _int(data, "seed"), leg_limit, false)
-	voyage.leg_index = clampi(_int(data, "leg"), 0, voyage.leg_total - 1)
+	var voyage: VoyageSim = VoyageSim.new(
+		river, players, Loose.number(data, "seed"), leg_limit, false
+	)
+	voyage.leg_index = clampi(Loose.number(data, "leg"), 0, voyage.leg_total - 1)
 	if voyage.is_last_leg():
 		return null
-	voyage.coins = maxi(_int(data, "coins"), 0)
+	voyage.coins = maxi(Loose.number(data, "coins"), 0)
 	var raw_hull: Variant = data.get("hull", -1.0)
 	if raw_hull is float or raw_hull is int:
 		voyage.hull = raw_hull
@@ -252,17 +261,17 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 		var saved: Dictionary = raw_upgrades
 		for id: String in ShopCatalog.IDS:
 			if saved.has(id):
-				voyage.upgrades[id] = clampi(_int(saved, id), 0, 9)
-	voyage.earned = _int(data, "earned")
-	voyage.delivered = _int(data, "delivered")
-	voyage.loaded = _int(data, "loaded")
-	voyage.swims = _int(data, "swims")
-	voyage.synced = _int(data, "synced")
+				voyage.upgrades[id] = clampi(Loose.number(saved, id), 0, 9)
+	voyage.earned = Loose.number(data, "earned")
+	voyage.delivered = Loose.number(data, "delivered")
+	voyage.loaded = Loose.number(data, "loaded")
+	voyage.swims = Loose.number(data, "swims")
+	voyage.synced = Loose.number(data, "synced")
 	var raw_last: Variant = data.get("last", {})
 	if raw_last is Dictionary:
 		var last: Dictionary = raw_last
 		voyage.last_result = LegResult.from_dict(last)
-	voyage.contracts_done = _int(data, "contracts")
+	voyage.contracts_done = Loose.number(data, "contracts")
 	voyage._open_yard()
 	var taken: Variant = data.get("contract", "")
 	if taken is String:
@@ -307,11 +316,3 @@ func _finish_leg() -> void:
 		won = true
 	else:
 		phase = Phase.RESULT
-
-
-static func _int(data: Dictionary, key: String) -> int:
-	var raw: Variant = data.get(key, 0)
-	if raw is int or raw is float:
-		var number: float = raw
-		return int(number)
-	return 0
