@@ -4,6 +4,8 @@ extends Node
 
 ## Longest wait for a scene or panel that should come, real seconds.
 const PATIENCE: float = 20.0
+## A frame of this many milliseconds is seen as a stutter.
+const HITCH: int = 50
 
 ## Scenario name from the command line.
 var argument: String = "smoke"
@@ -21,6 +23,9 @@ var _port: int = EnetTransport.DEFAULT_PORT
 var _frames: PackedFloat32Array = PackedFloat32Array()
 var _measure: bool = false
 var _last_usec: int = 0
+## --album=N: a picture every N game seconds, to read a whole session like a comic.
+var _album: float = 0.0
+var _album_wait: float = 1.0
 
 
 func _ready() -> void:
@@ -32,7 +37,8 @@ func _ready() -> void:
 	var port: String = DevTools.argument(arguments, "--port")
 	if not port.is_empty():
 		_port = port.to_int()
-	_out_dir = "res://out/%s" % argument
+	_album = DevTools.argument(arguments, "--album").to_float()
+	_out_dir = "res://out/%s%s" % [argument, DevTools.argument(arguments, "--out")]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	# Keeps Godot from importing the screenshots as project assets.
 	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
@@ -44,7 +50,8 @@ func _ready() -> void:
 		if FileAccess.file_exists(path) and not keep_files:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(settings_path)
-	Settings.set_language("en")
+	var language: String = DevTools.argument(arguments, "--lang")
+	Settings.set_language(language if not language.is_empty() else "en")
 	Settings.set_music_volume(0.3)
 	Save.use_path(save_path)
 	await _run()
@@ -55,7 +62,12 @@ func _ready() -> void:
 	get_tree().quit(1 if _failed else 0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _album > 0.0 and Engine.get_process_frames() > 30:
+		_album_wait -= delta
+		if _album_wait <= 0.0:
+			_album_wait = _album
+			_shot("t")
 	var now: int = Time.get_ticks_usec()
 	if _measure and _last_usec > 0:
 		_frames.append(float(now - _last_usec) / 1000.0)
@@ -104,10 +116,13 @@ func _report_frames() -> void:
 		total += value
 	var p95: float = sorted[int(float(sorted.size()) * 0.95)]
 	var worst: float = sorted[sorted.size() - 1]
+	var hitches: int = 0
+	for value: float in _frames:
+		hitches += 1 if value > HITCH else 0
 	print(
 		(
-			"FRAMES (%s, vsync on): n=%d avg=%.2f ms p95=%.2f ms max=%.2f ms"
-			% [argument, _frames.size(), total / float(_frames.size()), p95, worst]
+			"FRAMES (%s, vsync on): n=%d avg=%.2f ms p95=%.2f ms max=%.2f ms, %d over %d ms"
+			% [argument, _frames.size(), total / float(_frames.size()), p95, worst, hitches, HITCH]
 		)
 	)
 
@@ -197,6 +212,8 @@ func _shot(label: String) -> void:
 	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
 	if error != OK:
 		_fail("cannot save %s" % file)
+	# Saving a picture takes longer than a frame. That is not a hitch of the game.
+	_last_usec = 0
 
 
 func _expect_scene(scene_name: String) -> void:

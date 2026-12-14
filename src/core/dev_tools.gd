@@ -2,6 +2,7 @@ class_name DevTools
 extends RefCounted
 ## Starts development tools from user command line arguments (after "--"):
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
+##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
@@ -9,6 +10,7 @@ extends RefCounted
 
 const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
+	"--first": "res://tools/first_minutes.gd",
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",
 	"--bench": "res://tools/bench.gd",

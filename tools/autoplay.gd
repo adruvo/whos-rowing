@@ -531,7 +531,8 @@ func _steam() -> void:
 	print("STEAM access after hosting: %s" % access)
 	if access != "friends":
 		_fail("a new lobby should be for friends")
-	await _focus("Access")
+	await _focus("More")
+	await _key(KEY_ENTER)
 	await _key(KEY_RIGHT)
 	await _wait(0.4)
 	print("STEAM access after one step: %s" % lobby.get_data(PlatformLobby.ACCESS_KEY))

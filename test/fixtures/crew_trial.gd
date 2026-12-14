@@ -7,6 +7,10 @@ const SHOPPING: Array[String] = ["high_rails", "repair", "hull_plates", "grippy_
 ## Pointing this far away from the river counts as "the boat is sideways".
 const SIDEWAYS: float = PI * 0.3
 
+## No way made down the river for this long counts as being stuck.
+const STUCK_TICKS: int = 20 * LegSim.TICKS_PER_SECOND
+const STUCK_METERS: float = 4.0
+
 var talks: bool = true
 var voyages: int = 0
 var won: int = 0
@@ -31,6 +35,12 @@ var fog_ticks: int = 0
 var water: float = 0.0
 var condition: float = 0.0
 var distance: float = 0.0
+## Times the boat got nowhere for 20 seconds, and where (river/leg/meter).
+var stuck: int = 0
+var stuck_at: PackedStringArray = PackedStringArray()
+
+var _mark_y: float = 0.0
+var _mark_tick: int = 0
 
 
 func play(
@@ -66,6 +76,7 @@ func play(
 			fog_bumps += leg.bumps - before
 		worst_water = maxf(worst_water, leg.bilge.level)
 		if leg.phase == LegSim.Phase.RIVER:
+			_watch_stuck(voyage, leg)
 			var drift: float = absf(leg.boat.drift_angle(leg.river))
 			sideways_ticks += 1 if drift > SIDEWAYS else 0
 			if drift > PI * 0.5 and not across:
@@ -80,6 +91,16 @@ func play(
 	contracts += voyage.contracts_done
 	earned += voyage.earned
 	return voyage
+
+
+func _watch_stuck(voyage: VoyageSim, leg: LegSim) -> void:
+	var y: float = leg.boat.position.y
+	if leg.river_ticks <= 1 or absf(y - _mark_y) > STUCK_METERS:
+		_mark_y = y
+		_mark_tick = leg.river_ticks
+	elif leg.river_ticks - _mark_tick == STUCK_TICKS:
+		stuck += 1
+		stuck_at.append("%d/%d/%d" % [voyage.river_index, voyage.leg_index, roundi(y)])
 
 
 func sideways_share() -> float:
@@ -106,6 +127,8 @@ func report() -> String:
 	var coins: float = float(earned) / maxf(float(voyages), 1.0)
 	var parts: PackedStringArray = [
 		"won %d/%d (sunk %d late %d)" % [won, voyages, sunk, late],
+		"arrived %d%%" % roundi(100.0 - 100.0 * float(sunk + late) / maxf(float(legs), 1.0)),
+		"stuck %d %s" % [stuck, " ".join(stuck_at)],
 		"sideways %d%%" % roundi(sideways_share() * 100.0),
 		"spins %.1f" % per_leg(spins),
 		"bumps %.1f" % per_leg(bumps),

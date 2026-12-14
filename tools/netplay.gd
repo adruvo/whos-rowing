@@ -7,12 +7,16 @@ extends "res://tools/playtest_base.gd"
 ## voyage), --crew=N (players to wait for), and a simulated connection: --delay=N (round
 ## trip in ms), --jitter=N (ms), --loss=N (percent). The connection is scaled with the
 ## speed, so the game feels it the same at any speed.
+## --clumsy: everybody rows badly and losing is fine, to see a first evening with friends
+## (with --album=N --lang=sk --out=NAME, see playtest_base.gd).
 ## All write out/<role>/track.csv; tools/net_compare.gd checks that they saw the same.
 ##
 ## Run: tools\net_test.cmd
 
 const SEED: int = 4242
 const TRACK_SECONDS: float = 0.25
+## The host writes down every tick, so a guest's row always finds its partner.
+const HOST_TRACK_SECONDS: float = 0.03
 ## Own input must be on screen after at most this many frames.
 const MAX_RESPONSE_FRAMES: int = 2
 
@@ -27,6 +31,7 @@ var _press_msec: int = -1
 var _press_leg: int = -1
 var _response: PackedInt32Array = PackedInt32Array()
 var _confirm: PackedInt32Array = PackedInt32Array()
+var _clumsy: bool = false
 
 
 func _process(delta: float) -> void:
@@ -38,7 +43,7 @@ func _process(delta: float) -> void:
 	var shown: LegSnapshot = _game().shown()
 	if _track_wait > 0.0 or shown.oar_phase.is_empty():
 		return
-	_track_wait = TRACK_SECONDS
+	_track_wait = HOST_TRACK_SECONDS if argument == "host" else TRACK_SECONDS
 	var newest: LegSnapshot = _game().snapshot()
 	_track.store_line(
 		(
@@ -58,6 +63,7 @@ func _process(delta: float) -> void:
 
 
 func _run() -> void:
+	_clumsy = not DevTools.argument(OS.get_cmdline_user_args(), "--clumsy").is_empty()
 	if argument == "host":
 		await _host()
 	else:
@@ -118,6 +124,8 @@ func _host() -> void:
 		return
 	var game: Game = _game()
 	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	if _clumsy:
+		game.pilots[0].style = AutoPilot.Style.CHAOS
 	var started: int = Time.get_ticks_msec()
 	Engine.time_scale = _speed
 	var leg_index: int = 0
@@ -153,7 +161,7 @@ func _host() -> void:
 		)
 	)
 	_report_frames()
-	if not game.voyage.won:
+	if not game.voyage.won and not _clumsy:
 		_fail("the crew voyage should be won")
 	# Give the guest time to see the end before the session closes.
 	await _wait(4.0)
@@ -233,7 +241,7 @@ func _client() -> void:
 		)
 	)
 	_report_response(game)
-	if game.state.get("won", false) != true:
+	if game.state.get("won", false) != true and not _clumsy:
 		_fail("the guest should see the voyage won")
 
 
@@ -287,12 +295,16 @@ func _guest_row(snapshot: LegSnapshot, slot: int) -> void:
 	var error: float = wrapf(wanted - snapshot.boat_heading, -PI, PI)
 	var hint: float = clampf(error * 2.2 - snapshot.boat_turn * 0.7, -1.0, 1.0)
 	var want: float = hint * float(BoatSpec.seat_side(slot))
+	if _clumsy:
+		want *= 0.2
 	_back = want > AutoPilot.BACK_STEER
 	if not _back and want > AutoPilot.REST_STEER:
 		_rest = 6
 		return
 	_hold = OarSim.PULL_TICKS + 1
 	_rest = AutoPilot.REST_TICKS + _hold
+	if _clumsy:
+		_rest += randi_range(0, 24)
 	_press_frame = Engine.get_process_frames()
 	_press_msec = Time.get_ticks_msec()
 	_press_leg = _game().state_int("leg")

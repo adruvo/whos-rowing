@@ -7,7 +7,8 @@ extends RefCounted
 enum Task { FETCH, CARRY, PLACE, SEAT }
 ## How the pilot rows. NORMAL: on its own, along the safe lane. TOGETHER: on one shared
 ## beat, steering with power. CHAOS: own rhythm, hardly looks where the boat goes.
-enum Style { NORMAL, TOGETHER, CHAOS }
+## MASH: hammers the button and never steers, like somebody who was told nothing.
+enum Style { NORMAL, TOGETHER, CHAOS, MASH }
 
 const ARRIVE: float = 0.2
 const LOAD_LIMIT: int = 8
@@ -153,6 +154,12 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 		return
 	if style == Style.CHAOS:
 		_row_in_chaos(leg, me)
+		return
+	if style == Style.MASH:
+		_back = false
+		_power = 1.0
+		_hold = _rng.range_int(3, 14)
+		_rest = _rng.range_int(3, 12)
 		return
 	if leg.oars[me.seat].is_busy():
 		return
