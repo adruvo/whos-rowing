@@ -10,6 +10,8 @@ signal continue_pressed
 var _coins: Label
 var _buttons: Dictionary[String, Button] = {}
 var _states: Dictionary[String, Label] = {}
+## The price labels: dim when the part cannot be bought, so a yellow price means "you can".
+var _prices: Dictionary[String, Label] = {}
 var _contracts: Dictionary[String, ContractCard] = {}
 var _continue: Button
 var _description: Label
@@ -104,6 +106,7 @@ func refresh(state: Dictionary) -> void:
 		var level: int = VoyageState.number(upgrades, id)
 		var reason: String = ShopCatalog.blocked_reason(id, level, coins, missing)
 		_buttons[id].disabled = not reason.is_empty()
+		_prices[id].modulate.a = 1.0 if reason.is_empty() else 0.4
 		var limit: int = ShopCatalog.max_level(id)
 		var owned: String = "%d/%d" % [level, limit] if limit > 0 else ""
 		_states[id].text = (
@@ -185,6 +188,7 @@ func _item(id: String, explained: bool) -> Control:
 	button.add_child(owned)
 	_buttons[id] = button
 	_states[id] = owned
+	_prices[id] = price
 	return button
 
 
