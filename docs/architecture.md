@@ -168,16 +168,22 @@ guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the meas
 
 ### The view
 
-`WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river,
-`RiverCamera` follows and swings to the side at waterfalls, `RiverEffects` pools foam,
-splashes and chips, `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
+`WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river and the
+banks (`ground` gives the real height of the bank mesh), `RiverWoods` the trees of each river
+(pines, leafy trees, snow caps), `BankDress` the small things along the water per river
+(pebbles, grass, flowers, bushes, boulders, leaves, snow, ice slabs) as MultiMeshes in 32 m
+pieces; small things are drawn only near the camera. `RiverCamera` follows and swings to the side at
+waterfalls, `RiverEffects` pools foam, droplet bursts that streak and fade, chips, and draws the
+V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
 carries crates and people in an arc when their state changes, `PopBoard` places floating
 texts. `RiverAir` sets light and fog per river,
 `FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
 everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
 `CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
-oar, `GameHints` picks the words. `GamePanels` builds the panel of a phase.
+oar, `GameHints` picks the words (none while a panel is open). `Hud` breaks a banner longer
+than `BANNER_WIDTH` into even lines. `GameFeedback` lets words for the same mishap take turns
+and rocks the crew (`CharacterModel.wobble`) and the crates on every knock. `GamePanels` builds the panel of a phase.
 `BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`.
 `RiverHazards` draws the floes (one MultiMesh, moved from the smoothed clock) and turns the
 whirlpools. `VoyageChoice` (river or daily river, boat,

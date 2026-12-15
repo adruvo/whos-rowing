@@ -34,6 +34,45 @@ Milestones:
 3. **Content** (done in 0.4.0): rivers five and six, five cargo types, eight add-ons, cosmetics.
 4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
    0.9.0 is the release candidate of the game itself; the store side waits for the owner.
+   0.9.1 is a polish round on look, words and feel; the owner judges the game not ready for 1.0.
+
+## Done in the polish round (0.9.1)
+
+The owner found the game not ready for 1.0: models plain up close, the hint line too wide.
+
+- **Banks**: more bank lines near the water (the meadow rolls instead of one big facet), a wet
+  sand line, patches of lighter and darker grass along the river, cliffs in layers. `BankDress`
+  puts the small things along the water per river: pebbles at the edge, grass tufts, flowers,
+  bushes, boulders; snow lumps and ice slabs on Icebell Inlet, fallen leaves on Corkscrew Run,
+  stones at the foot of the gorge walls. Everything stands on the real bank (`RiverScenery.ground`).
+- **Trees** (`RiverWoods`): pines with a lighter fringe under every tier and roots, round leafy
+  trees mixed in where there is a meadow, snow on the pines of Icebell Inlet. Rocks are wet and
+  dark at the water line, with moss or snow on top.
+- **Identity per river**: Corkscrew Run became an autumn wood in golden evening light (it looked
+  like Mellow Creek), Thunder Falls got a cool grey sky.
+- **Water**: droplets of a splash streak along their flight and fade out instead of flying as
+  white balls, a big splash throws a crown; the wake is a V of two foam arms that leave the bow
+  and spread; foam puffs are flatter.
+- **Close-up**: plank seams with a lit edge along every hull, crates with board grooves, a
+  diagonal brace and nails.
+- **Crew**: breathing while idle, a knock rocks everybody from side to side, stars circle the
+  head of a stunned rower. Crates on deck jump at every knock.
+- **Comedy**: new sounds made in code, a cartoon spring on knocks, bubbles under water, a plop for
+  a crate overboard; the words for the same mishap take turns (CRUNCH!, OOF!, WHOOPS!; SPLASH!,
+  MAN OVERBOARD!, SWIM TIME!).
+- **Words**: the dock and river lines are short (both languages) and a line longer than 760 px
+  breaks into even lines. With a result, boatyard or end panel open the rowing keys, the oar
+  ring and the line are hidden (they used to show "Space Row" under the boatyard).
+- `tools\autoplay.cmd WxH rivers` takes the same moments on all six rivers for before and after
+  pictures (`--out=_before`, `--out=_after`).
+- No save format or protocol change (everything is in the view).
+- `tools\bench.cmd` (busiest leg, 1920x1080, vsync off, same PC, other jobs running, so the old
+  build was measured again in the same hour): 2.92 ms average frame before, 3.33 ms after (p95
+  3.75 to 4.08 ms, worst 6.2 to 6.7 ms), 227 to 246 draw calls; 1280x800 3.6 ms. Far inside the
+  16.7 ms of 60 fps. The cut to a new leg grew from about 130 to about 215 ms (the banks are
+  dressed there; the meshes are now built once).
+- A guest in Slovak (host and guest on localhost, clumsy crew, demo voyage) and the stock
+  `tools\net_test.cmd` in English: both won, own stroke on screen after 2 frames at worst.
 
 ## Done in the release candidate round (0.9.0)
 
@@ -287,7 +326,10 @@ From the second round, not repeated for this milestone:
 - Pad prompts are text names, not button pictures. The Steam Deck is told apart only by the
   `SteamDeck` environment variable Steam sets; never checked on a real Deck.
 - The hats, paints and pennants are built from primitives like the rest; the hulls and rowers
-  got close-up detail in 0.9.0, the hats did not.
+  got close-up detail in 0.9.0 and 0.9.1, the hats did not.
+- The new sounds (spring, bubbles, plop) were checked by numbers and tests, not by a listener.
+- The cut to a new leg takes about 215 ms, a visible hitch on slow machines. The
+  bank dressing could be built over a few frames.
 
 ## Next
 
