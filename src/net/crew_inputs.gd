@@ -7,6 +7,14 @@ extends RefCounted
 var _queues: Dictionary[int, InputQueue] = {}
 
 
+## One input per player slot, no more.
+static func fit(inputs: Array[PlayerInput], players: int) -> void:
+	while inputs.size() < players:
+		inputs.append(PlayerInput.new())
+	while inputs.size() > players:
+		inputs.pop_back()
+
+
 func clear() -> void:
 	_queues.clear()
 

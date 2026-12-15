@@ -92,12 +92,20 @@ func _draw_tag(who: int, at: Vector2, full: float) -> void:
 	var mine: bool = who == _slot
 	var color: Color = CharacterModel.shirt_of(who)
 	if mine:
+		# Big enough to find the own rower among four at a glance, long after the names.
+		var now: float = float(Time.get_ticks_msec()) / 1000.0
+		var hop: float = 0.0 if Juice.reduced_motion else absf(sin(now * 3.0)) * 8.0
+		var top: Vector2 = at - Vector2(0.0, hop)
 		var tip: PackedVector2Array = [
-			at + Vector2(-17.0, -20.0), at + Vector2(17.0, -20.0), at + Vector2(0.0, 2.0)
+			top + Vector2(-26.0, -32.0), top + Vector2(26.0, -32.0), top + Vector2(0.0, 2.0)
 		]
 		var rim: PackedVector2Array = [
-			at + Vector2(-24.0, -24.0), at + Vector2(24.0, -24.0), at + Vector2(0.0, 9.0)
+			top + Vector2(-35.0, -37.0), top + Vector2(35.0, -37.0), top + Vector2(0.0, 11.0)
 		]
+		var shade: PackedVector2Array = [
+			top + Vector2(-35.0, -31.0), top + Vector2(35.0, -31.0), top + Vector2(0.0, 17.0)
+		]
+		draw_colored_polygon(shade, Color(Palette.BACKGROUND_DEEP, 0.6))
 		draw_colored_polygon(rim, Palette.TEXT)
 		draw_colored_polygon(tip, color)
 	if full <= 0.0:
@@ -109,6 +117,8 @@ func _draw_tag(who: int, at: Vector2, full: float) -> void:
 		at + Vector2(-wide * 0.5 - 18.0, -HEIGHT - (22.0 if mine else 0.0)),
 		Vector2(wide + 36.0, HEIGHT)
 	)
+	if mine:
+		plate.position.y -= 14.0
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(color if mine else Palette.BACKGROUND_DEEP, 0.92 * full)
 	box.border_color = Color(Palette.TEXT if mine else color, full)

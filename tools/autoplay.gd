@@ -95,6 +95,8 @@ func _smoke() -> void:
 	game.pilots[0] = AutoPilot.new(0, 3, 0.5)
 	Engine.time_scale = _speed
 	await _until(func() -> bool: return game.voyage.leg.phase == LegSim.Phase.RIVER, 120.0)
+	# Real time from here: a hit-stop at the crash would restore a fast scale.
+	Engine.time_scale = 1.0
 	game.voyage.leg.boat.hull = 0.5
 	# Shoved at the bank until it hits: the real collision and sinking rules decide.
 	await _until(
@@ -104,7 +106,10 @@ func _smoke() -> void:
 		60.0
 	)
 	Engine.time_scale = 1.0
-	await _wait(1.2)
+	# The boat goes down with the crew before the end panel opens.
+	await _wait(0.6)
+	await _shot("end_sinking")
+	await _wait(1.0)
 	await _expect_node("EndPanel")
 	if game.voyage.won:
 		_fail("the sunk voyage should be lost")

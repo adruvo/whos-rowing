@@ -7,6 +7,11 @@ extends Camera3D
 const FALL_LEAD: float = 5.0
 const FALL_SWING: float = 1.8
 const FALL_LINGER: float = 0.55
+## When a leg is over the camera rises and steps back for a look at the whole boat, above
+## the finish line, and keeps that view behind the panels.
+const DONE_BACK: float = 3.5
+const DONE_UP: float = 5.0
+const DONE_SECONDS: float = 1.2
 
 ## Extra pull back and side step, for the menu backdrop.
 var distance: float = 1.0
@@ -19,12 +24,14 @@ var _swing: float = 0.0
 var _linger: float = 0.0
 var _swing_side: float = 1.0
 var _focus: Vector3 = Vector3.ZERO
+var _done: float = 0.0
 
 
 func reset() -> void:
 	_ready_once = false
 	_swing = 0.0
 	_linger = 0.0
+	_done = 0.0
 
 
 func add_shake(amount: float) -> void:
@@ -42,8 +49,11 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	var docked: bool = snapshot.phase == LegSim.Phase.DOCK
 	_update_swing(river, snapshot, delta)
 	var part: float = smoothstep(0.0, 1.0, _swing)
-	var back: float = lerpf(8.2 if docked else 10.6, 10.5, part)
-	var up: float = lerpf(7.4 if docked else 8.6, 4.2, part)
+	var over: bool = snapshot.phase == LegSim.Phase.DONE
+	_done = move_toward(_done, 1.0 if over else 0.0, delta / DONE_SECONDS)
+	var rise: float = smoothstep(0.0, 1.0, _done) * (1.0 - part)
+	var back: float = lerpf(8.2 if docked else 10.6, 10.5, part) + DONE_BACK * rise
+	var up: float = lerpf(7.4 if docked else 8.6, 4.2, part) + DONE_UP * rise
 	var ahead: float = lerpf(0.4 if docked else 4.0, 0.0, part)
 	var sideways: float = lerpf((-2.2 if docked else 0.0) + side, 0.0, part)
 	if not _ready_once:

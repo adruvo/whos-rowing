@@ -17,6 +17,10 @@ var world: WorldView
 var hud: Hud
 var calls: CrewCalls
 var my_slot: int = 0
+## Names of the crew by slot. With two or more a mishap names who did it.
+var names: PackedStringArray = PackedStringArray()
+## Set when the leg ended on screen (arrived or sunk): the game holds the panel a moment.
+var arrived: bool = false
 ## Hit-stop slows the whole engine, so only solo games use it.
 var allow_hit_stop: bool = true
 
@@ -49,7 +53,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			_slip(event)
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
-			hud.pop(hud.tr("POP_CRAB"), at, Palette.CORAL)
+			hud.pop(_blame(hud.tr("POP_CRAB"), _rower(snapshot, event.who)), at, Palette.CORAL)
 		SimEvent.Type.BUMP:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
@@ -187,19 +191,19 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"glug", 0.15)
 			world.splash(event.position, 1.3)
 			world.wobble_crew(0.35)
-			hud.pop(hud.tr(next_key(SPLASH_KEYS)), at, Palette.WATER)
+			hud.pop(_blame(hud.tr(next_key(SPLASH_KEYS)), event.who), at, Palette.WATER)
 		SimEvent.Type.CLIMB:
 			Audio.play_sfx(&"place", 0.1)
 			world.squash_player(event.who)
 		SimEvent.Type.PULL:
 			Audio.play_sfx(&"grab", 0.1)
 			world.squash_player(event.who)
-			hud.pop(hud.tr("POP_HEAVE"), at, Palette.positive())
+			hud.pop(_blame(hud.tr("POP_HEAVE"), roundi(event.value)), at, Palette.positive())
 		SimEvent.Type.BONK:
 			Audio.play_sfx(&"thunk", 0.1)
 			Audio.play_sfx(&"boing", 0.2)
 			world.add_shake(0.5)
-			hud.pop(hud.tr("POP_BONK"), at, Palette.CORAL)
+			hud.pop(_blame(hud.tr("POP_BONK"), event.who), at, Palette.CORAL)
 		SimEvent.Type.RESCUE:
 			Audio.play_sfx(&"quack")
 			hud.pop(hud.tr("POP_RESCUE"), at, Palette.ACCENT)
@@ -232,16 +236,48 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"sync")
 			hud.pop(hud.tr("POP_CAST_OFF"), at, Palette.ACCENT)
 		SimEvent.Type.FINISH:
-			# The panel that opens on the same tick plays the fanfare or the sting.
+			# The panel opens a moment later and plays the fanfare or the sting.
+			arrived = true
 			world.cheer(2.5)
+			Audio.play_sfx(&"hooray")
+			var high: Vector2 = world.project(snapshot.boat_position, 4.6)
+			hud.pop(hud.tr("POP_ARRIVED"), high, Palette.ACCENT, "arrived")
 		SimEvent.Type.SUNK:
-			pass  # The end panel opens on the same tick and plays the sting of a lost voyage.
+			# Sunk or too late: the boat goes down before the end panel opens.
+			arrived = true
+			if snapshot.outcome != LegResult.Outcome.LATE:
+				Audio.play_sfx(&"glug")
+				Audio.play_sfx(&"splash_big", 0.1)
+				var low: Vector2 = world.project(snapshot.boat_position, 3.6)
+				hud.pop(hud.tr("POP_SUNK"), low, Palette.WATER, "arrived")
 		SimEvent.Type.HONK:
 			Audio.play_sfx(&"honk" if event.value > 0.5 else &"shout", 0.05)
 			hud.pop(hud.tr("POP_HONK" if event.value > 0.5 else "POP_HEY"), at, Palette.ACCENT)
 		SimEvent.Type.DENY:
 			if event.who == my_slot:
 				Audio.play_sfx(&"deny")
+
+
+## True once after the leg ended on screen.
+func take_arrival() -> bool:
+	var was: bool = arrived
+	arrived = false
+	return was
+
+
+## In a crew a mishap names the player: "Anna: TOO FAST!". The own one says YOU.
+func _blame(text: String, slot: int) -> String:
+	if names.size() < 2 or slot < 0 or slot >= names.size():
+		return text
+	var who: String = hud.tr("TAG_YOU") if slot == my_slot else names[slot].left(CrewTags.LONGEST)
+	return hud.tr("POP_WHO").format({"name": who, "what": text})
+
+
+## The player at an oar, -1 for a duck.
+static func _rower(snapshot: LegSnapshot, seat: int) -> int:
+	if seat < 0 or seat >= snapshot.oar_owner.size():
+		return -1
+	return snapshot.oar_owner[seat]
 
 
 ## The boat comes down: a crown of water all around the hull.

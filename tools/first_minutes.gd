@@ -49,8 +49,14 @@ func _run() -> void:
 			continue
 		seen = phase
 		Engine.time_scale = 1.0
-		await _wait(1.8)
 		var label: String = VoyageSim.Phase.keys()[phase]
+		if phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.ENDED:
+			# The moment at the finish (or of going down) before the panel opens.
+			await _wait(0.7)
+			await _shot(label.to_lower() + "_arrival")
+			await _wait(1.1)
+		else:
+			await _wait(1.8)
 		await _shot(label.to_lower())
 		if phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP:
 			await _key(KEY_ENTER)

@@ -10,6 +10,9 @@ const PLAYER_ARC: float = 0.9
 const LIP_KICK: float = 4.6
 ## A world in this group is still building its leg; SceneRouter keeps the fade up for it.
 const LOADING_GROUP: StringName = &"world_loading"
+## A sunk boat goes this deep (m) over SINK_SECONDS, bow up, the crew still aboard.
+const SINK_DEPTH: float = 0.95
+const SINK_SECONDS: float = 1.6
 
 var scenery: RiverScenery = RiverScenery.new()
 var camera: RiverCamera = RiverCamera.new()
@@ -34,6 +37,8 @@ var _time: float = 0.0
 var _jolt: float = 0.0
 var _pitch: float = 0.0
 var _joy: float = 0.0
+## 0 afloat, 1 sunk (only after a leg that ended with the boat sinking).
+var _sink: float = 0.0
 var _crate_height: PackedFloat32Array = PackedFloat32Array()
 var _crate_hops: Array[Hop] = []
 var _player_hops: Array[Hop] = []
@@ -70,6 +75,7 @@ func _ready() -> void:
 ## per frame from now on; is_loading() says when it is there.
 func setup_leg(river: River) -> void:
 	_river = river
+	_sink = 0.0
 	if not _loader.has_for(river):
 		_loader.start(river, self)
 		begin_loading()
@@ -454,8 +460,14 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	roll -= snapshot.roll * 0.3
 	if not calm:
 		roll += sin(_time * 1.3) * 0.025 + sin(_time * 31.0) * _jolt * 0.08
+	var sinking: bool = (
+		snapshot.phase == LegSim.Phase.DONE and snapshot.outcome == LegResult.Outcome.SUNK
+	)
+	_sink = move_toward(_sink, 1.0 if sinking else 0.0, delta / SINK_SECONDS)
+	var down: float = smoothstep(0.0, 1.0, _sink)
+	at.y -= SINK_DEPTH * down
 	boat_root.position = at
-	boat_root.rotation = Vector3(_pitch, -snapshot.boat_heading, roll)
+	boat_root.rotation = Vector3(_pitch + 0.2 * down, -snapshot.boat_heading, roll + 0.22 * down)
 
 
 ## The waterfall the boat is flying off.
@@ -469,7 +481,7 @@ func _lip_of(snapshot: LegSnapshot) -> float:
 
 ## What the crew feels about the boat as a whole.
 func _crew_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
-	if snapshot.air_ticks > 0 or _jolt > 0.4 or absf(snapshot.boat_turn) > 0.85:
+	if snapshot.air_ticks > 0 or _jolt > 0.4 or absf(snapshot.boat_turn) > 0.85 or _sink > 0.0:
 		return FaceModel.Mood.PANIC
 	if _joy > 0.0 or (snapshot.streak >= 4 and snapshot.sync_meter > 0.55):
 		return FaceModel.Mood.CHEER

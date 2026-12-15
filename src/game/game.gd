@@ -39,6 +39,7 @@ var _event_seq: int = 0
 var _feedback: GameFeedback
 var _panel: GamePanel
 var _panel_phase: int = -1
+var _arrival: ArrivalHold = ArrivalHold.new()
 var _pause_menu: PauseMenu
 var _leaving: bool = false
 ## Why the crew ended, waiting for the scene change to finish before leaving.
@@ -133,6 +134,10 @@ func _process(delta: float) -> void:
 		return
 	else:
 		_shown.blend(_from, _to, _blend)
+	var seen: bool = _guest == null or _shown.phase == LegSim.Phase.DONE
+	var due: int = _arrival.due(delta, _arrival.is_holding() and _feedback.take_arrival(), seen)
+	if due >= 0:
+		_open_panel(due)
 	world.render(_shown, delta, my_slot())
 	if _shown.phase != LegSim.Phase.DONE:
 		_sailed = _sailed + delta if _shown.phase == LegSim.Phase.RIVER else 0.0
@@ -274,7 +279,7 @@ func leave_to_menu() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if _mode == GameSession.Mode.HOST or _is_over():
+	if _mode == GameSession.Mode.HOST or state_int("phase") == VoyageSim.Phase.ENDED:
 		SaveProfile.set_last_crew(Save.data, {})
 	Save.save_game()
 	GameSession.leave()
@@ -299,10 +304,6 @@ func play_again() -> void:
 	_start_voyage()
 
 
-func _is_over() -> bool:
-	return VoyageState.number(state, "phase") == VoyageSim.Phase.ENDED
-
-
 func _is_blocked() -> bool:
 	return _pause_menu != null or _panel != null
 
@@ -314,7 +315,7 @@ func _start_voyage() -> void:
 	_keeper.begin(voyage == null)
 	if voyage == null:
 		voyage = GameSession.new_voyage(limit, Platform.entitlements.is_full_game())
-	_fit_inputs()
+	CrewInputs.fit(_inputs, voyage.player_count)
 	if voyage.phase == VoyageSim.Phase.LEG:
 		_begin_leg()
 	else:
@@ -322,13 +323,6 @@ func _start_voyage() -> void:
 		voyage.leg = _preview_leg()
 		_capture_fresh()
 	publish()
-
-
-func _fit_inputs() -> void:
-	while _inputs.size() < voyage.player_count:
-		_inputs.append(PlayerInput.new())
-	while _inputs.size() > voyage.player_count:
-		_inputs.pop_back()
 
 
 ## The leg after the saved one, only to have something to draw behind the shop.
@@ -429,13 +423,17 @@ func _apply_state(fresh: Dictionary) -> void:
 	hud.set_coins(state_int("coins"))
 	hud.contract = VoyageState.text(state, "contract")
 	_feedback.my_slot = my_slot()
+	_feedback.names = VoyageState.strings(state, "names")
 	calls.my_slot = my_slot()
 	_keeper.update(state)
 	var phase: int = state_int("phase")
 	if phase == VoyageSim.Phase.ENDED:
 		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
 	if phase != _panel_phase:
-		_open_panel(phase)
+		var behind: bool = _guest != null and _shown.phase != LegSim.Phase.DONE
+		if not _arrival.hold(phase, _panel_phase, _feedback.take_arrival(), behind):
+			_open_panel(phase)
+		_panel_phase = phase
 	elif _panel != null:
 		_panel.refresh(state)
 
@@ -489,7 +487,7 @@ func _on_seat_taken(slot: int) -> void:
 	elif voyage.add_player() < 0:
 		publish()
 		return
-	_fit_inputs()
+	CrewInputs.fit(_inputs, voyage.player_count)
 	publish()
 	_tell(slot, "NET_PLAYER_BACK" if back else "NET_PLAYER_JOINED")
 
@@ -570,12 +568,15 @@ func _update_hud() -> void:
 	if seated and not world.camera.is_position_behind(world.oar_side(me)):
 		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))
 	tags.update(_shown, me, names, _sailed)
-	GameHints.apply(hud, _shown, me, names, _sailed, _river, _panel != null)
+	GameHints.apply(
+		hud, _shown, me, names, _sailed, _river, _panel != null or _arrival.is_holding()
+	)
 	calls.update(_shown, not _is_blocked() and not _own.is_scripted())
 
 
 func _open_panel(phase: int) -> void:
 	_panel_phase = phase
+	_arrival.clear()
 	if _panel != null:
 		UiOverlay.close(_panel)
 		_panel = null
