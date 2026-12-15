@@ -4,8 +4,76 @@ extends RefCounted
 ## Replace the text with icon textures per game if wanted; the lookup stays the same.
 
 enum Device { KEYBOARD, GAMEPAD, TOUCH }
+## Button names differ by the pad in the hand. Godot reports buttons by position (A is the
+## bottom face button everywhere), so only the names change.
+enum PadStyle { XBOX, PLAYSTATION, NINTENDO, DECK }
 
 const STICK_DEADZONE: float = 0.5
+## Per style: bottom, right, left, top face button, back, start, left and right shoulder,
+## left and right trigger, left and right stick press. One flat list, PAD_NAMES_PER entries
+## per style.
+const PAD_NAMES_PER: int = 12
+const PAD_NAMES: PackedStringArray = [
+	"A",
+	"B",
+	"X",
+	"Y",
+	"View",
+	"Menu",
+	"LB",
+	"RB",
+	"LT",
+	"RT",
+	"LS",
+	"RS",
+	"Cross",
+	"Circle",
+	"Square",
+	"Triangle",
+	"Create",
+	"Options",
+	"L1",
+	"R1",
+	"L2",
+	"R2",
+	"L3",
+	"R3",
+	"B",
+	"A",
+	"Y",
+	"X",
+	"-",
+	"+",
+	"L",
+	"R",
+	"ZL",
+	"ZR",
+	"LS",
+	"RS",
+	"A",
+	"B",
+	"X",
+	"Y",
+	"View",
+	"Menu",
+	"L1",
+	"R1",
+	"L2",
+	"R2",
+	"L3",
+	"R3",
+]
+const PAD_ORDER: Array[JoyButton] = [
+	JOY_BUTTON_A,
+	JOY_BUTTON_B,
+	JOY_BUTTON_X,
+	JOY_BUTTON_Y,
+	JOY_BUTTON_BACK,
+	JOY_BUTTON_START,
+	JOY_BUTTON_LEFT_SHOULDER,
+	JOY_BUTTON_RIGHT_SHOULDER,
+]
+
 const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A",
 	JOY_BUTTON_B: "B",
@@ -22,6 +90,9 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_DPAD_LEFT: "D-Left",
 	JOY_BUTTON_DPAD_RIGHT: "D-Right",
 }
+
+## The style of the pad used last, set by InputHints.
+static var pad_style: PadStyle = PadStyle.XBOX
 
 
 ## Device an event belongs to, or -1 when the event should not switch hints (mouse motion,
@@ -49,15 +120,14 @@ static func event_text(event: InputEvent) -> String:
 		return OS.get_keycode_string(code)
 	if event is InputEventJoypadButton:
 		var button: InputEventJoypadButton = event
-		var fallback: String = "Btn %d" % button.button_index
-		return PAD_BUTTONS.get(button.button_index, fallback)
+		return button_text(button.button_index, pad_style)
 	if event is InputEventJoypadMotion:
 		var motion: InputEventJoypadMotion = event
-		var stick: String = "LS" if motion.axis <= JOY_AXIS_LEFT_Y else "RS"
+		var stick: String = _pad_name(10) if motion.axis <= JOY_AXIS_LEFT_Y else _pad_name(11)
 		if motion.axis == JOY_AXIS_TRIGGER_LEFT:
-			return "LT"
+			return _pad_name(8)
 		if motion.axis == JOY_AXIS_TRIGGER_RIGHT:
-			return "RT"
+			return _pad_name(9)
 		var horizontal: bool = motion.axis == JOY_AXIS_LEFT_X or motion.axis == JOY_AXIS_RIGHT_X
 		if horizontal:
 			return stick + (" Left" if motion.axis_value < 0.0 else " Right")
@@ -71,7 +141,7 @@ static func event_text(event: InputEvent) -> String:
 ## The four walking keys as one glyph: "WASD", on a gamepad the stick.
 static func move_text(device: int) -> String:
 	if device == Device.GAMEPAD:
-		return "LS"
+		return _pad_name(10)
 	var text: String = ""
 	for action: StringName in [&"move_up", &"move_left", &"move_down", &"move_right"]:
 		var one: String = action_text(action, device)
@@ -91,3 +161,36 @@ static func action_text(action: StringName, device: int) -> String:
 		if device == Device.KEYBOARD and event is InputEventKey:
 			return event_text(event)
 	return ""
+
+
+## Name of a pad button for a style, for example "Cross" for the bottom button of a
+## PlayStation pad. Sticks presses and the d-pad have no style of their own.
+static func button_text(button: int, style: PadStyle) -> String:
+	var at: int = PAD_ORDER.find(button)
+	if at >= 0:
+		return PAD_NAMES[int(style) * PAD_NAMES_PER + at]
+	if button == JOY_BUTTON_LEFT_STICK:
+		return PAD_NAMES[int(style) * PAD_NAMES_PER + 10]
+	if button == JOY_BUTTON_RIGHT_STICK:
+		return PAD_NAMES[int(style) * PAD_NAMES_PER + 11]
+	return PAD_BUTTONS.get(button, "Btn %d" % button)
+
+
+## Style from the name the system gives a pad, and whether the game runs on a Steam Deck.
+static func style_for(joy_name: String, on_deck: bool = false) -> PadStyle:
+	var name: String = joy_name.to_lower()
+	if on_deck and (name.contains("steam") or name.contains("deck") or name.is_empty()):
+		return PadStyle.DECK
+	for word: String in ["playstation", "dualsense", "dualshock", "ps4", "ps5", "sony"]:
+		if name.contains(word):
+			return PadStyle.PLAYSTATION
+	for word: String in ["nintendo", "switch", "joy-con", "pro controller"]:
+		if name.contains(word):
+			return PadStyle.NINTENDO
+	if name.contains("steam deck"):
+		return PadStyle.DECK
+	return PadStyle.XBOX
+
+
+static func _pad_name(index: int) -> String:
+	return PAD_NAMES[int(pad_style) * PAD_NAMES_PER + index]

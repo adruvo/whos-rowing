@@ -1,6 +1,10 @@
 extends GdUnitTestSuite
 
 
+func after_test() -> void:
+	InputGlyphs.pad_style = InputGlyphs.PadStyle.XBOX
+
+
 func _key(code: Key) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = code
@@ -45,7 +49,7 @@ func test_event_text() -> void:
 	assert_str(InputGlyphs.event_text(_key(KEY_SPACE))).is_equal("Space")
 	assert_str(InputGlyphs.event_text(_key(KEY_W))).is_equal("W")
 	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_A))).is_equal("A")
-	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_START))).is_equal("Start")
+	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_START))).is_equal("Menu")
 	assert_str(InputGlyphs.event_text(_button(JOY_BUTTON_PADDLE1))).is_equal(
 		"Btn %d" % JOY_BUTTON_PADDLE1
 	)
@@ -65,7 +69,7 @@ func test_action_text_by_device() -> void:
 	assert_str(InputGlyphs.action_text(&"ui_accept", InputGlyphs.Device.KEYBOARD)).is_equal("Enter")
 	assert_str(InputGlyphs.action_text(&"ui_accept", InputGlyphs.Device.GAMEPAD)).is_equal("A")
 	assert_str(InputGlyphs.action_text(&"ui_cancel", InputGlyphs.Device.GAMEPAD)).is_equal("B")
-	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.GAMEPAD)).is_equal("Start")
+	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.GAMEPAD)).is_equal("Menu")
 	assert_str(InputGlyphs.action_text(&"ui_accept", InputGlyphs.Device.TOUCH)).is_equal("")
 	assert_str(InputGlyphs.action_text(&"no_such_action", InputGlyphs.Device.KEYBOARD)).is_equal("")
 
@@ -74,3 +78,60 @@ func test_every_gameplay_action_has_keyboard_and_gamepad_binding() -> void:
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
 		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)).is_not_empty()
 		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)).is_not_empty()
+
+
+func test_pad_style_from_the_pad_name() -> void:
+	var style: Callable = InputGlyphs.style_for
+	assert_int(style.call("Xbox Series Controller")).is_equal(InputGlyphs.PadStyle.XBOX)
+	assert_int(style.call("PS5 Controller")).is_equal(InputGlyphs.PadStyle.PLAYSTATION)
+	assert_int(style.call("Sony DualSense")).is_equal(InputGlyphs.PadStyle.PLAYSTATION)
+	assert_int(style.call("Nintendo Switch Pro Controller")).is_equal(InputGlyphs.PadStyle.NINTENDO)
+	assert_int(style.call("Steam Deck")).is_equal(InputGlyphs.PadStyle.DECK)
+	assert_int(style.call("Steam Virtual Gamepad", true)).is_equal(InputGlyphs.PadStyle.DECK)
+	assert_int(style.call("Steam Virtual Gamepad", false)).is_equal(InputGlyphs.PadStyle.XBOX)
+	assert_int(style.call("")).is_equal(InputGlyphs.PadStyle.XBOX)
+
+
+func test_button_names_follow_the_pad_style() -> void:
+	var bottom: int = JOY_BUTTON_A
+	assert_str(InputGlyphs.button_text(bottom, InputGlyphs.PadStyle.XBOX)).is_equal("A")
+	assert_str(InputGlyphs.button_text(bottom, InputGlyphs.PadStyle.PLAYSTATION)).is_equal("Cross")
+	# Godot names buttons by place: the bottom button of a Switch pad is labelled B.
+	assert_str(InputGlyphs.button_text(bottom, InputGlyphs.PadStyle.NINTENDO)).is_equal("B")
+	assert_str(InputGlyphs.button_text(JOY_BUTTON_START, InputGlyphs.PadStyle.NINTENDO)).is_equal(
+		"+"
+	)
+	(
+		assert_str(InputGlyphs.button_text(JOY_BUTTON_LEFT_SHOULDER, InputGlyphs.PadStyle.DECK))
+		. is_equal("L1")
+	)
+	InputGlyphs.pad_style = InputGlyphs.PadStyle.PLAYSTATION
+	assert_str(InputGlyphs.action_text(&"ui_cancel", InputGlyphs.Device.GAMEPAD)).is_equal("Circle")
+	assert_str(InputGlyphs.event_text(_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0))).is_equal("R2")
+	assert_str(InputGlyphs.move_text(InputGlyphs.Device.GAMEPAD)).is_equal("L3")
+
+
+func test_every_style_names_every_button() -> void:
+	assert_int(InputGlyphs.PAD_NAMES.size()).is_equal(
+		InputGlyphs.PAD_NAMES_PER * InputGlyphs.PadStyle.size()
+	)
+
+
+## Rebinding check: no two gameplay actions share a key or a pad button in the defaults,
+## so a player who rebinds starts from a clean map.
+func test_default_bindings_do_not_clash() -> void:
+	var seen: Dictionary = {}
+	for action: StringName in Settings.REMAPPABLE_ACTIONS:
+		for event: InputEvent in InputMap.action_get_events(action):
+			var text: String = InputGlyphs.event_text(event)
+			if text.is_empty():
+				continue
+			var key: String = "%s:%s" % [event.get_class(), text]
+			(
+				assert_str(str(seen.get(key, action)))
+				. override_failure_message(
+					"%s is bound to %s and %s" % [text, seen.get(key, ""), action]
+				)
+				. is_equal(str(action))
+			)
+			seen[key] = action

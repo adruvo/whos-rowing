@@ -102,6 +102,7 @@ func _build_rows() -> void:
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
+	_switch("SETTINGS_FLASHES", data.flashes, Settings.set_flashes)
 
 	_section("SETTINGS_CONTROLS")
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:

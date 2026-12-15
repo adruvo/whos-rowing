@@ -90,7 +90,7 @@ static func _arrow(tip: Vector2, scaled: float) -> PackedVector2Array:
 
 func _draw_tag(who: int, at: Vector2, full: float) -> void:
 	var mine: bool = who == _slot
-	var color: Color = CharacterModel.SHIRTS[who % CharacterModel.SHIRTS.size()]
+	var color: Color = CharacterModel.shirt_of(who)
 	if mine:
 		var tip: PackedVector2Array = [
 			at + Vector2(-17.0, -20.0), at + Vector2(17.0, -20.0), at + Vector2(0.0, 2.0)

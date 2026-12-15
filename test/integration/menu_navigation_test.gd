@@ -17,6 +17,7 @@ func before_test() -> void:
 	Settings.use_path(settings_path)
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)
+	Settings.set_welcomed()
 	Save.use_path(_dir.path_join("save.json"))
 	InputHints.set_device(InputGlyphs.Device.KEYBOARD)
 
@@ -163,7 +164,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 12:
+	for step: int in 13:
 		await _key(runner, KEY_DOWN)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
@@ -362,3 +363,25 @@ func test_daily_and_logbook_screens_open_and_close() -> void:
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Logbook")
 	Save.data = SaveMigrations.defaults()
+
+
+func test_first_launch_asks_once_and_credits_open() -> void:
+	Settings.data.welcomed = false
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(4)
+	assert_object(runner.find_child("WelcomeScreen", true, false)).is_not_null()
+	assert_str(_focused()).is_equal("Language")
+	var go: Button = runner.find_child("Go", true, false)
+	go.grab_focus()
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("WelcomeScreen", true, false)).is_null()
+	assert_bool(Settings.data.welcomed).is_true()
+	var credits: Button = runner.find_child("Credits", true, false)
+	credits.grab_focus()
+	await _key(runner, KEY_ENTER)
+	assert_object(runner.find_child("CreditsScreen", true, false)).is_not_null()
+	assert_str(_focused()).is_equal("Back")
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Credits")

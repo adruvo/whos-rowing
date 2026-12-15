@@ -16,7 +16,7 @@ static func is_active() -> bool:
 
 ## Slows the whole game for duration seconds of real time, then restores time_scale.
 static func trigger(tree: SceneTree, duration: float = 0.06, time_scale: float = 0.05) -> void:
-	if duration <= 0.0 or Juice.reduced_motion:
+	if duration <= 0.0 or Juice.reduced_motion or Juice.calm_flashes:
 		return
 	var until: int = Time.get_ticks_msec() + int(duration * 1000.0)
 	if _slowed:

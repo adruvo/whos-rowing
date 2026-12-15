@@ -29,6 +29,10 @@ var language: String = ""
 var reduced_motion: bool = false
 var screen_shake: float = 1.0
 var color_safe_palette: bool = false
+## Off: no hit-stop freeze, no blinking lamps, no bright bursts.
+var flashes: bool = true
+## The first-launch questions were answered.
+var welcomed: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
 var input_bindings: Dictionary[String, Array] = {}
 
@@ -47,6 +51,7 @@ func reset() -> void:
 	reduced_motion = fresh.reduced_motion
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
+	flashes = fresh.flashes
 	input_bindings = {}
 
 
@@ -82,6 +87,8 @@ func read_config(config: ConfigFile) -> void:
 	reduced_motion = _bool(config.get_value(SECTION_GAME, "reduced_motion", false), false)
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
+	flashes = _bool(config.get_value(SECTION_GAME, "flashes", true), true)
+	welcomed = _bool(config.get_value(SECTION_GAME, "welcomed", false), false)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
 		for action: String in config.get_section_keys(SECTION_INPUT):
@@ -104,6 +111,8 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "reduced_motion", reduced_motion)
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
+	config.set_value(SECTION_GAME, "flashes", flashes)
+	config.set_value(SECTION_GAME, "welcomed", welcomed)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])
 	return config

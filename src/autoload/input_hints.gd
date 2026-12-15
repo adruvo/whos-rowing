@@ -15,8 +15,17 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var seen: int = InputGlyphs.device_for_event(event)
-	if seen >= 0:
-		set_device(seen)
+	if seen < 0:
+		return
+	if seen == InputGlyphs.Device.GAMEPAD:
+		var on_deck: bool = OS.get_environment("SteamDeck") == "1"
+		var style: InputGlyphs.PadStyle = InputGlyphs.style_for(
+			Input.get_joy_name(event.device), on_deck
+		)
+		if style != InputGlyphs.pad_style:
+			InputGlyphs.pad_style = style
+			Events.input_device_changed.emit(device)
+	set_device(seen)
 
 
 func set_device(new_device: int) -> void:

@@ -71,6 +71,10 @@ func test_simple_settings_apply() -> void:
 	Settings.set_color_safe_palette(true)
 	assert_bool(Palette.color_safe).is_true()
 	Settings.set_color_safe_palette(false)
+	Settings.set_flashes(false)
+	assert_bool(Juice.calm_flashes).is_true()
+	Settings.set_flashes(true)
+	assert_bool(Juice.calm_flashes).is_false()
 	Settings.set_screen_shake(0.3)
 	assert_float(Settings.data.screen_shake).is_equal_approx(0.3, 0.001)
 	Settings.set_vsync(false)
@@ -128,7 +132,7 @@ func test_bindings_survive_save_and_reset_restores_defaults() -> void:
 	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.KEYBOARD)).is_equal("P")
 	Settings.reset_bindings()
 	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.KEYBOARD)).is_equal("Escape")
-	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.GAMEPAD)).is_equal("Start")
+	assert_str(InputGlyphs.action_text(&"pause", InputGlyphs.Device.GAMEPAD)).is_equal("Menu")
 
 
 func test_reset_to_defaults() -> void:

@@ -59,6 +59,16 @@ func _ready() -> void:
 		from_launch = lobby.launch_lobby_id()
 	if not from_launch.is_empty():
 		_on_invite.call_deferred(from_launch)
+	elif not Settings.data.welcomed:
+		_welcome.call_deferred()
+
+
+## The very first start asks what a player may need before reading anything else.
+## Waits a frame: a tool or test may answer the questions for the player first.
+func _welcome() -> void:
+	await get_tree().process_frame
+	if not Settings.data.welcomed and not _is_blocked() and is_inside_tree():
+		UiOverlay.open(_content, WelcomeScreen.new(), self)
 
 
 func _notification(what: int) -> void:
@@ -137,6 +147,34 @@ func _build_extra_buttons() -> void:
 		_logbook.focus_neighbor_top = hat.get_path()
 		_settings.focus_neighbor_top = hat.get_path()
 	_quit.focus_neighbor_top = _logbook.get_path()
+	_build_credits()
+
+
+## Credits share the last row with quit; without quit (phones) they take the whole row.
+func _build_credits() -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "LastRow"
+	row.add_theme_constant_override("separation", 12)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_quit.add_sibling(row)
+	var half: Vector2 = Vector2(_logbook.custom_minimum_size.x, 70.0)
+	var credits: Button = Button.new()
+	credits.name = "Credits"
+	credits.text = "MENU_CREDITS"
+	credits.custom_minimum_size = half
+	credits.pressed.connect(_on_credits)
+	row.add_child(credits)
+	_quit.reparent(row)
+	_quit.custom_minimum_size = half
+	for node: Node in [row, credits, _quit]:
+		node.owner = self
+	credits.focus_neighbor_right = _quit.get_path()
+	_quit.focus_neighbor_left = credits.get_path()
+	credits.focus_neighbor_top = _logbook.get_path()
+
+
+func _on_credits() -> void:
+	UiOverlay.open(_content, CreditsScreen.new(), self)
 
 
 ## After a crash or a lost connection the way back to the crew is one press.

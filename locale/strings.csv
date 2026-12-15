@@ -28,7 +28,7 @@ SETTINGS_WINDOW_WINDOWED,Windowed,V okne
 SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
 SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
 SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
-SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
+SETTINGS_UI_SCALE,Text and interface size,Veľkosť textu a rozhrania
 SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
@@ -563,5 +563,13 @@ POP_SOGGY,SOGGY!,NAMOKLO!
 POP_FLAP,FLAP FLAP!,TREP TREP!
 POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
 POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
-HINT_FLOE,"Ice ahead. Call stop, wait for the gap, then row together.","Pred vami ľad. Zavolaj stoj, počkajte na medzeru a potom veslujte spolu."
+HINT_FLOE,"Ice ahead. Green lamp: keep the beat. Red: call stop, then go together on the bell.","Pred vami ľad. Zelená: držte rytmus. Červená: zavolaj stoj a na zvonček spolu vyrazte."
 HINT_WHIRL,"Whirlpool! One side rows back, the other pulls, then out.","Vír! Jedna strana vesluje dozadu, druhá ťahá, a von."
+SETTINGS_FLASHES,Flashes and freezes,Záblesky a zamrznutia
+MENU_CREDITS,Credits,Autori
+CREDITS_TITLE,Credits,Autori
+CREDITS_MADE,"Design, code, models, sounds and music were made for this game, all of it in code. These parts come from others:","Návrh, kód, modely, zvuky a hudba vznikli pre túto hru, všetko v kóde. Tieto časti sú od iných:"
+WELCOME_TITLE,Welcome aboard,Vitajte na palube
+WELCOME_TEXT,"A few things first, so the game reads and feels right for you.","Najprv pár vecí, aby sa vám hra dobre čítala a hrala."
+WELCOME_LATER,All of this can be changed later in the settings.,Všetko sa dá neskôr zmeniť v nastaveniach.
+WELCOME_GO,Let's row,Poďme veslovať

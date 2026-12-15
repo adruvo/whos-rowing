@@ -4,6 +4,8 @@ extends RefCounted
 ## With reduced_motion on, presets jump to the end state (fades stay, they are gentle).
 
 static var reduced_motion: bool = false
+## No freezes, blinking or bright bursts (setting "flashes" off).
+static var calm_flashes: bool = false
 
 
 ## Scale up from small with a little overshoot. For things that appear.

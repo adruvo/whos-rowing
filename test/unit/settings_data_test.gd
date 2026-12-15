@@ -24,6 +24,8 @@ func test_defaults() -> void:
 	assert_bool(data.reduced_motion).is_false()
 	assert_float(data.screen_shake).is_equal(1.0)
 	assert_bool(data.color_safe_palette).is_false()
+	assert_bool(data.flashes).is_true()
+	assert_bool(data.welcomed).is_false()
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
 	assert_int(data.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
 	assert_float(data.voice_volume).is_equal(1.0)
@@ -47,6 +49,8 @@ func test_round_trip_of_every_value() -> void:
 	data.reduced_motion = true
 	data.screen_shake = 0.25
 	data.color_safe_palette = true
+	data.flashes = false
+	data.welcomed = true
 	data.voice_mode = SettingsData.VoiceMode.PUSH_TO_TALK
 	data.voice_volume = 0.45
 	assert_int(data.save_to(_path)).is_equal(OK)
@@ -62,9 +66,14 @@ func test_round_trip_of_every_value() -> void:
 	assert_bool(loaded.reduced_motion).is_true()
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
+	assert_bool(loaded.flashes).is_false()
+	assert_bool(loaded.welcomed).is_true()
 	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.PUSH_TO_TALK)
 	assert_float(loaded.voice_volume).is_equal_approx(0.45, 0.0001)
 	loaded.reset()
+	assert_bool(loaded.flashes).is_true()
+	# The first-launch questions are not asked again after a reset.
+	assert_bool(loaded.welcomed).is_true()
 	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
 	assert_float(loaded.voice_volume).is_equal(1.0)
 

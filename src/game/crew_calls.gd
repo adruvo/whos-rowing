@@ -81,7 +81,7 @@ func call_out(call: int, point: Vector2 = Vector2.INF) -> bool:
 func show_call(slot: int, call: int, point: Vector2 = Vector2.INF) -> void:
 	if not CallDefs.is_valid(call):
 		return
-	var color: Color = CharacterModel.SHIRTS[slot % CharacterModel.SHIRTS.size()]
+	var color: Color = CharacterModel.shirt_of(slot)
 	_bubble_for(slot).say(slot, call, color)
 	Audio.play_pitched(CallDefs.WHISTLES[call], 1.0 + 0.12 * float(slot % 4))
 	_world.wave_at(slot, call)

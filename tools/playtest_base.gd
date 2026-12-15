@@ -50,6 +50,8 @@ func _ready() -> void:
 		if FileAccess.file_exists(path) and not keep_files:
 			DirAccess.remove_absolute(path)
 	Settings.use_path(settings_path)
+	# Tools play a returning player; the first-launch questions have their own check.
+	Settings.set_welcomed()
 	var language: String = DevTools.argument(arguments, "--lang")
 	Settings.set_language(language if not language.is_empty() else "en")
 	Settings.set_music_volume(0.3)

@@ -69,6 +69,7 @@ func apply_all() -> void:
 	_apply_language()
 	_apply_bindings()
 	Juice.reduced_motion = data.reduced_motion
+	Juice.calm_flashes = not data.flashes
 	Palette.color_safe = data.color_safe_palette
 	Events.setting_changed.emit(&"")
 
@@ -136,6 +137,18 @@ func set_reduced_motion(enabled: bool) -> void:
 func set_screen_shake(value: float) -> void:
 	data.screen_shake = clampf(value, 0.0, 1.0)
 	_changed(&"screen_shake")
+
+
+func set_flashes(enabled: bool) -> void:
+	data.flashes = enabled
+	Juice.calm_flashes = not enabled
+	_changed(&"flashes")
+
+
+## The first-launch questions are done; they are not asked again, even after a reset.
+func set_welcomed() -> void:
+	data.welcomed = true
+	_changed(&"welcomed")
 
 
 func set_color_safe_palette(enabled: bool) -> void:

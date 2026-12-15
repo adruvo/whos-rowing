@@ -96,7 +96,7 @@ func _row(slot: int) -> Dictionary:
 	panel.add_child(box)
 	var dot: Panel = Panel.new()
 	var paint: StyleBoxFlat = StyleBoxFlat.new()
-	paint.bg_color = CharacterModel.SHIRTS[slot]
+	paint.bg_color = CharacterModel.shirt_of(slot)
 	paint.set_corner_radius_all(13)
 	dot.add_theme_stylebox_override("panel", paint)
 	dot.custom_minimum_size = Vector2(26.0, 26.0)
