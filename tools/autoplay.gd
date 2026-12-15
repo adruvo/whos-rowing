@@ -9,6 +9,8 @@ extends "res://tools/playtest_base.gd"
 ##                      (--river=N --leg=N from 0, by default the third leg of the first river)
 ##   --autoplay=fog     the Murmur: fog seen by the blind and by the rower with the wisp, the
 ##                      call wheel, a call, pointing, bailing and the boatyard's contracts
+##   --autoplay=rivers  the dock and two moments of the second leg of every river (before and
+##                      after pictures of the look)
 ##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
 ##                      Steam lobby (tools\steam_lobby_check.cmd). Prints no ids or names
 ##                      and takes no screenshots (the roster shows the account name).
@@ -32,6 +34,8 @@ func _run() -> void:
 		await _fog()
 	elif argument == "steam":
 		await _steam()
+	elif argument == "rivers":
+		await _rivers()
 	else:
 		await _smoke()
 
@@ -132,6 +136,28 @@ func _peek() -> void:
 		var target: float = leg.progress() + 0.16
 		await _until(func() -> bool: return leg.progress() >= target or leg.is_done(), 100.0)
 	Engine.time_scale = 1.0
+
+
+## The same moments on every river, for before and after pictures: the crew at the dock,
+## the boat on the water and the boat in the middle of the leg.
+func _rivers() -> void:
+	await _wait(1.5)
+	for river: int in RiverDefs.count():
+		await _open_leg(river, 1)
+		if _failed:
+			return
+		var leg: LegSim = _game().voyage.leg
+		await _wait(0.6)
+		await _shot("river%d_dock" % river)
+		Engine.time_scale = _speed
+		await _until(func() -> bool: return leg.phase != LegSim.Phase.DOCK, 100.0)
+		for target: float in [0.12, 0.45]:
+			await _until(func() -> bool: return leg.progress() >= target or leg.is_done(), 100.0)
+			Engine.time_scale = 1.0
+			await _wait(0.8)
+			await _shot("river%d_%d" % [river, roundi(target * 100.0)])
+			Engine.time_scale = _speed
+		Engine.time_scale = 1.0
 
 
 ## Starts a solo voyage and jumps to one of its legs.

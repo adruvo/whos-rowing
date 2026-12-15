@@ -118,6 +118,7 @@ tools\autoplay.cmd 1280x800           Steam Deck size
 tools\autoplay.cmd 1920x1080 peek --river=2 --leg=3     a quick look at one leg
 tools\autoplay.cmd 1920x1080 falls --river=1            the first waterfall, step by step
 tools\autoplay.cmd 1920x1080 fog                        fog, calls, bailing, contracts
+tools\autoplay.cmd 1920x1080 rivers --out=_after      dock and two moments on all six rivers
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
