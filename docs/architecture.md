@@ -173,10 +173,17 @@ banks (`ground` gives the real height of the bank mesh), `RiverWoods` the trees 
 (pines, leafy trees, snow caps), `BankDress` the small things along the water per river
 (pebbles, grass, flowers, bushes, boulders, leaves, snow, ice slabs) as MultiMeshes in 32 m
 pieces; small things are drawn only near the camera. `RiverScenery.steps` gives the same build
-in pieces of a few milliseconds: when a leg is done `WorldView` builds the next leg hidden, one
-piece per frame behind the result panel, and `setup_leg` swaps it in. `RiverCamera` follows and swings to the side at
+in pieces of a few milliseconds; `LegLoader` holds a build in progress and runs one piece per
+frame, the scenery first, then the crew (one rower or duck per frame, then they board). When a
+leg is done `WorldView` builds the next leg hidden behind the result panel and `setup_leg` swaps
+it in; the main menu backdrop prepares its next river the same way. The first leg of a voyage
+is built behind a dark `LoadCurtain`: `WorldView` is in the `world_loading` group meanwhile,
+`SceneRouter` keeps the screen dark until the group is empty, `Game` starts its HUD, music and
+the river sounds (`Audio.prepare_river`, one per frame) on separate frames and does not tick
+the voyage until the river is built. `RiverCamera` follows and swings to the side at
 waterfalls, `RiverEffects` pools foam, droplet bursts that streak and fade, chips, and draws the
-V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
+V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew (poses in `CrewPose`; the
+hats are modelled in `HatModel` and `RiverHats` with the shapes of `HatKit`), `Hop`
 carries crates and people in an arc when their state changes, `PopBoard` places floating
 texts. `RiverAir` sets light and fog per river,
 `FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
@@ -186,7 +193,9 @@ everything farther away, then shapes that come only from the banks),
 oar, `GameHints` picks the words (none while a panel is open). `Hud` breaks a banner longer
 than `BANNER_WIDTH` into even lines. `GameFeedback` lets words for the same mishap take turns
 and rocks the crew (`CharacterModel.wobble`) and the crates on every knock. `GamePanels` builds the panel of a phase.
-`BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`.
+`BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`:
+`BoatLivery` paints the pattern of the paint along the hull (`CosmeticDefs.PAINT_PATTERNS`),
+`PennantModel` the pole, line and waving flag with its figure.
 `RiverHazards` draws the floes (one MultiMesh, moved from the smoothed clock) and turns the
 whirlpools. `VoyageChoice` (river or daily river, boat,
 difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and

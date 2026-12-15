@@ -119,6 +119,7 @@ tools\autoplay.cmd 1920x1080 peek --river=2 --leg=3     a quick look at one leg
 tools\autoplay.cmd 1920x1080 falls --river=1            the first waterfall, step by step
 tools\autoplay.cmd 1920x1080 fog                        fog, calls, bailing, contracts
 tools\autoplay.cmd 1920x1080 rivers --out=_after      dock and two moments on all six rivers
+tools\autoplay.cmd 1920x1080 wardrobe --out=_after    every hat, paint and pennant up close
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -131,7 +132,8 @@ tools\first_minutes.cmd [WxH] [language] [minutes]      out\first
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
 (a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
 options show what a guest sees on the first evening. The run ends with the number of frames
-over 50 ms; saving a picture does not count.
+over 50 ms; saving a picture does not count. `--cheap` draws only the frames that become
+pictures (the CI smoke run on a software renderer uses it); frame times are not reported then.
 
 `tools/autoplay.gd` (on `tools/playtest_base.gd`) is attached when the game starts with
 `-- --autoplay=smoke`. It sends real key and gamepad events, checks the expected screen

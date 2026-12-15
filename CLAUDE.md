@@ -35,7 +35,7 @@ tools\lint.cmd --fix                 reformat first
 tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI runs)
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
-tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog), PNGs in out\<scenario>
+tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog, rivers, wardrobe), PNGs in out\<scenario>
 tools\tour.cmd [WxH]                 menus of 0.3.0, both hulls, a daily river, PNGs in out\progress
 tools\first_minutes.cmd [WxH] [lang] [minutes]  a new player who rows badly, out\first
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
@@ -107,8 +107,9 @@ tools\export.cmd [demo]              release builds in build\
 - `MeshKit` needs `vertex_color_is_srgb` and correct winding: without the first the
   palette looks washed out, with the wrong winding faces are lit from behind.
 - `Array.sort_custom` is not stable: give equal elements a tie breaker.
-- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls`, `--first=N`,
-  `--netplay=host|guest1` with `--speed=N --port=N --demo --clumsy --album=N --lang=sk`.
+- Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls|wardrobe`, `--first=N`,
+  `--netplay=host|guest1` with `--speed=N --port=N --demo --clumsy --album=N --lang=sk`;
+  `--cheap` draws only the screenshot frames (CI).
 
 ## Mobile
 

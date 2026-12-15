@@ -35,6 +35,38 @@ Milestones:
 4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
    0.9.0 is the release candidate of the game itself; the store side waits for the owner.
    0.9.1 is a polish round on look, words and feel; the owner judges the game not ready for 1.0.
+   0.9.2 closes the weak spots of 0.9.1: the first leg built at once, plain hats, a slow CI job.
+
+## Done in the second polish round (0.9.2)
+
+- **No more hitch at the first leg**: a river is built one piece per frame behind a dark curtain
+  (`LoadCurtain`) while the screen fades in; the crew is made one rower or duck per frame
+  (`LegLoader`), the river sounds one per frame (`Audio.prepare_river`), the HUD and music on
+  their own frames. The voyage does not tick until the river is built. Water and bank pieces are
+  built in halves, bank dress in 64 m pieces. The main menu backdrop builds its next river ahead.
+  `tools\first_minutes.cmd 1920x1080 en 2`, the cut into the game counted too: worst frame
+  31 ms, none over 50 ms (was 247 ms, and a second one of 70 ms). Five minutes in Slovak:
+  worst 42 ms.
+- **Hats up close**: all 21 hats modelled again (`HatModel`, `RiverHats`, `HatKit`): a captain's
+  cap with visor, cord and anchor badge, a dented bucket with handle and rust, a crown with
+  jewels, a tricorn with a skull, a knit beanie with a pompom, a fez with a tassel, a viking
+  helmet with curved horns, a top hat with a band and card, a pleated lampshade with a fringe,
+  a beekeeper's hat with an open veil and a bee, a nest with eggs and a chick, a parrot, a
+  snorkel mask, a laurel wreath and the rest in the same way.
+- **Paints and pennants**: every paint draws its own pattern along the hull (waves, bands, a gold
+  pinstripe, dots, checker, chevrons, snowflakes, a zigzag, stars, rivets; `BoatLivery`,
+  `CosmeticDefs.PAINT_PATTERNS`). A pennant flies as a waving flag on a pole with a gilded
+  knob and a line to a cleat, with a real figure (a duck, a skull and bones, a star, stripes,
+  a checker; `PennantModel`).
+- `tools\autoplay.cmd WxH wardrobe` shows every hat, paint and pennant up close.
+- **CI**: the visual smoke job draws only the frames that become screenshots (`--cheap`); every
+  step and check of the run stays. Locally the smoke run at 1280x800
+  took 89 s with the same 30 pictures; on the CI software renderer it was about 20 minutes.
+- Walked a guest session (`tools\net_test.cmd`, windowed: own stroke after 2 frames at worst,
+  boats 0.29 m apart on average, worst 0.98 m of 1.50) and a Slovak solo evening. Unclear
+  thing fixed: in the boatyard a part you cannot afford showed its price in the same yellow
+  as one you can; the price is dim now.
+- No save format or protocol change.
 
 ## Done in the polish round (0.9.1)
 
@@ -332,11 +364,7 @@ From the second round, not repeated for this milestone:
   the perch, rowing to the drum); how a human crew shares those jobs is untested.
 - Pad prompts are text names, not button pictures. The Steam Deck is told apart only by the
   `SteamDeck` environment variable Steam sets; never checked on a real Deck.
-- The hats, paints and pennants are built from primitives like the rest; the hulls and rowers
-  got close-up detail in 0.9.0 and 0.9.1, the hats did not.
 - The new sounds (spring, bubbles, plop) were checked by numbers and tests, not by a listener.
-- The first leg of a river (after the map) is still built at once, about 200 ms behind the
-  cast-off: only the leg after a result panel is built ahead.
 
 ## Next
 
