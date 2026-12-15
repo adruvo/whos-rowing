@@ -49,8 +49,12 @@ func _process(delta: float) -> void:
 	# it shows right after is late because of the tool, not because of the network.
 	if Time.get_ticks_msec() - _shot_msec < SHOT_SETTLE_MSEC:
 		return
-	_track_wait = HOST_TRACK_SECONDS if argument == "host" else TRACK_SECONDS
 	var newest: LegSnapshot = _game().snapshot()
+	# A guest's new leg is built behind the curtain before its first snapshot arrives: an
+	# empty one was never received and has no position to compare.
+	if newest.oar_phase.is_empty():
+		return
+	_track_wait = HOST_TRACK_SECONDS if argument == "host" else TRACK_SECONDS
 	_track.store_line(
 		(
 			"%d,%d,%d,%.3f,%.3f,%d,%.3f,%.3f"
