@@ -69,10 +69,17 @@ The owner found the game not ready for 1.0: models plain up close, the hint line
 - `tools\bench.cmd` (busiest leg, 1920x1080, vsync off, same PC, other jobs running, so the old
   build was measured again in the same hour): 2.92 ms average frame before, 3.33 ms after (p95
   3.75 to 4.08 ms, worst 6.2 to 6.7 ms), 227 to 246 draw calls; 1280x800 3.6 ms. Far inside the
-  16.7 ms of 60 fps. The cut to a new leg grew from about 130 to about 215 ms (the banks are
-  dressed there; the meshes are now built once).
+  16.7 ms of 60 fps. The cut to a new leg had grown from about 130 to about 215 ms; now the
+  next leg's scenery is built in 13 pieces of at most 28 ms, one per frame behind the result
+  panel (`RiverScenery.steps`, `WorldView.prepare_leg`), and the worst frame of a new player's
+  first five minutes is 58 ms (was 206 ms).
 - A guest in Slovak (host and guest on localhost, clumsy crew, demo voyage) and the stock
   `tools\net_test.cmd` in English: both won, own stroke on screen after 2 frames at worst.
+  The 3.2 m "boat on screen apart" failure of the windowed run came from the tool: saving a
+  screenshot stops one process while the other plays on (it failed the same on 0.9.0).
+  `netplay.gd` now skips 0.6 s after a picture, `net_compare.gd` skips host holes over
+  250 ms: worst 1.22 m of 1.50 allowed, average 0.29 m.
+- Flowers bigger and denser near the water, tufts larger, so the near bank reads from the camera.
 
 ## Done in the release candidate round (0.9.0)
 
@@ -328,8 +335,8 @@ From the second round, not repeated for this milestone:
 - The hats, paints and pennants are built from primitives like the rest; the hulls and rowers
   got close-up detail in 0.9.0 and 0.9.1, the hats did not.
 - The new sounds (spring, bubbles, plop) were checked by numbers and tests, not by a listener.
-- The cut to a new leg takes about 215 ms, a visible hitch on slow machines. The
-  bank dressing could be built over a few frames.
+- The first leg of a river (after the map) is still built at once, about 200 ms behind the
+  cast-off: only the leg after a result panel is built ahead.
 
 ## Next
 
