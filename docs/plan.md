@@ -33,6 +33,32 @@ Milestones:
    Before it: an evening with 2 to 4 real people on real lines.
 3. **Content** (done in 0.4.0): rivers five and six, five cargo types, eight add-ons, cosmetics.
 4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
+   0.9.0 is the release candidate of the game itself; the store side waits for the owner.
+
+## Done in the release candidate round (0.9.0)
+
+- **Icebell Inlet** reworked from waiting to rhythm: the doors of a stretch open as a green wave
+  (one beat, phases by distance at 2.8 m/s), open longer (gap wave 0.9 + 0.8 sin), lamps on
+  both banks per door (green, red, blinking amber before a change), a bell when a door ahead
+  opens, water that draws toward the door, ice that slides a leaning boat toward it. Shorter
+  legs. Bots (pairs and solo with ducks, seeds 900 to 902): every leg 116 to 199 s, the last leg
+  141 to 174 s (was about 285 s), 0 to 12 floe hits per voyage (was 26 to 539, one crew pinned
+  on the ice for ten minutes). The balance test holds the last leg under 195 s.
+- Bots and ducks use the add-ons: a duck takes a free tiller and steers toward the lane, a duck
+  in the lookout perch sees through fog and leads the ducks, `AutoPilot` rows to the drum. Unit
+  tests for each, so the add-ons are covered by tests and a lone rower gets the help too.
+- Close-up detail, still built in code (`BoatTrim`): rounded rubbing strake on every rail,
+  iron cleats, a coil of rope with its line to the bow, scuffed paint; the shell gets a splash
+  board, seat slides, foot boards and a fin; the raft rope lashings, knots and ringed log ends.
+  Rowers wear a belt with a buckle, a sailor collar and a neckerchief.
+- Release basics: pad prompts per device (Xbox, PlayStation, Nintendo, Steam Deck) from the pad
+  name; a test that the default bindings do not clash; a "flashes and freezes" setting; shirts
+  and blades in colorblind-safe hues with the color safe palette; "text and interface size";
+  a credits screen with the licenses (main menu, next to quit); a first-launch screen
+  (language, size, motion, flashes, colors), asked once; save robustness tests with random
+  bytes, cut files, every key of the wrong type and garbage inside the voyage and stats.
+- Settings file gains `flashes` and `welcomed` (missing keys keep defaults, so old files load).
+  No save format or protocol change.
 
 ## Done in the content milestone (0.4.0)
 
@@ -255,11 +281,13 @@ From the second round, not repeated for this milestone:
 - The share of lost cargo on the marsh depends a lot on the seed (0 to 7 of 8 crates with the
   same bot). Needs real players before it is tuned.
 - Icebell Inlet, Corkscrew Run, the shell, the raft and the eight add-ons were tuned with bots and
-  unit tests only. Whether waiting at a floe door is fun or only slow is not known.
-- The tiller, the perch and the drum change who does what on the boat; the bots use none of them
-  on purpose, so no test shows how a crew shares those jobs.
-- The new hats, paints and pennants are built from primitives like the rest; they read at the
-  camera distance, close up they are plain.
+  unit tests only. Whether the green wave of the doors feels like rhythm to people is not known.
+- Bots use the tiller, perch and drum only in the simple way (a duck at a free tiller, a duck in
+  the perch, rowing to the drum); how a human crew shares those jobs is untested.
+- Pad prompts are text names, not button pictures. The Steam Deck is told apart only by the
+  `SteamDeck` environment variable Steam sets; never checked on a real Deck.
+- The hats, paints and pennants are built from primitives like the rest; the hulls and rowers
+  got close-up detail in 0.9.0, the hats did not.
 
 ## Next
 

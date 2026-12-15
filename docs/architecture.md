@@ -96,8 +96,13 @@ Floes and whirlpools: `River.floe_gates` are doors of ice that open and shut on 
 (`River.clock`, the leg's tick, so host and guests agree without sending floes); `floes_near`
 gives the floes at any tick, `BoatSim` collides with them and `BoatCourse` predicts them.
 `River.whirls` add a swirl and a pull to `water_velocity` and a turn (`swirl_at`) to the boat.
-`LegHazards.floe_wait` says when a door will be shut on arrival; ducks of a lone rower and
-`AutoPilot` hold the boat then. The racing shell has a `roll` (in the snapshot): `LegHazards.rock`
+The doors of one floe stretch share a period and their phases follow `RiverGen.FLOE_WAVE_SPEED`
+(a green wave). Ahead of a door `water_velocity` draws toward the gap and `BoatSim` slides a
+boat that leans on the ice toward it (`FLOE_FUNNEL`). `RiverHazards` (view) lights a lamp per
+door from the same clock and rings the bell. `LegHazards.floe_wait` says when a door will be
+shut on arrival; ducks of a lone rower and `AutoPilot` hold the boat then, back off the ice and
+line up with back strokes. `LegHazards.helm` gives a free tiller to a duck, `ducks_see` lets a
+duck in the perch see through fog, and `AutoPilot` rows to the drum when one is aboard. The racing shell has a `roll` (in the snapshot): `LegHazards.rock`
 adds to it on an unanswered stroke, at 1 the boat tips. Add-ons are flags on `BoatSpec`
 (`has_pump`, `has_tiller`, ...) read where their rule lives.
 
@@ -197,6 +202,15 @@ Order in `project.godot` matters (later ones use earlier ones).
 
 None of them contain game rules. Each keeps its logic in a plain class that is unit tested
 (`SettingsData`, `SaveStore`, `SaveMigrations`, `InputGlyphs`, `PlatformFactory`, ...).
+
+Accessibility and first launch: `SettingsData.flashes` off sets `Juice.calm_flashes` (no hit-stop,
+no blinking lamps); `color_safe_palette` also switches shirts and blades to
+`CharacterModel.SAFE_SHIRTS` (Okabe-Ito hues) through `CharacterModel.shirt_of`; `ui_scale`
+is the text size. `SettingsData.welcomed` false opens `WelcomeScreen` on the main menu once
+(language, size, motion, flashes, colors). `CreditsScreen` lists the licenses of the engine,
+the fonts and GodotSteam. `InputGlyphs.pad_style` (set by `InputHints` from
+`Input.get_joy_name` and the `SteamDeck` environment variable) names pad buttons for Xbox,
+PlayStation, Nintendo and Steam Deck pads. `BoatTrim` adds close-up detail to every hull.
 `InputHints` was added to the list in the original brief because device tracking needs
 `_input` and fits none of the others.
 

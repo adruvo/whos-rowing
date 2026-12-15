@@ -169,11 +169,11 @@ half of its hull for free, so one bad leg does not doom the next.
 | Spare oar and duck | one more rubber duck rows with you | 2 |
 | Horn | your shout becomes a honk | 1 |
 | Bilge pump | water runs out by itself, slowly; a fish crew may not want it | 1 |
-| Lookout perch | whoever stands at the bow sees through the fog (fog rivers only) | 1 |
+| Lookout perch | whoever stands at the bow sees through the fog, and a duck up there leads the ducks (fog rivers only) | 1 |
 | Bow bumpers | bow hits cost no hull and bounce the boat off | 1 |
-| Tiller | standing at the stern, holding back and left or right steers; that person does not row | 1 |
+| Tiller | standing at the stern, holding back and left or right steers; that person does not row. Nobody at it: a duck steers gently toward the lane | 1 |
 | Boathook | crates are fished out of the water from the deck, further away | 1 |
-| Drum | the ducks row to a beat; the people have to follow the drum, not the other way round | 1 |
+| Drum | the ducks (and bots) row to a beat; the people have to follow the drum, not the other way round | 1 |
 | Rope ladder | swimmers are back aboard at once | 1 |
 | Icebreaker bow | the bow cuts through floes, ice costs no hull (ice rivers only) | 1 |
 
@@ -226,12 +226,17 @@ stump comes out of the fog about two boat lengths ahead. Every fog bank it picks
 so everybody leads and everybody listens. When it picks a duck, the duck quacks the way. Tested
 with bots: crews that call win, silent crews hit five to fifteen times as much.
 
-**Icebell Inlet** is the river of waiting together. Cold blue water, snow banks, pale light.
-Across the river lie doors of drifting ice that shut and open again on their own clock. A
-door that will be shut when the boat gets there has to be waited for: the crew calls stop,
-everybody back-rows or brakes at once, then rows through together when the gap opens. A crew
-that brakes on one side only turns into the ice. The ducks wait by themselves only for a lone
-rower; with friends somebody has to call. Floes cost hull, an icebreaker bow cuts through.
+**Icebell Inlet** is the river of rhythm on the ice. Cold blue water, snow banks, pale light.
+Across the river lie doors of drifting ice that shut and open again. The doors of one stretch
+share a beat and open one after the other like a green wave: a crew that keeps a steady stroke
+meets every door open. Each door has a lamp on both banks, read from far away: green open, red
+shut, blinking amber for the last moment before it changes, and a small bell rings when a door
+ahead opens. A crew that stalls calls stop, everybody brakes at once, and goes together on the
+bell; a crew that brakes on one side only turns into the ice. Ahead of a door the water squeezes
+through the gap and draws the boat toward it, and a boat that leans on the ice slides along it
+toward the door. The ducks wait by themselves only for a lone rower; with friends somebody has
+to call. Floes cost hull on the first touch, an icebreaker bow cuts through. A decent crew rows
+every leg in two to three minutes.
 
 **Corkscrew Run** is the river of counter-rowing. Warm green water, sandy banks, orange
 flowers. Whirlpools sit near the banks: they spin the boat and pull it toward the eye, and
