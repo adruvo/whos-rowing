@@ -114,7 +114,7 @@ func _init(
 	_duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
 	crew.setup(players)
-	_fit_crew()
+	LegHazards.fit_crew(self)
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
 	boat.position = dock_position(river)
 
@@ -146,7 +146,7 @@ func add_player(new_spec: BoatSpec) -> int:
 		_duck_scoop.append(0)
 		rhythm.add_seat(BoatSpec.seat_side(seat))
 	spec = new_spec
-	_fit_crew()
+	LegHazards.fit_crew(self)
 	crew.add_member(phase == Phase.DOCK)
 	seat_owner[slot] = slot
 	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 1.0, boat.position))
@@ -196,6 +196,12 @@ func is_foggy() -> bool:
 ## Whether the rower at a seat sees the stumps ahead.
 func sees(seat: int) -> bool:
 	return _fog < 0 or seat == wisp_seat
+
+
+## Whether the ducks know the way: out of the fog, with the wisp, on the gentle river, perched.
+func sees_any_duck() -> bool:
+	var seen: bool = _fog < 0 or seat_owner[wisp_seat] < 0
+	return LegHazards.ducks_see(self, seen or DifficultyDefs.ducks_guide(difficulty))
 
 
 ## True when the next floe door will be shut by the time the boat gets there: hold it now.
@@ -334,12 +340,6 @@ func tally() -> Dictionary:
 	return counts
 
 
-## The crew needs to know about the ladder and the boathook.
-func _fit_crew() -> void:
-	crew.has_ladder = spec.has_ladder
-	crew.has_hook = spec.has_hook
-
-
 func _new_bot(seat: int) -> RowBot:
 	return RowBot.new(BoatSpec.seat_side(seat), RowBot.mood_for(seat, river.leg_index))
 
@@ -395,7 +395,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
 	var old_heading: float = boat.heading
-	boat.helm = crew.helm(inputs) if spec.has_tiller else 0.0
+	boat.helm = LegHazards.helm(self, inputs)
 	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
 	spun += wrapf(boat.heading - old_heading, -PI, PI)
 	hull_lost += boat.damage
@@ -521,8 +521,7 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 		alone = alone and member.state != CrewMember.State.SEATED
 	# Ducks tell each other what they see, people have to say it.
 	var guide: bool = DifficultyDefs.ducks_guide(difficulty)
-	var ducks_see: bool = _fog < 0 or seat_owner[wisp_seat] < 0 or guide
-	var steer: float = steer_hint() if ducks_see else 0.0
+	var steer: float = steer_hint() if sees_any_duck() else 0.0
 	# Alone or on the gentle river the ducks wait for an open floe door by themselves; with
 	# people at the oars somebody has to call stop.
 	var hold: bool = (alone or guide) and floe_wait()

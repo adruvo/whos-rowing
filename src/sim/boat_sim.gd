@@ -33,6 +33,8 @@ const SWING_FULL: float = 1.7
 ## gets stuck by rowing hard against the current.
 const UPSTREAM: float = 0.35
 ## Ice is slippery: a floe hurts the hull less than a rock.
+## How fast the ice slides a boat that leans on it toward the door (m/s).
+const FLOE_FUNNEL: float = 1.6
 const FLOE_DAMAGE: float = 0.35
 ## Rubber bumpers on the bow: bounce of a hit there.
 const BUMPER_BOUNCE: float = 0.75
@@ -239,12 +241,13 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 		_pinned_ticks += 1
 
 
-## Floes push like rocks that move. An icebreaker bow cuts through them and ice costs it
-## nothing.
+## Floes push like rocks that move, and a boat that leans on them slides along the ice toward
+## the door of its gate. An icebreaker bow cuts through them and ice costs it nothing.
 func _collide_floes(
 	river: River, spec: BoatSpec, mass: float, inertia: float, reach: float, size: float
 ) -> bool:
 	var touched: bool = false
+	var door: float = position.x
 	var floes: PackedVector3Array = river.floes_near(position.y, reach)
 	for floe: Vector3 in floes:
 		var floe_at: Vector2 = Vector2(floe.x, floe.y)
@@ -262,6 +265,7 @@ func _collide_floes(
 			var normal: Vector2 = apart / distance
 			position += normal * overlap
 			var gate: int = river.next_floe_gate(floe.y - 0.1)
+			door = river.center_at(floe.y) + river.floe_gates[gate].y
 			var moving: Vector2 = Vector2(river.floe_speed(gate, floe.x), 0.0)
 			var hurt: float = 0.0 if spec.has_icebreaker or _was_on_floe else FLOE_DAMAGE
 			_bounce(
@@ -274,6 +278,8 @@ func _collide_floes(
 				hurt,
 				moving
 			)
+	if touched:
+		position.x += clampf(door - position.x, -FLOE_FUNNEL * DT, FLOE_FUNNEL * DT)
 	return touched
 
 

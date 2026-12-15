@@ -289,7 +289,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	_render_crates(snapshot, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
-	hazards.update(snapshot.tick, delta)
+	hazards.update(snapshot.tick, delta, snapshot.boat_position.y)
 	var perched: bool = perch and _perched(snapshot, slot)
 	air.update(snapshot, slot, delta, perched)
 	if scenery.fen != null:

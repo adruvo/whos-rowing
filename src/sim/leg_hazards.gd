@@ -24,6 +24,8 @@ const PUMP_PER_SECOND: float = 0.035
 ## lookout stands through.
 const STERN_STRETCH: float = 15.0
 const LOOKOUT_FROM: float = 0.75
+## Share of the tiller a duck uses when no person holds it.
+const DUCK_TILLER: float = 0.6
 
 
 ## True when the next floe door will be shut by the time the boat gets there at its speed:
@@ -98,6 +100,24 @@ static func tip(leg: LegSim) -> void:
 	leg.events.append(SimEvent.create(SimEvent.Type.TIP, -1, side, boat.position))
 
 
+## The tiller: whoever holds it steers. With nobody at it a duck takes it with one foot and
+## steers toward the lane, as well as the ducks see, so a lone rower has help too.
+static func helm(leg: LegSim, inputs: Array[PlayerInput]) -> float:
+	if not leg.spec.has_tiller:
+		return 0.0
+	var held: float = leg.crew.helm(inputs)
+	if held != 0.0 or leg.crew.someone_at_stern():
+		return held
+	if not leg.sees_any_duck():
+		return 0.0
+	return clampf(leg.steer_hint(), -1.0, 1.0) * DUCK_TILLER
+
+
+## Whether the ducks know the way: a duck rides in the lookout perch and sees through fog.
+static func ducks_see(leg: LegSim, seen: bool) -> bool:
+	return seen or leg.spec.has_perch
+
+
 ## Whether the player in a slot sees through the fog from the lookout perch.
 static func perched(leg: LegSim, slot: int) -> bool:
 	if not leg.spec.has_perch or slot < 0 or slot >= leg.crew.members.size():
@@ -113,3 +133,9 @@ static func watch_contracts(leg: LegSim) -> void:
 	if leg.boat.position.y >= leg.river.finish_y() - STERN_STRETCH:
 		var backward: bool = absf(leg.boat.drift_angle(leg.river)) > PI * 0.5
 		leg.stern_seen = leg.stern_seen or backward
+
+
+## The crew needs to know about the ladder and the boathook.
+static func fit_crew(leg: LegSim) -> void:
+	leg.crew.has_ladder = leg.spec.has_ladder
+	leg.crew.has_hook = leg.spec.has_hook

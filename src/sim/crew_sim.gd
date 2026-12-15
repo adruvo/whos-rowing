@@ -209,6 +209,14 @@ func helm(inputs: Array[PlayerInput]) -> float:
 	return clampf(total, -1.0, 1.0)
 
 
+## Somebody stands at the stern, where the tiller is.
+func someone_at_stern() -> bool:
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING and CrewMotion.is_at_stern(member.position):
+			return true
+	return false
+
+
 ## Somebody stands at the bow, where the perch is.
 func someone_at_bow() -> bool:
 	for member: CrewMember in members:

@@ -134,6 +134,8 @@ static func game_sounds() -> Dictionary[StringName, AudioStream]:
 		&"bleat": melody([65, 64, 65, 64, 63], 0.05, 0.3, 1.1),
 		&"fizz": noise_burst(0.9, 0.4, 0.95, 0.5, 22),
 		&"wisp": melody([83, 90, 95, 102], 0.13, 0.14),
+		# A floe door ahead starts to open.
+		&"bell": melody([96, 103], 0.16, 0.16),
 		&"relief": melody([72, 79], 0.1, 0.24),
 		&"coin": melody([88, 93], 0.06, 0.26),
 		&"grab": tone(420.0, 640.0, 0.07, 0.25),

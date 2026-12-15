@@ -17,6 +17,8 @@ const REST_TICKS: int = OarSim.RECOVER_TICKS + 3
 const BACK_STEER: float = 0.5
 const REST_STEER: float = 0.18
 ## Waiting at a floe door: slower than this (m/s downstream) the boat counts as held.
+## How much a rower must want the bow to turn to its side to steer with a back stroke at a door.
+const DOOR_TURN: float = 0.25
 const DOOR_STILL: float = 0.5
 ## A pilot who can see in the fog says so this often. A heard call counts for CALL_VALID.
 const CALL_TICKS: int = 40
@@ -180,10 +182,10 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 
 ## The blade is out of the water: wait for a floe door, row on the beat or steer.
 func _row_free(leg: LegSim, me: CrewMember) -> void:
-	if leg.floe_wait():
+	if leg.floe_wait() or leg.on_floe:
 		_hold_at_door(leg, me)
 		return
-	if style == Style.TOGETHER:
+	if style == Style.TOGETHER or leg.spec.has_drum:
 		_row_together(leg, me)
 		return
 	if sloppy > 0.0 and _rng.chance(sloppy):
@@ -202,9 +204,17 @@ func _row_free(leg: LegSim, me: CrewMember) -> void:
 		_rest += _rng.range_int(0, roundi(sloppy * 24.0))
 
 
-## The floe door ahead will be shut: brake with back strokes on both sides while the boat
-## moves, so its bow keeps pointing at the gap, and rest once it is held.
-func _hold_at_door(leg: LegSim, _me: CrewMember) -> void:
+## The floe door ahead will be shut, or the boat leans on the ice: back away from the ice,
+## brake with back strokes on both sides while the boat moves and use the wait to line the
+## bow up with the gap (a back stroke turns the boat toward the rower's own side).
+func _hold_at_door(leg: LegSim, me: CrewMember) -> void:
+	var want: float = _steer(leg, me) * float(BoatSpec.seat_side(me.seat))
+	if leg.on_floe or want > DOOR_TURN:
+		_back = true
+		_power = 1.0 if leg.on_floe else 0.6
+		_hold = OarSim.PULL_TICKS + 1
+		_rest = REST_TICKS
+		return
 	if leg.boat.velocity.y <= DOOR_STILL:
 		_rest = 6
 		return
@@ -215,8 +225,10 @@ func _hold_at_door(leg: LegSim, _me: CrewMember) -> void:
 
 
 ## Everybody pulls on the same beat; the side that should not push eases off.
+## With a drum aboard everybody follows the drum instead.
 func _row_together(leg: LegSim, me: CrewMember) -> void:
-	if leg.tick % BEAT != 0:
+	var beat: int = RowBot.DRUM_BEAT if leg.spec.has_drum else BEAT
+	if leg.tick % beat != 0:
 		return
 	var want: float = _steer(leg, me) * float(BoatSpec.seat_side(me.seat))
 	_back = false

@@ -17,8 +17,10 @@ const GATE_SHIFT_MAX: float = 3.6
 const FLOE_STEP: float = 40.0
 ## Farthest a floe gap sits from the middle of the river.
 const FLOE_SHIFT: float = 1.5
-const FLOE_PERIOD_MIN: float = 360.0
-const FLOE_PERIOD_MAX: float = 460.0
+const FLOE_PERIOD_MIN: float = 300.0
+const FLOE_PERIOD_MAX: float = 380.0
+## Speed of the green wave of a floe stretch (m/s), a steady crew in rhythm.
+const FLOE_WAVE_SPEED: float = 2.8
 ## Whirlpools: distance between two, size, and how far from the middle the eye sits.
 const WHIRL_STEP: float = 36.0
 const WHIRL_RADIUS: float = 5.2
@@ -215,16 +217,21 @@ static func _lane_at(river: River, y: float) -> float:
 	return river.lane_x_at(y) - river.center_at(y)
 
 
-## Doors of drifting ice near the middle of the river; the lane runs through the gaps and every
-## door keeps its own time. The job is the timing, not a slalom.
+## Doors of drifting ice near the middle of the river; the lane runs through the gaps. The
+## doors of one stretch share a beat and open one after the other like a green wave: a crew
+## that keeps rowing at FLOE_WAVE_SPEED meets every door open, a crew that stalls waits once
+## and then rides the wave again. The job is the rhythm, not a slalom.
 static func _floes(river: River, rng: SimRng, start: float, end: float) -> void:
 	var gates: PackedVector2Array = PackedVector2Array()
+	var period: float = rng.range_float(FLOE_PERIOD_MIN, FLOE_PERIOD_MAX)
+	period = roundf(period * (1.0 - 0.04 * float(river.leg_index)))
+	var phase: float = rng.range_float(0.0, 1.0)
 	var y: float = start + 18.0
+	var first: float = y
 	while y < end - 10.0:
-		var period: float = rng.range_float(FLOE_PERIOD_MIN, FLOE_PERIOD_MAX)
-		period *= 1.0 - 0.04 * float(river.leg_index)
 		var gap: float = rng.range_float(-FLOE_SHIFT, FLOE_SHIFT)
-		river.floe_gates.append(Vector4(y, gap, roundf(period), rng.range_float(0.0, 1.0)))
+		var later: float = (y - first) / FLOE_WAVE_SPEED * float(LegSim.TICKS_PER_SECOND)
+		river.floe_gates.append(Vector4(y, gap, period, fposmod(phase - later / period, 1.0)))
 		gates.append(Vector2(gap, y))
 		y += FLOE_STEP * rng.range_float(0.9, 1.15)
 	_steer_lane(river, gates, start, end)

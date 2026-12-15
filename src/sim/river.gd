@@ -10,6 +10,11 @@ const FALL_DROP: float = 5.0
 ## Ice floes: every gate is a row of floes from each bank toward a gap that opens and closes.
 const FLOE_RADIUS: float = 1.6
 ## Half of the gap when the door is wide open. Closed, the floes of both sides touch.
+## Ahead of a floe gate the water draws toward the door: from this far (m), this much per
+## metre off the door (1/s), at most this fast (m/s).
+const FLOE_DRAW: float = 18.0
+const FLOE_PULL: float = 0.3
+const FLOE_PULL_MAX: float = 1.0
 const FLOE_GAP: float = 5.0
 ## Gap that a boat fits through.
 const FLOE_PASS: float = 1.9
@@ -98,6 +103,14 @@ func water_velocity(point: Vector2) -> Vector2:
 		var strength: float = sin(PI * distance / whirl.z)
 		var around: Vector2 = Vector2(apart.y, -apart.x) / distance * whirl.w
 		flow += (around * WHIRL_SPEED - apart / distance * WHIRL_PULL) * strength
+	# Ahead of a floe gate the water squeezes through the door and draws a boat toward it.
+	for gate: Vector4 in floe_gates:
+		var ahead: float = gate.x - point.y
+		if ahead <= 0.0 or ahead >= FLOE_DRAW:
+			continue
+		var door: float = center_at(gate.x) + gate.y
+		var pull: float = clampf((door - point.x) * FLOE_PULL, -FLOE_PULL_MAX, FLOE_PULL_MAX)
+		flow.x += pull * (1.0 - ahead / FLOE_DRAW)
 	return flow
 
 
@@ -124,7 +137,7 @@ func whirl_at(point: Vector2) -> int:
 func floe_gap(gate: int, at_tick: float) -> float:
 	var data: Vector4 = floe_gates[gate]
 	var wave: float = sin(TAU * (at_tick / maxf(data.z, 1.0) + data.w))
-	return FLOE_GAP * clampf(0.7 + 0.8 * wave, 0.0, 1.0)
+	return FLOE_GAP * clampf(0.9 + 0.8 * wave, 0.0, 1.0)
 
 
 ## True when a boat fits through the gate at that tick.

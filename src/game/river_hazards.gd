@@ -8,12 +8,21 @@ const FLOE_TOP: float = 0.32
 const WHIRL_RINGS: int = 4
 ## Turns of the drawn water per second at the eye of a whirlpool.
 const WHIRL_SPIN: float = 0.35
+## Door lamps: red shut, green open, blinking amber for the last seconds before a change.
+const LAMP_OPEN: Color = Color("5fe08a")
+const LAMP_SHUT: Color = Color("ff5a4f")
+const LAMP_SOON: Color = Color("ffc94a")
+const LAMP_WARN_TICKS: float = 45.0
+## The bell rings for an opening door this far ahead of the boat (m).
+const BELL_REACH: float = 45.0
 
 var _river: River
 var _floes: MultiMesh
 var _floe_slots: PackedInt32Array = PackedInt32Array()
 var _whirls: Array[Node3D] = []
 var _clock: float = 0.0
+var _lamps: Array[StandardMaterial3D] = []
+var _was_open: Array[bool] = []
 
 
 func build(river: River, palette: PackedColorArray) -> void:
@@ -22,16 +31,21 @@ func build(river: River, palette: PackedColorArray) -> void:
 		child.queue_free()
 	_river = river
 	_whirls.clear()
+	_lamps.clear()
+	_was_open.clear()
 	_floes = null
 	_clock = 0.0
 	if not river.floe_gates.is_empty():
 		_build_floes()
+		for gate: int in river.floe_gates.size():
+			_build_lamps(gate)
 	for whirl: Vector4 in river.whirls:
 		_build_whirl(whirl, palette)
 
 
-## Moves the floes and turns the whirlpools. tick: the leg's tick from the snapshot.
-func update(tick: int, delta: float) -> void:
+## Moves the floes, lights the door lamps and turns the whirlpools. tick: the leg's tick from
+## the snapshot, boat_y: how far down the river the boat is.
+func update(tick: int, delta: float, boat_y: float = -INF) -> void:
 	if _river == null:
 		return
 	var target: float = float(tick)
@@ -43,6 +57,7 @@ func update(tick: int, delta: float) -> void:
 	_river.clock = _clock
 	if _floes != null:
 		_place_floes()
+		_light_lamps(boat_y)
 	var calm: bool = Juice.reduced_motion
 	for index: int in _whirls.size():
 		var whirl: Vector4 = _river.whirls[index]
@@ -128,3 +143,51 @@ func _build_whirl(whirl: Vector4, palette: PackedColorArray) -> void:
 	pivot.add_child(MeshKit.instance(tool, false))
 	add_child(pivot)
 	_whirls.append(pivot)
+
+
+## A post with a lamp on each bank: the door is read from far away, before its ice is.
+func _build_lamps(gate: int) -> void:
+	var data: Vector4 = _river.floe_gates[gate]
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.emission_enabled = true
+	material.emission_energy_multiplier = 2.2
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var lamp: SphereMesh = SphereMesh.new()
+	lamp.radius = 0.5
+	lamp.height = 1.0
+	lamp.radial_segments = 10
+	lamp.rings = 6
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.prism(tool, Vector3.ZERO, 0.16, 0.12, 1.5, 6, Color("5b4636"))
+	MeshKit.prism(tool, Vector3(0.0, 1.45, 0.0), 0.42, 0.36, 0.12, 6, Color("2f3a44"))
+	var post: Mesh = MeshKit.commit(tool)
+	for side: float in [-1.0, 1.0]:
+		var x: float = _river.center_at(data.x) + side * (_river.half_width_at(data.x) + 0.4)
+		var at: Vector3 = RiverScenery.to_world(_river, Vector2(x, data.x), 0.0)
+		var pole: MeshInstance3D = MeshInstance3D.new()
+		pole.mesh = post
+		pole.position = at
+		add_child(pole)
+		var bulb: MeshInstance3D = MeshInstance3D.new()
+		bulb.mesh = lamp
+		bulb.material_override = material
+		bulb.position = at + Vector3(0.0, 1.95, 0.0)
+		add_child(bulb)
+	_lamps.append(material)
+	_was_open.append(_river.floe_open(gate, _clock))
+
+
+func _light_lamps(boat_y: float) -> void:
+	var blink: bool = fmod(_clock, 12.0) < 6.0
+	for gate: int in _lamps.size():
+		var open: bool = _river.floe_open(gate, _clock)
+		var soon: bool = _river.floe_open(gate, _clock + LAMP_WARN_TICKS) != open
+		var color: Color = LAMP_OPEN if open else LAMP_SHUT
+		if soon and (blink or Juice.reduced_motion or Juice.calm_flashes):
+			color = LAMP_SOON
+		_lamps[gate].albedo_color = color
+		_lamps[gate].emission = color
+		var ahead: float = _river.floe_gates[gate].x - boat_y
+		if open and not _was_open[gate] and ahead > 0.0 and ahead < BELL_REACH:
+			Audio.play_sfx(&"bell", 0.05)
+		_was_open[gate] = open

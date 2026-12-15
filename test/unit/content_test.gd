@@ -105,8 +105,8 @@ func test_the_crew_waits_for_a_shut_floe_door() -> void:
 	SimFixtures.cast_off(leg, inputs)
 	leg.boat.position = Vector2(0.0, 60.0 - BoatSpec.HALF_LENGTH - 12.0)
 	leg.boat.velocity = Vector2(0.0, 4.0)
-	# Three seconds away: at 100 the door is shut on arrival, at 116 it is open the whole way.
-	river.clock = 100.0
+	# Three seconds away: at 60 the door is shut on arrival, at 116 it is open the whole way.
+	river.clock = 60.0
 	assert_bool(leg.floe_wait()).is_true()
 	river.clock = 116.0
 	assert_bool(LegHazards.floe_wait(leg)).is_false()
@@ -470,3 +470,79 @@ func test_the_demo_never_points_at_a_full_game_cosmetic() -> void:
 		var id: String = goal["id"]
 		assert_bool(CosmeticDefs.needs_full_game(kind, id)).is_false()
 		stats[goal["stat"]] = goal["goal"]
+
+
+func test_a_duck_takes_the_free_tiller_and_steers_to_the_lane() -> void:
+	var spec: BoatSpec = BoatSpec.from_upgrades({"tiller": 1}, 1)
+	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0, 3], SimRng.new(1))
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
+	leg.boat.position.x = 3.0
+	var hint: float = leg.steer_hint()
+	assert_float(absf(hint)).is_greater(0.0)
+	var helm: float = LegHazards.helm(leg, inputs)
+	assert_float(helm).is_equal_approx(clampf(hint, -1.0, 1.0) * LegHazards.DUCK_TILLER, 0.001)
+	# A person at the stern has the tiller; the duck lets go.
+	var member: CrewMember = leg.crew.members[0]
+	member.state = CrewMember.State.STANDING
+	member.position = Vector2(0.0, -CrewSim.DECK_Y + 0.5)
+	assert_float(LegHazards.helm(leg, inputs)).is_equal(0.0)
+	leg.spec = BoatSpec.from_upgrades({}, 1)
+	member.position = Vector2.ZERO
+	assert_float(LegHazards.helm(leg, inputs)).is_equal(0.0)
+
+
+func test_a_duck_in_the_perch_knows_the_way_through_fog() -> void:
+	var plain: LegSim = SimFixtures.leg_on_river(SimFixtures.straight())
+	assert_bool(LegHazards.ducks_see(plain, false)).is_false()
+	assert_bool(LegHazards.ducks_see(plain, true)).is_true()
+	var spec: BoatSpec = BoatSpec.from_upgrades({"perch": 1}, 1)
+	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0, 3], SimRng.new(1))
+	assert_bool(LegHazards.ducks_see(leg, false)).is_true()
+	assert_bool(leg.sees_any_duck()).is_true()
+
+
+## With a drum aboard the pilots start their strokes on the drum beat only, all together.
+func test_pilots_row_to_the_drum() -> void:
+	var spec: BoatSpec = BoatSpec.from_upgrades({"drum": 1}, 2)
+	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 2, [0, 0], SimRng.new(1))
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(2)
+	SimFixtures.cast_off(leg, inputs)
+	var pilots: Array[AutoPilot] = [AutoPilot.new(0, 3), AutoPilot.new(1, 9)]
+	var was: Array[bool] = [false, false]
+	var starts: int = 0
+	for tick: int in RowBot.DRUM_BEAT * 8:
+		for slot: int in 2:
+			inputs[slot] = pilots[slot].step(leg)
+			var rowing: bool = inputs[slot].row > 0.0
+			if rowing and not was[slot]:
+				starts += 1
+				# The pilot picks the stroke on the beat, the blade goes in on the next tick.
+				assert_int(leg.tick % RowBot.DRUM_BEAT).is_equal(1)
+			was[slot] = rowing
+		leg.step(inputs)
+	assert_int(starts).is_greater(4)
+
+
+## The doors of a stretch open one after the other: a boat at the wave speed meets every door
+## at the same moment of its beat.
+func test_floe_doors_open_as_a_green_wave() -> void:
+	var river: River = RiverGen.generate(RiverDefs.index_of("floes"), 3, 21)
+	var first: Vector4 = river.floe_gates[0]
+	var second: Vector4 = river.floe_gates[1]
+	assert_float(second.z).is_equal(first.z)
+	var travel: float = (
+		(second.x - first.x) / RiverGen.FLOE_WAVE_SPEED * float(LegSim.TICKS_PER_SECOND)
+	)
+	for start: float in [0.0, 90.0, 200.0]:
+		var at_first: float = river.floe_gap(0, start)
+		assert_float(river.floe_gap(1, start + travel)).is_equal_approx(at_first, 0.01)
+
+
+func test_the_water_draws_toward_the_door_ahead() -> void:
+	var river: River = _floe_river(120.0)
+	var left: Vector2 = river.water_velocity(Vector2(-4.0, 110.0))
+	var right: Vector2 = river.water_velocity(Vector2(4.0, 110.0))
+	assert_float(left.x).is_greater(0.1)
+	assert_float(right.x).is_less(-0.1)
+	assert_float(river.water_velocity(Vector2(-4.0, 125.0)).x).is_equal_approx(0.0, 0.001)
+	assert_float(river.water_velocity(Vector2(-4.0, 60.0)).x).is_equal_approx(0.0, 0.001)

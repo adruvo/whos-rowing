@@ -121,24 +121,9 @@ const LEGS: Array[Array] = [
 	],
 	[
 		[Seg.CALM, 60, Seg.FLOES, 100, Seg.CALM, 40, Seg.ROCKS, 80, Seg.CALM, 50],
-		[Seg.CALM, 50, Seg.FLOES, 110, Seg.BRIDGE, 50, Seg.FLOES, 100, Seg.CALM, 50],
-		[Seg.CALM, 50, Seg.FLOES, 120, Seg.RAPIDS, 90, Seg.FLOES, 110, Seg.FALLS, 70, Seg.CALM, 50],
-		[
-			Seg.CALM,
-			40,
-			Seg.FLOES,
-			120,
-			Seg.ROCKS,
-			110,
-			Seg.FLOES,
-			120,
-			Seg.BRIDGE,
-			50,
-			Seg.FALLS,
-			70,
-			Seg.CALM,
-			50
-		],
+		[Seg.CALM, 40, Seg.FLOES, 90, Seg.BRIDGE, 50, Seg.FLOES, 80, Seg.CALM, 40],
+		[Seg.CALM, 40, Seg.FLOES, 90, Seg.RAPIDS, 80, Seg.FLOES, 80, Seg.FALLS, 60, Seg.CALM, 40],
+		[Seg.CALM, 30, Seg.FLOES, 90, Seg.ROCKS, 60, Seg.FLOES, 80, Seg.FALLS, 60, Seg.CALM, 30],
 	],
 	[
 		[Seg.CALM, 60, Seg.WHIRL, 100, Seg.CALM, 40, Seg.ROCKS, 90, Seg.CALM, 50],

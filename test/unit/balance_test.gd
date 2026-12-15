@@ -175,5 +175,11 @@ func test_careful_pairs_get_down_the_ice_and_the_whirlpools() -> void:
 			floes += Loose.number(voyage.tally, "floe_hits")
 			for value: float in seconds:
 				assert_float(value).is_between(45.0, 360.0)
+			# Ice is about rhythm, not about waiting: every Icebell leg stays well under
+			# four minutes, the last one about three at most.
+			if id == "floes" and voyage.won:
+				for value: float in seconds:
+					assert_float(value).is_less(230.0)
+				assert_float(seconds[seconds.size() - 1]).is_less(195.0)
 		assert_int(wins).is_greater_equal(2)
-		assert_int(floes).is_less(60)
+		assert_int(floes).is_less(40)
