@@ -32,6 +32,7 @@ static func add(
 		_raft(tool)
 		return
 	_strake(tool, sections, trim)
+	_seams(tool, sections, paint)
 	_scuffs(tool, sections, paint)
 	_cleats(tool, sections)
 	_coil(tool, sections)
@@ -49,6 +50,29 @@ static func _strake(tool: SurfaceTool, sections: Array[Vector4], trim: Color) ->
 			var from: Vector3 = Vector3(side * (a.y - 0.04), a.w + 0.02, -a.x)
 			var to: Vector3 = Vector3(side * (b.y - 0.04), b.w + 0.02, -b.x)
 			_pole(tool, from, to, 0.055, trim.darkened(0.12))
+
+
+## The hull is built of planks: a dark seam with a lit edge above it, twice on every side,
+## so the light runs along the boat like on lapped boards.
+static func _seams(tool: SurfaceTool, sections: Array[Vector4], paint: Color) -> void:
+	for index: int in sections.size() - 1:
+		var a: Vector4 = sections[index]
+		var b: Vector4 = sections[index + 1]
+		for side: float in [-1.0, 1.0]:
+			var out: Vector3 = Vector3(side * 0.008, 0.0, 0.0)
+			for v: float in [0.34, 0.67]:
+				var bands: Array[Vector3] = [Vector3(v - 0.035, v, 0.0), Vector3(v, v + 0.03, 1.0)]
+				for band: Vector3 in bands:
+					var tint: Color = paint.darkened(0.25) if band.z < 0.5 else paint.lightened(0.1)
+					MeshKit.quad(
+						tool,
+						_side_point(a, b, side, 0.0, band.x) + out,
+						_side_point(a, b, side, 1.0, band.x) + out,
+						_side_point(a, b, side, 1.0, band.y) + out,
+						_side_point(a, b, side, 0.0, band.y) + out,
+						tint,
+						Vector3(side, 0.0, 0.0)
+					)
 
 
 ## Old knocks: patches of scraped paint below the rail, each boat side a little different.

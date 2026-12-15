@@ -1,7 +1,8 @@
 class_name RiverEffects
 extends Node3D
-## Everything that splashes: chunky droplet bursts, wood chips, foam rings, the foam
-## around the hull and a trail of foam puffs behind the boat and the oar blades.
+## Everything that splashes: droplet bursts that streak along their flight and fade, wood
+## chips, foam rings, the foam around the hull, the V of the wake that spreads behind the
+## bow, and foam puffs behind the boat and the oar blades.
 
 const SPLASH_POOL: int = 14
 const CHIP_POOL: int = 6
@@ -9,6 +10,9 @@ const RING_POOL: int = 12
 const PUFFS: int = 110
 const PUFF_LIFE: float = 1.5
 const RING_LIFE: float = 0.85
+## Points per arm of the wake and how long one lives.
+const WAKE_POINTS: int = 36
+const WAKE_LIFE: float = 3.0
 
 var _river: River
 var _splashes: Array[CPUParticles3D] = []
@@ -27,17 +31,39 @@ var _puff_drift: PackedVector3Array = PackedVector3Array()
 var _puff_age: PackedFloat32Array = PackedFloat32Array()
 var _puff_size: PackedFloat32Array = PackedFloat32Array()
 var _trail: float = 0.0
+var _wake: ImmediateMesh = ImmediateMesh.new()
+var _wake_material: StandardMaterial3D
+## Per arm (left, right): positions, outward drift, age and strength, a ring buffer.
+var _wake_at: Array[PackedVector3Array] = []
+var _wake_drift: Array[PackedVector3Array] = []
+var _wake_age: Array[PackedFloat32Array] = []
+var _wake_power: Array[PackedFloat32Array] = []
+var _wake_next: int = 0
+var _wake_clock: float = 0.0
 
 
 func _ready() -> void:
+	var drop: Mesh = _drop_mesh()
 	for index: int in SPLASH_POOL:
-		_splashes.append(_make_burst(_drop_mesh(), 22, 0.85))
+		var burst: CPUParticles3D = _make_burst(drop, 40, 0.9)
+		# Drops stretch along their flight, so a splash reads as water, not as cotton.
+		burst.particle_flag_align_y = true
+		burst.angular_velocity_min = 0.0
+		burst.angular_velocity_max = 0.0
+		burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+		var fade: Gradient = Gradient.new()
+		fade.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+		fade.set_color(1, Color(0.85, 0.95, 1.0, 0.0))
+		fade.add_point(0.6, Color(1.0, 1.0, 1.0, 0.9))
+		burst.color_ramp = fade
+		_splashes.append(burst)
 	for index: int in CHIP_POOL:
 		var chip: BoxMesh = BoxMesh.new()
 		chip.size = Vector3(0.3, 0.07, 0.12)
 		chip.material = _flat(Color("d39a55"))
 		_chips.append(_make_burst(chip, 12, 0.8))
 	_make_puffs()
+	_make_wake()
 
 
 ## Prepares the foam with the water material settings of a leg.
@@ -69,10 +95,13 @@ func setup(river: River, foam: ShaderMaterial) -> void:
 func splash(world: Vector3, size: float) -> void:
 	var burst: CPUParticles3D = _splashes[_next_splash]
 	_next_splash = (_next_splash + 1) % _splashes.size()
-	burst.initial_velocity_min = 1.6 + 2.0 * size
-	burst.initial_velocity_max = 3.2 + 4.0 * size
-	burst.scale_amount_min = 0.5 + 0.35 * size
-	burst.scale_amount_max = 0.9 + 1.0 * size
+	burst.initial_velocity_min = 1.8 + 2.2 * size
+	burst.initial_velocity_max = 3.4 + 4.4 * size
+	burst.scale_amount_min = 0.45 + 0.25 * size
+	burst.scale_amount_max = 0.8 + 0.6 * size
+	# A big splash throws a crown from a ring, a small one a jet from a point.
+	burst.emission_sphere_radius = 0.05 + 0.3 * size
+	burst.spread = 22.0 + 18.0 * minf(size, 1.0)
 	_burst(burst, world)
 	if _river == null:
 		return
@@ -118,6 +147,7 @@ func follow(snapshot: LegSnapshot, hull: Vector3, blades: PackedVector3Array, de
 					Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)),
 					randf_range(0.28, 0.45)
 				)
+	_follow_wake(snapshot, water, speed, floating, delta)
 	_age_rings(delta)
 	_age_puffs(delta)
 
@@ -157,7 +187,7 @@ func _age_puffs(delta: float) -> void:
 		var size: float = 0.0
 		if part < 1.0:
 			size = _puff_size[index] * minf(part * 7.0, 1.0) * (1.0 - part * part)
-		var basis: Basis = Basis.from_scale(Vector3(size, size * 0.45, size))
+		var basis: Basis = Basis.from_scale(Vector3(size, size * 0.32, size))
 		_puffs.set_instance_transform(index, Transform3D(basis, _puff_at[index]))
 
 
@@ -217,10 +247,105 @@ func _quad(size: Vector2) -> MeshInstance3D:
 
 func _drop_mesh() -> Mesh:
 	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.13, 0.17, 0.13), Color.WHITE, Basis.IDENTITY, 7, 5)
+	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.055, 0.17, 0.055), Color.WHITE, Basis.IDENTITY, 6, 4)
 	var mesh: ArrayMesh = tool.commit()
-	mesh.surface_set_material(0, _flat(Color.WHITE))
+	var material: StandardMaterial3D = _flat(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.surface_set_material(0, material)
 	return mesh
+
+
+func _make_wake() -> void:
+	for arm: int in 2:
+		var at: PackedVector3Array = PackedVector3Array()
+		at.resize(WAKE_POINTS)
+		_wake_at.append(at)
+		var drift: PackedVector3Array = PackedVector3Array()
+		drift.resize(WAKE_POINTS)
+		_wake_drift.append(drift)
+		var age: PackedFloat32Array = PackedFloat32Array()
+		age.resize(WAKE_POINTS)
+		age.fill(WAKE_LIFE + 1.0)
+		_wake_age.append(age)
+		var power: PackedFloat32Array = PackedFloat32Array()
+		power.resize(WAKE_POINTS)
+		_wake_power.append(power)
+	_wake_material = StandardMaterial3D.new()
+	_wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wake_material.vertex_color_use_as_albedo = true
+	_wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wake_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wake_material.no_depth_test = false
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = _wake
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-500.0, -60.0, -2000.0), Vector3(1000.0, 120.0, 4000.0))
+	add_child(node)
+
+
+## Two arms of foam that leave the bow and spread out behind the boat as it moves.
+func _follow_wake(
+	snapshot: LegSnapshot, water: float, speed: float, floating: bool, delta: float
+) -> void:
+	if _wake_at.is_empty():
+		return
+	_wake_clock += delta
+	var moving: bool = floating and speed > 0.6 and snapshot.phase != LegSim.Phase.DOCK
+	if moving and _wake_clock > 0.07:
+		_wake_clock = 0.0
+		for arm: int in 2:
+			var side: float = -1.0 if arm == 0 else 1.0
+			var bow: Vector2 = snapshot.local_to_world(Vector2(side * 0.55, 2.6))
+			var out: Vector2 = snapshot.boat_right() * side * (0.5 + speed * 0.18)
+			_wake_at[arm][_wake_next] = Vector3(bow.x, water + 0.05, -bow.y)
+			_wake_drift[arm][_wake_next] = Vector3(out.x, 0.0, -out.y)
+			_wake_age[arm][_wake_next] = 0.0
+			_wake_power[arm][_wake_next] = clampf(speed / 4.0, 0.25, 1.0)
+		_wake_next = (_wake_next + 1) % WAKE_POINTS
+	_wake.clear_surfaces()
+	for arm: int in 2:
+		var at: PackedVector3Array = _wake_at[arm]
+		var age: PackedFloat32Array = _wake_age[arm]
+		for index: int in WAKE_POINTS:
+			if age[index] <= WAKE_LIFE:
+				age[index] += delta
+				at[index] += _wake_drift[arm][index] * delta
+		_wake_at[arm] = at
+		_wake_age[arm] = age
+		_draw_arm(arm)
+
+
+## One strip from the newest point to the oldest, wider and fainter as it gets older.
+func _draw_arm(arm: int) -> void:
+	var at: PackedVector3Array = _wake_at[arm]
+	var age: PackedFloat32Array = _wake_age[arm]
+	var points: PackedVector3Array = PackedVector3Array()
+	var widths: PackedFloat32Array = PackedFloat32Array()
+	var alphas: PackedFloat32Array = PackedFloat32Array()
+	for step: int in WAKE_POINTS:
+		var index: int = posmod(_wake_next - 1 - step, WAKE_POINTS)
+		if age[index] > WAKE_LIFE:
+			break
+		var part: float = age[index] / WAKE_LIFE
+		points.append(at[index])
+		widths.append(0.16 + part * 0.75)
+		alphas.append(_wake_power[arm][index] * (1.0 - part) * minf(part * 8.0, 1.0) * 0.9)
+	if points.size() < 2:
+		return
+	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_material)
+	for index: int in points.size():
+		var ahead: Vector3 = points[maxi(index - 1, 0)]
+		var behind: Vector3 = points[mini(index + 1, points.size() - 1)]
+		var along: Vector3 = behind - ahead
+		along.y = 0.0
+		var across: Vector3 = Vector3(-along.z, 0.0, along.x).normalized() * widths[index]
+		var color: Color = Color(1.0, 1.0, 1.0, alphas[index])
+		_wake.surface_set_color(color)
+		_wake.surface_add_vertex(points[index] - across)
+		_wake.surface_set_color(color)
+		_wake.surface_add_vertex(points[index] + across)
+	_wake.surface_end()
 
 
 func _make_burst(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:

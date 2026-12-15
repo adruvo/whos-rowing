@@ -41,12 +41,59 @@ func build(type: int) -> void:
 		for side: float in [-1.0, 1.0]:
 			MeshKit.box(tool, Vector3(side * half, y, 0.0), Vector3(0.09, 0.1, SIZE), frame)
 			MeshKit.box(tool, Vector3(0.0, y, side * half), Vector3(SIZE, 0.1, 0.09), frame)
+	_boards(tool, color, frame)
 	_box = MeshKit.instance(tool)
 	add_child(_box)
 	_label(type, Vector3(0.0, half, half + 0.012), Vector3.ZERO)
 	_extras.build(type)
 	if _extras.get_child_count() == 0:
 		_label(type, Vector3(0.0, SIZE + 0.012, 0.0), Vector3(-PI * 0.5, 0.0, 0.0))
+
+
+## Up close a crate is boards, not a painted cube: grooves between the boards on every side,
+## a diagonal brace on the sides without a label and nail heads at the ends of the rails.
+func _boards(tool: SurfaceTool, color: Color, frame: Color) -> void:
+	var half: float = SIZE * 0.5
+	var groove: Color = color.darkened(0.22)
+	for y: float in [SIZE * 0.36, SIZE * 0.64]:
+		for side: float in [-1.0, 1.0]:
+			MeshKit.box(
+				tool,
+				Vector3(side * (half + 0.004), y, 0.0),
+				Vector3(0.012, 0.022, SIZE - 0.1),
+				groove
+			)
+			MeshKit.box(
+				tool,
+				Vector3(0.0, y, side * (half + 0.004)),
+				Vector3(SIZE - 0.1, 0.022, 0.012),
+				groove
+			)
+	for x: float in [-0.13, 0.13]:
+		MeshKit.box(tool, Vector3(x, SIZE + 0.004, 0.0), Vector3(0.022, 0.012, SIZE - 0.1), groove)
+	var slant: float = atan2(SIZE - 0.2, SIZE - 0.2)
+	var brace: Vector3 = Vector3(0.022, (SIZE - 0.2) * sqrt(2.0), 0.085)
+	for side: float in [-1.0, 1.0]:
+		MeshKit.box(
+			tool,
+			Vector3(side * (half + 0.012), half, 0.0),
+			Vector3(brace.x, brace.y, brace.z),
+			frame,
+			Basis(Vector3.RIGHT, slant * side)
+		)
+	MeshKit.box(
+		tool,
+		Vector3(0.0, half, -half - 0.012),
+		Vector3(brace.z, brace.y, brace.x),
+		frame,
+		Basis(Vector3.BACK, slant)
+	)
+	var nail: Color = Color("4a4540")
+	for y: float in [0.05, SIZE - 0.05]:
+		for x: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				var at: Vector3 = Vector3(x * (half - 0.11), y, z * (half + 0.05))
+				MeshKit.box(tool, at, Vector3(0.03, 0.03, 0.012), nail)
 
 
 ## Ice has no box around it, so everybody sees how much is left.
