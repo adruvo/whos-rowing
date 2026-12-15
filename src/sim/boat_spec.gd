@@ -33,6 +33,17 @@ var brace_scale: float = 1.0
 var damage_scale: float = 1.0
 ## Push of a stroke that nobody matched (DifficultyDefs.off_beat).
 var off_beat: float = 1.0
+## How far a stroke nobody answers rocks the hull (HullDefs.ROLL).
+var roll_kick: float = 0.0
+## Add-ons of the boatyard that change a rule, see ShopCatalog.
+var has_pump: bool = false
+var has_perch: bool = false
+var has_bumpers: bool = false
+var has_tiller: bool = false
+var has_hook: bool = false
+var has_drum: bool = false
+var has_ladder: bool = false
+var has_icebreaker: bool = false
 
 
 ## levels: ShopCatalog id to how many times it was bought. players: humans aboard.
@@ -54,7 +65,8 @@ static func from_upgrades(
 	spec.hull_max += HullDefs.HULL[kind]
 	spec.damage_scale = HullDefs.DAMAGE[kind] * DifficultyDefs.damage(difficulty)
 	spec.off_beat = DifficultyDefs.off_beat(difficulty)
-	spec.rail_speed += DifficultyDefs.rail_bonus(difficulty)
+	spec.rail_speed += DifficultyDefs.rail_bonus(difficulty) + HullDefs.RAIL[kind]
+	spec.roll_kick = HullDefs.ROLL[kind]
 	spec.seat_count = clampi(maxi(players, 2) + Loose.number(levels, "spare_oar"), 2, MAX_SEATS)
 	spec.oar_force *= 1.0 + 0.18 * float(Loose.number(levels, "big_blades"))
 	# More oars are stronger together, but each one counts for a little less.
@@ -66,6 +78,14 @@ static func from_upgrades(
 	spec.sail_force = 170.0 * float(Loose.number(levels, "sail"))
 	spec.has_anchor = Loose.number(levels, "anchor") > 0
 	spec.has_horn = Loose.number(levels, "horn") > 0
+	spec.has_pump = Loose.number(levels, "pump") > 0
+	spec.has_perch = Loose.number(levels, "perch") > 0
+	spec.has_bumpers = Loose.number(levels, "bumpers") > 0
+	spec.has_tiller = Loose.number(levels, "tiller") > 0
+	spec.has_hook = Loose.number(levels, "boathook") > 0
+	spec.has_drum = Loose.number(levels, "drum") > 0
+	spec.has_ladder = Loose.number(levels, "ladder") > 0
+	spec.has_icebreaker = Loose.number(levels, "icebreaker") > 0
 	return spec
 
 

@@ -193,7 +193,9 @@ func _slide(
 	var felt: Vector2 = -(knock + Vector2(at.y, -at.x) * spin.y) * FELT
 	felt += at * spin.x * spin.x * BoatSim.DT
 	CargoLife.knocked(crate, felt.length())
-	var grip: float = spec.grip * CrateDefs.GRIP[crate.type] * wet
+	var grip: float = (
+		spec.grip * CrateDefs.GRIP[crate.type] * wet * CargoLife.stickiness(self, crate)
+	)
 	if crate.level > 0:
 		grip *= STACK_GRIP
 	var slide: Vector2 = crate.slide + felt

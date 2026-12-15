@@ -329,7 +329,7 @@ TWIST_BLIND_DESC,No arrows on the water. Read the river yourselves.,Žiadne ší
 CONTRACT_QUIET,Library run,Knižničná jazda
 CONTRACT_QUIET_DESC,Not one call and not one honk on the river. Row by looking at each other.,"Na rieke ani jedno zavolanie, ani jedno trúbenie. Veslujte podľa pohľadov."
 CONTRACT_STERN_FIRST,Stern first,Zadkom napred
-CONTRACT_STERN_FIRST_DESC,Cross the finish line backwards. The client wants to see your faces.,Prejdite cieľom pospiatky. Zákazník vám chce vidieť do tváre.
+CONTRACT_STERN_FIRST_DESC,Go backwards on the last stretch before the finish. The client wants to see your faces.,Na poslednom úseku pred cieľom sa plavte pospiatky. Zákazník vám chce vidieť do tváre.
 CONTRACT_NO_SCRATCH,Not a scratch,Ani škrabanec
 CONTRACT_NO_SCRATCH_DESC,The hull takes no hit at all. Freshly painted.,Trup nesmie dostať ani jeden úder. Je čerstvo natretý.
 CONTRACT_POLAR_DIP,Polar dip,Otužovanie
@@ -452,3 +452,116 @@ ACH_EGGS_10,Mother hen,Kvočka
 ACH_EGGS_10_DESC,Deliver ten warm eggs.,Doručte desať teplých vajec.
 ACH_BEST_1500,Big payday,Veľká výplata
 ACH_BEST_1500_DESC,Earn 1500 coins in one voyage.,Zarobte 1500 mincí za jednu plavbu.
+RIVER_FLOES,Icebell Inlet,Zvonivé kryhy
+RIVER_WHIRLS,Corkscrew Run,Vývrtka
+CRATE_FISH,LIVE FISH,ŽIVÉ RYBY
+CRATE_FLOUR,FLOUR. KEEP DRY,MÚKA. CHRÁNIŤ PRED VODOU
+CRATE_PARROT,ONE PARROT,JEDEN PAPAGÁJ
+CRATE_HENS,HENS,SLIEPKY
+CRATE_HONEY,HONEY (STICKY),MED (LEPÍ)
+HULL_SHELL,Racing shell,Pretekársky skif
+HULL_SHELL_DESC,"Long, light and fast, but it rocks. A stroke nobody answers tips it, three in a row throw whoever stands into the river. Row in pairs.","Dlhý, ľahký a rýchly, ale kolíše sa. Záber, na ktorý nikto neodpovie, ho nakloní, tri za sebou zhodia do rieky každého, kto stojí. Veslujte v pároch."
+HULL_RAFT,Log raft,Plť
+HULL_RAFT_DESC,"Logs tied together. Slides sideways like on ice, so point it down the river early. Rocks hardly hurt it, but there is no rail at all.","Zviazané klady. Šmýka sa nabok ako po ľade, tak ju zavčasu natočte po prúde. Skaly jej skoro neublížia, ale nemá žiadne zábradlie."
+SHOP_PUMP,Bilge pump,Pumpa
+SHOP_PUMP_DESC,"Water runs out by itself, slowly.",Voda z člna pomaly odteká sama.
+SHOP_PERCH,Lookout perch,Strážny kôš
+SHOP_PERCH_DESC,Stand at the bow and see through the fog.,Postav sa na prov a uvidíš cez hmlu.
+SHOP_BUMPERS,Bow bumpers,Nárazníky na prove
+SHOP_BUMPERS_DESC,Bow hits cost no hull and bounce you off.,Nárazy provou nič nestoja a odrazia vás.
+SHOP_TILLER,Tiller,Kormidlo
+SHOP_TILLER_DESC,"Stand at the stern, hold back, steer left and right.","Stoj na korme, drž dozadu a kormidluj vľavo a vpravo."
+SHOP_BOATHOOK,Boathook,Hák
+SHOP_BOATHOOK_DESC,Fish crates out of the water from the deck.,Vylov debny z vody priamo z paluby.
+SHOP_DRUM,Drum,Bubon
+SHOP_DRUM_DESC,The ducks row to a drum beat. Follow the drum.,Kačky veslujú do rytmu bubna. Držte sa bubna.
+SHOP_LADDER,Rope ladder,Povrazový rebrík
+SHOP_LADDER_DESC,Swimmers are back aboard at once.,Plavci sú hneď späť na palube.
+SHOP_ICEBREAKER,Icebreaker bow,Ľadoborec
+SHOP_ICEBREAKER_DESC,The bow cuts through floes. Ice costs no hull.,Prova prereže kryhy. Ľad trupu neublíži.
+CONTRACT_FISH_MARKET,Fish market,Rybí trh
+CONTRACT_FISH_MARKET_DESC,"Three crates of live fish, two arrive fresh. Fish want a little water in the boat.","Tri debny živých rýb, dve doplávajú čerstvé. Ryby chcú v člne trochu vody."
+CONTRACT_BAKERY,Bakery,Pekáreň
+CONTRACT_BAKERY_DESC,"Three sacks of flour, all of them dry. Bail, and keep them off the wet deck.","Tri vrecia múky, všetky suché. Vylievajte vodu a nedávajte ich na mokrú palubu."
+CONTRACT_HENHOUSE,Henhouse,Kurín
+CONTRACT_HENHOUSE_DESC,"Three crates of hens, all arrive. A spinning boat makes them flap.","Tri debny sliepok, doplávajú všetky. Keď sa čln točí, trepocú krídlami."
+CONTRACT_WET_FEET,Wet feet,Mokré nohy
+CONTRACT_WET_FEET_DESC,Arrive with the boat a third full of water. Somebody wants a bath.,Doplávajte s člnom do tretiny plným vody. Niekto si chce zaplávať.
+CONTRACT_FORWARD_ONLY,Forward only,Len dopredu
+CONTRACT_FORWARD_ONLY_DESC,Not one back stroke by a rower. Steer with rhythm and braking.,Ani jeden záber dozadu. Kormidlujte rytmom a brzdením.
+CONTRACT_CLEAN_BLADES,Clean blades,Čisté listy
+CONTRACT_CLEAN_BLADES_DESC,No oar catches a crab. Wait until the blade is out.,"Žiadne veslo nechytí kraba. Počkajte, kým je list von z vody."
+CONTRACT_PIROUETTE,Pirouette,Pirueta
+CONTRACT_PIROUETTE_DESC,"Turn the boat a whole circle once, and still arrive.",Otočte čln raz dokola a aj tak doplávajte.
+CONTRACT_LOOKOUT,Lookout,Hliadka
+CONTRACT_LOOKOUT_DESC,Somebody stands on the deck through the last quarter of the river.,Niekto stojí na palube celú poslednú štvrtinu rieky.
+CONTRACT_FLOE_FREE,Not a scratch on the ice,Ani ťuk do ľadu
+CONTRACT_FLOE_FREE_DESC,Not one floe touched. Wait for the gaps together.,Nedotknite sa ani jednej kryhy. Čakajte na medzery spolu.
+HAT_BEANIE,Bobble hat,Čiapka s brmbolcom
+HAT_FEZ,Fez,Fez
+HAT_VIKING,Viking,Viking
+HAT_PROPELLER,Propeller cap,Čiapka s vrtuľkou
+HAT_SOMBRERO,Sombrero,Sombrero
+HAT_TOPHAT,Top hat,Cylinder
+HAT_BERET,Beret,Baretka
+HAT_LAMPSHADE,Lampshade,Tienidlo
+HAT_BEEKEEPER,Beekeeper,Včelár
+HAT_NEST,Bird's nest,Vtáčie hniezdo
+HAT_PARROT,Parrot,Papagáj
+HAT_SNORKEL,Snorkel,Šnorchel
+HAT_EARMUFFS,Earmuffs,Klapky na uši
+HAT_LAUREL,Laurel wreath,Vavrínový veniec
+PAINT_CLASSIC,Own colors,Vlastné farby
+PAINT_MINT,Mint,Mätová
+PAINT_SUNSET,Sunset,Západ slnka
+PAINT_NAVY,Navy,Námornícka
+PAINT_CANDY,Candy,Cukríková
+PAINT_LEMON,Lemon,Citrónová
+PAINT_FOREST,Forest,Lesná
+PAINT_FROST,Frost,Mrazivá
+PAINT_STORM,Storm,Búrková
+PAINT_ROYAL,Royal,Kráľovská
+PAINT_COPPER,Copper,Medená
+PAINT_LAGOON,Lagoon,Lagúna
+PENNANT_NONE,No pennant,Bez vlajky
+PENNANT_STRIPES,Stripes,Pruhy
+PENNANT_DUCK,Duck,Kačka
+PENNANT_SKULL,Skull,Lebka
+PENNANT_STAR,Star,Hviezda
+PENNANT_CHECKER,Checkers,Šachovnica
+MENU_PAINT,Paint,Farba
+MENU_PENNANT,Pennant,Vlajka
+END_NEW_LOOKS,New for the boat: {list},Nové pre loď: {list}
+END_NEXT_PAINT,Next paint: {hat}. {what} {now}/{goal},Ďalšia farba: {hat}. {what} {now}/{goal}
+END_NEXT_PENNANT,Next pennant: {hat}. {what} {now}/{goal},Ďalšia vlajka: {hat}. {what} {now}/{goal}
+STAT_DELIVERED_ICE,Ice delivered,Doručený ľad
+STAT_WON_WILD,Wild voyages completed,Dokončené divoké plavby
+STAT_FALLS,Waterfalls,Vodopády
+STAT_BEST_STREAK,Best streak in sync,Najdlhšia séria v rytme
+STAT_BEST_VOYAGE,Coins in one voyage,Mince za jednu plavbu
+STAT_CALLS,Calls on the river,Povely na rieke
+STAT_WON_MURMUR,Voyages on Murmur Marsh,Plavby na Šepkavých močiaroch
+STAT_DELIVERED_HONEY,Honey delivered,Doručený med
+STAT_DELIVERED_EGG,Eggs delivered,Doručené vajcia
+STAT_DELIVERED_PARROT,Parrots delivered,Doručené papagáje
+STAT_WON_FLOES,Voyages on Icebell Inlet,Plavby na Zvonivých kryhách
+STAT_RIVERS_WON,Rivers completed,Dokončené rieky
+STAT_DELIVERED_FISH,Fish delivered,Doručené ryby
+STAT_LEGS_DELIVERED,Legs delivered,Doručené úseky
+STAT_WON_BARGE,Voyages in the barge,Plavby v šľape
+STAT_WON_GRAVEL,Voyages on Gravel Gorge,Plavby Štrkovou roklinou
+STAT_FLOE_HITS,Floes bumped,Narazené kryhy
+STAT_WON_THUNDER,Voyages on Thunder Falls,Plavby Hromovými vodopádmi
+STAT_WON_SHELL,Voyages in the racing shell,Plavby v pretekárskom skife
+STAT_WON_WHIRLS,Voyages on Corkscrew Run,Plavby Vývrtkou
+STAT_DELIVERED_DUCKS,Rubber ducks delivered,Doručené gumené kačky
+STAT_WON_RAFT,Voyages on the raft,Plavby na plti
+STAT_DAILY_DONE,Daily rivers,Denné rieky
+STAT_CONTRACT_KINDS,Kinds of contracts done,Druhy splnených zákaziek
+POP_GASP,GASP!,LAPÁ PO VODE!
+POP_SOGGY,SOGGY!,NAMOKLO!
+POP_FLAP,FLAP FLAP!,TREP TREP!
+POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
+POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
+HINT_FLOE,"Ice ahead. Call stop, wait for the gap, then row together.","Pred vami ľad. Zavolaj stoj, počkajte na medzeru a potom veslujte spolu."
+HINT_WHIRL,"Whirlpool! One side rows back, the other pulls, then out.","Vír! Jedna strana vesluje dozadu, druhá ťahá, a von."

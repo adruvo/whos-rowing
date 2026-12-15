@@ -48,12 +48,18 @@ func predict(
 		var moved: Vector2 = bow - last
 		headings.append(atan2(moved.x, moved.y) if moved.length() > 0.05 else angle)
 		last = bow
-		if hit < 0 and bow.distance_to(position) < sight and is_blocked(river, bow):
+		var later: float = float(index + 1) * STEP_SECONDS * float(LegSim.TICKS_PER_SECOND)
+		if hit < 0 and bow.distance_to(position) < sight and is_blocked(river, bow, later):
 			hit = index
 
 
-static func is_blocked(river: River, point: Vector2) -> bool:
+## ahead: ticks from now, for the floes that move.
+static func is_blocked(river: River, point: Vector2, ahead: float = 0.0) -> bool:
 	var reach: float = BoatSim.HULL_RADIUS
+	if not river.floe_gates.is_empty():
+		for floe: Vector3 in river.floes_near(point.y, 4.0, ahead):
+			if Vector2(floe.x, floe.y).distance_to(point) < floe.z + reach:
+				return true
 	if absf(point.x - river.center_at(point.y)) > river.half_width_at(point.y) - reach * 0.5:
 		return true
 	var index: int = river.first_rock_at(point.y - 4.0)

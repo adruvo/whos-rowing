@@ -1,0 +1,130 @@
+class_name RiverHazards
+extends Node3D
+## What moves in the water of the newer rivers: doors of drifting ice that shut and open
+## again, and whirlpools that turn. Both follow the clock of the leg, so the host and every
+## guest see the same door at the same moment.
+
+const FLOE_TOP: float = 0.32
+const WHIRL_RINGS: int = 4
+## Turns of the drawn water per second at the eye of a whirlpool.
+const WHIRL_SPIN: float = 0.35
+
+var _river: River
+var _floes: MultiMesh
+var _floe_slots: PackedInt32Array = PackedInt32Array()
+var _whirls: Array[Node3D] = []
+var _clock: float = 0.0
+
+
+func build(river: River, palette: PackedColorArray) -> void:
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_river = river
+	_whirls.clear()
+	_floes = null
+	_clock = 0.0
+	if not river.floe_gates.is_empty():
+		_build_floes()
+	for whirl: Vector4 in river.whirls:
+		_build_whirl(whirl, palette)
+
+
+## Moves the floes and turns the whirlpools. tick: the leg's tick from the snapshot.
+func update(tick: int, delta: float) -> void:
+	if _river == null:
+		return
+	var target: float = float(tick)
+	_clock += delta * float(LegSim.TICKS_PER_SECOND)
+	if absf(_clock - target) > 6.0:
+		_clock = target
+	else:
+		_clock = lerpf(_clock, target, minf(delta * 4.0, 1.0))
+	_river.clock = _clock
+	if _floes != null:
+		_place_floes()
+	var calm: bool = Juice.reduced_motion
+	for index: int in _whirls.size():
+		var whirl: Vector4 = _river.whirls[index]
+		var speed: float = whirl.w * TAU * WHIRL_SPIN * (0.3 if calm else 1.0)
+		_whirls[index].rotation.y -= speed * delta
+
+
+## Every gate gets room for the most floes it ever shows; floes not in use shrink away.
+func _build_floes() -> void:
+	var tool: SurfaceTool = MeshKit.begin()
+	var ice: Color = Color("e9f6fd")
+	MeshKit.prism(tool, Vector3(0.0, -0.5, 0.0), 1.0, 0.92, 0.5 + FLOE_TOP, 7, ice)
+	MeshKit.prism(
+		tool, Vector3(0.18, FLOE_TOP - 0.02, -0.1), 0.55, 0.3, 0.16, 5, Color("cbe8f7"), 0.4
+	)
+	_floe_slots.clear()
+	var total: int = 0
+	for gate: int in _river.floe_gates.size():
+		_floe_slots.append(total)
+		total += _most_floes(gate)
+	_floe_slots.append(total)
+	_floes = MultiMesh.new()
+	_floes.transform_format = MultiMesh.TRANSFORM_3D
+	_floes.mesh = MeshKit.commit(tool)
+	_floes.instance_count = total
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = _floes
+	add_child(node)
+	_place_floes()
+
+
+func _most_floes(gate: int) -> int:
+	var data: Vector4 = _river.floe_gates[gate]
+	var half: float = _river.half_width_at(data.x) + River.FLOE_RADIUS
+	return 2 * (ceili((half + absf(data.y)) / (River.FLOE_RADIUS * 1.9)) + 1)
+
+
+func _place_floes() -> void:
+	for gate: int in _river.floe_gates.size():
+		var data: Vector4 = _river.floe_gates[gate]
+		var floes: PackedVector3Array = _river.floes_near(data.x, 0.01)
+		var first: int = _floe_slots[gate]
+		var room: int = _floe_slots[gate + 1] - first
+		for index: int in room:
+			var at: Transform3D = Transform3D(
+				Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3.ZERO
+			)
+			if index < floes.size():
+				var floe: Vector3 = floes[index]
+				var turn: float = RiverScenery.hash_of(gate * 31 + index) * TAU
+				var size: Vector3 = Vector3(floe.z, 1.0, floe.z * 0.92)
+				at = Transform3D(
+					Basis(Vector3.UP, turn).scaled(size),
+					RiverScenery.to_world(_river, Vector2(floe.x, floe.y))
+				)
+			_floes.set_instance_transform(first + index, at)
+
+
+## Rings of foam that turn around a dark eye.
+func _build_whirl(whirl: Vector4, palette: PackedColorArray) -> void:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = RiverScenery.to_world(_river, Vector2(whirl.x, whirl.y), 0.06)
+	var tool: SurfaceTool = MeshKit.begin()
+	var deep: Color = palette[0].darkened(0.35)
+	MeshKit.prism(tool, Vector3(0.0, -0.02, 0.0), whirl.z * 0.22, whirl.z * 0.22, 0.02, 14, deep)
+	for ring: int in WHIRL_RINGS:
+		var radius: float = whirl.z * (0.3 + 0.62 * float(ring) / float(WHIRL_RINGS - 1))
+		var pieces: int = 7 + ring * 3
+		for piece: int in pieces:
+			var angle: float = TAU * float(piece) / float(pieces) + float(ring) * 0.7
+			# Each streak bends inward like water that runs down a drain.
+			var at: Vector3 = Vector3(cos(angle), 0.0, sin(angle)) * radius
+			var along: Basis = Basis(Vector3.UP, -angle - whirl.w * 0.35)
+			MeshKit.blob(
+				tool,
+				at,
+				Vector3(0.12, 0.03, 0.55 + 0.25 * float(ring)),
+				Color(1.0, 1.0, 1.0).darkened(0.06 * float(ring % 2)),
+				along,
+				6,
+				3
+			)
+	pivot.add_child(MeshKit.instance(tool, false))
+	add_child(pivot)
+	_whirls.append(pivot)

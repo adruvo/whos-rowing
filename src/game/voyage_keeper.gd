@@ -11,6 +11,8 @@ var is_best: bool = false
 ## Logbook entries (AchievementDefs ids) and boats (HullDefs ids) the voyage unlocked.
 var new_achievements: PackedStringArray = PackedStringArray()
 var new_boats: PackedStringArray = PackedStringArray()
+## Paints and pennants this voyage opened, as translation keys.
+var new_looks: PackedStringArray = PackedStringArray()
 ## A daily river: the best score of the day so far, and whether this voyage set it.
 var daily_best: int = 0
 var is_daily_best: bool = false
@@ -86,6 +88,12 @@ func finish(state: Dictionary) -> PackedStringArray:
 	for boat: String in HullDefs.unlocked(stats_after, full):
 		if not boats_before.has(boat):
 			new_boats.append(boat)
+	new_looks = PackedStringArray()
+	for item: Dictionary in CosmeticDefs.fresh(stats_before, stats_after, full):
+		var kind: CosmeticDefs.Kind = item["kind"]
+		var id: String = item["id"]
+		if kind != CosmeticDefs.Kind.HAT:
+			new_looks.append(CosmeticDefs.name_key(kind, id))
 	new_achievements = AchievementDefs.fresh(stats_before, stats_after)
 	for id: String in AchievementDefs.unlocked(stats_after):
 		Platform.backend.unlock_achievement(AchievementDefs.steam_name(id))

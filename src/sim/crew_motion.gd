@@ -60,6 +60,26 @@ static func turn_to_local(world: Vector2, heading: float) -> Vector2:
 	return Vector2(world.dot(right), world.dot(forward))
 
 
+## The tiller sits at the stern: standing there with empty hands and back held, a character
+## holds it and does not walk (CrewSim lets it steer when the boat has one).
+static func holds_tiller(member: CrewMember, back: float) -> bool:
+	return (
+		member.held < 0
+		and member.stun <= 0
+		and back > OarSim.HOLD_THRESHOLD
+		and is_at_stern(member.position)
+	)
+
+
+static func is_at_stern(at: Vector2) -> bool:
+	return at.y < -CrewSim.DECK_Y + 1.1 and absf(at.x) < 0.95
+
+
+## The lookout perch is at the bow.
+static func is_at_bow(at: Vector2) -> bool:
+	return at.y > CrewSim.DECK_Y - 1.2 and absf(at.x) < 0.95
+
+
 static func is_off_deck(at: Vector2) -> bool:
 	return absf(at.x) > CrewSim.DECK_X or absf(at.y) > CrewSim.DECK_Y
 

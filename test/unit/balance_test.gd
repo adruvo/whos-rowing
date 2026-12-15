@@ -158,3 +158,22 @@ func test_in_the_fog_a_crew_that_talks_hits_far_less() -> void:
 		talking.per_leg(talking.bumps) * 2.5
 	)
 	assert_int(talking.won).override_failure_message(message).is_equal(2)
+
+
+## The new rivers are hard by their rule, not impossible: a careful pair gets down most of the
+## time, and floes and whirlpools are hit only now and then.
+func test_careful_pairs_get_down_the_ice_and_the_whirlpools() -> void:
+	for id: String in ["floes", "whirls"]:
+		var river: int = RiverDefs.index_of(id)
+		var wins: int = 0
+		var floes: int = 0
+		for run: int in 3:
+			var played: Dictionary = _voyage(river, 2, 900 + run, 0.05)
+			var voyage: VoyageSim = played["voyage"]
+			var seconds: PackedFloat32Array = played["seconds"]
+			wins += 1 if voyage.won else 0
+			floes += Loose.number(voyage.tally, "floe_hits")
+			for value: float in seconds:
+				assert_float(value).is_between(45.0, 360.0)
+		assert_int(wins).is_greater_equal(2)
+		assert_int(floes).is_less(60)

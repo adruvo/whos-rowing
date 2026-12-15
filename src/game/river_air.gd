@@ -18,6 +18,8 @@ const LIGHTS: Array[Dictionary] = [
 	{"sun": "ffc7a0", "power": 0.42, "pitch": -34.0, "ambient": "a9b4e6", "fill": 0.5},
 	{"sun": "ffdcab", "power": 0.74, "pitch": -40.0, "ambient": "e6dcea", "fill": 0.4},
 	{"sun": "f4f0e2", "power": 0.7, "pitch": -50.0, "ambient": "d3e2f5", "fill": 0.4},
+	{"sun": "f5f7ff", "power": 0.66, "pitch": -30.0, "ambient": "d6e3f4", "fill": 0.5},
+	{"sun": "fff0c8", "power": 0.78, "pitch": -56.0, "ambient": "e2f0e8", "fill": 0.42},
 ]
 
 var environment: Environment = Environment.new()
@@ -86,15 +88,16 @@ func sight() -> float:
 	return _sight
 
 
-## slot: the seat of the player at this screen, -1 for nobody (menu).
-func update(snapshot: LegSnapshot, slot: int, delta: float) -> void:
+## slot: the seat of the player at this screen, -1 for nobody (menu). perched: that player
+## stands in the lookout perch and sees like the wisp's rower.
+func update(snapshot: LegSnapshot, slot: int, delta: float, perched: bool = false) -> void:
 	if _river == null or _river.fogs.is_empty():
 		return
 	var y: float = snapshot.boat_position.y
 	var near: bool = false
 	for bank: Vector2 in _river.fogs:
 		near = near or (y > bank.x - LEAD and y < bank.y)
-	var sees: bool = snapshot.wisp_seat >= 0 and snapshot.wisp_seat == slot
+	var sees: bool = (snapshot.wisp_seat >= 0 and snapshot.wisp_seat == slot) or perched
 	_fog = move_toward(_fog, 1.0 if near else 0.0, delta * CLOSE_SPEED)
 	_sight = move_toward(_sight, 1.0 if sees else 0.0, delta * CLOSE_SPEED * 1.6)
 	_level = RiverScenery.surface_height(_river, y)

@@ -5,8 +5,15 @@ extends RefCounted
 ## this, so it only changes between the moments of a leg.
 
 
-## hats and names: one per player slot.
-static func build(voyage: VoyageSim, hats: Array, names: Array) -> Dictionary:
+## hats and names: one per player slot. paint and pennant: the captain's boat
+## (CosmeticDefs ids).
+static func build(
+	voyage: VoyageSim,
+	hats: Array,
+	names: Array,
+	paint: String = "classic",
+	pennant: String = "none"
+) -> Dictionary:
 	var leg: LegSim = voyage.leg
 	return {
 		"phase": int(voyage.phase),
@@ -42,6 +49,8 @@ static func build(voyage: VoyageSim, hats: Array, names: Array) -> Dictionary:
 		"twist": voyage.twist,
 		"arrows": voyage.has_arrows(),
 		"tally": voyage.tally.duplicate(),
+		"paint": CosmeticDefs.paint_or_default(paint),
+		"pennant": CosmeticDefs.pennant_or_default(pennant),
 	}
 
 

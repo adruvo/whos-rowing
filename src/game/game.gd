@@ -390,7 +390,9 @@ func publish() -> void:
 	for slot: int in voyage.player_count:
 		hats.append(_hat_of(slot))
 		names.append(GameSession.name_of(slot))
-	var fresh: Dictionary = VoyageState.build(voyage, hats, names)
+	var fresh: Dictionary = VoyageState.build(
+		voyage, hats, names, SaveProfile.paint(Save.data), SaveProfile.pennant(Save.data)
+	)
 	if _net != null:
 		_net.send_voyage(fresh)
 	_apply_state(fresh)
@@ -416,10 +418,12 @@ func _apply_state(fresh: Dictionary) -> void:
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
 	var seats: int = clampi(state_int("seats"), 0, BoatSpec.MAX_SEATS)
 	var hull: int = clampi(state_int("boat"), 0, HullDefs.count() - 1)
-	var boat_key: String = "%s/%s/%d/%s/%d" % [key, str(upgrades), seats, str(hats), hull]
+	var paint: String = CosmeticDefs.paint_or_default(VoyageState.text(state, "paint"))
+	var pennant: String = CosmeticDefs.pennant_or_default(VoyageState.text(state, "pennant"))
+	var boat_key: String = str([key, upgrades, seats, hats, hull, paint, pennant])
 	if boat_key != _boat_key:
 		_boat_key = boat_key
-		world.setup_boat(seats, upgrades, hats, hull)
+		world.setup_boat(seats, upgrades, hats, hull, paint, pennant)
 	world.arrows = state.get("arrows", true) != false
 	hud.set_coins(state_int("coins"))
 	hud.contract = VoyageState.text(state, "contract")
@@ -566,7 +570,7 @@ func _update_hud() -> void:
 	if seated and not world.camera.is_position_behind(world.oar_side(me)):
 		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))
 	tags.update(_shown, me, names, _sailed)
-	GameHints.apply(hud, _shown, me, names, _sailed)
+	GameHints.apply(hud, _shown, me, names, _sailed, _river)
 	calls.update(_shown, not _is_blocked() and not _own.is_scripted())
 
 

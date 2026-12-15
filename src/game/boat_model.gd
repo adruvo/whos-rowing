@@ -45,6 +45,21 @@ const BARGE_SECTIONS: Array[Vector4] = [
 	Vector4(3.5, 1.45, -0.4, 0.44),
 	Vector4(4.05, 1.25, -0.12, 0.58),
 ]
+## The racing shell: long, narrow and pointed at both ends, oars on outriggers.
+const SHELL_SECTIONS: Array[Vector4] = [
+	Vector4(-4.4, 0.08, 0.02, 0.5),
+	Vector4(-3.9, 0.55, -0.18, 0.42),
+	Vector4(-2.6, 0.95, -0.3, 0.38),
+	Vector4(0.0, 1.08, -0.33, 0.36),
+	Vector4(2.6, 0.95, -0.3, 0.38),
+	Vector4(3.9, 0.5, -0.18, 0.44),
+	Vector4(4.7, 0.05, 0.06, 0.56),
+]
+## The raft: a flat block of logs. Its sections only shape the water that sloshes on it.
+const RAFT_SECTIONS: Array[Vector4] = [
+	Vector4(-3.7, 1.6, -0.1, 0.3),
+	Vector4(3.7, 1.6, -0.1, 0.3),
+]
 const HULL_COLOR: Color = Color("e4572e")
 const TRIM_COLOR: Color = Color("fff1d0")
 ## Paint and trim per HullDefs index, as one flat list: paint, trim, paint, trim...
@@ -54,7 +69,26 @@ const HULL_PAINTS: PackedColorArray = [
 	Color("b8743c"),
 	Color("4a5560"),
 	Color("2f7d5b"),
-	Color("f2c14e")
+	Color("f2c14e"),
+	Color("f4f1e8"),
+	Color("1d6fa3"),
+	Color("a8743f"),
+	Color("6b4b2a"),
+]
+## Pennant colors per CosmeticDefs.PENNANTS index: field and figure.
+const PENNANT_PAINTS: PackedColorArray = [
+	Color(0.0, 0.0, 0.0, 0.0),
+	Color(0.0, 0.0, 0.0, 0.0),
+	Color("e4372e"),
+	Color("ffffff"),
+	Color("4cc9f0"),
+	Color("ffd23f"),
+	Color("22262b"),
+	Color("ffffff"),
+	Color("1d3f8f"),
+	Color("ffc93c"),
+	Color("ffffff"),
+	Color("22262b"),
 ]
 const WOOD: Color = Color("d9a066")
 const WOOD_DARK: Color = Color("9c6b3c")
@@ -75,20 +109,37 @@ var _water_paint: StandardMaterial3D
 
 ## levels: ShopCatalog id to level, so bought parts show on the boat. players: that many
 ## blades wear the shirt colors of the crew, the ducks row with plain ones.
-## hull: HullDefs index, each boat has its own shape and paint.
-func build(seat_count: int, levels: Dictionary, players: int = 1, hull: int = 0) -> void:
+## hull: HullDefs index, each boat has its own shape and paint. paint and pennant:
+## CosmeticDefs ids the captain picked.
+func build(
+	seat_count: int,
+	levels: Dictionary,
+	players: int = 1,
+	hull: int = 0,
+	paint: String = "classic",
+	pennant: String = "none"
+) -> void:
 	_kind = clampi(hull, 0, HullDefs.count() - 1)
-	_sections = [SECTIONS, TUB_SECTIONS, BARGE_SECTIONS][_kind]
-	_paint = HULL_PAINTS[_kind * 2]
-	_trim = HULL_PAINTS[_kind * 2 + 1]
+	_sections = [SECTIONS, TUB_SECTIONS, BARGE_SECTIONS, SHELL_SECTIONS, RAFT_SECTIONS][_kind]
+	var colors: PackedColorArray = CosmeticDefs.paint_colors(
+		paint, HULL_PAINTS[_kind * 2], HULL_PAINTS[_kind * 2 + 1]
+	)
+	_paint = colors[0]
+	_trim = colors[1]
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 	_oars.clear()
 	var tool: SurfaceTool = MeshKit.begin()
-	_hull(tool, Loose.number(levels, "hull_plates"))
+	if _kind == 4:
+		_raft(tool, Loose.number(levels, "hull_plates"))
+	else:
+		_hull(tool, Loose.number(levels, "hull_plates"))
+	if _kind == 3:
+		_outriggers(tool, seat_count)
 	_deck(tool, seat_count)
 	_addons(tool, levels)
+	_pennant(tool, CosmeticDefs.PENNANTS.find(pennant))
 	add_child(MeshKit.instance(tool))
 	for seat: int in seat_count:
 		var oar: Node3D = _make_oar(
@@ -241,6 +292,79 @@ func _hull(tool: SurfaceTool, plates: int) -> void:
 				)
 
 
+## Logs side by side, two painted cross beams, no rail at all.
+func _raft(tool: SurfaceTool, plates: int) -> void:
+	var along: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
+	for beam: int in 7:
+		var x: float = -1.38 + 0.46 * float(beam)
+		var wood: Color = Color("a8743f").darkened(0.08 * float(beam % 3))
+		MeshKit.prism_along(tool, Vector3(x, -0.08, 3.6), along, Vector2(0.24, 0.24), 7.2, wood)
+		MeshKit.blob(tool, Vector3(x, -0.08, -3.62), Vector3(0.2, 0.2, 0.05), Color("e2c08d"))
+	for z: float in [-2.6, 2.6]:
+		MeshKit.box(
+			tool,
+			Vector3(0.0, 0.2, z),
+			Vector3(3.4, 0.14, 0.34),
+			_paint,
+			Basis.IDENTITY,
+			_paint.lightened(0.15)
+		)
+		for x: float in [-1.5, 1.5]:
+			MeshKit.box(tool, Vector3(x, 0.2, z), Vector3(0.18, 0.2, 0.4), _trim)
+	if plates > 0:
+		for z: float in [-1.2, 1.2]:
+			MeshKit.box(tool, Vector3(0.0, 0.2, z), Vector3(3.3, 0.06, 0.24), Color("9aa5b1"))
+
+
+## Arms that carry the oarlocks of the narrow shell out to where the oars turn.
+func _outriggers(tool: SurfaceTool, seat_count: int) -> void:
+	for seat: int in seat_count:
+		var at: Vector2 = BoatSpec.seat_position(seat)
+		var side: float = float(BoatSpec.seat_side(seat))
+		for z: float in [-0.35, 0.35]:
+			MeshKit.box(
+				tool,
+				Vector3(side * 1.18, 0.5, -at.y + z),
+				Vector3(0.62, 0.06, 0.06),
+				Color("c9ced4"),
+				Basis(Vector3.BACK, side * 0.18)
+			)
+
+
+## A pennant on a pole at the stern, -1 or 0 for none.
+func _pennant(tool: SurfaceTool, index: int) -> void:
+	if index <= 0:
+		return
+	var pole: Vector3 = Vector3(0.6, DECK_Y, 3.3 if _kind != 3 else 3.6)
+	MeshKit.prism(tool, pole, 0.05, 0.04, 2.6, 6, WOOD_DARK)
+	var field: Color = PENNANT_PAINTS[index * 2]
+	var figure: Color = PENNANT_PAINTS[index * 2 + 1]
+	var top: Vector3 = pole + Vector3(0.0, 2.5, 0.0)
+	var low: Vector3 = pole + Vector3(0.0, 1.85, 0.0)
+	var tip: Vector3 = pole + Vector3(0.0, 2.17, 1.25)
+	for side: float in [-1.0, 1.0]:
+		var hint: Vector3 = Vector3(side, 0.0, 0.0)
+		var lift: Vector3 = Vector3(side * 0.01, 0.0, 0.0)
+		MeshKit.tri(tool, top + lift, low + lift, tip + lift, field, hint)
+		var near: Vector3 = Vector3(side * 0.02, 0.0, 0.0)
+		match CosmeticDefs.PENNANTS[index]:
+			"stripes":
+				var a: Vector3 = top.lerp(tip, 0.33)
+				var b: Vector3 = low.lerp(tip, 0.33)
+				var c: Vector3 = top.lerp(tip, 0.66)
+				var d: Vector3 = low.lerp(tip, 0.66)
+				MeshKit.quad(tool, a + near, c + near, d + near, b + near, figure, hint)
+			"duck", "skull", "star":
+				var middle: Vector3 = (top + low + tip) / 3.0 + near
+				MeshKit.blob(tool, middle, Vector3(0.03, 0.13, 0.13), figure, Basis(), 8, 6)
+			"checker":
+				var mid_top: Vector3 = top.lerp(tip, 0.5)
+				var mid_low: Vector3 = low.lerp(tip, 0.5)
+				var centre: Vector3 = (top + low) * 0.5
+				MeshKit.tri(tool, top + near, centre + near, mid_top + near, figure, hint)
+				MeshKit.tri(tool, mid_low + near, mid_top + near, tip + near, figure, hint)
+
+
 func _deck(tool: SurfaceTool, seat_count: int) -> void:
 	for seat: int in seat_count:
 		var at: Vector2 = BoatSpec.seat_position(seat)
@@ -296,6 +420,73 @@ func _addons(tool: SurfaceTool, levels: Dictionary) -> void:
 		MeshKit.box(tool, Vector3(-0.6, 0.25, -3.45), Vector3(0.5, 0.12, 0.12), Color("3c4650"))
 	if Loose.number(levels, "keel") > 0:
 		MeshKit.box(tool, Vector3(0.0, -0.7, 0.5), Vector3(0.1, 0.5, 3.0), Color("3d8fd1"))
+	if Loose.number(levels, "pump") > 0:
+		MeshKit.prism(tool, Vector3(1.15, DECK_Y, 0.6), 0.14, 0.12, 0.7, 8, Color("3d8fd1"))
+		MeshKit.box(
+			tool, Vector3(1.15, DECK_Y + 0.75, 0.6), Vector3(0.5, 0.06, 0.06), Color("4a4a4a")
+		)
+		MeshKit.prism_along(
+			tool,
+			Vector3(1.25, DECK_Y + 0.4, 0.6),
+			Basis(Vector3.BACK, -PI * 0.5),
+			Vector2(0.05, 0.05),
+			0.7,
+			Color("4a4a4a")
+		)
+	if Loose.number(levels, "perch") > 0:
+		MeshKit.prism(tool, Vector3(-0.55, DECK_Y, -2.95), 0.06, 0.05, 1.6, 6, WOOD_DARK)
+		MeshKit.prism(
+			tool, Vector3(-0.55, DECK_Y + 1.55, -2.95), 0.32, 0.38, 0.3, 10, Color("c58a4b")
+		)
+	if Loose.number(levels, "bumpers") > 0:
+		for side: float in [-1.0, 1.0]:
+			MeshKit.blob(
+				tool, Vector3(side * 0.55, 0.3, -3.75), Vector3(0.3, 0.3, 0.16), Color("2b2b2b")
+			)
+		MeshKit.blob(tool, Vector3(0.0, 0.25, -4.05), Vector3(0.34, 0.34, 0.18), Color("2b2b2b"))
+	if Loose.number(levels, "tiller") > 0:
+		MeshKit.box(tool, Vector3(0.0, -0.2, 3.85), Vector3(0.08, 0.9, 0.6), WOOD_DARK)
+		MeshKit.box(
+			tool,
+			Vector3(0.0, 0.62, 3.2),
+			Vector3(0.08, 0.08, 1.4),
+			WOOD,
+			Basis(Vector3.RIGHT, 0.12)
+		)
+	if Loose.number(levels, "boathook") > 0:
+		MeshKit.box(tool, Vector3(-1.2, 0.72, 0.0), Vector3(0.06, 0.06, 4.0), WOOD)
+		MeshKit.box(tool, Vector3(-1.2, 0.82, -2.0), Vector3(0.06, 0.2, 0.06), Color("8d99a6"))
+	if Loose.number(levels, "drum") > 0:
+		MeshKit.prism(tool, Vector3(-0.75, DECK_Y, 3.0), 0.3, 0.3, 0.4, 12, Color("c0392b"))
+		MeshKit.prism(tool, Vector3(-0.75, DECK_Y + 0.4, 3.0), 0.3, 0.3, 0.03, 12, Color("fff1d0"))
+	if Loose.number(levels, "ladder") > 0:
+		for rung: int in 4:
+			MeshKit.box(
+				tool, Vector3(1.55, 0.45 - 0.25 * float(rung), 1.9), Vector3(0.06, 0.05, 0.5), WOOD
+			)
+		for z: float in [1.65, 2.15]:
+			MeshKit.box(tool, Vector3(1.55, 0.1, z), Vector3(0.06, 0.95, 0.06), WOOD_DARK)
+	if Loose.number(levels, "icebreaker") > 0:
+		var steel: Color = Color("b8c4cf")
+		var nose: Vector4 = _sections[_sections.size() - 1]
+		var front: float = -nose.x - 0.25
+		MeshKit.tri(
+			tool,
+			Vector3(-0.7, 0.55, front + 0.9),
+			Vector3(0.7, 0.55, front + 0.9),
+			Vector3(0.0, 0.1, front - 0.2),
+			steel,
+			Vector3.UP
+		)
+		for side: float in [-1.0, 1.0]:
+			MeshKit.tri(
+				tool,
+				Vector3(side * 0.7, 0.55, front + 0.9),
+				Vector3(side * 0.6, -0.35, front + 0.9),
+				Vector3(0.0, 0.1, front - 0.2),
+				steel.darkened(0.15),
+				Vector3(side, 0.0, -0.5)
+			)
 
 
 func _make_oar(side: int, blades: int, paint: Color) -> Node3D:

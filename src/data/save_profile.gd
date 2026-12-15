@@ -202,6 +202,32 @@ static func set_hat(data: Dictionary, id: String) -> void:
 	data["profile"] = profile
 
 
+## The paint of the boat (CosmeticDefs.PAINTS id).
+static func paint(data: Dictionary) -> String:
+	var raw: Variant = _profile(data).get("paint", "")
+	var id: String = raw if raw is String else ""
+	return CosmeticDefs.paint_or_default(id)
+
+
+static func set_paint(data: Dictionary, id: String) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["paint"] = CosmeticDefs.paint_or_default(id)
+	data["profile"] = profile
+
+
+## The pennant at the stern (CosmeticDefs.PENNANTS id).
+static func pennant(data: Dictionary) -> String:
+	var raw: Variant = _profile(data).get("pennant", "")
+	var id: String = raw if raw is String else ""
+	return CosmeticDefs.pennant_or_default(id)
+
+
+static func set_pennant(data: Dictionary, id: String) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["pennant"] = CosmeticDefs.pennant_or_default(id)
+	data["profile"] = profile
+
+
 ## The voyage in progress (VoyageSim.to_dict), empty when there is none.
 static func voyage(data: Dictionary) -> Dictionary:
 	return _child(data, "voyage")

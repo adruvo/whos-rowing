@@ -101,7 +101,8 @@ func test_the_next_hat_is_the_closest_one() -> void:
 	var all: Dictionary = {
 		"crates_delivered": 12, "swims": 8, "synced_strokes": 150, "voyages_won": 1
 	}
-	assert_dict(HatDefs.next_goal(all, false)).is_empty()
+	# The demo never points at a hat it cannot give: eight more swims make the snorkel.
+	assert_str(str(HatDefs.next_goal(all, false)["id"])).is_equal("snorkel")
 	assert_str(str(HatDefs.next_goal(all, true)["id"])).is_equal("pirate")
 
 

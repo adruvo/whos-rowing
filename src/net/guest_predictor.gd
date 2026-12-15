@@ -199,6 +199,8 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 			var bailing: bool = not docked and CrewMotion.is_bailing(member, input.row)
 			if bailing and _base.water > 0.0:
 				member.scoop = 1
+			elif not docked and CrewMotion.holds_tiller(member, input.back):
+				member.scoop = 0
 			else:
 				member.scoop = 0
 				CrewMotion.walk(member, input.move, _heading(), docked)

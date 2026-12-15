@@ -9,6 +9,11 @@ const STRAW: Color = Color("e3b95b")
 const CALM_EGG: Color = Color("ffffff")
 const COLD_EGG: Color = Color("7fc4f2")
 const TOP: float = CrateModel.SIZE
+const FLOUR: Color = Color("f4ecd8")
+const FLOUR_WET: Color = Color("a89a7c")
+const HEN: Color = Color("f7f1e8")
+const COMB: Color = Color("e4372e")
+const BEAK: Color = Color("ffb02e")
 
 var _nature: int = CrateDefs.Nature.PLAIN
 var _part: Node3D
@@ -31,6 +36,16 @@ func build(type: int) -> void:
 			_egg(tool)
 		CrateDefs.Nature.ROLLS:
 			_balls(tool)
+		CrateDefs.Nature.WET:
+			_fish(tool)
+		CrateDefs.Nature.DRY:
+			_sack()
+		CrateDefs.Nature.MIMIC:
+			_parrot(tool)
+		CrateDefs.Nature.FLUTTERS:
+			_hens(tool)
+		CrateDefs.Nature.STICKY:
+			_honey(tool)
 		_:
 			_part.free()
 			return
@@ -53,6 +68,22 @@ func animate(stress: float, delta: float) -> void:
 		CrateDefs.Nature.COLD:
 			_paint.albedo_color = CALM_EGG.lerp(COLD_EGG, stress)
 			_part.rotation.z = sin(_time * 34.0) * maxf(stress - 0.35, 0.0) * 0.2
+		CrateDefs.Nature.WET:
+			# Dry fish flop about.
+			var flop: float = maxf(stress - 0.2, 0.0)
+			_part.rotation.z = sin(_time * 21.0) * flop * 0.5
+			_part.position.y = absf(sin(_time * 10.0)) * flop * 0.12
+		CrateDefs.Nature.DRY:
+			# The sack goes dark where the water soaks in.
+			_paint.albedo_color = FLOUR.lerp(FLOUR_WET, stress)
+		CrateDefs.Nature.MIMIC:
+			# Bobs its head, faster and faster until it shouts.
+			_part.rotation.x = sin(_time * (2.0 + stress * 9.0)) * (0.1 + stress * 0.25)
+			_part.position.y = maxf(stress - 0.75, 0.0) * absf(sin(_time * 16.0)) * 0.4
+		CrateDefs.Nature.FLUTTERS:
+			var flap: float = stress * stress
+			_part.position.y = absf(sin(_time * 18.0)) * flap * 0.18
+			_part.rotation.y = sin(_time * 5.0) * (0.15 + flap * 0.6)
 
 
 func _goat(tool: SurfaceTool) -> void:
@@ -154,3 +185,91 @@ func _balls(tool: SurfaceTool) -> void:
 				5,
 				3
 			)
+
+
+func _fish(tool: SurfaceTool) -> void:
+	# A tub of water with tails sticking out.
+	MeshKit.prism(tool, Vector3(0.0, TOP - 0.02, 0.0), 0.33, 0.35, 0.06, 12, Color("3f7fb0"))
+	for fish: int in 3:
+		var angle: float = TAU * float(fish) / 3.0 + 0.4
+		var at: Vector3 = Vector3(cos(angle) * 0.13, TOP + 0.1, sin(angle) * 0.13)
+		var colour: Color = Color("ff8a4c") if fish != 1 else Color("9ad0ec")
+		MeshKit.blob(tool, at, Vector3(0.07, 0.15, 0.06), colour, Basis(Vector3.BACK, 0.3), 8, 6)
+		MeshKit.tri(
+			tool,
+			at + Vector3(0.0, 0.13, 0.0),
+			at + Vector3(-0.1, 0.26, 0.0),
+			at + Vector3(0.1, 0.26, 0.0),
+			colour.darkened(0.2),
+			Vector3.BACK
+		)
+
+
+func _sack() -> void:
+	var sack: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(sack, Vector3(0.0, TOP + 0.06, 0.0), Vector3(0.3, 0.16, 0.28), Color.WHITE)
+	MeshKit.prism(sack, Vector3(0.0, TOP + 0.18, 0.0), 0.08, 0.12, 0.12, 8, Color.WHITE)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = sack.commit()
+	_paint = MeshKit.material().duplicate()
+	_paint.albedo_color = FLOUR
+	node.material_override = _paint
+	_part.add_child(node)
+	var tie: SurfaceTool = MeshKit.begin()
+	MeshKit.prism(tie, Vector3(0.0, TOP + 0.2, 0.0), 0.085, 0.085, 0.04, 8, Color("c0392b"))
+	_part.add_child(MeshKit.instance(tie, false))
+
+
+func _parrot(tool: SurfaceTool) -> void:
+	var green: Color = Color("2ec27e")
+	MeshKit.prism(tool, Vector3(0.0, TOP, 0.0), 0.03, 0.03, 0.12, 6, Color("8a5a2b"))
+	MeshKit.box(tool, Vector3(0.0, TOP + 0.12, 0.0), Vector3(0.36, 0.04, 0.05), Color("8a5a2b"))
+	var body: Vector3 = Vector3(0.0, TOP + 0.3, 0.0)
+	MeshKit.blob(tool, body, Vector3(0.13, 0.19, 0.12), green, Basis(Vector3.RIGHT, 0.2), 10, 7)
+	var head: Vector3 = body + Vector3(0.0, 0.2, 0.05)
+	MeshKit.blob(tool, head, Vector3(0.11, 0.1, 0.11), Color("ffd23f"), Basis(), 10, 6)
+	MeshKit.blob(tool, head + Vector3(0.0, -0.02, 0.11), Vector3(0.05, 0.06, 0.06), Color("2b2f45"))
+	MeshKit.tri(
+		tool,
+		body + Vector3(-0.07, -0.1, -0.08),
+		body + Vector3(0.07, -0.1, -0.08),
+		body + Vector3(0.0, -0.38, -0.16),
+		Color("e4572e"),
+		Vector3.FORWARD
+	)
+	for side: float in [-1.0, 1.0]:
+		MeshKit.blob(tool, head + Vector3(side * 0.06, 0.03, 0.08), Vector3.ONE * 0.03, Color.WHITE)
+		MeshKit.blob(
+			tool,
+			body + Vector3(side * 0.12, 0.0, -0.02),
+			Vector3(0.04, 0.14, 0.09),
+			green.darkened(0.2)
+		)
+
+
+func _hens(tool: SurfaceTool) -> void:
+	for hen: int in 2:
+		var at: Vector3 = Vector3(-0.15 + 0.3 * float(hen), TOP + 0.12, 0.02 * float(hen))
+		MeshKit.blob(tool, at, Vector3(0.14, 0.12, 0.17), HEN, Basis(), 10, 7)
+		var head: Vector3 = at + Vector3(0.0, 0.14, 0.12)
+		MeshKit.blob(tool, head, Vector3.ONE * 0.075, HEN, Basis(), 8, 6)
+		MeshKit.box(tool, head + Vector3(0.0, 0.07, 0.0), Vector3(0.03, 0.06, 0.08), COMB)
+		MeshKit.prism(tool, head + Vector3(0.0, -0.01, 0.06), 0.03, 0.0, 0.07, 4, BEAK)
+		MeshKit.tri(
+			tool,
+			at + Vector3(-0.06, 0.05, -0.15),
+			at + Vector3(0.06, 0.05, -0.15),
+			at + Vector3(0.0, 0.22, -0.2),
+			HEN.darkened(0.12),
+			Vector3.FORWARD
+		)
+
+
+func _honey(tool: SurfaceTool) -> void:
+	var gold: Color = Color("f5a623")
+	MeshKit.blob(tool, Vector3(0.0, TOP + 0.12, 0.0), Vector3(0.24, 0.18, 0.24), Color("c98a3a"))
+	MeshKit.prism(tool, Vector3(0.0, TOP + 0.24, 0.0), 0.15, 0.17, 0.08, 10, Color("7a4a26"))
+	for drip: int in 5:
+		var angle: float = TAU * float(drip) / 5.0
+		var at: Vector3 = Vector3(cos(angle) * 0.25, TOP - 0.04, sin(angle) * 0.25)
+		MeshKit.blob(tool, at, Vector3(0.05, 0.12, 0.05), gold, Basis(), 6, 5)

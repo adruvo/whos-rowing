@@ -16,43 +16,14 @@ const LEAD_IN: float = 50.0
 const LEAD_OUT: float = 80.0
 ## Per river: water deep, water shallow, sand, grass, grass dark, cliff, tree, tree alt, sky.
 const PALETTE_SIZE: int = 9
-const PALETTE_HEX: PackedStringArray = [
-	"0a8fb5",
-	"48d6c9",
-	"e3bd80",
-	"7fbf45",
-	"4f9c3c",
-	"a89078",
-	"3f9b46",
-	"f08c3a",
-	"9be3f5",
-	"2d4f7c",
-	"5f8fa8",
-	"8d7f78",
-	"5d8a5c",
-	"3d6a58",
-	"6b6480",
-	"6aa77a",
-	"b58bc4",
-	"c9a9d6",
-	"12809c",
-	"5fd0b4",
-	"d9b47c",
-	"c09a3e",
-	"9c7028",
-	"9a6b4f",
-	"c9592a",
-	"f2b134",
-	"ffd9a8",
-	"1565a8",
-	"4fb8e0",
-	"cfd4d8",
-	"4f9a66",
-	"2f7d5c",
-	"6d7a86",
-	"1f6b4f",
-	"3c8f8a",
-	"b8d8f0",
+## One string per river, nine colors apart by spaces.
+const PALETTES: PackedStringArray = [
+	"0a8fb5 48d6c9 e3bd80 7fbf45 4f9c3c a89078 3f9b46 f08c3a 9be3f5",
+	"2d4f7c 5f8fa8 8d7f78 5d8a5c 3d6a58 6b6480 6aa77a b58bc4 c9a9d6",
+	"12809c 5fd0b4 d9b47c c09a3e 9c7028 9a6b4f c9592a f2b134 ffd9a8",
+	"1565a8 4fb8e0 cfd4d8 4f9a66 2f7d5c 6d7a86 1f6b4f 3c8f8a b8d8f0",
+	"1f5f8b 6fb7d6 dfe7ee eef3f8 c4d4e2 8a98a8 2f6b5a e8f1f7 cfe6f5",
+	"0e7c86 3fd0c9 f1d9a0 8cc63f 5e9e3a b07b52 2e8b57 ff9f43 a6e7f0",
 ]
 
 var palette: PackedColorArray = PackedColorArray()
@@ -83,10 +54,11 @@ func build(river: River) -> void:
 		child.queue_free()
 	_river = river
 	palette = PackedColorArray()
-	var rivers: int = PALETTE_HEX.size() / PALETTE_SIZE
-	var first: int = clampi(river.river_index, 0, rivers - 1) * PALETTE_SIZE
+	var colors: PackedStringArray = (
+		PALETTES[clampi(river.river_index, 0, PALETTES.size() - 1)].split(" ")
+	)
 	for index: int in PALETTE_SIZE:
-		palette.append(Color(PALETTE_HEX[first + index]))
+		palette.append(Color(colors[index]))
 	_water_material = ShaderMaterial.new()
 	_water_material.shader = WATER_SHADER
 	_water_material.set_shader_parameter("deep_color", palette[0])

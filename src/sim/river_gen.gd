@@ -13,6 +13,16 @@ const GATE_STEP: float = 36.0
 const GATE_GAP: float = 4.2
 const GATE_SHIFT_MIN: float = 1.6
 const GATE_SHIFT_MAX: float = 3.6
+## Floe gates: distance between two of them and how long a door takes to shut and open.
+const FLOE_STEP: float = 40.0
+## Farthest a floe gap sits from the middle of the river.
+const FLOE_SHIFT: float = 1.5
+const FLOE_PERIOD_MIN: float = 360.0
+const FLOE_PERIOD_MAX: float = 460.0
+## Whirlpools: distance between two, size, and how far from the middle the eye sits.
+const WHIRL_STEP: float = 36.0
+const WHIRL_RADIUS: float = 5.2
+const WHIRL_OUT: float = 0.42
 
 
 static func generate(river_index: int, leg_index: int, seed_value: int) -> River:
@@ -44,7 +54,7 @@ static func generate(river_index: int, leg_index: int, seed_value: int) -> River
 		var kind: int = seg_kinds[seg]
 		river.kinds[index] = kind
 		raw_width[index] = RiverDefs.SEG_HALF_WIDTH[kind]
-		raw_current[index] = RiverDefs.SEG_CURRENT[kind] * (1.0 + 0.08 * float(river_index))
+		raw_current[index] = RiverDefs.SEG_CURRENT[kind] * _current_scale(river_index)
 	river.half_width = _smooth(raw_width)
 	river.current = _smooth(raw_current)
 	_shape(river, rng, samples)
@@ -71,6 +81,12 @@ static func _assemble(
 		lengths.append(float(item.y) * rng.range_float(1.1, 1.4))
 	kinds.append(plan[plan.size() - 2])
 	lengths.append(float(plan[plan.size() - 1]))
+
+
+## Later rivers flow a little faster, up to Thunder Falls. The rivers after it get harder by
+## their own rule, not by water a boat cannot row against.
+static func _current_scale(river_index: int) -> float:
+	return 1.0 + 0.08 * float(mini(river_index, 3))
 
 
 static func _smooth(values: PackedFloat32Array) -> PackedFloat32Array:
@@ -131,6 +147,10 @@ static func _obstacles(
 			river.falls.append(lerpf(start, end, 0.55))
 		elif kind == RiverDefs.Seg.FOG:
 			_fog(river, rng, start, end)
+		elif kind == RiverDefs.Seg.FLOES:
+			_floes(river, rng, start, end)
+		elif kind == RiverDefs.Seg.WHIRL:
+			_whirls(river, rng, start, end)
 		var spacing: float = RiverDefs.SEG_ROCK_SPACING[kind] * sparse
 		if spacing > 0.0:
 			var y: float = start + 8.0
@@ -174,6 +194,11 @@ static func _fog(river: River, rng: SimRng, start: float, end: float) -> void:
 		_gate(river, rng, shift, y)
 		side = -side
 		y += GATE_STEP * rng.range_float(0.92, 1.12)
+	_steer_lane(river, gates, start, end)
+
+
+## Bends the rock-free lane through a list of gaps (offset from the centerline, y).
+static func _steer_lane(river: River, gates: PackedVector2Array, start: float, end: float) -> void:
 	if gates.is_empty():
 		return
 	var from: Vector2 = Vector2(_lane_at(river, start - 8.0), start - 8.0)
@@ -188,6 +213,38 @@ static func _fog(river: River, rng: SimRng, start: float, end: float) -> void:
 
 static func _lane_at(river: River, y: float) -> float:
 	return river.lane_x_at(y) - river.center_at(y)
+
+
+## Doors of drifting ice near the middle of the river; the lane runs through the gaps and every
+## door keeps its own time. The job is the timing, not a slalom.
+static func _floes(river: River, rng: SimRng, start: float, end: float) -> void:
+	var gates: PackedVector2Array = PackedVector2Array()
+	var y: float = start + 18.0
+	while y < end - 10.0:
+		var period: float = rng.range_float(FLOE_PERIOD_MIN, FLOE_PERIOD_MAX)
+		period *= 1.0 - 0.04 * float(river.leg_index)
+		var gap: float = rng.range_float(-FLOE_SHIFT, FLOE_SHIFT)
+		river.floe_gates.append(Vector4(y, gap, roundf(period), rng.range_float(0.0, 1.0)))
+		gates.append(Vector2(gap, y))
+		y += FLOE_STEP * rng.range_float(0.9, 1.15)
+	_steer_lane(river, gates, start, end)
+
+
+## Whirlpools on one side and then the other; the lane passes them on the far side.
+static func _whirls(river: River, rng: SimRng, start: float, end: float) -> void:
+	var side: float = 1.0 if rng.chance(0.5) else -1.0
+	var gates: PackedVector2Array = PackedVector2Array()
+	var y: float = start + 22.0
+	while y < end - 14.0:
+		var half: float = river.half_width_at(y)
+		var radius: float = WHIRL_RADIUS + 0.3 * float(mini(river.leg_index, 3))
+		var spin: float = 1.0 if rng.chance(0.5) else -1.0
+		var eye: float = river.center_at(y) + side * half * WHIRL_OUT
+		river.whirls.append(Vector4(eye, y, radius, spin))
+		gates.append(Vector2(-side * minf(half - LANE_CLEARANCE - 1.0, half * 0.55), y))
+		side = -side
+		y += WHIRL_STEP * rng.range_float(0.92, 1.12)
+	_steer_lane(river, gates, start, end)
 
 
 ## Stumps on both sides of a gap. Later legs close more of the river.

@@ -4,18 +4,21 @@ extends RefCounted
 ## RiverGen shuffles the middle part and scales the lengths from the seed.
 
 ## FOG: a bank of fog with gates of stumps that only one rower can see.
-enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS, FOG }
+## FLOES: slow water with doors of drifting ice that close and open again; the crew waits
+## together and goes together. WHIRL: whirlpools that spin the boat and pull it in; one side
+## backs while the other pulls to get out.
+enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS, FOG, FLOES, WHIRL }
 
-const IDS: PackedStringArray = ["mellow", "murmur", "gravel", "thunder"]
+const IDS: PackedStringArray = ["mellow", "murmur", "gravel", "thunder", "floes", "whirls"]
 const LEGS_PER_RIVER: int = 4
 ## Rivers playable in the demo build.
 const DEMO_RIVERS: int = 1
 ## Legs of a voyage in the demo build.
 const DEMO_LEGS: int = 2
-const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0, 10.5]
-const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8, 1.7]
+const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0, 10.5, 9.5, 12.5]
+const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8, 1.7, 1.0, 1.7]
 ## Meters of river per rock. 0 means no rocks.
-const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0, 0.0]
+const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0, 0.0, 0.0, 0.0]
 const LEGS: Array[Array] = [
 	[
 		[Seg.CALM, 70, Seg.ROCKS, 90, Seg.CALM, 50, Seg.RAPIDS, 80, Seg.CALM, 50],
@@ -112,6 +115,61 @@ const LEGS: Array[Array] = [
 			110,
 			Seg.FALLS,
 			70,
+			Seg.CALM,
+			50
+		],
+	],
+	[
+		[Seg.CALM, 60, Seg.FLOES, 100, Seg.CALM, 40, Seg.ROCKS, 80, Seg.CALM, 50],
+		[Seg.CALM, 50, Seg.FLOES, 110, Seg.BRIDGE, 50, Seg.FLOES, 100, Seg.CALM, 50],
+		[Seg.CALM, 50, Seg.FLOES, 120, Seg.RAPIDS, 90, Seg.FLOES, 110, Seg.FALLS, 70, Seg.CALM, 50],
+		[
+			Seg.CALM,
+			40,
+			Seg.FLOES,
+			120,
+			Seg.ROCKS,
+			110,
+			Seg.FLOES,
+			120,
+			Seg.BRIDGE,
+			50,
+			Seg.FALLS,
+			70,
+			Seg.CALM,
+			50
+		],
+	],
+	[
+		[Seg.CALM, 60, Seg.WHIRL, 100, Seg.CALM, 40, Seg.ROCKS, 90, Seg.CALM, 50],
+		[Seg.CALM, 50, Seg.WHIRL, 110, Seg.RAPIDS, 90, Seg.WHIRL, 100, Seg.CALM, 50],
+		[
+			Seg.CALM,
+			40,
+			Seg.WHIRL,
+			120,
+			Seg.GORGE,
+			100,
+			Seg.BRIDGE,
+			50,
+			Seg.WHIRL,
+			110,
+			Seg.CALM,
+			50
+		],
+		[
+			Seg.CALM,
+			40,
+			Seg.WHIRL,
+			120,
+			Seg.FALLS,
+			70,
+			Seg.FLOES,
+			100,
+			Seg.WHIRL,
+			120,
+			Seg.RAPIDS,
+			110,
 			Seg.CALM,
 			50
 		],

@@ -21,6 +21,8 @@ var hull: float = 100.0
 var hull_max: float = 100.0
 var air_ticks: int = 0
 var anchored: bool = false
+## Sideways rocking of a racing shell, -1..1 (BoatSim.roll).
+var roll: float = 0.0
 var sync_meter: float = 0.0
 var streak: int = 0
 var loaded: int = 0
@@ -97,6 +99,7 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	hull_max = leg.spec.hull_max
 	air_ticks = boat.air_ticks
 	anchored = boat.anchored
+	roll = boat.roll
 	sync_meter = leg.rhythm.meter
 	streak = leg.rhythm.streak
 	loaded = leg.loaded
@@ -151,6 +154,7 @@ func copy_from(other: LegSnapshot) -> void:
 	hull_max = other.hull_max
 	air_ticks = other.air_ticks
 	anchored = other.anchored
+	roll = other.roll
 	sync_meter = other.sync_meter
 	streak = other.streak
 	loaded = other.loaded
@@ -195,6 +199,7 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 	boat_heading = lerp_angle(from.boat_heading, to.boat_heading, t)
 	boat_velocity = from.boat_velocity.lerp(to.boat_velocity, t)
 	water = lerpf(from.water, to.water, t)
+	roll = lerpf(from.roll, to.roll, t)
 	sync_meter = lerpf(from.sync_meter, to.sync_meter, t)
 	for seat: int in oar_phase.size():
 		if from.oar_phase[seat] == to.oar_phase[seat]:

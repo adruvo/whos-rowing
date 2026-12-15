@@ -32,6 +32,15 @@ const SWING_FULL: float = 1.7
 ## Share of a forward stroke that is left when the bow points back up the river. Nobody
 ## gets stuck by rowing hard against the current.
 const UPSTREAM: float = 0.35
+## Ice is slippery: a floe hurts the hull less than a rock.
+const FLOE_DAMAGE: float = 0.35
+## Rubber bumpers on the bow: bounce of a hit there.
+const BUMPER_BOUNCE: float = 0.75
+## How hard a tiller turns the boat, and the share of it that is left at a standstill.
+const TILLER_TURN: float = 1.0
+const TILLER_SLOW: float = 0.35
+## The racing shell rocks back to level by this much per second.
+const ROLL_SETTLE: float = 0.55
 
 var position: Vector2 = Vector2.ZERO
 var heading: float = 0.0
@@ -50,6 +59,14 @@ var went_over: bool = false
 var anchored: bool = false
 ## Hull points lost on the last step.
 var damage: float = 0.0
+## Sideways rocking of the hull: -1 or 1 tips it (only a racing shell rocks).
+var roll: float = 0.0
+## Set by the leg every tick: how the tiller is held, -1 (toward -x) to 1.
+var helm: float = 0.0
+## True on a step that touched a floe.
+var floe_hit: bool = false
+## Touched a floe on the tick before: only the first touch of a contact costs hull.
+var _was_on_floe: bool = false
 
 var _idle_ticks: int = 0
 var _next_fall: int = 0
@@ -112,6 +129,9 @@ func step(
 	damage = 0.0
 	landing = 0.0
 	went_over = false
+	_was_on_floe = floe_hit
+	floe_hit = false
+	roll = move_toward(roll, 0.0, ROLL_SETTLE * DT)
 	var mass: float = spec.mass(cargo_mass)
 	var inertia: float = spec.inertia(cargo_mass)
 	if air_ticks > 0:
@@ -155,7 +175,11 @@ func _apply_forces(
 	var force: Vector2 = -ahead * relative.dot(ahead) * spec.drag_forward * mass
 	force -= side * relative.dot(side) * spec.drag_sideways * mass
 	force += ahead * spec.sail_force
-	var torque: float = -turn_rate * spec.drag_turn * inertia
+	# The water of a whirlpool turns, and it takes the boat along.
+	var torque: float = (river.swirl_at(position) - turn_rate) * spec.drag_turn * inertia
+	if helm != 0.0 and spec.has_tiller:
+		var way: float = clampf(relative.dot(ahead) / 2.0, TILLER_SLOW, 1.0)
+		torque += clampf(helm, -1.0, 1.0) * TILLER_TURN * way * inertia
 	var drift: float = drift_angle(river)
 	torque -= signf(drift) * SWING * smoothstep(SWING_FROM, SWING_FULL, absf(drift)) * inertia
 	var active: bool = false
@@ -203,9 +227,54 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 			touched = true
 			var normal: Vector2 = apart / distance
 			position += normal * overlap
-			_bounce(offset - normal * HULL_RADIUS, normal, ROCK_BOUNCE, spec, mass, inertia)
+			var bounce: float = ROCK_BOUNCE
+			var hurt: float = 1.0
+			if spec.has_bumpers and along > 0.0:
+				bounce = BUMPER_BOUNCE
+				hurt = 0.0
+			_bounce(offset - normal * HULL_RADIUS, normal, bounce, spec, mass, inertia, hurt)
+	if not river.floe_gates.is_empty():
+		touched = _collide_floes(river, spec, mass, inertia, reach, size) or touched
 	if touched and not anchored:
 		_pinned_ticks += 1
+
+
+## Floes push like rocks that move. An icebreaker bow cuts through them and ice costs it
+## nothing.
+func _collide_floes(
+	river: River, spec: BoatSpec, mass: float, inertia: float, reach: float, size: float
+) -> bool:
+	var touched: bool = false
+	var floes: PackedVector3Array = river.floes_near(position.y, reach)
+	for floe: Vector3 in floes:
+		var floe_at: Vector2 = Vector2(floe.x, floe.y)
+		for along: float in HULL_OFFSETS:
+			if spec.has_icebreaker and along > 0.0:
+				continue
+			var offset: Vector2 = forward() * along
+			var apart: Vector2 = position + offset - floe_at
+			var distance: float = apart.length()
+			var overlap: float = (HULL_RADIUS + floe.z) * size - distance
+			if overlap <= 0.0 or distance < 0.001:
+				continue
+			touched = true
+			floe_hit = true
+			var normal: Vector2 = apart / distance
+			position += normal * overlap
+			var gate: int = river.next_floe_gate(floe.y - 0.1)
+			var moving: Vector2 = Vector2(river.floe_speed(gate, floe.x), 0.0)
+			var hurt: float = 0.0 if spec.has_icebreaker or _was_on_floe else FLOE_DAMAGE
+			_bounce(
+				offset - normal * HULL_RADIUS,
+				normal,
+				ROCK_BOUNCE,
+				spec,
+				mass,
+				inertia,
+				hurt,
+				moving
+			)
+	return touched
 
 
 func _collide_banks(river: River, spec: BoatSpec, mass: float, inertia: float) -> void:
@@ -222,11 +291,18 @@ func _collide_banks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 
 
 ## Impulse at a contact point (world offset from the center) along a normal that points
-## away from the obstacle.
+## away from the obstacle. hurt scales the damage, moving is the obstacle's own velocity.
 func _bounce(
-	offset: Vector2, normal: Vector2, bounce: float, spec: BoatSpec, mass: float, inertia: float
+	offset: Vector2,
+	normal: Vector2,
+	bounce: float,
+	spec: BoatSpec,
+	mass: float,
+	inertia: float,
+	hurt: float = 1.0,
+	moving: Vector2 = Vector2.ZERO
 ) -> void:
-	var closing: float = point_velocity(offset).dot(normal)
+	var closing: float = (point_velocity(offset) - moving).dot(normal)
 	if closing >= 0.0:
 		return
 	var arm: float = offset.y * normal.x - offset.x * normal.y
@@ -236,7 +312,8 @@ func _bounce(
 	if -closing > bump:
 		bump = -closing
 		bump_point = position + offset
-	_damage(-closing - DAMAGE_SPEED, spec)
+	if hurt > 0.0:
+		_damage((-closing - DAMAGE_SPEED) * hurt, spec)
 
 
 func _damage(excess: float, spec: BoatSpec) -> void:

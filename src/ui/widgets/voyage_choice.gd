@@ -13,6 +13,10 @@ var _boat: OptionCycle
 var _level: OptionCycle
 var _boat_row: Control
 var _level_row: Control
+var _paints: PackedStringArray = PackedStringArray()
+var _pennants: PackedStringArray = PackedStringArray()
+var _paint: OptionCycle
+var _pennant: OptionCycle
 var _info: Label
 var _today: int = -1
 
@@ -47,6 +51,17 @@ func setup(river: int, today: int) -> void:
 	_level = _option("MENU_LEVEL", level_names, SaveProfile.difficulty(Save.data))
 	_level.name = "Difficulty"
 	_level_row = _level.get_parent()
+	# What the boat looks like: only offered once there is more than one to pick.
+	_paints = CosmeticDefs.unlocked(CosmeticDefs.Kind.PAINT, stats, full)
+	_paint = _look_option(
+		"MENU_PAINT", CosmeticDefs.Kind.PAINT, _paints, SaveProfile.paint(Save.data)
+	)
+	_paint.name = "Paint"
+	_pennants = CosmeticDefs.unlocked(CosmeticDefs.Kind.PENNANT, stats, full)
+	_pennant = _look_option(
+		"MENU_PENNANT", CosmeticDefs.Kind.PENNANT, _pennants, SaveProfile.pennant(Save.data)
+	)
+	_pennant.name = "Pennant"
 	_info = Label.new()
 	_info.name = "Info"
 	_info.theme_type_variation = &"DimLabel"
@@ -93,6 +108,8 @@ func apply() -> void:
 	GameSession.choose(boat(), level(), _today if is_daily() else -1)
 	SaveProfile.set_boat(Save.data, HullDefs.id_at(boat()))
 	SaveProfile.set_difficulty(Save.data, level())
+	SaveProfile.set_paint(Save.data, _paints[clampi(_paint.index, 0, _paints.size() - 1)])
+	SaveProfile.set_pennant(Save.data, _pennants[clampi(_pennant.index, 0, _pennants.size() - 1)])
 	Save.save_game()
 
 
@@ -115,6 +132,18 @@ func _refresh() -> void:
 			lines.append(tr(HullDefs.description_key(HullDefs.id_at(boat()))))
 		lines.append(tr(DifficultyDefs.description_key(level())))
 	_info.text = "\n\n".join(lines) if not daily else "\n".join(lines)
+
+
+func _look_option(
+	title: String, kind: CosmeticDefs.Kind, ids: PackedStringArray, current: String
+) -> OptionCycle:
+	var names: PackedStringArray = PackedStringArray()
+	for id: String in ids:
+		names.append(CosmeticDefs.name_key(kind, id))
+	var cycle: OptionCycle = _option(title, names, maxi(ids.find(current), 0))
+	var row: Control = cycle.get_parent() as Control
+	row.visible = ids.size() > 1
+	return cycle
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:

@@ -62,6 +62,14 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			hud.pop(hud.tr("POP_CRACK"), at, Palette.CORAL)
 		SimEvent.Type.BAIL, SimEvent.Type.QUACK, SimEvent.Type.WISP, SimEvent.Type.RELIEF:
 			_helpers(event)
+		SimEvent.Type.TIP:
+			Audio.play_sfx(&"splash_big", 0.1)
+			Audio.play_sfx(&"scream", 0.1)
+			world.add_shake(0.7)
+			world.squash_crew(0.8)
+			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
+		SimEvent.Type.FLOE:
+			Audio.play_sfx(&"crack", 0.2)
 		_:
 			if not _special_crate(event, at):
 				_crew(event, at, snapshot)
@@ -88,6 +96,26 @@ func _special_crate(event: SimEvent, at: Vector2) -> bool:
 		SimEvent.Type.CRATE_CALM:
 			Audio.play_sfx(&"relief", 0.05)
 			hud.pop(hud.tr("POP_CALM"), at, Palette.positive())
+		SimEvent.Type.CRATE_GASP:
+			Audio.play_sfx(&"deny")
+			world.squash_crate(event.who)
+			hud.pop(hud.tr("POP_GASP"), at, Palette.WATER)
+		SimEvent.Type.CRATE_SOGGY:
+			Audio.play_sfx(&"splash_small", 0.1)
+			world.squash_crate(event.who)
+			hud.pop(hud.tr("POP_SOGGY"), at, Palette.CORAL)
+		SimEvent.Type.CRATE_FLAP:
+			Audio.play_sfx(&"whoosh", 0.2)
+			world.squash_crate(event.who)
+			hud.pop(hud.tr("POP_FLAP"), at, Palette.ACCENT, "flap")
+		SimEvent.Type.PARROT:
+			var call: int = clampi(roundi(event.value), 0, CallDefs.count() - 1)
+			Audio.play_sfx(CallDefs.WHISTLES[call], 0.25)
+			world.squash_crate(event.who)
+			var text: String = hud.tr("POP_PARROT").format(
+				{"call": hud.tr(CallDefs.name_key(call))}
+			)
+			hud.pop(text, at, Palette.ACCENT, "parrot")
 		_:
 			return false
 	return true

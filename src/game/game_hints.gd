@@ -11,14 +11,20 @@ const BANNER_SECONDS: float = 2.6
 ## The first thing to know on the river, for the first seconds of the first leg.
 const LESSON_SECONDS: float = 7.0
 
+## Floe doors and whirlpools get a line on the first two legs of a voyage, while the boat is
+## at one: the river shows the rule, the line says what the crew does about it.
+const HAZARD_LEGS: int = 2
+const FLOE_AHEAD: float = 20.0
 
-## sailed: seconds since the boat left the dock.
+
+## sailed: seconds since the boat left the dock. river: the leg, for its floes and whirls.
 static func apply(
 	hud: Hud,
 	snapshot: LegSnapshot,
 	slot: int,
 	names: PackedStringArray = PackedStringArray(),
-	sailed: float = INF
+	sailed: float = INF,
+	river: River = null
 ) -> void:
 	if slot >= snapshot.player_state.size():
 		return
@@ -32,7 +38,11 @@ static func apply(
 			hud.tr("HINT_LESSON" if names.size() > 1 else "HINT_LESSON_SOLO"), LESSON_SECONDS
 		)
 	else:
-		hud.set_banner(_fog_banner(hud, snapshot, slot, names), BANNER_SECONDS)
+		var line: String = _fog_banner(hud, snapshot, slot, names)
+		var hazard: String = hazard_key(river, snapshot)
+		if line.is_empty() and not hazard.is_empty():
+			line = hud.tr(hazard)
+		hud.set_banner(line, BANNER_SECONDS)
 	var wet: bool = snapshot.water > WET and not docked
 	var stuck: bool = (
 		slot < snapshot.oar_phase.size() and snapshot.oar_phase[slot] == OarSim.Phase.BRACE
@@ -67,6 +77,19 @@ static func apply(
 			actions = [InputHints.MOVE, &"grab"]
 			labels = ["HINT_SWIM", "HINT_GRAB"]
 	hud.set_hints(id, actions, labels)
+
+
+## The line for a floe door ahead or a whirlpool around the boat, "" for none.
+static func hazard_key(river: River, snapshot: LegSnapshot) -> String:
+	if river == null or snapshot.phase != LegSim.Phase.RIVER or snapshot.leg >= HAZARD_LEGS:
+		return ""
+	if river.whirl_at(snapshot.boat_position) >= 0:
+		return "HINT_WHIRL"
+	var bow: float = snapshot.boat_position.y + BoatSpec.HALF_LENGTH
+	var gate: int = river.next_floe_gate(bow)
+	if gate < river.floe_gates.size() and river.floe_gates[gate].x - bow < FLOE_AHEAD:
+		return "HINT_FLOE"
+	return ""
 
 
 ## In fog everybody has to know who can see.

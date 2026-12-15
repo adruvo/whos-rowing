@@ -50,10 +50,13 @@ func test_hull_tables_line_up_and_unlock_from_stats() -> void:
 	]:
 		assert_int(table).is_equal(size)
 	assert_int(HullDefs.index_of("nonsense")).is_equal(0)
-	assert_str(HullDefs.id_at(99)).is_equal("barge")
+	assert_str(HullDefs.id_at(99)).is_equal("raft")
 	assert_array(Array(HullDefs.unlocked({}, true))).is_equal(["dinghy"])
 	var stats: Dictionary = {"voyages_won": 1, "contracts_done": 4}
 	assert_array(Array(HullDefs.unlocked(stats, true))).is_equal(["dinghy", "tub", "barge"])
+	stats["synced_strokes"] = 300
+	stats["swims"] = 15
+	assert_int(HullDefs.unlocked(stats, true).size()).is_equal(5)
 	# The demo rows the dinghy only.
 	assert_array(Array(HullDefs.unlocked(stats, false))).is_equal(["dinghy"])
 
@@ -379,7 +382,7 @@ func test_v5_save_migrates_to_v6() -> void:
 
 
 func test_new_contract_tables_and_when_they_hang_on_the_board() -> void:
-	assert_int(ContractDefs.count()).is_equal(16)
+	assert_int(ContractDefs.count()).is_equal(25)
 	for table: int in [
 		ContractDefs.REWARDS.size(),
 		ContractDefs.EXTRA_TYPES.size(),

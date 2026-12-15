@@ -39,6 +39,9 @@ const ORDER_TICKS: PackedInt32Array = [64, 64, 300, 44, 420]
 const TURN_POWER: float = 1.25
 const TURN_BACK_POWER: float = 0.7
 const STOP_POWER: float = 0.8
+## With a drum aboard the ducks pull on its beat, whatever the people do.
+const DRUM_BEAT: int = 36
+const DRUM_POWER: float = 0.95
 
 var side: int = 1
 var mood: Mood = Mood.LATE
@@ -52,6 +55,9 @@ var order: int = -1
 var alone: bool = false
 ## Set by the leg: the tick of the shared beat.
 var beat_tick: int = 0
+## Set by the leg: a drum beats the time (DRUM_BEAT), on drum_tick.
+var drum: bool = false
+var drum_tick: int = 0
 
 var _order_left: int = 0
 var _delay: int = -1
@@ -118,6 +124,8 @@ func decide(
 		if lead_started:
 			_listen()
 		return _follow_order(oar_ready)
+	if drum:
+		return _on_drum(steer, oar_ready)
 	if (alone or order == CallDefs.Call.ROW) and _since_lead > LED_TICKS:
 		return _keep_going(steer, oar_ready)
 	if lead_started:
@@ -188,6 +196,19 @@ func _keep_going(steer: float, oar_ready: bool) -> float:
 		return 0.0
 	_hold = OarSim.PULL_TICKS
 	_power = clampf(ALONE_POWER - steer * float(side) * STEER_POWER, MIN_POWER, MAX_POWER)
+	return _power
+
+
+## The drum: a stroke on every beat, steering a little. The beat never changes, so a duck
+## with a drum is a good rower, and the crew follows it rather than each other.
+func _on_drum(steer: float, oar_ready: bool) -> float:
+	if _hold > 0:
+		_hold -= 1
+		return _power
+	if drum_tick % DRUM_BEAT != 0 or not oar_ready:
+		return 0.0
+	_hold = OarSim.PULL_TICKS
+	_power = clampf(DRUM_POWER - steer * float(side) * STEER_POWER, MIN_POWER, MAX_POWER)
 	return _power
 
 

@@ -17,6 +17,9 @@ var boat: BoatModel = BoatModel.new()
 var air: RiverAir = RiverAir.new()
 var marks: LookMarks = LookMarks.new()
 var course: CourseLine = CourseLine.new()
+var hazards: RiverHazards = RiverHazards.new()
+## True when the boat has a lookout perch: standing at the bow sees through the fog.
+var perch: bool = false
 ## False on a wild river and the blind daily: no arrows on the water.
 var arrows: bool = true
 
@@ -37,6 +40,7 @@ var _blades: PackedVector3Array = PackedVector3Array()
 
 func _ready() -> void:
 	add_child(scenery)
+	add_child(hazards)
 	add_child(air)
 	camera.far = 420.0
 	add_child(camera)
@@ -53,6 +57,7 @@ func _ready() -> void:
 func setup_leg(river: River) -> void:
 	_river = river
 	scenery.build(river)
+	hazards.build(river, scenery.palette)
 	air.setup(river, scenery.palette)
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
@@ -63,9 +68,15 @@ func setup_leg(river: River) -> void:
 ## Rebuilds the boat and the crew. hats: HatDefs id per player slot. Every seat gets its
 ## duck, shown while no player holds the oar, so a dropped rower is replaced at once.
 func setup_boat(
-	seat_count: int, levels: Dictionary, hats: PackedStringArray, hull: int = 0
+	seat_count: int,
+	levels: Dictionary,
+	hats: PackedStringArray,
+	hull: int = 0,
+	paint: String = "classic",
+	pennant: String = "none"
 ) -> void:
-	boat.build(seat_count, levels, hats.size(), hull)
+	perch = VoyageState.number(levels, "perch") > 0
+	boat.build(seat_count, levels, hats.size(), hull, paint, pennant)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
 	_players.clear()
@@ -278,17 +289,28 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	_render_crates(snapshot, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
-	air.update(snapshot, slot, delta)
+	hazards.update(snapshot.tick, delta)
+	var perched: bool = perch and _perched(snapshot, slot)
+	air.update(snapshot, slot, delta, perched)
 	if scenery.fen != null:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
 	_place_wisp(snapshot, delta)
 	if slot >= 0 and arrows:
-		var blind: bool = air.fog_amount() > 0.3 and not snapshot.sees(slot)
+		var blind: bool = air.fog_amount() > 0.3 and not snapshot.sees(slot) and not perched
 		course.follow(_river, snapshot, LegSim.FOG_SIGHT if blind else INF, delta)
 	else:
 		course.hide()
 	effects.follow(snapshot, boat_root.position, _blades, delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
+
+
+## The player at this screen stands at the bow, where the lookout perch is.
+static func _perched(snapshot: LegSnapshot, slot: int) -> bool:
+	if slot < 0 or slot >= snapshot.player_state.size():
+		return false
+	if snapshot.player_state[slot] != CrewMember.State.STANDING:
+		return false
+	return CrewMotion.is_at_bow(snapshot.player_position[slot])
 
 
 func _place_wisp(snapshot: LegSnapshot, delta: float) -> void:
@@ -327,6 +349,8 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 		pitch = lerpf(0.42, -0.8, smoothstep(0.0, 0.9, part))
 	_pitch = lerpf(_pitch, pitch, minf(delta * 9.0, 1.0))
 	var roll: float = clampf(-snapshot.boat_turn * 0.2, -0.36, 0.36)
+	# A racing shell rocks toward the side that pulled alone.
+	roll -= snapshot.roll * 0.3
 	if not calm:
 		roll += sin(_time * 1.3) * 0.025 + sin(_time * 31.0) * _jolt * 0.08
 	boat_root.position = at

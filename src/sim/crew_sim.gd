@@ -22,6 +22,14 @@ const RESCUE_TICKS: int = 45
 const STUN_TICKS: int = 16
 const STUN_KNOCK: float = 1.1
 const PLACE_DISTANCE: float = 0.75
+## With a ladder a swimmer is over the rail at once, with a boathook a person on the deck
+## reaches crates this far out in the water.
+const LADDER_TICKS: int = 3
+const HOOK_REACH: float = 4.6
+
+## Set by the leg from the boat's add-ons.
+var has_ladder: bool = false
+var has_hook: bool = false
 
 var members: Array[CrewMember] = []
 var events: Array[SimEvent] = []
@@ -176,6 +184,47 @@ func bonk_standing(boat: BoatSim) -> int:
 	return bonked
 
 
+## The boat rocked over: everyone who stands goes over the low side.
+func tip_standing(boat: BoatSim, cargo: CargoSim, side: float) -> int:
+	var tipped: int = 0
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING:
+			if member.held >= 0:
+				cargo.drop_in_water(cargo.crates[member.held], boat.to_world(member.position))
+				member.held = -1
+			_fall_in(member, boat, Vector2(side * (BoatSpec.HALF_WIDTH + 0.9), 0.0))
+			tipped += 1
+	return tipped
+
+
+## How the crew holds the tiller: the sum of the walk keys of everyone at it, -1 to 1.
+func helm(inputs: Array[PlayerInput]) -> float:
+	var total: float = 0.0
+	for member: CrewMember in members:
+		if member.state != CrewMember.State.STANDING:
+			continue
+		var input: PlayerInput = inputs[member.slot]
+		if CrewMotion.holds_tiller(member, input.back):
+			total += input.move.x
+	return clampf(total, -1.0, 1.0)
+
+
+## Somebody stands at the bow, where the perch is.
+func someone_at_bow() -> bool:
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING and CrewMotion.is_at_bow(member.position):
+			return true
+	return false
+
+
+## Somebody is on their feet on the deck.
+func someone_standing() -> bool:
+	for member: CrewMember in members:
+		if member.state == CrewMember.State.STANDING:
+			return true
+	return false
+
+
 ## Everyone who stands is thrown down (waterfall landing).
 func stun_standing(slide: Vector2) -> void:
 	for member: CrewMember in members:
@@ -213,6 +262,8 @@ func _step_standing(
 		member.stun = STUN_TICKS
 		member.slide = -knock * 0.8
 	var move: Vector2 = input.move if member.scoop == 0 else Vector2.ZERO
+	if not docked and CrewMotion.holds_tiller(member, input.back):
+		move = Vector2.ZERO
 	CrewMotion.walk(member, move, boat.heading, docked)
 	if docked:
 		return
@@ -250,7 +301,7 @@ func _step_swimming(
 	var local: Vector2 = boat.to_local(at)
 	if CrewMotion.is_at_hull(local) and not boat.is_airborne():
 		member.state = CrewMember.State.CLIMBING
-		member.timer = CLIMB_TICKS
+		member.timer = LADDER_TICKS if has_ladder else CLIMB_TICKS
 		member.position = CrewMotion.climb_spot(local)
 		return
 	if absf(boat.position.y - at.y) > RESCUE_DISTANCE:
@@ -316,7 +367,7 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 	if crate == null:
 		crate = cargo.nearest(CrateState.Zone.DECK, member.position, GRAB_REACH)
 	if crate == null and not docked:
-		crate = cargo.nearest(CrateState.Zone.WATER, world, WATER_REACH)
+		crate = cargo.nearest(CrateState.Zone.WATER, world, HOOK_REACH if has_hook else WATER_REACH)
 		fished += 1 if crate != null else 0
 	if crate == null:
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)

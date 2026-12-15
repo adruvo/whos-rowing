@@ -17,6 +17,12 @@ const FISHED: int = 2
 const STREAK: int = 8
 ## Part of the par time the scenic route must at least take.
 const SCENIC_PAR: float = 1.33
+const FISH: int = 2
+const FISH_FRESH: float = 0.5
+const FLOUR: int = 3
+const FLOUR_DRY: float = 0.75
+const HENS: int = 3
+const WET_FEET: float = 0.3
 
 
 static func state(id: String, leg: LegSim) -> State:
@@ -61,6 +67,20 @@ static func _is_lost(id: String, leg: LegSim) -> bool:
 			return leg.calls > 0 or leg.honks > 0
 		"no_scratch":
 			return leg.hull_lost > 0.0
+		"fish_market":
+			return _still_around(cargo, "fish", leg, FISH_FRESH) < FISH
+		"bakery":
+			return _still_around(cargo, "flour", leg, FLOUR_DRY) < FLOUR
+		"henhouse":
+			return _still_around(cargo, "hens", leg) < HENS
+		"forward_only":
+			return leg.back_strokes > 0
+		"clean_blades":
+			return leg.crabs > 0
+		"lookout":
+			return not leg.lookout_kept
+		"floe_free":
+			return leg.floe_hits > 0
 	return false
 
 
@@ -78,7 +98,19 @@ static func _is_met(id: String, leg: LegSim) -> bool:
 		"anvils":
 			return _aboard(cargo, "anvils", 0.0) >= ANVILS
 		"stern_first":
-			return absf(leg.boat.drift_angle(leg.river)) > PI * 0.5
+			# Backwards anywhere on the last stretch counts: the current turns a boat back
+			# around, holding it there to the line was more than most crews could do.
+			return leg.stern_seen or absf(leg.boat.drift_angle(leg.river)) > PI * 0.5
+		"fish_market":
+			return _aboard(cargo, "fish", FISH_FRESH) >= FISH
+		"bakery":
+			return _aboard(cargo, "flour", FLOUR_DRY) >= FLOUR
+		"henhouse":
+			return _aboard(cargo, "hens", 0.0) >= HENS
+		"wet_feet":
+			return leg.bilge.level >= WET_FEET
+		"pirouette":
+			return absf(leg.spun) >= TAU
 		"polar_dip":
 			for member: CrewMember in leg.crew.members:
 				if member.swims == 0 and member.state != CrewMember.State.AWAY:
@@ -107,12 +139,15 @@ static func _aboard(cargo: CargoSim, id: String, condition: float) -> int:
 	return total
 
 
-## Crates of a type that can still arrive: not lost and not left on the dock.
-static func _still_around(cargo: CargoSim, id: String, leg: LegSim) -> int:
+## Crates of a type that can still arrive: not lost, not left on the dock and, with a
+## condition, not worse than that already.
+static func _still_around(cargo: CargoSim, id: String, leg: LegSim, condition: float = 0.0) -> int:
 	var type: int = CrateDefs.index_of(id)
 	var total: int = 0
 	for crate: CrateState in cargo.crates:
 		if crate.type != type or crate.zone == CrateState.Zone.LOST:
+			continue
+		if crate.condition < condition:
 			continue
 		if crate.zone == CrateState.Zone.DOCK and leg.phase != LegSim.Phase.DOCK:
 			continue

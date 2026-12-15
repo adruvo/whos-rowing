@@ -64,6 +64,17 @@ var wisp_seat: int = -1
 ## The last call of the crew (CallDefs.Call, -1 for none) and when it was.
 var last_call: int = -1
 var last_call_tick: int = 0
+## More counters for contracts: back strokes of people, the turn of the boat added up
+## (radians, signed), whether somebody stood all through the last quarter, whether the boat
+## went backwards on the last stretch, how often it ran into floes and how often it tipped.
+var back_strokes: int = 0
+var spun: float = 0.0
+var lookout_kept: bool = true
+var stern_seen: bool = false
+var floe_hits: int = 0
+var tips: int = 0
+## True while the boat touches a floe (for counting floe hits once each).
+var on_floe: bool = false
 ## Events of the last step.
 var events: Array[SimEvent] = []
 
@@ -103,6 +114,7 @@ func _init(
 	_duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
 	crew.setup(players)
+	_fit_crew()
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
 	boat.position = dock_position(river)
 
@@ -134,6 +146,7 @@ func add_player(new_spec: BoatSpec) -> int:
 		_duck_scoop.append(0)
 		rhythm.add_seat(BoatSpec.seat_side(seat))
 	spec = new_spec
+	_fit_crew()
 	crew.add_member(phase == Phase.DOCK)
 	seat_owner[slot] = slot
 	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 1.0, boat.position))
@@ -183,6 +196,16 @@ func is_foggy() -> bool:
 ## Whether the rower at a seat sees the stumps ahead.
 func sees(seat: int) -> bool:
 	return _fog < 0 or seat == wisp_seat
+
+
+## True when the next floe door will be shut by the time the boat gets there: hold it now.
+func floe_wait() -> bool:
+	return LegHazards.floe_wait(self)
+
+
+## Whether the player in a slot sees through the fog from the lookout perch.
+func perched(slot: int) -> bool:
+	return LegHazards.perched(self, slot)
 
 
 ## A player calls something (CallDefs.Call). The ducks obey; one of them takes the bucket.
@@ -237,6 +260,7 @@ func step(inputs: Array[PlayerInput]) -> void:
 	if phase == Phase.DONE:
 		return
 	tick += 1
+	river.clock = float(tick)
 	if tick == 1:
 		# Press counters carry over from the last leg: do not read them as presses.
 		for member: CrewMember in crew.members:
@@ -295,6 +319,8 @@ func tally() -> Dictionary:
 		"honks": honks,
 		"calls": calls,
 		"best_streak": rhythm.best_streak,
+		"tips": tips,
+		"floe_hits": floe_hits,
 	}
 	if outcome == LegResult.Outcome.DELIVERED:
 		for crate: CrateState in cargo.crates:
@@ -306,6 +332,12 @@ func tally() -> Dictionary:
 		if hull_lost <= 0.0:
 			counts["clean_legs"] = 1
 	return counts
+
+
+## The crew needs to know about the ladder and the boathook.
+func _fit_crew() -> void:
+	crew.has_ladder = spec.has_ladder
+	crew.has_hook = spec.has_hook
 
 
 func _new_bot(seat: int) -> RowBot:
@@ -362,10 +394,14 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	_step_duck_buckets()
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
+	var old_heading: float = boat.heading
+	boat.helm = crew.helm(inputs) if spec.has_tiller else 0.0
 	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
+	spun += wrapf(boat.heading - old_heading, -PI, PI)
 	hull_lost += boat.damage
 	bilge.add(boat.damage * Bilge.PER_DAMAGE + boat.landing * Bilge.PER_LANDING)
 	bilge.step()
+	LegHazards.after_boat(self)
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
 	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity)
 	if boat.bump > BUMP_EVENT_SPEED:
@@ -380,7 +416,9 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		crew.stun_standing(Vector2(0.0, 1.5))
 	var spin: float = boat.turn_rate
 	cargo.step(boat, river, spec, knock, spin, spin - old_turn, bilge.grip())
-	CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng)
+	var parrot: int = CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng, last_call)
+	if parrot >= 0:
+		_parrot_says(parrot)
 	crew.step(inputs, boat, river, cargo, false, knock, bilge)
 	for event: SimEvent in crew.events:
 		pulls += 1 if event.type == SimEvent.Type.PULL else 0
@@ -389,7 +427,17 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		_next_bridge += 1
 		crew.bonk_standing(boat)
 		cargo.sweep_level(BRIDGE_SWEEP_LEVEL, boat)
+	LegHazards.watch_contracts(self)
 	_check_end()
+
+
+## The parrot shouted: the ducks cannot tell it from a person, and nor can a careless crew.
+func _parrot_says(call: int) -> void:
+	last_call = call
+	last_call_tick = tick
+	for seat: int in oars.size():
+		if is_duck_at(seat) and call != CallDefs.Call.BAIL:
+			_bots[seat].obey(call)
 
 
 ## Who sees what: at the edge of a fog bank the wisp picks a seat. With several players it
@@ -475,6 +523,9 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 	var guide: bool = DifficultyDefs.ducks_guide(difficulty)
 	var ducks_see: bool = _fog < 0 or seat_owner[wisp_seat] < 0 or guide
 	var steer: float = steer_hint() if ducks_see else 0.0
+	# Alone or on the gentle river the ducks wait for an open floe door by themselves; with
+	# people at the oars somebody has to call stop.
+	var hold: bool = (alone or guide) and floe_wait()
 	for seat: int in oars.size():
 		var oar: OarSim = oars[seat]
 		var owner: int = seat_owner[seat]
@@ -489,6 +540,10 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 		else:
 			var bot: RowBot = _bots[seat]
 			bot.alone = alone
+			bot.drum = spec.has_drum
+			bot.drum_tick = tick
+			if hold and bot.order != CallDefs.Call.STOP:
+				bot.obey(CallDefs.Call.STOP)
 			if guide:
 				# On the gentle river the ducks keep their heads.
 				bot.focus = maxf(bot.focus, GUIDE_FOCUS)
@@ -511,7 +566,10 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 		OarSim.Change.STARTED:
 			events.append(SimEvent.create(SimEvent.Type.STROKE, seat, float(oar.direction), at))
 			oar.boost = spec.off_beat
+			if oar.direction < 0 and not is_duck_at(seat):
+				back_strokes += 1
 			var partner: int = rhythm.stroke_started(seat, tick)
+			LegHazards.rock(self, seat, partner >= 0)
 			if partner >= 0:
 				oar.boost = OarSim.sync_boost(rhythm.streak)
 				oars[partner].boost = oar.boost

@@ -4,15 +4,71 @@ extends RefCounted
 ## by playing, never bought.
 
 const IDS: PackedStringArray = [
-	"none", "captain", "bucket", "duck", "cone", "chef", "crown", "pirate"
+	"none",
+	"captain",
+	"bucket",
+	"duck",
+	"cone",
+	"chef",
+	"crown",
+	"pirate",
+	"beanie",
+	"fez",
+	"viking",
+	"propeller",
+	"sombrero",
+	"tophat",
+	"beret",
+	"lampshade",
+	"beekeeper",
+	"nest",
+	"parrot",
+	"snorkel",
+	"earmuffs",
+	"laurel",
 ]
-## Profile stat that unlocks the hat ("" = free) and the value it must reach.
+## Profile stat that unlocks the hat ("" = free) and the value it must reach. Each one asks
+## for something a crew does, not for hours.
 const UNLOCK_STATS: PackedStringArray = [
-	"", "", "", "crates_delivered", "swims", "synced_strokes", "voyages_won", "voyages_won"
+	"",
+	"",
+	"",
+	"crates_delivered",
+	"swims",
+	"synced_strokes",
+	"voyages_won",
+	"voyages_won",
+	"delivered_ice",
+	"contracts_done",
+	"won_wild",
+	"falls",
+	"best_streak",
+	"best_voyage",
+	"calls",
+	"won_murmur",
+	"delivered_honey",
+	"delivered_egg",
+	"delivered_parrot",
+	"swims",
+	"won_floes",
+	"rivers_won",
 ]
-const UNLOCK_VALUES: PackedInt32Array = [0, 0, 0, 12, 8, 150, 1, 3]
-## Hats that need the full game.
-const FULL_GAME_ONLY: PackedStringArray = ["pirate"]
+const UNLOCK_VALUES: PackedInt32Array = [
+	0, 0, 0, 12, 8, 150, 1, 3, 6, 5, 1, 5, 12, 1200, 80, 1, 6, 6, 4, 25, 1, 6
+]
+## Hats that need the full game (their goals lie beyond the demo river).
+const FULL_GAME_ONLY: PackedStringArray = [
+	"pirate",
+	"viking",
+	"propeller",
+	"lampshade",
+	"beekeeper",
+	"nest",
+	"parrot",
+	"earmuffs",
+	"laurel",
+	"beanie",
+]
 
 
 static func count() -> int:

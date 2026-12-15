@@ -2,12 +2,30 @@ extends "res://tools/playtest_base.gd"
 ## Scripted tours of the parts a returning player sees, with screenshots in out/<tour>/.
 ##
 ##   --tour=progress   menu with the daily river and the logbook, the voyage screen, the
-##                     washtub and the barge on a wild river, a whole daily river to its end
+##                     washtub and the barge on a wild river, the racing shell on Icebell
+##                     Inlet and the raft on Corkscrew Run with every add-on, a paint and a
+##                     pennant, a whole daily river to its end
 ##
 ## Run: tools\tour.cmd [WxH] [tour]
 ## Exit code 0 means every step saw what it expected.
 
 const SEED: int = 4242
+## Hull, river and how far down the river the screenshot is taken.
+const HULL_RUNS: PackedVector3Array = [
+	Vector3(1.0, 2.0, 0.12), Vector3(2.0, 2.0, 0.12), Vector3(3.0, 4.0, 0.2), Vector3(4.0, 5.0, 0.3)
+]
+const ALL_ADD_ONS: Dictionary = {
+	"pump": 1,
+	"perch": 1,
+	"bumpers": 1,
+	"tiller": 1,
+	"boathook": 1,
+	"drum": 1,
+	"ladder": 1,
+	"icebreaker": 1,
+	"sail": 1,
+	"horn": 1,
+}
 
 
 func _run() -> void:
@@ -19,9 +37,20 @@ func _progress() -> void:
 	await _wait(1.0)
 	SaveProfile.record_voyage(Save.data, 1180, 40, 6, 420, true, 5)
 	SaveProfile.record_voyage(Save.data, 640, 22, 3, 180, true, 1)
-	SaveProfile.add_stats(
-		Save.data,
-		{"legs_delivered": 9, "crabs": 31, "best_streak": 11, "falls": 4, "won_mellow": 1}
+	(
+		SaveProfile
+		. add_stats(
+			Save.data,
+			{
+				"legs_delivered": 22,
+				"crabs": 31,
+				"best_streak": 11,
+				"falls": 4,
+				"won_mellow": 1,
+				"delivered_fish": 6,
+				"synced_strokes": 640,
+			}
+		)
 	)
 	Save.save_game()
 	SceneRouter.go_to_menu()
@@ -66,24 +95,40 @@ func _progress() -> void:
 	await _wait(0.5)
 	if _failed:
 		return
-	for hull: int in [1, 2]:
+	for run: Vector3 in HULL_RUNS:
+		var hull: int = roundi(run.x)
 		GameSession.seed_value = SEED + hull
-		GameSession.start_solo(2)
+		GameSession.start_solo(roundi(run.y))
 		GameSession.choose(hull, DifficultyDefs.Level.WILD if hull == 2 else 1)
+		var dressed: bool = hull >= 3
+		SaveProfile.set_paint(Save.data, "sunset" if dressed else "classic")
+		SaveProfile.set_pennant(Save.data, "stripes" if dressed else "none")
 		SceneRouter.go_to_game()
 		await _wait(1.5)
 		await _expect_scene("Game")
 		var game: Game = _game()
 		if game == null:
 			return
+		if dressed:
+			# Only the model: the leg keeps the spec it was built with.
+			game.voyage.upgrades = ALL_ADD_ONS.duplicate()
+			game.publish()
+			await _wait(0.4)
 		await _shot("dock_%s" % HullDefs.id_at(hull))
 		game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 		var leg: LegSim = game.voyage.leg
+		var far: float = run.z
 		Engine.time_scale = _speed
-		await _until(func() -> bool: return leg.progress() > 0.12 or leg.is_done(), 100.0)
+		await _until(func() -> bool: return leg.progress() > far or leg.is_done(), 100.0)
 		Engine.time_scale = 1.0
 		await _wait(0.6)
 		await _shot("river_%s" % HullDefs.id_at(hull))
+		var hazard: float = _first_hazard(leg.river)
+		if hazard > 0.0 and not leg.is_done():
+			leg.boat.position = Vector2(leg.river.lane_x_at(hazard), hazard)
+			leg.boat.velocity = Vector2(0.0, 1.0)
+			await _wait(2.0)
+			await _shot("hazard_%s" % HullDefs.id_at(hull))
 	# A whole daily river, each leg cut short at the finish line.
 	var today: int = DailyDefs.day_of(int(Time.get_unix_time_from_system()))
 	GameSession.start_solo(0)
@@ -115,3 +160,13 @@ func _progress() -> void:
 	await _wait(1.2)
 	await _expect_node("EndPanel")
 	await _shot("daily_end")
+
+
+## Where the boat waits in front of the first floe door or next to the first whirlpool, 0 for
+## a river without them.
+static func _first_hazard(river: River) -> float:
+	if not river.floe_gates.is_empty():
+		return river.floe_gates[0].x - 13.0
+	if not river.whirls.is_empty():
+		return river.whirls[0].y - 6.0
+	return 0.0

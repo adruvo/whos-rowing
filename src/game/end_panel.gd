@@ -63,6 +63,10 @@ func setup(
 		for boat: String in keeper.new_boats:
 			boats.append(tr(HullDefs.name_key(boat)))
 		_add_news("END_NEW_BOATS", boats, "NewBoat")
+		var looks: PackedStringArray = PackedStringArray()
+		for key: String in keeper.new_looks:
+			looks.append(tr(key))
+		_add_news("END_NEW_LOOKS", looks, "NewLook")
 		var entries: PackedStringArray = PackedStringArray()
 		for id: String in keeper.new_achievements:
 			entries.append(tr(AchievementDefs.name_key(id)))
@@ -146,7 +150,8 @@ static func _has_opened_one(rivers: PackedInt32Array, wins: int) -> bool:
 	return rivers.size() > 1 and wins == rivers.size() - 1
 
 
-## What the next voyage is good for: the river that just opened, or the closest hat.
+## What the next voyage is good for: the river that just opened, or the closest thing to
+## wear or to fly.
 func _add_goal(won: bool) -> void:
 	var full: bool = Platform.entitlements.is_full_game()
 	var stats: Dictionary = SaveProfile.stats(Save.data)
@@ -157,16 +162,18 @@ func _add_goal(won: bool) -> void:
 		var opened: String = tr("END_NEW_RIVER").format({"river": river})
 		add_label(opened, "AccentLabel", false).name = "NextGoal"
 		return
-	var goal: Dictionary = HatDefs.next_goal(stats, full)
+	var goal: Dictionary = CosmeticDefs.next_goal(stats, full)
 	if goal.is_empty():
 		return
 	var stat: String = goal["stat"]
-	var hat: String = goal["id"]
+	var kind: CosmeticDefs.Kind = goal["kind"]
+	var id: String = goal["id"]
+	var keys: PackedStringArray = ["END_NEXT_HAT", "END_NEXT_PAINT", "END_NEXT_PENNANT"]
 	var text: String = (
-		tr("END_NEXT_HAT")
+		tr(keys[kind])
 		. format(
 			{
-				"hat": tr(HatDefs.name_key(hat)),
+				"hat": tr(CosmeticDefs.name_key(kind, id)),
 				"what": tr("STAT_" + stat.to_upper()),
 				"now": goal["now"],
 				"goal": goal["goal"],

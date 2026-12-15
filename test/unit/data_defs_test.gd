@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 
 func test_crate_tables_have_one_entry_per_type() -> void:
 	var count: int = CrateDefs.count()
-	assert_int(count).is_equal(13)
+	assert_int(count).is_equal(18)
 	assert_int(CrateDefs.VALUES.size()).is_equal(count)
 	assert_int(CrateDefs.FRAGILE.size()).is_equal(count)
 	assert_int(CrateDefs.MASS.size()).is_equal(count)
@@ -28,7 +28,7 @@ func test_crate_payout_drops_with_condition_but_keeps_a_floor() -> void:
 
 
 func test_rivers_have_four_legs_and_the_demo_is_the_first_river() -> void:
-	assert_int(RiverDefs.count()).is_equal(4)
+	assert_int(RiverDefs.count()).is_equal(6)
 	for river: int in RiverDefs.count():
 		assert_int(RiverDefs.leg_count(river)).is_equal(4)
 		for leg: int in RiverDefs.leg_count(river):
@@ -45,7 +45,8 @@ func test_rivers_have_four_legs_and_the_demo_is_the_first_river() -> void:
 
 
 func test_river_plans_clamp_bad_indices() -> void:
-	assert_array(Array(RiverDefs.leg_plan(99, 99))).is_equal(Array(RiverDefs.leg_plan(3, 3)))
+	var last: int = RiverDefs.count() - 1
+	assert_array(Array(RiverDefs.leg_plan(99, 99))).is_equal(Array(RiverDefs.leg_plan(last, 3)))
 	assert_array(Array(RiverDefs.leg_plan(-1, -1))).is_equal(Array(RiverDefs.leg_plan(0, 0)))
 	assert_int(RiverDefs.leg_count(99)).is_equal(4)
 
@@ -75,7 +76,7 @@ func test_crate_count_grows_with_legs_and_players() -> void:
 
 
 func test_shop_catalog_lookups() -> void:
-	assert_int(ShopCatalog.count()).is_equal(10)
+	assert_int(ShopCatalog.count()).is_equal(18)
 	assert_int(ShopCatalog.COSTS.size()).is_equal(ShopCatalog.count())
 	assert_int(ShopCatalog.MAX_LEVELS.size()).is_equal(ShopCatalog.count())
 	assert_int(ShopCatalog.index_of("keel")).is_greater_equal(0)
@@ -107,16 +108,16 @@ func test_hats_unlock_from_stats_and_pirate_needs_the_full_game() -> void:
 	assert_bool(HatDefs.is_unlocked("crown", {"voyages_won": 1}, false)).is_true()
 	assert_bool(HatDefs.is_unlocked("pirate", {"voyages_won": 3}, false)).is_false()
 	assert_bool(HatDefs.is_unlocked("pirate", {"voyages_won": 3}, true)).is_true()
-	assert_bool(HatDefs.is_unlocked("sombrero", {}, true)).is_false()
-	assert_int(HatDefs.count()).is_equal(8)
+	assert_bool(HatDefs.is_unlocked("stetson", {}, true)).is_false()
+	assert_int(HatDefs.count()).is_equal(22)
 	assert_int(HatDefs.index_of("duck")).is_equal(3)
-	assert_int(HatDefs.index_of("sombrero")).is_equal(0)
+	assert_int(HatDefs.index_of("stetson")).is_equal(0)
 	assert_str(HatDefs.name_key("cone")).is_equal("HAT_CONE")
 
 
 func test_new_cargo_arrives_one_kind_at_a_time() -> void:
 	var known: int = 8
-	for at: int in 8:
+	for at: int in 16:
 		var weights: PackedFloat32Array = CrateDefs.weights(at / 4, at % 4)
 		var now: int = 0
 		for weight: float in weights:
@@ -139,7 +140,7 @@ func test_only_the_murmur_has_fog_on_every_leg() -> void:
 func test_rivers_open_one_after_the_other() -> void:
 	assert_array(Array(RiverDefs.unlocked(0, true))).is_equal([0])
 	assert_array(Array(RiverDefs.unlocked(1, true))).is_equal([0, 1])
-	assert_array(Array(RiverDefs.unlocked(50, true))).is_equal([0, 1, 2, 3])
+	assert_array(Array(RiverDefs.unlocked(50, true))).is_equal([0, 1, 2, 3, 4, 5])
 	assert_array(Array(RiverDefs.unlocked(50, false))).is_equal([0])
 
 
@@ -157,10 +158,10 @@ func test_calls_have_a_place_a_sound_and_a_name() -> void:
 
 
 func test_contract_tables_and_offers() -> void:
-	assert_int(ContractDefs.count()).is_equal(16)
-	assert_int(ContractDefs.REWARDS.size()).is_equal(16)
-	assert_int(ContractDefs.EXTRA_TYPES.size()).is_equal(16)
-	assert_int(ContractDefs.EXTRA_COUNTS.size()).is_equal(16)
+	assert_int(ContractDefs.count()).is_equal(25)
+	assert_int(ContractDefs.REWARDS.size()).is_equal(25)
+	assert_int(ContractDefs.EXTRA_TYPES.size()).is_equal(25)
+	assert_int(ContractDefs.EXTRA_COUNTS.size()).is_equal(25)
 	var seen: PackedStringArray = PackedStringArray()
 	for seed_value: int in 40:
 		for leg: int in range(1, 4):

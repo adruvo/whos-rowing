@@ -16,6 +16,8 @@ const HURRY_TICKS: int = 9 * LegSim.TICKS_PER_SECOND
 const REST_TICKS: int = OarSim.RECOVER_TICKS + 3
 const BACK_STEER: float = 0.5
 const REST_STEER: float = 0.18
+## Waiting at a floe door: slower than this (m/s downstream) the boat counts as held.
+const DOOR_STILL: float = 0.5
 ## A pilot who can see in the fog says so this often. A heard call counts for CALL_VALID.
 const CALL_TICKS: int = 40
 const CALL_VALID: int = 50
@@ -43,6 +45,7 @@ var _wait: int = 0
 var _power: float = 1.0
 var _call_in: int = 0
 var _bailing: bool = false
+var _stopped: bool = false
 
 
 func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> void:
@@ -63,6 +66,7 @@ func step(leg: LegSim) -> PlayerInput:
 		_wait = 0
 		_call_in = 0
 		_bailing = false
+		_stopped = false
 	if talks and leg.phase == LegSim.Phase.RIVER:
 		_speak(leg)
 	if _wait > 0:
@@ -97,7 +101,16 @@ func _speak(leg: LegSim) -> void:
 	_call_in = maxi(_call_in - 1, 0)
 	if _call_in > 0:
 		return
-	if leg.bilge.level > BAIL_FROM and _has_idle_duck(leg):
+	var wait: bool = leg.floe_wait()
+	if wait and leg.last_call != CallDefs.Call.STOP:
+		leg.hear(slot, CallDefs.Call.STOP)
+		_stopped = true
+		_call_in = CALL_TICKS / 2
+	elif not wait and _stopped:
+		leg.hear(slot, CallDefs.Call.ROW)
+		_stopped = false
+		_call_in = CALL_TICKS / 2
+	elif leg.bilge.level > BAIL_FROM and _has_idle_duck(leg):
 		leg.hear(slot, CallDefs.Call.BAIL)
 		_call_in = CALL_TICKS
 	elif leg.is_foggy() and leg.wisp_seat == leg.crew.members[slot].seat:
@@ -161,7 +174,14 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 		_hold = _rng.range_int(3, 14)
 		_rest = _rng.range_int(3, 12)
 		return
-	if leg.oars[me.seat].is_busy():
+	if not leg.oars[me.seat].is_busy():
+		_row_free(leg, me)
+
+
+## The blade is out of the water: wait for a floe door, row on the beat or steer.
+func _row_free(leg: LegSim, me: CrewMember) -> void:
+	if leg.floe_wait():
+		_hold_at_door(leg, me)
 		return
 	if style == Style.TOGETHER:
 		_row_together(leg, me)
@@ -180,6 +200,18 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 	_rest = REST_TICKS
 	if sloppy > 0.0:
 		_rest += _rng.range_int(0, roundi(sloppy * 24.0))
+
+
+## The floe door ahead will be shut: brake with back strokes on both sides while the boat
+## moves, so its bow keeps pointing at the gap, and rest once it is held.
+func _hold_at_door(leg: LegSim, _me: CrewMember) -> void:
+	if leg.boat.velocity.y <= DOOR_STILL:
+		_rest = 6
+		return
+	_back = true
+	_power = 0.8
+	_hold = OarSim.PULL_TICKS + 1
+	_rest = REST_TICKS
 
 
 ## Everybody pulls on the same beat; the side that should not push eases off.

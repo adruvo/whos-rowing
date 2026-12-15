@@ -44,6 +44,16 @@ enum Type {
 	WISP,
 	## A dropped player's oar was taken over by a duck, or the player is back (value 1).
 	RELIEF,
+	## Fish gasp in a dry boat, flour got soaked, hens flapped (who is the crate).
+	CRATE_GASP,
+	CRATE_SOGGY,
+	CRATE_FLAP,
+	## The parrot shouted a call again: who is the crate, value the CallDefs.Call.
+	PARROT,
+	## The racing shell rocked over: value -1 or 1 for the side it went down on.
+	TIP,
+	## The boat touched a floe.
+	FLOE,
 }
 
 ## Added to who when a duck did it.

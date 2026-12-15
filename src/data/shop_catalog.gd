@@ -2,6 +2,16 @@ class_name ShopCatalog
 extends RefCounted
 ## Boat parts and silly add-ons sold between legs. They last for one voyage.
 ## Fixed prices and fixed content: nothing here is random.
+##
+## The add-ons from pump on each change who does what aboard:
+## pump: water runs out by itself, slowly, so the bucket is needed less often.
+## perch: whoever stands at the bow sees through the fog, like the wisp's rower.
+## bumpers: hits on the bow cost no hull and bounce the boat off: push off rocks on purpose.
+## tiller: whoever stands at the stern and holds back steers with left and right.
+## boathook: a person on the deck takes crates out of the water from far away.
+## drum: the ducks row on a fixed drum beat and the crew follows the drum, not each other.
+## ladder: swimmers are back aboard at once, from anywhere along the hull.
+## icebreaker: the bow cuts through floes, and ice costs the hull nothing.
 
 const IDS: PackedStringArray = [
 	"repair",
@@ -14,10 +24,20 @@ const IDS: PackedStringArray = [
 	"sail",
 	"spare_oar",
 	"horn",
+	"pump",
+	"perch",
+	"bumpers",
+	"tiller",
+	"boathook",
+	"drum",
+	"ladder",
+	"icebreaker",
 ]
-const COSTS: PackedInt32Array = [40, 110, 90, 80, 100, 75, 80, 90, 130, 25]
+const COSTS: PackedInt32Array = [
+	40, 110, 90, 80, 100, 75, 80, 90, 130, 25, 85, 70, 70, 95, 60, 90, 55, 80
+]
 ## How many times an item can be bought in one voyage. 0 = any number of times.
-const MAX_LEVELS: PackedInt32Array = [0, 2, 2, 2, 2, 1, 1, 1, 2, 1]
+const MAX_LEVELS: PackedInt32Array = [0, 2, 2, 2, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 const REPAIR_AMOUNT: float = 50.0
 
 ## How many parts the yard recommends, and in which order.
@@ -32,21 +52,32 @@ const PICK_ORDER: PackedStringArray = [
 	"spare_oar",
 	"sail",
 	"anchor",
+	"perch",
+	"icebreaker",
+	"pump",
+	"bumpers",
+	"tiller",
+	"drum",
+	"boathook",
+	"ladder",
 ]
 ## Hull points that must be missing before the repair is recommended.
 const PICK_REPAIR_FROM: float = 15.0
 
 
 ## The few parts that help this boat the most right now: what the crew can pay for comes
-## first. The rest of the catalog is one press away.
-static func picks(levels: Dictionary, coins: int, hull_missing: float) -> PackedStringArray:
+## first. The rest of the catalog is one press away. river: RiverDefs index, -1 for any;
+## parts for fog or ice are only recommended where there is some.
+static func picks(
+	levels: Dictionary, coins: int, hull_missing: float, river: int = -1
+) -> PackedStringArray:
 	var now: PackedStringArray = PackedStringArray()
 	var later: PackedStringArray = PackedStringArray()
 	if hull_missing >= PICK_REPAIR_FROM:
 		now.append("repair")
 	for id: String in PICK_ORDER:
 		var level: int = levels.get(id, 0)
-		if level >= max_level(id):
+		if level >= max_level(id) or not suits(id, river):
 			continue
 		if coins >= cost(id):
 			now.append(id)
@@ -54,6 +85,25 @@ static func picks(levels: Dictionary, coins: int, hull_missing: float) -> Packed
 			later.append(id)
 	now.append_array(later)
 	return now.slice(0, PICKS)
+
+
+## Whether a part is worth recommending on a river (-1: any river).
+static func suits(id: String, river: int) -> bool:
+	if river < 0:
+		return true
+	match id:
+		"perch":
+			return _river_has(river, RiverDefs.Seg.FOG)
+		"icebreaker":
+			return _river_has(river, RiverDefs.Seg.FLOES)
+	return true
+
+
+static func _river_has(river: int, kind: RiverDefs.Seg) -> bool:
+	for leg: int in RiverDefs.leg_count(river):
+		if RiverDefs.has_segment(river, leg, kind):
+			return true
+	return false
 
 
 static func count() -> int:

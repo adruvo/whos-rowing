@@ -35,12 +35,16 @@ func setup(state: Dictionary) -> void:
 	head.add_child(_coins)
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
 	var picks: PackedStringArray = ShopCatalog.picks(
-		upgrades, VoyageState.number(state, "coins"), _missing_hull(state)
+		upgrades,
+		VoyageState.number(state, "coins"),
+		_missing_hull(state),
+		VoyageState.number(state, "river")
 	)
-	var shelf: GridContainer = _grid()
+	var shelf: GridContainer = _grid(2)
 	for id: String in picks:
 		shelf.add_child(_item(id, true))
-	_all = _grid()
+	# Eighteen parts: three narrow columns keep the whole yard on a 1280x800 screen.
+	_all = _grid(3)
 	_all.visible = false
 	for id: String in ShopCatalog.IDS:
 		if not picks.has(id):
@@ -141,9 +145,9 @@ func _on_contract(id: String) -> void:
 	contract_pressed.emit(id)
 
 
-func _grid() -> GridContainer:
+func _grid(columns: int) -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
+	grid.columns = columns
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 10)
 	column.add_child(grid)
@@ -158,7 +162,7 @@ static func _missing_hull(state: Dictionary) -> float:
 func _item(id: String, explained: bool) -> Control:
 	var button: Button = Button.new()
 	button.name = "Buy_" + id
-	button.custom_minimum_size = Vector2(590.0, 122.0 if explained else 70.0)
+	button.custom_minimum_size = Vector2(590.0, 122.0) if explained else Vector2(392.0, 64.0)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
 	if explained:

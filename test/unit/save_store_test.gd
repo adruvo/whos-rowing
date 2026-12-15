@@ -56,12 +56,30 @@ func test_fixture_v4_is_migrated() -> void:
 	assert_int(restored.leg_index).is_equal(1)
 
 
-func test_fixture_v6_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v6.json")
+func test_fixture_v7_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v7.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	assert_str(SaveProfile.boat(data)).is_equal("tub")
+	assert_str(SaveProfile.paint(data)).is_equal("frost")
+	assert_str(SaveProfile.pennant(data)).is_equal("duck")
+	assert_str(SaveProfile.hat(data)).is_equal("earmuffs")
+	assert_str(str(SaveProfile.crew_voyage(data)["river"])).is_equal("floes")
+
+
+func test_fixture_v6_gets_the_classic_paint_and_no_pennant() -> void:
+	var store: SaveStore = _store_with("v6.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	assert_int(SaveMigrations.version_of(data)).is_equal(7)
+	assert_str(SaveProfile.boat(data)).is_equal("tub")
 	assert_int(SaveProfile.daily_best(data, 20437)).is_equal(540)
+	assert_str(SaveProfile.paint(data)).is_equal("classic")
+	assert_str(SaveProfile.pennant(data)).is_equal("none")
+	SaveProfile.set_paint(data, "no such paint")
+	assert_str(SaveProfile.paint(data)).is_equal("classic")
+	SaveProfile.set_pennant(data, "star")
+	assert_str(SaveProfile.pennant(data)).is_equal("star")
 
 
 func test_fixture_v5_is_migrated() -> void:

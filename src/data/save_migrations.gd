@@ -15,8 +15,9 @@ extends RefCounted
 ##     crew, kept by everyone aboard; last_crew: {} tells how to get back to that crew
 ## v6: profile gains counts: {} (stats for the logbook), boat and difficulty (the last
 ##     choice); daily: {day, best, tries} is the best score of the daily river of that day
+## v7: profile gains paint and pennant (CosmeticDefs ids, the captain's boat)
 
-const CURRENT_VERSION: int = 6
+const CURRENT_VERSION: int = 7
 ## The rivers of version 4, whose numbers were saved.
 const V4_RIVERS: PackedStringArray = ["mellow", "gravel", "thunder"]
 
@@ -39,6 +40,8 @@ static func defaults() -> Dictionary:
 			"counts": {},
 			"boat": "dinghy",
 			"difficulty": "normal",
+			"paint": "classic",
+			"pennant": "none",
 		},
 		"unlocked": [],
 		"daily": {"day": -1, "best": 0, "tries": 0},
@@ -85,6 +88,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v4_to_v5(result)
 			5:
 				result = _v5_to_v6(result)
+			6:
+				result = _v6_to_v7(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -149,6 +154,19 @@ static func _v5_to_v6(data: Dictionary) -> Dictionary:
 	# The daily of version 5 was never filled.
 	result["daily"] = {"day": -1, "best": 0, "tries": 0}
 	result["version"] = 6
+	return result
+
+
+static func _v6_to_v7(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	var raw: Variant = result.get("profile", {})
+	var profile: Dictionary = {}
+	if raw is Dictionary:
+		profile = raw
+	profile["paint"] = "classic"
+	profile["pennant"] = "none"
+	result["profile"] = profile
+	result["version"] = 7
 	return result
 
 

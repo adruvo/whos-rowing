@@ -3,7 +3,7 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 3
+const VERSION: int = 4
 const MAX_EVENTS: int = 10
 ## State number of a standing player with the bucket. Only on the wire.
 const BAILING: int = 5
@@ -31,6 +31,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	out.put_u8(clampi(roundi(snapshot.sync_meter * 255.0), 0, 255))
 	out.put_u8(clampi(snapshot.streak, 0, 255))
 	out.put_u8(clampi(snapshot.loaded, 0, 255))
+	out.put_8(clampi(roundi(snapshot.roll * 100.0), -127, 127))
 	# Water in 31 steps, the seat with the wisp in the other 3 bits.
 	out.put_u8(clampi(roundi(snapshot.water * 31.0), 0, 31) | ((snapshot.wisp_seat + 1) << 5))
 	var oars: int = snapshot.oar_phase.size()
@@ -73,7 +74,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 ## Returns null for data that is too short or from another version. Every index in the
 ## result is safe to use: values a broken or hostile sender made up are clamped.
 static func decode(bytes: PackedByteArray) -> LegSnapshot:
-	if bytes.size() < 31 or bytes[0] != VERSION:
+	if bytes.size() < 32 or bytes[0] != VERSION:
 		return null
 	var data: StreamPeerBuffer = StreamPeerBuffer.new()
 	data.data_array = bytes
@@ -100,6 +101,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	snapshot.sync_meter = float(data.get_u8()) / 255.0
 	snapshot.streak = data.get_u8()
 	snapshot.loaded = data.get_u8()
+	snapshot.roll = clampf(float(data.get_8()) / 100.0, -1.27, 1.27)
 	var wet: int = data.get_u8()
 	snapshot.water = float(wet & 31) / 31.0
 	var sizes: int = data.get_u8()

@@ -23,14 +23,50 @@ const SWIM_MELT: float = 4.0
 const EGG_SECONDS: float = 34.0
 const EGG_WARM: float = 0.4
 const EGG_STEP: float = 0.25
+## Live fish: water in the boat at this level keeps them fresh, else they gasp.
+const FISH_WET: float = 0.08
+const FISH_SECONDS: float = 26.0
+const FISH_STEP: float = 0.25
+## Flour: water above this level soaks in, in the river it is soaked at once.
+const FLOUR_DAMP: float = 0.16
+const FLOUR_SOAK: float = 1.6
+const FLOUR_RIVER: float = 0.6
+const FLOUR_DRY: float = 0.04
+## The parrot: seconds alone before it shouts the last call again.
+const PARROT_SECONDS: float = 15.0
+## Hens: turn rate (rad/s) above which they get upset, and how fast.
+const HEN_SPIN: float = 0.55
+const HEN_GAIN: float = 0.85
+const HEN_CALM: float = 0.25
+const HEN_FLAP: float = 2.7
+## Honey: crates this close to it hardly slide.
+const HONEY_REACH: float = 1.05
+const HONEY_GRIP: float = 3.0
 
 
 ## One tick for all crates aboard. carers: where people stand on the deck, in boat axes.
+## last_call: the crew's last call (CallDefs.Call, -1 for none). Returns the call a parrot
+## shouted on this tick, -1 when none did.
 static func step(
-	cargo: CargoSim, boat: BoatSim, bilge: Bilge, carers: PackedVector2Array, rng: SimRng
-) -> void:
+	cargo: CargoSim,
+	boat: BoatSim,
+	bilge: Bilge,
+	carers: PackedVector2Array,
+	rng: SimRng,
+	last_call: int = -1
+) -> int:
+	var shouted: int = -1
 	for crate: CrateState in cargo.crates:
 		match CrateDefs.nature(crate.type):
+			CrateDefs.Nature.WET:
+				_fish(cargo, crate, boat, bilge)
+			CrateDefs.Nature.DRY:
+				_flour(cargo, crate, boat, bilge)
+			CrateDefs.Nature.MIMIC:
+				var call: int = _parrot(cargo, crate, boat, carers, rng, last_call)
+				shouted = call if call >= 0 else shouted
+			CrateDefs.Nature.FLUTTERS:
+				_hens(cargo, crate, boat, carers, rng)
 			CrateDefs.Nature.HOPS:
 				_goat(cargo, crate, boat, carers, rng)
 			CrateDefs.Nature.FIZZY:
@@ -39,6 +75,7 @@ static func step(
 				_ice(cargo, crate, bilge)
 			CrateDefs.Nature.COLD:
 				_egg(cargo, crate, boat, carers)
+	return shouted
 
 
 ## A knock reached a crate on the deck (CargoSim calls this for every one).
@@ -51,7 +88,10 @@ static func knocked(crate: CrateState, felt: float) -> void:
 ## Somebody picked a crate up: gas out, goat flattered, egg warmer.
 static func handled(crate: CrateState) -> bool:
 	var relieved: bool = crate.stress > 0.3
-	if CrateDefs.nature(crate.type) == CrateDefs.Nature.COLD:
+	var kind: CrateDefs.Nature = CrateDefs.nature(crate.type)
+	if kind == CrateDefs.Nature.COLD or kind == CrateDefs.Nature.WET:
+		return false
+	if kind == CrateDefs.Nature.DRY:
 		return false
 	crate.stress = 0.0
 	return relieved
@@ -142,3 +182,110 @@ static func _is_warm(cargo: CargoSim, crate: CrateState) -> bool:
 			if other.position.distance_to(crate.position) < WARM_REACH:
 				return true
 	return false
+
+
+## Fish want a wet boat: dry, they gasp and lose freshness. In the river they are happy.
+static func _fish(cargo: CargoSim, crate: CrateState, boat: BoatSim, bilge: Bilge) -> void:
+	if crate.zone == CrateState.Zone.DOCK or crate.zone == CrateState.Zone.LOST:
+		return
+	if crate.zone == CrateState.Zone.WATER or bilge.level >= FISH_WET:
+		crate.stress = maxf(crate.stress - 0.5 * BoatSim.DT, 0.0)
+		return
+	crate.stress += BoatSim.DT / FISH_SECONDS
+	if crate.stress < 1.0 or crate.condition <= CrateDefs.CONDITION_FLOOR:
+		crate.stress = minf(crate.stress, 1.0)
+		return
+	crate.stress = 0.4
+	crate.condition = maxf(crate.condition - FISH_STEP, CrateDefs.CONDITION_FLOOR)
+	cargo.emit(SimEvent.Type.CRATE_GASP, crate, boat.to_world(crate.position))
+
+
+## Flour soaks up the water in the boat, and the river even faster. A dry boat dries it.
+static func _flour(cargo: CargoSim, crate: CrateState, boat: BoatSim, bilge: Bilge) -> void:
+	if crate.zone == CrateState.Zone.DOCK or crate.zone == CrateState.Zone.LOST:
+		return
+	if crate.condition <= CrateDefs.CONDITION_FLOOR:
+		crate.stress = 0.0
+		return
+	var wet: float = maxf(bilge.level - FLOUR_DAMP, 0.0) * FLOUR_SOAK
+	if crate.zone == CrateState.Zone.WATER:
+		wet = FLOUR_RIVER
+	elif crate.zone == CrateState.Zone.HELD:
+		wet = 0.0
+	if wet <= 0.0:
+		crate.stress = maxf(crate.stress - FLOUR_DRY * BoatSim.DT, 0.0)
+		return
+	crate.stress += wet * BoatSim.DT
+	if crate.stress < 1.0:
+		return
+	crate.stress = 0.0
+	crate.condition = maxf(crate.condition - CrateDefs.CRACK_STEP, CrateDefs.CONDITION_FLOOR)
+	var at: Vector2 = crate.position
+	if crate.zone != CrateState.Zone.WATER:
+		at = boat.to_world(at)
+	cargo.emit(SimEvent.Type.CRATE_SOGGY, crate, at)
+
+
+## Left alone, the parrot shouts the crew's last call again, at the worst moment. The ducks
+## cannot tell it from a person. Somebody next to it keeps it quiet.
+static func _parrot(
+	cargo: CargoSim,
+	crate: CrateState,
+	boat: BoatSim,
+	carers: PackedVector2Array,
+	rng: SimRng,
+	last_call: int
+) -> int:
+	if not crate.is_aboard():
+		crate.stress = 0.0
+		return -1
+	if is_cared_for(crate, carers):
+		crate.stress = maxf(crate.stress - GOAT_CALM * BoatSim.DT, 0.0)
+		return -1
+	crate.stress += BoatSim.DT / PARROT_SECONDS
+	if crate.stress < 1.0:
+		return -1
+	crate.stress = 0.0
+	var call: int = last_call
+	if not CallDefs.is_order(call) or call == CallDefs.Call.BAIL:
+		call = CallDefs.Call.LEFT if rng.chance(0.5) else CallDefs.Call.RIGHT
+	var at: Vector2 = boat.to_world(crate.position)
+	cargo.events.append(SimEvent.create(SimEvent.Type.PARROT, crate.id, float(call), at))
+	return call
+
+
+## A spinning boat upsets the hens, and upset hens flap toward the rail.
+static func _hens(
+	cargo: CargoSim, crate: CrateState, boat: BoatSim, carers: PackedVector2Array, rng: SimRng
+) -> void:
+	if crate.zone != CrateState.Zone.DECK:
+		crate.stress = 0.0
+		return
+	var spin: float = absf(boat.turn_rate)
+	if spin > HEN_SPIN:
+		crate.stress += (spin - HEN_SPIN) * HEN_GAIN * BoatSim.DT
+	else:
+		crate.stress = maxf(crate.stress - HEN_CALM * BoatSim.DT, 0.0)
+	if is_cared_for(crate, carers):
+		crate.stress = maxf(crate.stress - GOAT_CALM * BoatSim.DT, 0.0)
+	if crate.stress < 1.0:
+		return
+	crate.stress = 0.3
+	var out: Vector2 = crate.position
+	if out.length() < 0.2:
+		out = Vector2.RIGHT.rotated(rng.range_float(0.0, TAU))
+	var way: Vector2 = (out.normalized() + Vector2(rng.range_float(-0.4, 0.4), 0.0)).normalized()
+	crate.slide += Vector2(way.x, way.y * 0.5) * HEN_FLAP
+	cargo.emit(SimEvent.Type.CRATE_FLAP, crate, boat.to_world(crate.position))
+
+
+## Grip multiplier of a crate on the deck: next to honey it hardly moves.
+static func stickiness(cargo: CargoSim, crate: CrateState) -> float:
+	var honey: int = CrateDefs.index_of("honey")
+	if crate.type == honey:
+		return 1.0
+	for other: CrateState in cargo.crates:
+		if other.type == honey and other.zone == CrateState.Zone.DECK:
+			if other.position.distance_to(crate.position) < HONEY_REACH:
+				return HONEY_GRIP
+	return 1.0
