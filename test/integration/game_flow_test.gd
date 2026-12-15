@@ -43,6 +43,13 @@ func _game(runner: GdUnitSceneRunner) -> Game:
 	return game
 
 
+## The host seated the guest and the guest's last snapshot is at most 12 ticks behind.
+func _caught_up(host_game: Game, guest_game: Game) -> bool:
+	var gap: int = host_game.snapshot().tick - guest_game.snapshot().tick
+	var seated: bool = host_game.voyage.leg.crew.members[1].state == CrewMember.State.SEATED
+	return seated and gap >= 0 and gap <= 12
+
+
 ## Waits until the first leg is built (a piece per frame behind the curtain).
 func _loaded(runner: GdUnitSceneRunner) -> void:
 	var game: Game = _game(runner)
@@ -292,7 +299,9 @@ func test_host_and_guest_scenes_show_the_same_voyage() -> void:
 	var guest_input: PlayerInput = PlayerInput.new()
 	guest_game.set_input_source(func(_snapshot: LegSnapshot) -> PlayerInput: return guest_input)
 	var pressed: bool = false
-	for frame: int in 400:
+	# A slow machine needs more frames: wait on the condition, not on a frame count.
+	var deadline: int = Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		var seen: LegSnapshot = guest_game.snapshot()
 		if seen.player_position.size() < 2:
@@ -300,7 +309,10 @@ func test_host_and_guest_scenes_show_the_same_voyage() -> void:
 		# Walk from the dock to the seat with what a guest sees, then sit down.
 		var offset: Vector2 = BoatSpec.seat_position(1) - seen.player_position[1]
 		if seen.player_state[1] == CrewMember.State.SEATED:
-			break
+			guest_input.move = Vector2.ZERO
+			if _caught_up(host_game, guest_game):
+				break
+			continue
 		if offset.length() > 1.0:
 			guest_input.move = Vector2(offset.x, -offset.y).normalized()
 		elif not pressed:
