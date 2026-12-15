@@ -8,6 +8,8 @@ const CRATE_ARC: float = 1.6
 const PLAYER_ARC: float = 0.9
 ## Upward speed at the lip of a waterfall, in meters per flight.
 const LIP_KICK: float = 4.6
+## A world in this group is still building its leg; SceneRouter keeps the fade up for it.
+const LOADING_GROUP: StringName = &"world_loading"
 
 var scenery: RiverScenery = RiverScenery.new()
 var camera: RiverCamera = RiverCamera.new()
@@ -37,10 +39,16 @@ var _crate_hops: Array[Hop] = []
 var _player_hops: Array[Hop] = []
 var _blades: PackedVector3Array = PackedVector3Array()
 var _shown_zones: PackedByteArray = PackedByteArray()
-## The scenery of the next leg, built a piece per frame while the leg's panels are open.
-var _next: RiverScenery
-var _next_steps: Array[Callable] = []
-var _next_key: Vector3i = Vector3i(-1, -1, -1)
+## The next leg and a new crew, built a piece per frame.
+var _loader: LegLoader = LegLoader.new()
+## A leg nobody built ahead (the first one of a voyage) is built while the game holds a
+## curtain over it.
+var _loading: bool = false
+## The frame a new leg was asked for does no piece of it: it has its own work.
+var _rest_frame: int = -1
+## Rowers and ducks of a new crew, built a piece per frame and put in all at once.
+var _new_people: Array[CharacterModel] = []
+var _new_ducks: Array[CharacterModel] = []
 
 
 func _ready() -> void:
@@ -58,20 +66,23 @@ func _ready() -> void:
 	add_child(_wisp)
 
 
-## Rebuilds the scenery for a leg, or puts in the one built ahead of time for it.
+## Puts in the scenery built ahead of time for a leg. Without one the leg is built a piece
+## per frame from now on; is_loading() says when it is there.
 func setup_leg(river: River) -> void:
 	_river = river
-	if _next != null and _next.is_built_for(river):
-		for step: Callable in _next_steps:
-			step.call()
-		_next_steps.clear()
-		remove_child(scenery)
-		scenery.queue_free()
-		scenery = _next
-		_next = null
-		scenery.visible = true
-	else:
-		scenery.build(river)
+	if not _loader.has_for(river):
+		_loader.start(river, self)
+		begin_loading()
+		_rest_frame = Engine.get_process_frames()
+		scenery.visible = false
+		return
+	_loading = false
+	if is_in_group(LOADING_GROUP):
+		remove_from_group(LOADING_GROUP)
+	remove_child(scenery)
+	scenery.queue_free()
+	scenery = _loader.take()
+	scenery.visible = true
 	hazards.build(river, scenery.palette)
 	air.setup(river, scenery.palette)
 	if scenery.fen != null:
@@ -80,20 +91,40 @@ func setup_leg(river: River) -> void:
 	camera.reset()
 
 
-## Starts building the scenery of a leg in the background: one piece per rendered frame.
+## Starts building the scenery of a leg in the background: one piece per frame.
 func prepare_leg(river: River) -> void:
-	if _next != null and _next.is_built_for(river):
-		return
-	if _next != null:
-		_next.queue_free()
-	_next = RiverScenery.new()
-	_next.visible = false
-	add_child(_next)
-	_next_steps = _next.steps(river)
+	_loader.start(river, self)
 
 
 func is_leg_prepared(river: River) -> bool:
-	return _next != null and _next.is_built_for(river) and _next_steps.is_empty()
+	return _loader.is_ready_for(river)
+
+
+## True while the leg set up last, or its crew, is still being built. Nothing of it is drawn.
+func is_loading() -> bool:
+	return _loading
+
+
+## Holds the screen dark (SceneRouter, LoadCurtain) until the leg set up next is built.
+func begin_loading() -> void:
+	_loading = true
+	add_to_group(LOADING_GROUP)
+
+
+func _exit_tree() -> void:
+	for model: CharacterModel in _new_people + _new_ducks:
+		model.free()
+	_new_people.clear()
+	_new_ducks.clear()
+
+
+func _process(_delta: float) -> void:
+	if _rest_frame == Engine.get_process_frames():
+		return
+	if _loader.has_work():
+		_loader.step()
+	elif _loading and _river != null:
+		setup_leg(_river)
 
 
 ## Rebuilds the boat and the crew. hats: HatDefs id per player slot. Every seat gets its
@@ -106,31 +137,56 @@ func setup_boat(
 	paint: String = "classic",
 	pennant: String = "none"
 ) -> void:
+	for model: CharacterModel in _new_people + _new_ducks:
+		model.free()
+	_new_people.clear()
+	_new_ducks.clear()
+	var parts: Array[Callable] = []
+	for slot: int in hats.size():
+		parts.append(_make_person.bind(slot, hats[slot]))
+	for seat: int in seat_count:
+		parts.append(_make_duck.bind(seat))
+	parts.append(_put_crew_in.bind(seat_count, levels, hats.size(), hull, paint, pennant))
+	_loader.queue_crew(parts)
+
+
+func _make_person(slot: int, hat: String) -> void:
+	var person: CharacterModel = CharacterModel.new()
+	person.build(slot, hat, false)
+	_new_people.append(person)
+
+
+func _make_duck(seat: int) -> void:
+	var duck: CharacterModel = CharacterModel.new()
+	var leg: int = _river.leg_index if _river != null else 0
+	duck.build(seat, "", true, RowBot.mood_for(seat, leg))
+	var at: Vector2 = BoatSpec.seat_position(seat)
+	duck.position = Vector3(at.x, BoatModel.DECK_Y + 0.34, -at.y - BoatModel.SEAT_BACK)
+	# Rowers sit with their back to the bow, like in a real boat.
+	duck.rotation.y = PI
+	duck.visible = false
+	_new_ducks.append(duck)
+
+
+## The last piece of a new crew: the boat, then everybody in at once.
+func _put_crew_in(
+	seat_count: int, levels: Dictionary, players: int, hull: int, paint: String, pennant: String
+) -> void:
 	perch = VoyageState.number(levels, "perch") > 0
-	boat.build(seat_count, levels, hats.size(), hull, paint, pennant)
+	boat.build(seat_count, levels, players, hull, paint, pennant)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
-	_players.clear()
-	_ducks.clear()
-	for slot: int in hats.size():
-		var person: CharacterModel = CharacterModel.new()
+	_players = _new_people.duplicate()
+	_ducks = _new_ducks.duplicate()
+	_new_people.clear()
+	_new_ducks.clear()
+	for person: CharacterModel in _players:
 		add_child(person)
-		person.build(slot, hats[slot], false)
-		_players.append(person)
+	for duck: CharacterModel in _ducks:
+		boat_root.add_child(duck)
 	_player_hops.clear()
 	for slot: int in _players.size():
 		_player_hops.append(Hop.new())
-	for seat: int in seat_count:
-		var duck: CharacterModel = CharacterModel.new()
-		boat_root.add_child(duck)
-		var leg: int = _river.leg_index if _river != null else 0
-		duck.build(seat, "", true, RowBot.mood_for(seat, leg))
-		var at: Vector2 = BoatSpec.seat_position(seat)
-		duck.position = Vector3(at.x, BoatModel.DECK_Y + 0.34, -at.y - BoatModel.SEAT_BACK)
-		# Rowers sit with their back to the bow, like in a real boat.
-		duck.rotation.y = PI
-		duck.visible = false
-		_ducks.append(duck)
 
 
 func setup_crates(types: PackedByteArray) -> void:
@@ -303,7 +359,7 @@ func blade_position(seat: int) -> Vector3:
 
 ## Draws one blended snapshot. slot: the player at this screen, -1 for nobody.
 func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
-	if _river == null:
+	if _river == null or _loading:
 		return
 	_time += delta
 	_jolt = move_toward(_jolt, 0.0, delta * 2.5)
@@ -327,13 +383,13 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		if seat < _ducks.size():
 			_ducks[seat].visible = snapshot.oar_owner[seat] < 0
 			if _ducks[seat].visible:
-				_render_duck(snapshot, seat, _seat_mood(mood, phase), delta)
+				_render_duck(snapshot, seat, CrewPose.seat_mood(mood, phase), delta)
 	_render_players(snapshot, mood, delta)
 	_render_crates(snapshot, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
 	hazards.update(snapshot.tick, delta, snapshot.boat_position.y)
-	var perched: bool = perch and _perched(snapshot, slot)
+	var perched: bool = perch and CrewPose.perched(snapshot, slot)
 	air.update(snapshot, slot, delta, perched)
 	if scenery.fen != null:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
@@ -349,23 +405,11 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 
 ## When a leg is over the next one is built, a piece per frame, behind the result panel.
 func _prepare_next(snapshot: LegSnapshot) -> void:
-	if not _next_steps.is_empty():
-		var step: Callable = _next_steps.pop_front()
-		step.call()
-	elif snapshot.phase == LegSim.Phase.DONE and _river.leg_index + 1 < RiverDefs.LEGS_PER_RIVER:
+	if snapshot.phase == LegSim.Phase.DONE and _river.leg_index + 1 < RiverDefs.LEGS_PER_RIVER:
 		var key: Vector3i = Vector3i(_river.river_index, _river.leg_index + 1, _river.seed_value)
-		if key != _next_key:
-			_next_key = key
+		if key != _loader.key:
+			_loader.key = key
 			prepare_leg(RiverGen.generate(key.x, key.y, key.z))
-
-
-## The player at this screen stands at the bow, where the lookout perch is.
-static func _perched(snapshot: LegSnapshot, slot: int) -> bool:
-	if slot < 0 or slot >= snapshot.player_state.size():
-		return false
-	if snapshot.player_state[slot] != CrewMember.State.STANDING:
-		return false
-	return CrewMotion.is_at_bow(snapshot.player_position[slot])
 
 
 func _place_wisp(snapshot: LegSnapshot, delta: float) -> void:
@@ -384,8 +428,10 @@ func _place_wisp(snapshot: LegSnapshot, delta: float) -> void:
 func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta: float) -> void:
 	var duck: CharacterModel = _ducks[seat]
 	duck.set_mood(mood)
-	duck.position.y = BoatModel.DECK_Y + 0.34 + _float_up(snapshot, seat, 0.35)
-	duck.pose(CrewMember.State.SEATED, _stroke_lean(snapshot, seat), false, false, false, delta)
+	duck.position.y = BoatModel.DECK_Y + 0.34 + CrewPose.float_up(snapshot, seat, 0.35)
+	duck.pose(
+		CrewMember.State.SEATED, CrewPose.stroke_lean(snapshot, seat), false, false, false, delta
+	)
 	duck.hold(boat.handle_position(seat))
 	duck.bail(snapshot.oar_bail[seat] == 1, delta)
 	duck.finish_pose(delta)
@@ -398,7 +444,7 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	var at: Vector3 = sim_to_world(snapshot.boat_position, bob)
 	var pitch: float = 0.0 if calm else sin(_time * 1.1) * 0.012
 	if snapshot.air_ticks > 0:
-		var part: float = _flight(snapshot)
+		var part: float = CrewPose.flight(snapshot)
 		var lip: float = RiverScenery.surface_height(_river, _lip_of(snapshot) - 2.0)
 		at.y = lip + LIP_KICK * part - (LIP_KICK + River.FALL_DROP) * part * part
 		pitch = lerpf(0.42, -0.8, smoothstep(0.0, 0.9, part))
@@ -412,11 +458,6 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	boat_root.rotation = Vector3(_pitch, -snapshot.boat_heading, roll)
 
 
-## Part of a waterfall flight that is over, 0..1.
-func _flight(snapshot: LegSnapshot) -> float:
-	return clampf(1.0 - float(snapshot.air_ticks) / float(BoatSim.AIR_TICKS), 0.0, 1.0)
-
-
 ## The waterfall the boat is flying off.
 func _lip_of(snapshot: LegSnapshot) -> float:
 	var lip: float = snapshot.boat_position.y
@@ -426,14 +467,6 @@ func _lip_of(snapshot: LegSnapshot) -> float:
 	return lip
 
 
-## How far things lift off the deck while the boat drops away under them.
-func _float_up(snapshot: LegSnapshot, index: int, height: float) -> float:
-	if snapshot.air_ticks <= 0:
-		return 0.0
-	var own: float = 0.6 + 0.4 * absf(sin(float(index) * 2.4 + 1.0))
-	return sin(_flight(snapshot) * PI) * height * own
-
-
 ## What the crew feels about the boat as a whole.
 func _crew_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
 	if snapshot.air_ticks > 0 or _jolt > 0.4 or absf(snapshot.boat_turn) > 0.85:
@@ -441,24 +474,6 @@ func _crew_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
 	if _joy > 0.0 or (snapshot.streak >= 4 and snapshot.sync_meter > 0.55):
 		return FaceModel.Mood.CHEER
 	return FaceModel.Mood.HAPPY
-
-
-static func _seat_mood(crew: FaceModel.Mood, phase: int) -> FaceModel.Mood:
-	if crew == FaceModel.Mood.HAPPY and phase == OarSim.Phase.PULL:
-		return FaceModel.Mood.STRAIN
-	return crew
-
-
-func _stroke_lean(snapshot: LegSnapshot, seat: int) -> float:
-	var progress: float = snapshot.oar_progress[seat]
-	match snapshot.oar_phase[seat]:
-		OarSim.Phase.PULL:
-			return lerpf(-1.0, 1.0, progress) * float(snapshot.oar_direction[seat])
-		OarSim.Phase.BRACE:
-			return 0.6
-		OarSim.Phase.RECOVER:
-			return lerpf(1.0, -1.0, progress) * float(snapshot.oar_direction[seat])
-	return -1.0
 
 
 func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) -> void:
@@ -479,22 +494,22 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 				height = DOCK_TOP - 0.02
 			var back: float = 0.0
 			if state == CrewMember.State.SEATED:
-				height += 0.34 + _float_up(snapshot, slot, 0.35)
+				height += 0.34 + CrewPose.float_up(snapshot, slot, 0.35)
 				back = BoatModel.SEAT_BACK
 				yaw += PI
 			elif height < DOCK_TOP - 0.1:
-				height += _float_up(snapshot, slot, 1.8)
+				height += CrewPose.float_up(snapshot, slot, 1.8)
 			target = boat_root.to_global(Vector3(local.x, height, -local.y - back))
 		var last: Vector3 = model.position
 		var moved: float = last.distance_to(target)
 		model.position = _player_hops[slot].move(state, last, target, PLAYER_ARC, delta)
 		model.rotation.y = lerp_angle(model.rotation.y, yaw, minf(delta * 14.0, 1.0))
 		var seat_lean: float = (
-			_stroke_lean(snapshot, slot) if slot < snapshot.oar_phase.size() else 0.0
+			CrewPose.stroke_lean(snapshot, slot) if slot < snapshot.oar_phase.size() else 0.0
 		)
 		var feels: FaceModel.Mood = mood
 		if state == CrewMember.State.SEATED and slot < snapshot.oar_phase.size():
-			feels = _seat_mood(mood, snapshot.oar_phase[slot])
+			feels = CrewPose.seat_mood(mood, snapshot.oar_phase[slot])
 		elif state == CrewMember.State.SWIMMING:
 			feels = FaceModel.Mood.PANIC
 		model.set_mood(feels)
@@ -536,11 +551,11 @@ func _render_crates(snapshot: LegSnapshot, delta: float) -> void:
 				var level: float = float(snapshot.crate_level[id]) * CrateModel.SIZE
 				_crate_height[id] = move_toward(_crate_height[id], level, delta * 5.0)
 				var height: float = BoatModel.DECK_Y + 0.04 + _crate_height[id]
-				height += _float_up(snapshot, id, 1.1 + level * 0.6)
+				height += CrewPose.float_up(snapshot, id, 1.1 + level * 0.6)
 				crate.position = boat_root.to_global(Vector3(local.x, height, -local.y))
 				crate.rotation = boat_root.rotation
 				if snapshot.air_ticks > 0:
-					var tumble: float = _float_up(snapshot, id + 3, 0.5)
+					var tumble: float = CrewPose.float_up(snapshot, id + 3, 0.5)
 					crate.rotation += Vector3(tumble, 0.0, -tumble * sin(float(id) * 2.0))
 			CrateState.Zone.HELD:
 				var holder: int = _holder_of(snapshot, id)

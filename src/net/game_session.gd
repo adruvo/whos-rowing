@@ -64,6 +64,25 @@ static func leave() -> void:
 	muted.clear()
 
 
+## The saved voyage to continue, taken once; null without one. limit: legs of the demo.
+static func take_resume(limit: int) -> VoyageSim:
+	if resume.is_empty():
+		return null
+	var saved: VoyageSim = VoyageSim.from_dict(resume, player_count(), limit)
+	resume = {}
+	return saved
+
+
+## A new voyage as chosen: a seed of 0 takes one from the clock. full: the full game is owned.
+static func new_voyage(limit: int, full: bool) -> VoyageSim:
+	var seed_now: int = seed_value
+	if seed_now == 0:
+		seed_now = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
+	return VoyageSim.create(
+		river_index, player_count(), seed_now & 0x7FFFFFFF, limit, boat, difficulty, daily, full
+	)
+
+
 static func player_count() -> int:
 	return net.player_count() if net != null and mode != Mode.SOLO else 1
 

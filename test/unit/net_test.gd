@@ -382,3 +382,21 @@ func test_game_session_modes() -> void:
 	assert_int(GameSession.mode).is_equal(GameSession.Mode.SOLO)
 	assert_object(GameSession.net).is_null()
 	assert_bool(GameSession.pending_state.is_empty()).is_true()
+
+
+func test_game_session_makes_the_voyage_it_was_asked_for() -> void:
+	GameSession.start_solo(1)
+	GameSession.seed_value = 77
+	assert_object(GameSession.take_resume(0)).is_null()
+	var fresh: VoyageSim = GameSession.new_voyage(0, true)
+	assert_int(fresh.river_index).is_equal(1)
+	assert_int(fresh.seed_value).is_equal(77)
+	fresh.coins = 321
+	GameSession.start_solo(1, fresh.to_dict())
+	var saved: VoyageSim = GameSession.take_resume(0)
+	assert_int(saved.coins).is_equal(321)
+	assert_bool(GameSession.resume.is_empty()).is_true()
+	assert_object(GameSession.take_resume(0)).is_null()
+	GameSession.seed_value = 0
+	assert_int(GameSession.new_voyage(0, true).seed_value).is_greater_equal(0)
+	GameSession.leave()

@@ -15,6 +15,8 @@ var _to: LegSnapshot = LegSnapshot.new()
 var _shown: LegSnapshot = LegSnapshot.new()
 var _run: int = 0
 var _no_events: Array[SimEvent] = []
+## The river of the next run, built ahead a piece per frame while this one ends.
+var _upcoming: River
 
 
 func _ready() -> void:
@@ -56,6 +58,9 @@ func _process(delta: float) -> void:
 		if _leg.is_done():
 			_restart()
 			return
+	if _upcoming == null and _leg.progress() > 0.6:
+		_upcoming = _river_of(_run + 1)
+		_world.prepare_leg(_upcoming)
 	_shown.blend(_from, _to, _ticker.alpha())
 	_world.render(_shown, delta)
 
@@ -66,7 +71,8 @@ func set_hat(hat: String) -> void:
 
 func _restart() -> void:
 	_run += 1
-	var river: River = RiverGen.generate(0, 1, 40 + _run)
+	var river: River = _upcoming if _upcoming != null else _river_of(_run)
+	_upcoming = null
 	var spec: BoatSpec = BoatSpec.from_upgrades({"sail": 1}, 1)
 	var types: PackedInt32Array = [0, 1, 4, 5, 3]
 	_leg = LegSim.new(river, spec, 1, types, SimRng.new(_run))
@@ -86,3 +92,7 @@ func _restart() -> void:
 	_world.setup_crates(crate_types)
 	_to.capture(_leg, _no_events, 0)
 	_from.copy_from(_to)
+
+
+static func _river_of(run: int) -> River:
+	return RiverGen.generate(0, 1, 40 + run)

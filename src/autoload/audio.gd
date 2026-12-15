@@ -99,10 +99,20 @@ func stroke(side: int) -> void:
 
 ## The sound of the river under everything else. wild 0 is calm water, 1 a waterfall.
 ## Call every frame; the beds start on the first call.
-func set_river(wild: float, delta: float) -> void:
+## Makes one missing river bed (a few dozen milliseconds each), so a scene can spread the
+## work over frames before the first set_river. True when both are there.
+func prepare_river() -> bool:
 	if _calm_bed.stream == null:
 		_calm_bed.stream = RiverSynth.river_bed(0.0)
+		return false
+	if _wild_bed.stream == null:
 		_wild_bed.stream = RiverSynth.river_bed(1.0)
+	return true
+
+
+func set_river(wild: float, delta: float) -> void:
+	while not prepare_river():
+		pass
 	for bed: AudioStreamPlayer in [_calm_bed, _wild_bed]:
 		if not bed.playing:
 			bed.volume_db = BED_SILENT_DB

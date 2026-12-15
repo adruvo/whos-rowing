@@ -43,6 +43,15 @@ func _game(runner: GdUnitSceneRunner) -> Game:
 	return game
 
 
+## Waits until the first leg is built (a piece per frame behind the curtain).
+func _loaded(runner: GdUnitSceneRunner) -> void:
+	var game: Game = _game(runner)
+	var guard: int = 0
+	while game.world.is_loading() and guard < 200:
+		guard += 1
+		await runner.simulate_frames(1)
+
+
 ## Steps the voyage directly (much faster than real time) until the leg is over.
 func _finish_leg(game: Game, pilot: AutoPilot) -> void:
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
@@ -72,10 +81,27 @@ func test_solo_game_starts_at_the_dock_with_hints_and_a_countdown() -> void:
 	assert_int(game.net_bytes().x).is_equal(0)
 
 
+func test_a_new_river_is_built_behind_a_curtain_before_anybody_rows() -> void:
+	GameSession.start_solo(0)
+	var runner: GdUnitSceneRunner = scene_runner(GAME)
+	await runner.simulate_frames(3)
+	var game: Game = _game(runner)
+	assert_bool(game.world.is_loading()).is_true()
+	assert_bool(game.curtain.is_down()).is_true()
+	assert_int(game.voyage.leg.tick).is_equal(0)
+	await _loaded(runner)
+	assert_bool(game.world.is_loading()).is_false()
+	assert_bool(game.world.scenery.is_built_for(game.river())).is_true()
+	await runner.simulate_frames(20)
+	assert_bool(game.curtain.is_down()).is_false()
+	assert_int(game.voyage.leg.tick).is_greater(0)
+
+
 func test_keyboard_input_reaches_the_sim() -> void:
 	GameSession.start_solo(0)
 	var runner: GdUnitSceneRunner = scene_runner(GAME)
 	await runner.simulate_frames(5)
+	await _loaded(runner)
 	var game: Game = _game(runner)
 	var me: CrewMember = game.voyage.leg.crew.members[0]
 	var start: Vector2 = me.position
@@ -198,6 +224,7 @@ func test_pause_stops_the_solo_game_and_resume_continues() -> void:
 	GameSession.start_solo(0)
 	var runner: GdUnitSceneRunner = scene_runner(GAME)
 	await runner.simulate_frames(5)
+	await _loaded(runner)
 	var game: Game = _game(runner)
 	game.open_pause()
 	await runner.simulate_frames(3)

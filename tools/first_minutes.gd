@@ -27,6 +27,8 @@ func _run() -> void:
 	await _wait(0.6)
 	GameSession.seed_value = 4242
 	await _focus("Play")
+	# The cut into the game counts too: the first river is built there.
+	_measure = true
 	await _key(KEY_ENTER)
 	await _wait(1.2)
 	await _expect_scene("Game")
@@ -39,7 +41,6 @@ func _run() -> void:
 	var seen: int = VoyageSim.Phase.LEG
 	game.pilots[0] = _novice(0)
 	Engine.time_scale = _speed
-	_measure = true
 	while played < until and not _failed:
 		await get_tree().process_frame
 		played += get_process_delta_time()

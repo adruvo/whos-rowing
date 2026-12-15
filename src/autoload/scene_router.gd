@@ -8,6 +8,8 @@ const MAIN_MENU: String = "res://src/ui/main_menu/main_menu.tscn"
 const GAME: String = "res://src/game/game.tscn"
 const FADE_SECONDS: float = 0.22
 const OVERLAY_LAYER: int = 100
+## Longest wait for a new scene to finish building its world behind the fade, in frames.
+const HOLD_FRAMES: int = 240
 
 var is_transitioning: bool = false
 
@@ -56,6 +58,11 @@ func go_to(path: String) -> void:
 	if error != OK:
 		push_error("Cannot open scene %s: %s" % [path, error_string(error)])
 	await get_tree().scene_changed
+	# A new river is built a piece per frame (WorldView): the screen stays dark meanwhile.
+	var waited: int = 0
+	while get_tree().get_node_count_in_group(&"world_loading") > 0 and waited < HOLD_FRAMES:
+		await get_tree().process_frame
+		waited += 1
 	await _fade_to(0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.gui_disable_input = false

@@ -79,17 +79,15 @@ func steps(river: River) -> Array[Callable]:
 	_foam_material = ShaderMaterial.new()
 	_foam_material.shader = FOAM_SHADER
 	set_motion(0.0 if Juice.reduced_motion else 1.0)
+	# In the tree at once: a build cut short must not leave a stray node.
 	woods = RiverWoods.new()
+	add_child(woods)
 	dress = null
 	fen = null
-	var list: Array[Callable] = [
-		_build_water,
-		_build_banks.bind(-1.0),
-		_build_banks.bind(1.0),
-		_build_rocks,
-		_plant_woods,
-		_build_props
-	]
+	var list: Array[Callable] = [_build_water.bind(0, 2), _build_water.bind(1, 2)]
+	for side: float in [-1.0, 1.0]:
+		list.append_array([_build_banks.bind(side, 0, 2), _build_banks.bind(side, 1, 2)])
+	list.append_array([_build_rocks, _plant_woods, _build_props])
 	if _is_fen():
 		list.append(_build_fen)
 	else:
@@ -111,7 +109,6 @@ func is_built_for(river: River) -> bool:
 
 
 func _plant_woods() -> void:
-	add_child(woods)
 	woods.build(self, _river)
 	trees = woods.trees
 
@@ -157,12 +154,12 @@ func bank_height(offset: float, y: float) -> float:
 	return BANK_HEIGHTS[BANK_HEIGHTS.size() - 1]
 
 
-func _build_water() -> void:
+func _build_water(part: int, parts: int) -> void:
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var columns: PackedFloat32Array = [0.0, 0.2, 0.5, 0.8, 1.0]
 	var rows: int = int((_river.length + LEAD_IN + LEAD_OUT) / River.STEP)
-	for row: int in rows:
+	for row: int in range(rows * part / parts, rows * (part + 1) / parts):
 		var y0: float = -LEAD_IN + float(row) * River.STEP
 		var y1: float = y0 + River.STEP
 		for column: int in columns.size() - 1:
@@ -196,11 +193,11 @@ func _fall_amount(y: float) -> float:
 	return amount
 
 
-func _build_banks(side: float) -> void:
+func _build_banks(side: float, part: int, parts: int) -> void:
 	var tool: SurfaceTool = MeshKit.begin()
 	var step: float = River.STEP * 2.0
 	var rows: int = int((_river.length + LEAD_IN + LEAD_OUT) / step)
-	for row: int in rows:
+	for row: int in range(rows * part / parts, rows * (part + 1) / parts):
 		var y0: float = -LEAD_IN + float(row) * step
 		var y1: float = y0 + step
 		for column: int in BANK_OFFSETS.size() - 1:

@@ -10,7 +10,7 @@ enum Kind { PEBBLE, TUFT, FLOWER, BUSH, BOULDER, LEAF, SNOW, SLAB }
 
 const CHUNK: float = 32.0
 ## Meters of river dressed per step, a whole number of chunks; rows of dressing per meter.
-const PART: float = 128.0
+const PART: float = 64.0
 const ROW: float = 0.8
 ## Kept free on the left bank around the dock and the delivery dock.
 const DOCK_FREE: float = 9.0

@@ -1,9 +1,8 @@
 class_name Game
 extends Control
-## The game scene. Runs a voyage as solo player or host (owns the VoyageSim, steps it at a
-## fixed rate, sends snapshots) or as a crew guest (sends input, shows what the host
-## sends). Everything on screen is drawn from LegSnapshots and one state dictionary
-## (VoyageState), so all three modes share the same view code.
+## The game scene. Runs a voyage as solo player or host (owns the VoyageSim, steps it,
+## sends snapshots) or as a crew guest (sends input, shows what the host sends). All on
+## screen comes from LegSnapshots and one VoyageState dictionary, the same in all modes.
 
 const SNAPSHOT_EVERY: int = 2
 const EVENT_MEMORY: int = SnapshotCodec.MAX_EVENTS
@@ -19,6 +18,9 @@ var hud: Hud = Hud.new()
 ## Quick calls: the wheel, the bubbles and the marks in the world.
 var calls: CrewCalls = CrewCalls.new()
 var tags: CrewTags = CrewTags.new()
+var curtain: LoadCurtain = LoadCurtain.new()
+## True in the first frames, while _ready builds the scene a part per frame.
+var _starting: bool = false
 
 var _ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
 var _inputs: Array[PlayerInput] = []
@@ -52,22 +54,34 @@ var _mode: GameSession.Mode = GameSession.Mode.SOLO
 var _voice: VoiceChat
 
 
+## The scene comes up over a few frames behind the curtain, so none of them takes long.
 func _ready() -> void:
+	_mode = GameSession.mode
+	_net = GameSession.net if _mode != GameSession.Mode.SOLO else null
 	add_child(world)
+	add_child(curtain)
+	curtain.hold([tags, hud, calls])
+	if _mode != GameSession.Mode.CLIENT or not GameSession.pending_state.is_empty():
+		world.begin_loading()
+	_starting = true
+	await get_tree().process_frame
 	add_child(tags)
 	tags.setup(world)
 	add_child(hud)
 	add_child(calls)
+	await get_tree().process_frame
+	Audio.music.play(MusicBook.GAME)
+	while not Audio.prepare_river():
+		await get_tree().process_frame
+	await get_tree().process_frame
+	_starting = false
 	_feedback = GameFeedback.new(world, hud)
-	_mode = GameSession.mode
-	_net = GameSession.net if _mode != GameSession.Mode.SOLO else null
 	_keeper = VoyageKeeper.new(_net != null)
 	_feedback.allow_hit_stop = _mode == GameSession.Mode.SOLO
 	_feedback.my_slot = my_slot()
 	_feedback.calls = calls
 	calls.setup(world)
 	calls.called.connect(_on_own_call)
-	Audio.music.play(MusicBook.GAME)
 	Platform.backend.lobby().invite_accepted.connect(_on_invite)
 	if _net != null:
 		if not _net.is_active():
@@ -99,13 +113,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	curtain.follow(world.is_loading(), delta)
+	if _starting:
+		return
 	if _net != null:
 		_net.poll()
 	if not _end_reason.is_empty() and not _leaving and not SceneRouter.is_transitioning:
 		Events.toast_requested.emit(LobbyScreen.reason_text(_end_reason, _net))
 		leave_to_menu()
 		return
-	if voyage != null and voyage.phase == VoyageSim.Phase.LEG:
+	if voyage != null and voyage.phase == VoyageSim.Phase.LEG and not world.is_loading():
 		for tick: int in _ticker.advance(delta):
 			_tick()
 		_blend = _ticker.alpha()
@@ -291,28 +308,12 @@ func _is_blocked() -> bool:
 
 
 func _start_voyage() -> void:
-	var players: int = GameSession.player_count()
 	var limit: int = RiverDefs.DEMO_LEGS if Platform.entitlements.is_demo() else 0
-	voyage = null
 	_guests.clear()
-	if not GameSession.resume.is_empty():
-		voyage = VoyageSim.from_dict(GameSession.resume, players, limit)
-		GameSession.resume = {}
+	voyage = GameSession.take_resume(limit)
 	_keeper.begin(voyage == null)
 	if voyage == null:
-		var seed_value: int = GameSession.seed_value
-		if seed_value == 0:
-			seed_value = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
-		voyage = VoyageSim.create(
-			GameSession.river_index,
-			players,
-			seed_value & 0x7FFFFFFF,
-			limit,
-			GameSession.boat,
-			GameSession.difficulty,
-			GameSession.daily,
-			Platform.entitlements.is_full_game()
-		)
+		voyage = GameSession.new_voyage(limit, Platform.entitlements.is_full_game())
 	_fit_inputs()
 	if voyage.phase == VoyageSim.Phase.LEG:
 		_begin_leg()
