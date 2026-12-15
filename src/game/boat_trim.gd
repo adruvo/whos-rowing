@@ -66,10 +66,10 @@ static func _seams(tool: SurfaceTool, sections: Array[Vector4], paint: Color) ->
 					var tint: Color = paint.darkened(0.25) if band.z < 0.5 else paint.lightened(0.1)
 					MeshKit.quad(
 						tool,
-						_side_point(a, b, side, 0.0, band.x) + out,
-						_side_point(a, b, side, 1.0, band.x) + out,
-						_side_point(a, b, side, 1.0, band.y) + out,
-						_side_point(a, b, side, 0.0, band.y) + out,
+						side_point(a, b, side, 0.0, band.x) + out,
+						side_point(a, b, side, 1.0, band.x) + out,
+						side_point(a, b, side, 1.0, band.y) + out,
+						side_point(a, b, side, 0.0, band.y) + out,
 						tint,
 						Vector3(side, 0.0, 0.0)
 					)
@@ -89,7 +89,7 @@ static func _scuffs(tool: SurfaceTool, sections: Array[Vector4], paint: Color) -
 			for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 				var u: float = scuff.y + scuff.z * corner.x
 				var v: float = clampf(lift * 0.7 + 0.12 * corner.y, 0.05, 0.85)
-				corners.append(_side_point(a, b, side, u, v) + Vector3(side * 0.012, 0.0, 0.0))
+				corners.append(side_point(a, b, side, u, v) + Vector3(side * 0.012, 0.0, 0.0))
 			var tint: Color = paint.darkened(0.22).lerp(Color("8a7a66"), 0.25)
 			MeshKit.quad(
 				tool, corners[0], corners[1], corners[2], corners[3], tint, Vector3(side, -0.3, 0.0)
@@ -98,7 +98,7 @@ static func _scuffs(tool: SurfaceTool, sections: Array[Vector4], paint: Color) -
 
 ## A point on the painted side of the hull between two sections: u along, v from chine (0)
 ## to the belt below the rail (1).
-static func _side_point(a: Vector4, b: Vector4, side: float, u: float, v: float) -> Vector3:
+static func side_point(a: Vector4, b: Vector4, side: float, u: float, v: float) -> Vector3:
 	var chine: Vector3 = Vector3(side * a.y * 0.78, a.z * 0.35, -a.x).lerp(
 		Vector3(side * b.y * 0.78, b.z * 0.35, -b.x), u
 	)

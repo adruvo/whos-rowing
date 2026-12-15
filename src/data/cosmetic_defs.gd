@@ -62,6 +62,21 @@ const PAINT_COLORS: PackedColorArray = [
 	Color("2a9d8f"),
 	Color("e9c46a"),
 ]
+## The pattern each paint draws along the hull below the rail (BoatLivery), in the trim color.
+const PAINT_PATTERNS: PackedStringArray = [
+	"plain",
+	"waves",
+	"bands",
+	"pinstripe",
+	"dots",
+	"checker",
+	"chevrons",
+	"flakes",
+	"zigzag",
+	"stars",
+	"rivets",
+	"waves",
+]
 const PENNANTS: PackedStringArray = ["none", "stripes", "duck", "skull", "star", "checker"]
 const PENNANT_STATS: PackedStringArray = [
 	"", "voyages_won", "delivered_ducks", "won_raft", "daily_done", "contract_kinds"
@@ -189,6 +204,11 @@ static func paint_colors(id: String, hull_paint: Color, hull_trim: Color) -> Pac
 	if index == 0:
 		return PackedColorArray([hull_paint, hull_trim])
 	return PackedColorArray([PAINT_COLORS[index * 2], PAINT_COLORS[index * 2 + 1]])
+
+
+## The hull pattern of a paint, "plain" for an unknown one.
+static func paint_pattern(id: String) -> String:
+	return PAINT_PATTERNS[maxi(PAINTS.find(id), 0)]
 
 
 static func paint_or_default(id: String) -> String:

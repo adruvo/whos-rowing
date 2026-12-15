@@ -11,15 +11,18 @@ extends "res://tools/playtest_base.gd"
 ##                      call wheel, a call, pointing, bailing and the boatyard's contracts
 ##   --autoplay=rivers  the dock and two moments of the second leg of every river (before and
 ##                      after pictures of the look)
+##   --autoplay=wardrobe  close-ups of every hat, paint and pennant (before and after shots)
 ##   --autoplay=steam   needs the Steam client: Host on the crew screen must open a real
 ##                      Steam lobby (tools\steam_lobby_check.cmd). Prints no ids or names
 ##                      and takes no screenshots (the roster shows the account name).
-## Options: --speed=N (game speed between screenshots), --demo (two leg demo voyage).
+## Options: --speed=N (game speed between screenshots), --demo (two leg demo voyage),
+##          --cheap (draw only the screenshot frames, for CI on a software renderer).
 ##
 ## Run: tools\autoplay.cmd [WxH] [scenario]
 ## Exit code 0 means every step saw what it expected.
 
 const FogCheck := preload("res://tools/fog_check.gd")
+const Wardrobe := preload("res://tools/wardrobe.gd")
 const SEED: int = 4242
 ## Ticks to walk to the nearest crate, far more than it takes.
 const WALK_TICKS: int = 450
@@ -36,6 +39,8 @@ func _run() -> void:
 		await _steam()
 	elif argument == "rivers":
 		await _rivers()
+	elif argument == "wardrobe":
+		await _wardrobe()
 	else:
 		await _smoke()
 
@@ -158,6 +163,16 @@ func _rivers() -> void:
 			await _shot("river%d_%d" % [river, roundi(target * 100.0)])
 			Engine.time_scale = _speed
 		Engine.time_scale = 1.0
+
+
+## Every hat on a rower, every paint and pennant on a boat, from near.
+func _wardrobe() -> void:
+	await _wait(1.0)
+	get_tree().unload_current_scene()
+	var stage: Wardrobe = Wardrobe.new()
+	get_tree().root.add_child(stage)
+	await stage.walk(_wait, _shot)
+	stage.queue_free()
 
 
 ## Starts a solo voyage and jumps to one of its legs.

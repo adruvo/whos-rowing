@@ -140,6 +140,7 @@ func build(
 	_deck(tool, seat_count)
 	_addons(tool, levels)
 	BoatTrim.add(tool, _kind, _sections, _paint, _trim, seat_count)
+	BoatLivery.add(tool, _kind, _sections, CosmeticDefs.paint_pattern(paint), _paint, _trim)
 	_pennant(tool, CosmeticDefs.PENNANTS.find(pennant))
 	add_child(MeshKit.instance(tool))
 	for seat: int in seat_count:
@@ -337,33 +338,14 @@ func _pennant(tool: SurfaceTool, index: int) -> void:
 	if index <= 0:
 		return
 	var pole: Vector3 = Vector3(0.6, DECK_Y, 3.3 if _kind != 3 else 3.6)
-	MeshKit.prism(tool, pole, 0.05, 0.04, 2.6, 6, WOOD_DARK)
-	var field: Color = PENNANT_PAINTS[index * 2]
-	var figure: Color = PENNANT_PAINTS[index * 2 + 1]
-	var top: Vector3 = pole + Vector3(0.0, 2.5, 0.0)
-	var low: Vector3 = pole + Vector3(0.0, 1.85, 0.0)
-	var tip: Vector3 = pole + Vector3(0.0, 2.17, 1.25)
-	for side: float in [-1.0, 1.0]:
-		var hint: Vector3 = Vector3(side, 0.0, 0.0)
-		var lift: Vector3 = Vector3(side * 0.01, 0.0, 0.0)
-		MeshKit.tri(tool, top + lift, low + lift, tip + lift, field, hint)
-		var near: Vector3 = Vector3(side * 0.02, 0.0, 0.0)
-		match CosmeticDefs.PENNANTS[index]:
-			"stripes":
-				var a: Vector3 = top.lerp(tip, 0.33)
-				var b: Vector3 = low.lerp(tip, 0.33)
-				var c: Vector3 = top.lerp(tip, 0.66)
-				var d: Vector3 = low.lerp(tip, 0.66)
-				MeshKit.quad(tool, a + near, c + near, d + near, b + near, figure, hint)
-			"duck", "skull", "star":
-				var middle: Vector3 = (top + low + tip) / 3.0 + near
-				MeshKit.blob(tool, middle, Vector3(0.03, 0.13, 0.13), figure, Basis(), 8, 6)
-			"checker":
-				var mid_top: Vector3 = top.lerp(tip, 0.5)
-				var mid_low: Vector3 = low.lerp(tip, 0.5)
-				var centre: Vector3 = (top + low) * 0.5
-				MeshKit.tri(tool, top + near, centre + near, mid_top + near, figure, hint)
-				MeshKit.tri(tool, mid_low + near, mid_top + near, tip + near, figure, hint)
+	PennantModel.add(
+		tool,
+		pole,
+		CosmeticDefs.PENNANTS[index],
+		PENNANT_PAINTS[index * 2],
+		PENNANT_PAINTS[index * 2 + 1],
+		WOOD_DARK
+	)
 
 
 func _deck(tool: SurfaceTool, seat_count: int) -> void:

@@ -455,6 +455,16 @@ func test_forty_cosmetics_are_earned_by_play() -> void:
 	assert_bool(goal.has("kind") and goal.has("now")).is_true()
 
 
+func test_every_paint_draws_a_pattern_on_the_hull() -> void:
+	assert_int(CosmeticDefs.PAINT_PATTERNS.size()).is_equal(CosmeticDefs.PAINTS.size())
+	assert_str(CosmeticDefs.paint_pattern("classic")).is_equal("plain")
+	assert_str(CosmeticDefs.paint_pattern("storm")).is_equal("zigzag")
+	assert_str(CosmeticDefs.paint_pattern("nonsense")).is_equal("plain")
+	for paint: String in CosmeticDefs.PAINTS:
+		var pattern: String = CosmeticDefs.paint_pattern(paint)
+		assert_bool(BoatLivery.PATTERNS.has(pattern)).override_failure_message(pattern).is_true()
+
+
 func test_the_demo_never_points_at_a_full_game_cosmetic() -> void:
 	var stats: Dictionary = {}
 	for kind: int in CosmeticDefs.Kind.size():
