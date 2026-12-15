@@ -80,8 +80,8 @@ HINT_DROP,Put it down,Položiť
 HUD_CRATES,Crates,Debny
 HUD_HULL,Hull,Trup
 HUD_SYNC,Crew sync,Súhra
-DOCK_LOAD,Carry crates onto the boat! {seconds} s,Nanos debny na čln! {seconds} s
-DOCK_SIT,Sit down at your oar! {seconds} s,Sadni si k veslu! {seconds} s
+DOCK_LOAD,Carry crates aboard! {seconds} s,Nos debny na čln! {seconds} s
+DOCK_SIT,Sit at your oar! {seconds} s,Sadni si k veslu! {seconds} s
 DOCK_CAST_OFF,Casting off!,Vyrážame!
 POP_SYNC,IN SYNC!,V RYTME!
 POP_CRAB,TOO FAST!,PRIRÝCHLO!
@@ -214,9 +214,9 @@ ACTION_CALL_POINT,Point at a spot,Ukázať na miesto
 ACTION_TALK,Push to talk,Hovoriť (podržať)
 HINT_CALLS,Calls,Povely
 HINT_BAIL,Hold to bail water,Podrž a vylievaj vodu
-HINT_FOG_YOU,You see the way. Shout left or right!,Ty vidíš cestu. Krič vľavo alebo vpravo!
+HINT_FOG_YOU,You see the way. Call left or right!,"Vidíš cestu. Volaj vľavo, vpravo!"
 HINT_FOG_OTHER,{name} sees the way. Listen!,Cestu vidí {name}. Počúvaj!
-HINT_FOG_DUCK,"A duck sees the way. It quacks, you row.","Cestu vidí kačka. Ona kváka, ty vesluješ."
+HINT_FOG_DUCK,"The duck sees. It quacks, you row.","Vidí kačka. Kváka, ty vesluj."
 HUD_WATER,Water in the boat,Voda v člne
 NET_REJOINING,Connection lost. Getting you back aboard...,Spojenie vypadlo. Vraciame ťa na palubu...
 NET_REJOINED,You are back at your oar.,Si späť pri svojom vesle.
@@ -286,10 +286,10 @@ POP_CALM,phew,uf
 TAG_YOU,YOU,TY
 HINT_LET_GO,"Braking! Let go, then tap",Brzdíš! Pusti a stláčaj
 HINT_STAND_BAIL,Stand up and bail water,Vstaň a vylievaj vodu
-HINT_LESSON,Row together and you go straight. Row alone and you turn.,"Spolu idete rovno. Kto vesluje sám, točí člnom."
-HINT_LESSON_SOLO,"You row, the duck copies you.","Ty vesluješ, kačka ťa napodobňuje."
-DOCK_MORE,"Load more, or sit down to cast off. {seconds} s",Nalož ďalšie alebo si sadni a vyrážame. {seconds} s
-DOCK_WAIT,Waiting for {name} to sit down. {seconds} s,"Čakáme, kým si sadne {name}. {seconds} s"
+HINT_LESSON,Together: straight. Alone: you turn.,Spolu: rovno. Sám: točíš sa.
+HINT_LESSON_SOLO,"You row, the duck copies.","Ty vesluješ, kačka po tebe."
+DOCK_MORE,"More crates, or sit down. {seconds} s","Ďalšie debny, alebo si sadni. {seconds} s"
+DOCK_WAIT,Waiting for {name}. {seconds} s,Čakáme na: {name}. {seconds} s
 LOBBY_INTRO_NO_STEAM,Steam is not running. Start it and restart the game to invite friends. At home you can join by address.,"Steam nie je spustený. Zapni ho a spusti hru znova, potom môžeš pozvať kamarátov. Doma sa dá pripojiť cez adresu."
 LOBBY_BY_ADDRESS,Join by address,Pripojiť sa cez adresu
 LOBBY_MORE,Who can join,Kto sa môže pridať
@@ -563,8 +563,8 @@ POP_SOGGY,SOGGY!,NAMOKLO!
 POP_FLAP,FLAP FLAP!,TREP TREP!
 POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
 POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
-HINT_FLOE,"Ice ahead. Green lamp: keep the beat. Red: call stop, then go together on the bell.","Pred vami ľad. Zelená: držte rytmus. Červená: zavolaj stoj a na zvonček spolu vyrazte."
-HINT_WHIRL,"Whirlpool! One side rows back, the other pulls, then out.","Vír! Jedna strana vesluje dozadu, druhá ťahá, a von."
+HINT_FLOE,"Ice! Green: row on. Red: stop, go on the bell.","Ľad! Zelená: veslujte. Červená: stoj, na zvonček ďalej."
+HINT_WHIRL,"Whirlpool! One side back, one side pulls.","Vír! Jedna strana späť, druhá ťahá."
 SETTINGS_FLASHES,Flashes and freezes,Záblesky a zamrznutia
 MENU_CREDITS,Credits,Autori
 CREDITS_TITLE,Credits,Autori
@@ -573,3 +573,8 @@ WELCOME_TITLE,Welcome aboard,Vitajte na palube
 WELCOME_TEXT,"A few things first, so the game reads and feels right for you.","Najprv pár vecí, aby sa vám hra dobre čítala a hrala."
 WELCOME_LATER,All of this can be changed later in the settings.,Všetko sa dá neskôr zmeniť v nastaveniach.
 WELCOME_GO,Let's row,Poďme veslovať
+POP_OUCH_B,OOF!,AU!
+POP_OUCH_C,WHOOPS!,JAJ!
+POP_SPLASH_B,MAN OVERBOARD!,MUŽ CEZ PALUBU!
+POP_SPLASH_C,SWIM TIME!,PLAVÁRNE!
+POP_OVERBOARD_B,"Bye, {crate}!","Zbohom, {crate}!"

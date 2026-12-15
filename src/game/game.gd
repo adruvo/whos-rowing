@@ -562,15 +562,14 @@ func _update_hud() -> void:
 		world.setup_crates(_shown.crate_type)
 	var span: float = maxf(_river.finish_y() - River.DOCK_Y, 1.0)
 	var me: int = my_slot()
-	var seated: bool = (
-		me < _shown.player_state.size() and _shown.player_state[me] == CrewMember.State.SEATED
-	)
+	var seated: bool = me < _shown.player_state.size() and _panel == null
+	seated = seated and _shown.player_state[me] == CrewMember.State.SEATED
 	hud.update_leg(_shown, (_shown.boat_position.y - River.DOCK_Y) / span, me if seated else -1)
 	var names: PackedStringArray = VoyageState.strings(state, "names")
 	if seated and not world.camera.is_position_behind(world.oar_side(me)):
 		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))
 	tags.update(_shown, me, names, _sailed)
-	GameHints.apply(hud, _shown, me, names, _sailed, _river)
+	GameHints.apply(hud, _shown, me, names, _sailed, _river, _panel != null)
 	calls.update(_shown, not _is_blocked() and not _own.is_scripted())
 
 

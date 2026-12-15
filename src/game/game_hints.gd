@@ -18,14 +18,20 @@ const FLOE_AHEAD: float = 20.0
 
 
 ## sailed: seconds since the boat left the dock. river: the leg, for its floes and whirls.
+## panel: a panel is open, its buttons are all that counts, so no line and no keys.
 static func apply(
 	hud: Hud,
 	snapshot: LegSnapshot,
 	slot: int,
 	names: PackedStringArray = PackedStringArray(),
 	sailed: float = INF,
-	river: River = null
+	river: River = null,
+	panel: bool = false
 ) -> void:
+	if panel:
+		hud.set_banner("")
+		hud.set_hints("panel", [], [])
+		return
 	if slot >= snapshot.player_state.size():
 		return
 	var state: int = snapshot.player_state[slot]

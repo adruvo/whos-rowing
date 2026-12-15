@@ -3,6 +3,9 @@ extends Control
 ## Heads-up display of a leg: coins, crates aboard, river progress, hull, the local oar,
 ## crew sync, contextual input hints, the dock countdown and floating pop texts.
 
+## The widest the dock and hint line gets before it breaks into lines (base 1920x1080).
+const BANNER_WIDTH: float = 760.0
+
 ## Contract of the leg (ContractDefs id), "" for none.
 var contract: String = ""
 
@@ -174,6 +177,9 @@ func set_hints(id: String, actions: Array[StringName], labels: Array[String]) ->
 		return
 	_hint_id = id
 	_hints.set_hints(actions, labels)
+	# No empty plate when there is nothing to press (a panel is open).
+	var plate: Control = _hints.get_parent() as Control
+	plate.visible = not actions.is_empty()
 
 
 func hint_id() -> String:
@@ -193,12 +199,34 @@ func set_banner(text: String, seconds: float = 0.0) -> void:
 	var appear: bool = _banner_text.is_empty()
 	_banner_text = text
 	_banner.text = text
+	_fit_banner()
 	# No width of its own: it grows from the middle to what the new text needs.
 	_banner_plate.offset_left = 0.0
 	_banner_plate.offset_right = 0.0
 	_banner_plate.visible = not text.is_empty()
 	if appear and _banner_plate.visible:
 		Juice.pop(_banner_plate, 0.2)
+
+
+## A long line breaks into two or more even lines no wider than BANNER_WIDTH, so the eye
+## does not travel across the whole screen.
+func _fit_banner() -> void:
+	var font: Font = _banner.get_theme_font("font")
+	var font_size: int = _banner.get_theme_font_size("font_size")
+	var wide: float = font.get_string_size(_banner_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if wide <= BANNER_WIDTH:
+		_banner.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_banner.custom_minimum_size.x = 0.0
+		return
+	var lines: float = ceilf(wide / BANNER_WIDTH)
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A little slack: words do not break exactly where the even share ends.
+	_banner.custom_minimum_size.x = minf(wide / lines + float(font_size) * 2.0, BANNER_WIDTH)
+
+
+## Width of the banner text, for tests.
+func banner_width() -> float:
+	return _banner.size.x
 
 
 func banner_rect() -> Rect2:
