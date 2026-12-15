@@ -25,6 +25,24 @@ func test_every_river_dresses_its_banks_its_own_way() -> void:
 	assert_object(_scenery(RiverDefs.IDS.find("murmur")).dress).is_null()
 
 
+func test_a_river_built_in_pieces_is_the_river_built_at_once() -> void:
+	var whole: RiverScenery = _scenery(0)
+	var river: River = RiverGen.generate(0, 1, 11)
+	var pieces: RiverScenery = auto_free(RiverScenery.new())
+	add_child(pieces)
+	var steps: Array[Callable] = pieces.steps(river)
+	# Small pieces, so a frame behind the result panel stays short.
+	assert_int(steps.size()).is_greater(6)
+	for step: Callable in steps:
+		step.call()
+	for kind: int in BankDress.Kind.values():
+		assert_int(pieces.dress.count(kind)).is_equal(whole.dress.count(kind))
+	assert_int(pieces.trees.instance_count).is_equal(whole.trees.instance_count)
+	assert_bool(pieces.is_built_for(RiverGen.generate(0, 1, 11))).is_true()
+	assert_bool(pieces.is_built_for(RiverGen.generate(0, 2, 11))).is_false()
+	assert_bool(pieces.is_built_for(RiverGen.generate(0, 1, 12))).is_false()
+
+
 func test_dressing_stands_on_the_ground_of_the_bank() -> void:
 	var scenery: RiverScenery = _scenery(0)
 	var river: River = RiverGen.generate(0, 1, 11)

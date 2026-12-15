@@ -9,6 +9,9 @@ extends Node3D
 enum Kind { PEBBLE, TUFT, FLOWER, BUSH, BOULDER, LEAF, SNOW, SLAB }
 
 const CHUNK: float = 32.0
+## Meters of river dressed per step, a whole number of chunks; rows of dressing per meter.
+const PART: float = 128.0
+const ROW: float = 0.8
 ## Kept free on the left bank around the dock and the delivery dock.
 const DOCK_FREE: float = 9.0
 ## Distance from the camera to a piece of river beyond which its small and big things are
@@ -18,7 +21,7 @@ const FAR_BIG: float = 150.0
 
 ## Per river: how much of each kind, from 0 (none) to 1. Missing kinds are 0.
 const AMOUNTS: Dictionary[String, Dictionary] = {
-	"mellow": {Kind.PEBBLE: 0.8, Kind.TUFT: 1.0, Kind.FLOWER: 0.7, Kind.BUSH: 0.5},
+	"mellow": {Kind.PEBBLE: 0.8, Kind.TUFT: 1.0, Kind.FLOWER: 1.0, Kind.BUSH: 0.5},
 	"gravel": {Kind.PEBBLE: 1.0, Kind.TUFT: 0.45, Kind.BUSH: 0.35, Kind.BOULDER: 1.0},
 	"thunder":
 	{Kind.PEBBLE: 0.9, Kind.TUFT: 0.9, Kind.FLOWER: 0.25, Kind.BUSH: 0.6, Kind.BOULDER: 0.5},
@@ -43,19 +46,37 @@ var _counts: Dictionary[int, int] = {}
 
 
 func build(scenery: RiverScenery, river: River) -> void:
+	for step: Callable in steps(scenery, river):
+		step.call()
+
+
+## build in pieces of PART meters of river, each a few milliseconds (RiverScenery.steps).
+func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	_scenery = scenery
 	_river = river
 	_places.clear()
 	_counts.clear()
-	var amounts: Dictionary = AMOUNTS.get(scenery.river_id(), {})
+	var list: Array[Callable] = []
 	var y: float = -RiverScenery.LEAD_IN
-	var index: int = 0
 	while y < _river.length + RiverScenery.LEAD_OUT:
+		list.append(_dress_part.bind(y, y + PART))
+		y += PART
+	list.append(_commit.bind(1 << 30))
+	return list
+
+
+func _dress_part(from: float, to: float) -> void:
+	var amounts: Dictionary = AMOUNTS.get(_scenery.river_id(), {})
+	var row: int = roundi((from + RiverScenery.LEAD_IN) / ROW)
+	var end: float = minf(to, _river.length + RiverScenery.LEAD_OUT)
+	var y: float = from
+	while y < end:
 		for side: float in [-1.0, 1.0]:
-			index += 1
-			_scatter(amounts, side, y, index)
-		y += 0.8
-	_commit()
+			_scatter(amounts, side, y, row * 2 + (1 if side < 0.0 else 2))
+		row += 1
+		y = -RiverScenery.LEAD_IN + float(row) * ROW
+	# Pieces of river behind this part are complete: draw them.
+	_commit(floori((end + RiverScenery.LEAD_IN) / CHUNK))
 
 
 ## How many of a kind stand along this river (tests and tools).
@@ -90,7 +111,9 @@ static func _density(kind: int) -> float:
 			return 0.85
 		Kind.LEAF:
 			return 0.7
-		Kind.FLOWER, Kind.SLAB:
+		Kind.FLOWER:
+			return 0.6
+		Kind.SLAB:
 			return 0.4
 		Kind.BUSH:
 			return 0.16
@@ -107,7 +130,7 @@ static func _offset(kind: int, pick: float) -> float:
 		Kind.TUFT:
 			return lerpf(0.7, 9.0, pick * pick)
 		Kind.FLOWER:
-			return lerpf(1.4, 8.0, pick)
+			return lerpf(1.2, 8.0, pick * pick)
 		Kind.BUSH:
 			return lerpf(2.6, 11.0, pick)
 		Kind.BOULDER:
@@ -143,10 +166,10 @@ func _place(kind: int, side: float, offset: float, y: float, index: int) -> void
 			tint = palette[5].lerp(Color("a39e94"), 0.55).lightened(h2 * 0.18)
 			sink = size * 0.3
 		Kind.TUFT:
-			size = lerpf(0.55, 1.1, h1)
+			size = lerpf(0.7, 1.35, h1)
 			tint = palette[3].lerp(palette[4], h2 * 0.7).lightened(0.05)
 		Kind.FLOWER:
-			size = lerpf(0.7, 1.1, h1)
+			size = lerpf(1.1, 1.7, h1)
 			tint = FLOWERS[int(h2 * 97.0) % FLOWERS.size()]
 		Kind.BUSH:
 			size = lerpf(0.7, 1.4, h1)
@@ -189,12 +212,16 @@ func _place(kind: int, side: float, offset: float, y: float, index: int) -> void
 	_counts[kind] = _counts.get(kind, 0) + 1
 
 
-func _commit() -> void:
+## Draws the pieces of river before chunk `before` and forgets them.
+func _commit(before: int) -> void:
 	for kind: int in _places:
 		var mesh: ArrayMesh = _mesh(kind)
 		var chunks: Dictionary = _places[kind]
-		for chunk: int in chunks:
+		for chunk: int in chunks.keys():
+			if chunk >= before:
+				continue
 			var pair: Array = chunks[chunk]
+			chunks.erase(chunk)
 			var transforms: Array[Transform3D] = pair[0]
 			var colors: PackedColorArray = pair[1]
 			var crowd: MultiMesh = MultiMesh.new()

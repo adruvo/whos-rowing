@@ -55,6 +55,13 @@ static func to_world(river: River, point: Vector2, lift: float = 0.0) -> Vector3
 
 
 func build(river: River) -> void:
+	for step: Callable in steps(river):
+		step.call()
+
+
+## The same as build, in pieces that each take a few milliseconds: a view can run one per
+## frame while a panel is open and have the next leg ready when it starts.
+func steps(river: River) -> Array[Callable]:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -72,24 +79,47 @@ func build(river: River) -> void:
 	_foam_material = ShaderMaterial.new()
 	_foam_material.shader = FOAM_SHADER
 	set_motion(0.0 if Juice.reduced_motion else 1.0)
-	_build_water()
-	_build_banks()
-	_build_rocks()
 	woods = RiverWoods.new()
-	add_child(woods)
-	woods.build(self, river)
-	trees = woods.trees
-	_build_props()
 	dress = null
-	if not _is_fen():
+	fen = null
+	var list: Array[Callable] = [
+		_build_water,
+		_build_banks.bind(-1.0),
+		_build_banks.bind(1.0),
+		_build_rocks,
+		_plant_woods,
+		_build_props
+	]
+	if _is_fen():
+		list.append(_build_fen)
+	else:
 		dress = BankDress.new()
 		add_child(dress)
-		dress.build(self, river)
-	fen = null
-	if _is_fen():
-		fen = FenScenery.new()
-		add_child(fen)
-		fen.build(river)
+		list.append_array(dress.steps(self, river))
+	return list
+
+
+## Built for this river (the same leg of the same voyage).
+func is_built_for(river: River) -> bool:
+	return (
+		_river != null
+		and _river.river_index == river.river_index
+		and _river.leg_index == river.leg_index
+		and _river.seed_value == river.seed_value
+		and is_equal_approx(_river.length, river.length)
+	)
+
+
+func _plant_woods() -> void:
+	add_child(woods)
+	woods.build(self, _river)
+	trees = woods.trees
+
+
+func _build_fen() -> void:
+	fen = FenScenery.new()
+	add_child(fen)
+	fen.build(_river)
 
 
 func _is_fen() -> bool:
@@ -166,22 +196,21 @@ func _fall_amount(y: float) -> float:
 	return amount
 
 
-func _build_banks() -> void:
+func _build_banks(side: float) -> void:
 	var tool: SurfaceTool = MeshKit.begin()
 	var step: float = River.STEP * 2.0
 	var rows: int = int((_river.length + LEAD_IN + LEAD_OUT) / step)
-	for side: float in [-1.0, 1.0]:
-		for row: int in rows:
-			var y0: float = -LEAD_IN + float(row) * step
-			var y1: float = y0 + step
-			for column: int in BANK_OFFSETS.size() - 1:
-				var a: Vector3 = _bank_point(side, column, y0)
-				var b: Vector3 = _bank_point(side, column + 1, y0)
-				var c: Vector3 = _bank_point(side, column + 1, y1)
-				var d: Vector3 = _bank_point(side, column, y1)
-				var color: Color = _bank_color(column, (y0 + y1) * 0.5, row)
-				MeshKit.tri(tool, a, b, c, color, Vector3.UP)
-				MeshKit.tri(tool, a, c, d, color.darkened(0.04), Vector3.UP)
+	for row: int in rows:
+		var y0: float = -LEAD_IN + float(row) * step
+		var y1: float = y0 + step
+		for column: int in BANK_OFFSETS.size() - 1:
+			var a: Vector3 = _bank_point(side, column, y0)
+			var b: Vector3 = _bank_point(side, column + 1, y0)
+			var c: Vector3 = _bank_point(side, column + 1, y1)
+			var d: Vector3 = _bank_point(side, column, y1)
+			var color: Color = _bank_color(column, (y0 + y1) * 0.5, row)
+			MeshKit.tri(tool, a, b, c, color, Vector3.UP)
+			MeshKit.tri(tool, a, c, d, color.darkened(0.04), Vector3.UP)
 	add_child(MeshKit.instance(tool, false))
 
 

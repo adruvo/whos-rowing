@@ -32,6 +32,7 @@ static func generate(river_index: int, leg_index: int, seed_value: int) -> River
 	var river: River = River.new()
 	river.river_index = river_index
 	river.leg_index = leg_index
+	river.seed_value = seed_value
 	var plan: PackedInt32Array = RiverDefs.leg_plan(river_index, leg_index)
 	var seg_kinds: PackedInt32Array = PackedInt32Array()
 	var seg_lengths: PackedFloat32Array = PackedFloat32Array()

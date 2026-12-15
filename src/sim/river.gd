@@ -27,6 +27,8 @@ const WHIRL_TURN: float = 1.15
 var length: float = 0.0
 var river_index: int = 0
 var leg_index: int = 0
+## The voyage seed it was made from, so a view can build the next leg ahead of time.
+var seed_value: int = 0
 var center: PackedFloat32Array = PackedFloat32Array()
 var half_width: PackedFloat32Array = PackedFloat32Array()
 var current: PackedFloat32Array = PackedFloat32Array()

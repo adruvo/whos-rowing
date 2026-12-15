@@ -172,7 +172,9 @@ guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the meas
 banks (`ground` gives the real height of the bank mesh), `RiverWoods` the trees of each river
 (pines, leafy trees, snow caps), `BankDress` the small things along the water per river
 (pebbles, grass, flowers, bushes, boulders, leaves, snow, ice slabs) as MultiMeshes in 32 m
-pieces; small things are drawn only near the camera. `RiverCamera` follows and swings to the side at
+pieces; small things are drawn only near the camera. `RiverScenery.steps` gives the same build
+in pieces of a few milliseconds: when a leg is done `WorldView` builds the next leg hidden, one
+piece per frame behind the result panel, and `setup_leg` swaps it in. `RiverCamera` follows and swings to the side at
 waterfalls, `RiverEffects` pools foam, droplet bursts that streak and fade, chips, and draws the
 V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew, `Hop`
 carries crates and people in an arc when their state changes, `PopBoard` places floating

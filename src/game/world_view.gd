@@ -37,6 +37,10 @@ var _crate_hops: Array[Hop] = []
 var _player_hops: Array[Hop] = []
 var _blades: PackedVector3Array = PackedVector3Array()
 var _shown_zones: PackedByteArray = PackedByteArray()
+## The scenery of the next leg, built a piece per frame while the leg's panels are open.
+var _next: RiverScenery
+var _next_steps: Array[Callable] = []
+var _next_key: Vector3i = Vector3i(-1, -1, -1)
 
 
 func _ready() -> void:
@@ -54,16 +58,42 @@ func _ready() -> void:
 	add_child(_wisp)
 
 
-## Rebuilds the scenery for a leg.
+## Rebuilds the scenery for a leg, or puts in the one built ahead of time for it.
 func setup_leg(river: River) -> void:
 	_river = river
-	scenery.build(river)
+	if _next != null and _next.is_built_for(river):
+		for step: Callable in _next_steps:
+			step.call()
+		_next_steps.clear()
+		remove_child(scenery)
+		scenery.queue_free()
+		scenery = _next
+		_next = null
+		scenery.visible = true
+	else:
+		scenery.build(river)
 	hazards.build(river, scenery.palette)
 	air.setup(river, scenery.palette)
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
 	effects.setup(river, scenery.foam_material())
 	camera.reset()
+
+
+## Starts building the scenery of a leg in the background: one piece per rendered frame.
+func prepare_leg(river: River) -> void:
+	if _next != null and _next.is_built_for(river):
+		return
+	if _next != null:
+		_next.queue_free()
+	_next = RiverScenery.new()
+	_next.visible = false
+	add_child(_next)
+	_next_steps = _next.steps(river)
+
+
+func is_leg_prepared(river: River) -> bool:
+	return _next != null and _next.is_built_for(river) and _next_steps.is_empty()
 
 
 ## Rebuilds the boat and the crew. hats: HatDefs id per player slot. Every seat gets its
@@ -277,6 +307,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		return
 	_time += delta
 	_jolt = move_toward(_jolt, 0.0, delta * 2.5)
+	_prepare_next(snapshot)
 	_joy = maxf(_joy - delta, 0.0)
 	var calm: bool = Juice.reduced_motion
 	_pose_boat(snapshot, calm, delta)
@@ -314,6 +345,18 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		course.hide()
 	effects.follow(snapshot, boat_root.position, _blades, delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
+
+
+## When a leg is over the next one is built, a piece per frame, behind the result panel.
+func _prepare_next(snapshot: LegSnapshot) -> void:
+	if not _next_steps.is_empty():
+		var step: Callable = _next_steps.pop_front()
+		step.call()
+	elif snapshot.phase == LegSim.Phase.DONE and _river.leg_index + 1 < RiverDefs.LEGS_PER_RIVER:
+		var key: Vector3i = Vector3i(_river.river_index, _river.leg_index + 1, _river.seed_value)
+		if key != _next_key:
+			_next_key = key
+			prepare_leg(RiverGen.generate(key.x, key.y, key.z))
 
 
 ## The player at this screen stands at the bow, where the lookout perch is.
