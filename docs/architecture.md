@@ -59,7 +59,9 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
   LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
                      what the lookout and stern first contracts watch
-  LegScoring         LegResult: cargo pay and bonuses
+  LegScoring         LegResult: cargo pay and bonuses, the tally for the logbook
+    CrewLog          per player: strokes, strokes in time, crabs, swims, pulls, bonks, crates
+CrewAwards           up to three awards from a CrewLog, mishaps first, one per player first
     Contract         the extra goal of a leg and whether it still can be met
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
 ```
@@ -73,7 +75,7 @@ Choices of a voyage live in `VoyageSim` and travel in its save dictionary and th
 - `VoyageSim.create(..., daily)` builds the daily river: `DailyDefs` turns a day number (the
   caller reads the clock, the sim never does) into river, seed and twist. The twist replaces the
   crate weights or takes the arrows away.
-- `LegSim.tally()` counts what the logbook wants (falls, crabs, pulls, fished crates, calls,
+- `LegSim.tally()` (`LegScoring.tally`) counts what the logbook wants (falls, crabs, pulls, fished crates, calls,
   kinds of delivered crates...). `VoyageSim.tally` adds the legs up, the voyage state carries it,
   so every machine of a crew records its own lifetime stats. `VoyageKeeper.finish` adds the
   tally and `SaveProfile.voyage_facts` to `SaveProfile.counts`; `AchievementDefs` reads one stat
@@ -166,7 +168,13 @@ guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the meas
 - Only the own oar and character are predicted. The boat is not: it depends on everybody.
 - `NetConditions` in `NetSession.conditions` adds delay, jitter and loss for tests.
 
-### The view
+#Crew awards: `LegSim.crew_log` counts per player slot (ducks never), `VoyageSim.leg_crew` is the
+log of the last leg and `voyage_crew` the sum of the voyage. Both travel in the voyage state as
+`crew_leg` and `crew_voyage` (protocol 6), not in the save: a voyage continued another day
+counts from there. `CrewLog.from_dict` cuts and clamps what comes from the network, and every
+machine picks the same awards from the same log (`CrewAwards.pick`, ties to the lower slot).
+
+## The view
 
 `WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river and the
 banks (`ground` gives the real height of the bank mesh), `RiverWoods` the trees of each river
@@ -192,7 +200,13 @@ everything farther away, then shapes that come only from the banks),
 `CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
 oar, `GameHints` picks the words (none while a panel is open). `Hud` breaks a banner longer
 than `BANNER_WIDTH` into even lines. `GameFeedback` lets words for the same mishap take turns
-and rocks the crew (`CharacterModel.wobble`) and the crates on every knock. `GamePanels` builds the panel of a phase.
+and rocks the crew (`CharacterModel.wobble`) and the crates on every knock. `GamePanels` builds the panel of a phase;
+`ArrivalHold` keeps the result or end panel back for `ArrivalHold.SECONDS` after the end of the
+leg came on screen (a guest waits for its snapshot, at most `ArrivalHold.WAIT`), so the cheer at
+the finish or the boat sinking (`WorldView`, from `outcome` in the snapshot) is seen;
+`RiverCamera` rises over the finish meanwhile. `GamePanel.add_awards` puts the awards in a
+column beside the panel, the waiting line names who is not ready. In a crew a mishap pop names
+the player (`GameFeedback`, "Anna: SPLASH!").
 `BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`:
 `BoatLivery` paints the pattern of the paint along the hull (`CosmeticDefs.PAINT_PATTERNS`),
 `PennantModel` the pole, line and waving flag with its figure.

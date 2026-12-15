@@ -129,6 +129,8 @@ The first minutes of a new player, who loads and rows badly, as a picture book:
 tools\first_minutes.cmd [WxH] [language] [minutes]      out\first
 ```
 
+It also takes a picture 0.7 s after the end of every leg (`*_arrival`), before the panel opens.
+
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
 (a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
 options show what a guest sees on the first evening. The run ends with the number of frames
@@ -140,7 +142,8 @@ pictures (the CI smoke run on a software renderer uses it); frame times are not 
 after each step and saves a PNG after `RenderingServer.frame_post_draw`. The smoke tour:
 menu, hat, settings, Slovak, crew screen (hosting), a whole solo voyage (one crate carried
 by hand with keys, the rest by the `AutoPilot`), pause, result, boatyard purchases, leave
-and Continue from the save, the win screen, then a forced loss and the quit dialog.
+and Continue from the save, the win screen, then a forced loss (the boat going down, then
+the end panel) and the quit dialog.
 `--speed=N` runs the game faster between screenshots, `--demo` plays the demo cut.
 The `fog` scenario also proves the rule of the marsh (`tools/fog_check.gd`): at three frozen
 moments it draws the picture of a rower without the wisp with and without the stumps behind

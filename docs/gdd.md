@@ -20,7 +20,11 @@ slams into rocks and the cargo flies overboard.
    rapids, narrow gorge, low bridge, waterfall. Hits damage the hull and throw cargo
    overboard. Crates float for a while and can be fished out by a swimmer.
 3. **Delivery.** At the finish line the crates still on deck are paid by type and
-   condition, plus bonuses for time, strokes rowed in sync and a dry crew.
+   condition, plus bonuses for time, strokes rowed in sync and a dry crew. The crew has a
+   moment first (a cheer at the finish line, or the boat going down with everybody aboard),
+   then the pay slip comes with up to three crew awards that name players: who swam, who
+   rowed too fast, who met the bridge, who pulled a friend out, who kept the beat, who rowed
+   most and who enjoyed the view. The end of a voyage names the crew of the whole voyage.
 4. **Boatyard.** Spend the coins on a boat part or a silly add-on, then the next leg.
 5. A voyage is 4 legs (2 in the demo), about 15 to 20 minutes. The hull carries over
    between legs. A sunk boat ends the voyage; coins and stats earned so far count.

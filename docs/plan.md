@@ -36,8 +36,53 @@ Milestones:
    0.9.0 is the release candidate of the game itself; the store side waits for the owner.
    0.9.1 is a polish round on look, words and feel; the owner judges the game not ready for 1.0.
    0.9.2 closes the weak spots of 0.9.1: the first leg built at once, plain hats, a slow CI job.
+   0.9.3 is a fresh-eyes audit of the four player evening: who does what, and the comedy.
 
-## Done in the second polish round (0.9.2)
+## Done in the crew comedy round (0.9.3)
+
+Fresh eyes on a host with three guests (`tools\net_test.cmd "" 4 3`), the trouble test, a solo
+evening (`tools\first_minutes.cmd`) and the last leg of Corkscrew Run. The ten worst things, worst
+first:
+
+1. **The game is called Who's Rowing? and never says who.** The pay slip after a leg had no
+   player in it. Now up to three crew awards name players (`CrewLog`, `CrewAwards`): Swimmer,
+   Hasty hands (rowed too fast), Bridge tester, Lifeguard, Metronome (at least half the strokes
+   in time), Engine room, Porter and Enjoyed the view (less than half of the busiest rower).
+   Mishaps first, everybody gets one before anybody gets a second; the end of a voyage names the
+   crew of the whole voyage. Fixed.
+2. **A mishap did not say whose it was.** In a crew the pops now read "Anna: TOO FAST!",
+   "Bob: SPLASH!", "Cyril: BONK!", "Dana: HEAVE!" (the one who pulled), YOU for the own one. Fixed.
+3. **The finish and the sinking were never seen.** The panel covered the boat on the very tick
+   it arrived, and a sunk boat just stopped. Now the crew cheers "WE MADE IT!" for 1.3 s while
+   the camera rises over the finish line; a sunk boat goes down bow up with a panicking crew,
+   a glug and "BLUB BLUB..." before the end panel (`ArrivalHold`). A guest waits for the end to
+   come on its own screen, at most 2.5 s. Fixed.
+4. **Behind the panels the camera sat under the finish bunting** (giant flags in the picture),
+   and the end panel with many news ran off a 1920x1080 screen. The camera stays risen and
+   further back while a panel is open; the news of a voyage (hats, boats, logbook, next goal)
+   moved into the column beside the numbers. Better, the dock hut still shows behind.
+5. **"Waiting for the crew: 3/4 ready"** did not say for whom. Now "Waiting for Bob". Fixed.
+6. **"Delivered!" for 1 of 5 crates.** The headline follows the cargo: "Delivered, every
+   crate!", "Delivered!", "Delivered... some of it". Fixed.
+7. **The own rower was hard to find** among four once the names faded: a small arrow in the
+   shirt color. It is twice as big now, with a white rim, a shadow and a slow hop. Fixed.
+8. **The crew screen did not say who rows which side.** Every row now says "left oar" or
+   "right oar". Guests still do not see the river and difficulty the captain picked. Half.
+9. **Whirlpools show their streaks but not how far they pull.** Open.
+10. **In the boatyard a guest's purchase is silent**: the others see a level change, not who
+    bought it. Open.
+
+Sound: the arrival plays a hooray, the sinking a glug and a splash, a mishap award a boing.
+Protocol 6 (the crew logs travel in the voyage state); no save format change, the logs are not
+saved. `tools/first_minutes.gd` takes a picture 0.7 s after the end of each leg, the smoke tour
+one of the boat going down. `LegSim.tally` moved to `LegScoring.tally` (file length).
+
+Measured on the same PC in the same hour, alternating with a worktree of 0.9.2: `tools\bench.cmd`
+2.69 and 3.06 ms average frame (0.9.2: 3.21 and 2.79), p95 3.6 to 4.2 ms, sim tick 127 to 149
+microseconds (0.9.2: 130 to 133). A solo evening of seven minutes: worst frame 43 ms, none over
+50 ms (unchanged). `tools\net_test.cmd "" 4 3` windowed: all four won, own stroke after 2 frames,
+boats 0.30 m apart on average, worst 0.98 m of 1.50. `tools\net_trouble.cmd` passed.
+
 
 - **No more hitch at the first leg**: a river is built one piece per frame behind a dark curtain
   (`LoadCurtain`) while the screen fades in; the crew is made one rower or duck per frame
