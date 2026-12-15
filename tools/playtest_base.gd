@@ -54,6 +54,12 @@ func _ready() -> void:
 	Settings.set_language(language if not language.is_empty() else "en")
 	Settings.set_music_volume(0.3)
 	Save.use_path(save_path)
+	# Local boards and achievements of earlier runs would show up as somebody's score.
+	# A memory-only one keeps the developer's own file out of the screenshots and untouched.
+	if Platform.backend is NullBackend:
+		var memory: NullBackend = NullBackend.new()
+		memory.initialize()
+		Platform.backend = memory
 	await _run()
 	Engine.time_scale = 1.0
 	_finished()

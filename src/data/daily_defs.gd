@@ -29,7 +29,7 @@ static func day_of(unix_seconds: int) -> int:
 static func river_of(day: int, full_game: bool) -> int:
 	if not full_game:
 		return 0
-	return posmod(_mix(day, 1), RiverDefs.count())
+	return posmod(_scramble(_mix(day, 1)), RiverDefs.count())
 
 
 static func seed_of(day: int) -> int:
@@ -83,3 +83,12 @@ static func board(day: int) -> String:
 
 static func _mix(day: int, salt: int) -> int:
 	return SimRng.seed_from_string("daily/%d/%d" % [day, salt])
+
+
+## String hashes keep the last letter in their low bits (times 33 is 0 modulo 3), so a count of
+## six rivers saw only two of them. This spreads every bit over the low ones.
+static func _scramble(value: int) -> int:
+	var mixed: int = value & 0xFFFFFFFF
+	mixed = ((mixed ^ (mixed >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	mixed = ((mixed ^ (mixed >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	return mixed ^ (mixed >> 16)
