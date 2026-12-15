@@ -126,7 +126,8 @@ jobs:
   visual:
     name: Visual smoke playtest (screenshots)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The smoke run draws about two frames a second in software and takes about 14 minutes.
+    timeout-minutes: 25
     # Software rendering on a virtual display can be flaky, so this job informs but does
     # not block. The screenshots are uploaded for review.
     continue-on-error: true
