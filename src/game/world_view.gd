@@ -17,6 +17,8 @@ var boat: BoatModel = BoatModel.new()
 var air: RiverAir = RiverAir.new()
 var marks: LookMarks = LookMarks.new()
 var course: CourseLine = CourseLine.new()
+## False on a wild river and the blind daily: no arrows on the water.
+var arrows: bool = true
 
 var _river: River
 var _players: Array[CharacterModel] = []
@@ -60,8 +62,10 @@ func setup_leg(river: River) -> void:
 
 ## Rebuilds the boat and the crew. hats: HatDefs id per player slot. Every seat gets its
 ## duck, shown while no player holds the oar, so a dropped rower is replaced at once.
-func setup_boat(seat_count: int, levels: Dictionary, hats: PackedStringArray) -> void:
-	boat.build(seat_count, levels, hats.size())
+func setup_boat(
+	seat_count: int, levels: Dictionary, hats: PackedStringArray, hull: int = 0
+) -> void:
+	boat.build(seat_count, levels, hats.size(), hull)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
 	_players.clear()
@@ -278,7 +282,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	if scenery.fen != null:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
 	_place_wisp(snapshot, delta)
-	if slot >= 0:
+	if slot >= 0 and arrows:
 		var blind: bool = air.fog_amount() > 0.3 and not snapshot.sees(slot)
 		course.follow(_river, snapshot, LegSim.FOG_SIGHT if blind else INF, delta)
 	else:

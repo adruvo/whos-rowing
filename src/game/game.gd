@@ -164,6 +164,10 @@ func _notification(what: int) -> void:
 			open_pause.call_deferred()
 
 
+func keeper() -> VoyageKeeper:
+	return _keeper
+
+
 func my_slot() -> int:
 	return GameSession.my_slot()
 
@@ -299,7 +303,16 @@ func _start_voyage() -> void:
 		var seed_value: int = GameSession.seed_value
 		if seed_value == 0:
 			seed_value = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
-		voyage = VoyageSim.new(GameSession.river_index, players, seed_value & 0x7FFFFFFF, limit)
+		voyage = VoyageSim.create(
+			GameSession.river_index,
+			players,
+			seed_value & 0x7FFFFFFF,
+			limit,
+			GameSession.boat,
+			GameSession.difficulty,
+			GameSession.daily,
+			Platform.entitlements.is_full_game()
+		)
 	_fit_inputs()
 	if voyage.phase == VoyageSim.Phase.LEG:
 		_begin_leg()
@@ -320,7 +333,7 @@ func _fit_inputs() -> void:
 ## The leg after the saved one, only to have something to draw behind the shop.
 func _preview_leg() -> LegSim:
 	var river: River = RiverGen.generate(voyage.river_index, voyage.leg_index, voyage.seed_value)
-	var spec: BoatSpec = BoatSpec.from_upgrades(voyage.upgrades, voyage.player_count)
+	var spec: BoatSpec = voyage.spec_for(voyage.player_count)
 	return LegSim.new(river, spec, voyage.player_count, PackedInt32Array(), SimRng.new(1))
 
 
@@ -402,10 +415,12 @@ func _apply_state(fresh: Dictionary) -> void:
 	var hats: PackedStringArray = VoyageState.strings(state, "hats")
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
 	var seats: int = clampi(state_int("seats"), 0, BoatSpec.MAX_SEATS)
-	var boat_key: String = "%s/%s/%d/%s" % [key, str(upgrades), seats, str(hats)]
+	var hull: int = clampi(state_int("boat"), 0, HullDefs.count() - 1)
+	var boat_key: String = "%s/%s/%d/%s/%d" % [key, str(upgrades), seats, str(hats), hull]
 	if boat_key != _boat_key:
 		_boat_key = boat_key
-		world.setup_boat(seats, upgrades, hats)
+		world.setup_boat(seats, upgrades, hats, hull)
+	world.arrows = state.get("arrows", true) != false
 	hud.set_coins(state_int("coins"))
 	hud.contract = VoyageState.text(state, "contract")
 	_feedback.my_slot = my_slot()

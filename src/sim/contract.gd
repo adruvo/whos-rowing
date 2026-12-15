@@ -12,6 +12,11 @@ const RHYTHM_SHARE: float = 0.6
 const ZOO_GOATS: int = 2
 const ICE_BLOCKS: int = 2
 const ICE_CONDITION: float = 0.5
+const ANVILS: int = 3
+const FISHED: int = 2
+const STREAK: int = 8
+## Part of the par time the scenic route must at least take.
+const SCENIC_PAR: float = 1.33
 
 
 static func state(id: String, leg: LegSim) -> State:
@@ -50,6 +55,12 @@ static func _is_lost(id: String, leg: LegSim) -> bool:
 			return _still_around(cargo, "goat", leg) < ZOO_GOATS
 		"icebox":
 			return _still_around(cargo, "ice", leg) < ICE_BLOCKS
+		"anvils":
+			return _still_around(cargo, "anvils", leg) < ANVILS
+		"quiet":
+			return leg.calls > 0 or leg.honks > 0
+		"no_scratch":
+			return leg.hull_lost > 0.0
 	return false
 
 
@@ -64,6 +75,21 @@ static func _is_met(id: String, leg: LegSim) -> bool:
 			return _aboard(cargo, "goat", 0.0) >= ZOO_GOATS
 		"icebox":
 			return _aboard(cargo, "ice", ICE_CONDITION) >= ICE_BLOCKS
+		"anvils":
+			return _aboard(cargo, "anvils", 0.0) >= ANVILS
+		"stern_first":
+			return absf(leg.boat.drift_angle(leg.river)) > PI * 0.5
+		"polar_dip":
+			for member: CrewMember in leg.crew.members:
+				if member.swims == 0 and member.state != CrewMember.State.AWAY:
+					return false
+			return true
+		"fish_out":
+			return leg.crew.fished >= FISHED
+		"long_streak":
+			return leg.rhythm.best_streak >= STREAK
+		"scenic":
+			return float(leg.river_ticks) >= float(leg.par_ticks()) * SCENIC_PAR
 		"tower":
 			for crate: CrateState in cargo.crates:
 				if crate.zone == CrateState.Zone.DECK and crate.level >= 2:

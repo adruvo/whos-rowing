@@ -24,5 +24,5 @@ func test_the_yard_patches_a_wreck_for_free_but_only_to_the_half() -> void:
 		voyage.leg.boat.hull = hull
 		voyage.set_ready(0)
 		assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
-		var least: float = voyage.hull_max() * VoyageSim.YARD_HULL
+		var least: float = voyage.hull_max() * DifficultyDefs.yard_hull(DifficultyDefs.Level.NORMAL)
 		assert_float(voyage.hull_now()).is_equal_approx(maxf(hull, least), 0.01)

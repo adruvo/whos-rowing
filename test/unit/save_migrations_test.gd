@@ -18,7 +18,7 @@ func test_version_of_handles_json_numbers_and_garbage() -> void:
 
 func test_v1_migrates_through_every_step() -> void:
 	var data: Dictionary = SaveMigrations.migrate({"version": 1.0, "score": 42.0})
-	assert_int(SaveMigrations.version_of(data)).is_equal(5)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	assert_int(SaveProfile.best_score(data)).is_equal(42)
 	assert_int(SaveProfile.runs(data)).is_equal(1)
 	assert_int(SaveProfile.pickups(data)).is_equal(0)
@@ -33,7 +33,7 @@ func test_v1_with_zero_score_has_no_runs() -> void:
 
 func test_v2_migrates() -> void:
 	var data: Dictionary = SaveMigrations.migrate({"version": 2, "best_score": 17, "runs": 5})
-	assert_int(SaveMigrations.version_of(data)).is_equal(5)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	assert_int(SaveProfile.best_score(data)).is_equal(17)
 	assert_int(SaveProfile.runs(data)).is_equal(5)
 
@@ -82,7 +82,7 @@ func test_profile_reads_from_broken_data() -> void:
 func test_v3_migrates_pickups_to_delivered_crates() -> void:
 	var source: Dictionary = {"version": 3, "profile": {"best_score": 9, "pickups": 21}}
 	var data: Dictionary = SaveMigrations.migrate(source)
-	assert_int(SaveMigrations.version_of(data)).is_equal(5)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	var stats: Dictionary = SaveProfile.stats(data)
 	assert_int(stats["crates_delivered"]).is_equal(21)
 	assert_int(stats["swims"]).is_equal(0)
@@ -129,7 +129,7 @@ func test_v4_river_numbers_become_ids() -> void:
 	for river: int in 3:
 		var source: Dictionary = {"version": 4, "voyage": {"river": float(river), "seed": 5}}
 		var data: Dictionary = SaveMigrations.migrate(source)
-		assert_int(SaveMigrations.version_of(data)).is_equal(5)
+		assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 		assert_str(str(SaveProfile.voyage(data)["river"])).is_equal(SaveMigrations.V4_RIVERS[river])
 		assert_bool(RiverDefs.IDS.has(SaveMigrations.V4_RIVERS[river])).is_true()
 	var broken: Dictionary = SaveMigrations.migrate({"version": 4, "voyage": {"river": "x"}})

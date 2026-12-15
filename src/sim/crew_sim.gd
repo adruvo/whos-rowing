@@ -25,6 +25,8 @@ const PLACE_DISTANCE: float = 0.75
 
 var members: Array[CrewMember] = []
 var events: Array[SimEvent] = []
+## Crates taken out of the water on this leg.
+var fished: int = 0
 
 
 ## Players start standing on the dock next to the boat.
@@ -270,6 +272,7 @@ func _swim_grab(member: CrewMember, cargo: CargoSim) -> void:
 		return
 	cargo.pick_up(crate, member.slot)
 	member.held = crate.id
+	fished += 1
 	_emit(SimEvent.Type.GRAB, member.slot, 0.0, member.position)
 
 
@@ -314,6 +317,7 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 		crate = cargo.nearest(CrateState.Zone.DECK, member.position, GRAB_REACH)
 	if crate == null and not docked:
 		crate = cargo.nearest(CrateState.Zone.WATER, world, WATER_REACH)
+		fished += 1 if crate != null else 0
 	if crate == null:
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
 		return

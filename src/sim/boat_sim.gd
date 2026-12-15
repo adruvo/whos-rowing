@@ -170,7 +170,7 @@ func _apply_forces(
 			push *= useful
 		if braces[seat] > 0.0:
 			var flow: float = (point_velocity(offset) - water).dot(ahead)
-			push -= flow * BRACE_DRAG * braces[seat]
+			push -= flow * BRACE_DRAG * spec.brace_scale * braces[seat]
 		if push != 0.0:
 			active = true
 			var oar_force: Vector2 = ahead * push
@@ -239,7 +239,8 @@ func _bounce(
 	_damage(-closing - DAMAGE_SPEED, spec)
 
 
-func _damage(excess: float, _spec: BoatSpec) -> void:
+func _damage(excess: float, spec: BoatSpec) -> void:
 	if excess > 0.0:
-		damage += excess * DAMAGE_PER_SPEED
-		hull = maxf(hull - excess * DAMAGE_PER_SPEED, 0.0)
+		var lost: float = excess * DAMAGE_PER_SPEED * spec.damage_scale
+		damage += lost
+		hull = maxf(hull - lost, 0.0)

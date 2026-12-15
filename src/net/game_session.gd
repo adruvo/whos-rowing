@@ -12,6 +12,11 @@ static var river_index: int = 0
 static var resume: Dictionary = {}
 ## Seed of a new voyage, 0 picks one from the clock.
 static var seed_value: int = 0
+## Boat (HullDefs index) and DifficultyDefs.Level of a new voyage.
+static var boat: int = 0
+static var difficulty: int = DifficultyDefs.Level.NORMAL
+## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
+static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
 static var pending_state: Dictionary = {}
 ## A platform lobby to join as soon as the main menu opens (invite accepted in a game).
@@ -25,6 +30,14 @@ static func start_solo(river: int, resume_data: Dictionary = {}) -> void:
 	mode = Mode.SOLO
 	river_index = river
 	resume = resume_data
+	daily = -1
+
+
+## How the next new voyage is rowed: boat, difficulty, and the day for a daily river.
+static func choose(hull: int, level: int, day: int = -1) -> void:
+	boat = clampi(hull, 0, HullDefs.count() - 1)
+	difficulty = DifficultyDefs.clamp_level(level)
+	daily = day
 
 
 static func start_host(session: NetSession, river: int, resume_data: Dictionary = {}) -> void:

@@ -14,13 +14,15 @@ var dry_bonus: int = 0
 ## Contract of the leg (ContractDefs id, "" = none) and what it paid (0 = failed).
 var contract: String = ""
 var contract_pay: int = 0
+## Extra pay of the difficulty (DifficultyDefs.bonus).
+var bonus_pay: int = 0
 var seconds: float = 0.0
 var synced: int = 0
 var swims: int = 0
 
 
 func total() -> int:
-	return cargo_pay + time_bonus + sync_bonus + dry_bonus + contract_pay
+	return cargo_pay + time_bonus + sync_bonus + dry_bonus + contract_pay + bonus_pay
 
 
 ## True when the voyage may go on: the boat arrived with at least one crate.
@@ -39,6 +41,7 @@ func to_dict() -> Dictionary:
 		"dry_bonus": dry_bonus,
 		"contract": contract,
 		"contract_pay": contract_pay,
+		"bonus_pay": bonus_pay,
 		"seconds": seconds,
 		"synced": synced,
 		"swims": swims,
@@ -59,6 +62,7 @@ static func from_dict(data: Dictionary) -> LegResult:
 		var id: String = raw_contract
 		result.contract = id if ContractDefs.index_of(id) >= 0 else ""
 	result.contract_pay = Loose.number(data, "contract_pay")
+	result.bonus_pay = Loose.number(data, "bonus_pay")
 	result.synced = Loose.number(data, "synced")
 	result.swims = Loose.number(data, "swims")
 	var raw: Variant = data.get("seconds", 0.0)

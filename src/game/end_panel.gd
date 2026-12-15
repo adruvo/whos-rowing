@@ -11,17 +11,26 @@ var _again: Button
 
 ## new_hats: HatDefs ids unlocked by this voyage.
 ## captain: this player starts the next voyage and may pick its river.
+## keeper: what the voyage did for the logbook, the boats and the daily best.
 func setup(
-	state: Dictionary, new_hats: PackedStringArray, captain: bool = false, is_best: bool = false
+	state: Dictionary,
+	new_hats: PackedStringArray,
+	captain: bool = false,
+	is_best: bool = false,
+	keeper: VoyageKeeper = null
 ) -> void:
 	name = "EndPanel"
 	panel.custom_minimum_size = Vector2(820.0, 0.0)
 	var won: bool = state.get("won", false) == true
 	var demo: bool = state.get("demo", false) == true
+	var daily: bool = VoyageState.number(state, "day") >= 0 and state.has("day")
 	var title: String = "END_LOST"
 	if won:
 		title = "END_DEMO" if demo else "END_WON"
 	add_label(title, "HeaderLabel")
+	var badge: String = _badge(state)
+	if not badge.is_empty():
+		add_label(badge, "SectionLabel", false).name = "Badge"
 	var result: LegResult = LegResult.from_dict(VoyageState.dictionary(state, "result"))
 	var reason: String = "END_WON_TEXT"
 	if not won:
@@ -38,29 +47,69 @@ func setup(
 	add_row("END_DELIVERED", str(VoyageState.number(state, "delivered")))
 	add_row("END_SWIMS", str(VoyageState.number(state, "swims")))
 	add_row("END_SYNCED", str(VoyageState.number(state, "synced")))
-	if is_best:
+	if daily and keeper != null:
+		var best: Label = add_row("END_DAILY_BEST", str(keeper.daily_best))
+		best.get_parent().name = "DailyBest"
+		if keeper.is_daily_best:
+			add_label("END_DAILY_NEW_BEST", "AccentLabel").name = "DailyNewBest"
+	elif is_best:
 		add_label("END_NEW_BEST", "AccentLabel")
+	var hats: PackedStringArray = PackedStringArray()
 	for hat: String in new_hats:
-		var unlocked: Label = add_label(
-			tr("END_NEW_HAT").format({"hat": tr(HatDefs.name_key(hat))}), "AccentLabel", false
-		)
-		unlocked.name = "NewHat"
+		hats.append(tr(HatDefs.name_key(hat)))
+	_add_news("END_NEW_HATS", hats, "NewHat")
+	if keeper != null:
+		var boats: PackedStringArray = PackedStringArray()
+		for boat: String in keeper.new_boats:
+			boats.append(tr(HullDefs.name_key(boat)))
+		_add_news("END_NEW_BOATS", boats, "NewBoat")
+		var entries: PackedStringArray = PackedStringArray()
+		for id: String in keeper.new_achievements:
+			entries.append(tr(AchievementDefs.name_key(id)))
+		_add_news("END_NEW_LOG", entries, "NewLog")
 	_add_goal(won)
 	add_gap(6.0)
 	if won and demo:
 		var wishlist: Button = add_button("END_WISHLIST", true)
 		wishlist.name = "Wishlist"
 		wishlist.pressed.connect(_on_wishlist)
-	if captain and not (won and demo):
+	if captain and not (won and demo) and not daily:
 		_add_river_choice(won)
 	add_waiting()
-	_again = add_button("END_AGAIN", not (won and demo))
+	_again = add_button("END_TRY_AGAIN" if daily else "END_AGAIN", not (won and demo))
 	_again.name = "Again"
 	_again.pressed.connect(_on_again)
 	var menu: Button = add_button("PAUSE_TO_MENU", false)
 	menu.name = "Menu"
 	menu.pressed.connect(menu_pressed.emit)
 	refresh(state)
+
+
+## One line for everything new of a kind: "New hats: Duck, Chef".
+func _add_news(key: String, names: PackedStringArray, node_name: String) -> void:
+	if names.is_empty():
+		return
+	var line: Label = add_label(tr(key).format({"list": ", ".join(names)}), "AccentLabel", false)
+	line.name = node_name
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(700.0, 0.0)
+
+
+## Boat, difficulty and daily twist, when they are not the plain ones.
+static func _badge(state: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if state.has("day") and VoyageState.number(state, "day") >= 0:
+		parts.append(TranslationServer.translate("MENU_DAILY"))
+		var twist: String = VoyageState.text(state, "twist")
+		if DailyDefs.is_twist(twist):
+			parts.append(TranslationServer.translate(DailyDefs.name_key(twist)))
+	var level: int = VoyageState.number(state, "difficulty") if state.has("difficulty") else 1
+	if level != DifficultyDefs.Level.NORMAL:
+		parts.append(TranslationServer.translate(DifficultyDefs.name_key(level)))
+	var boat: int = VoyageState.number(state, "boat")
+	if boat != 0:
+		parts.append(TranslationServer.translate(HullDefs.name_key(HullDefs.id_at(boat))))
+	return " - ".join(parts)
 
 
 func _ready() -> void:

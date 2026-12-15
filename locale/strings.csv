@@ -306,3 +306,149 @@ STAT_CRATES_DELIVERED,Crates delivered,Doručené debny
 STAT_SWIMS,Unplanned swims,Neplánované kúpanie
 STAT_SYNCED_STROKES,Strokes in sync,Zábery v rytme
 STAT_VOYAGES_WON,Voyages completed,Dokončené plavby
+HULL_DINGHY,Dinghy,Bárka
+HULL_DINGHY_DESC,"The boat everybody knows. Turns when one side pulls, goes straight when both do.","Loď, ktorú pozná každý. Zatočí, keď ťahá jedna strana, ide rovno, keď obe."
+HULL_TUB,Washtub,Vaňa
+HULL_TUB_DESC,"Round and deep. Every stroke spins it, so only a crew in rhythm goes straight. Dodges on the spot, rocks hurt it less, crates sit tight.","Okrúhla a hlboká. Každý záber ňou zatočí, rovno ide len posádka v rytme. Uhne na mieste, skaly jej ublížia menej, debny sedia pevne."
+HULL_BARGE,Barge,Šľapa
+HULL_BARGE_DESC,"Long, heavy and flat. Strokes hardly turn it: steer by holding an oar in the water, early. Glides far, crates slide.","Dlhá, ťažká a plochá. Zábery ňou skoro nezatočia: kormidluje sa podržaným veslom vo vode, a zavčasu. Kĺže ďaleko, debny sa šmýkajú."
+DIFFICULTY_GENTLE,Gentle,Pokojná
+DIFFICULTY_GENTLE_DESC,"Soft rocks, the yard mends the whole hull, the ducks steer for you.","Mäkké skaly, lodenica opraví celý trup, kačky kormidlujú za vás."
+DIFFICULTY_NORMAL,Normal,Bežná
+DIFFICULTY_NORMAL_DESC,The river as it is.,"Rieka, aká je."
+DIFFICULTY_WILD,Wild,Divoká
+DIFFICULTY_WILD_DESC,"No arrows on the water, rocks bite, no free patch in the yard, strokes out of rhythm pull weaker. Pays a quarter more.","Žiadne šípky na vode, skaly hryzú, lodenica nič nezaplátá, zábery mimo rytmu ťahajú slabšie. Platí o štvrtinu viac."
+TWIST_ZOO,Zoo day,Deň zoo
+TWIST_ZOO_DESC,"Only cargo that moves: balls, goats, soda, ice and eggs.","Len náklad, ktorý sa hýbe: gule, kozy, limonáda, ľad a vajcia."
+TWIST_FRAGILE,Glass day,Sklenený deň
+TWIST_FRAGILE_DESC,"China, pickles, soup and eggs. Every knock costs.","Porcelán, uhorky, polievka a vajcia. Každý náraz stojí peniaze."
+TWIST_HEAVY,Heavy day,Ťažký deň
+TWIST_HEAVY_DESC,Anvils and bowling balls. A slow boat that rolls its own cargo.,"Nákovy a kolkárske gule. Pomalá loď, po ktorej sa kotúľa vlastný náklad."
+TWIST_BLIND,Blind day,Slepý deň
+TWIST_BLIND_DESC,No arrows on the water. Read the river yourselves.,Žiadne šípky na vode. Čítajte rieku sami.
+CONTRACT_QUIET,Library run,Knižničná jazda
+CONTRACT_QUIET_DESC,Not one call and not one honk on the river. Row by looking at each other.,"Na rieke ani jedno zavolanie, ani jedno trúbenie. Veslujte podľa pohľadov."
+CONTRACT_STERN_FIRST,Stern first,Zadkom napred
+CONTRACT_STERN_FIRST_DESC,Cross the finish line backwards. The client wants to see your faces.,Prejdite cieľom pospiatky. Zákazník vám chce vidieť do tváre.
+CONTRACT_NO_SCRATCH,Not a scratch,Ani škrabanec
+CONTRACT_NO_SCRATCH_DESC,The hull takes no hit at all. Freshly painted.,Trup nesmie dostať ani jeden úder. Je čerstvo natretý.
+CONTRACT_POLAR_DIP,Polar dip,Otužovanie
+CONTRACT_POLAR_DIP_DESC,Everybody aboard goes for a swim once. A club tradition.,Každý na palube sa raz okúpe. Tradícia klubu.
+CONTRACT_FISH_OUT,Diver,Potápač
+CONTRACT_FISH_OUT_DESC,Fish two crates out of the water. How they got there is your business.,"Vylovte z vody dve debny. Ako sa tam dostali, je vaša vec."
+CONTRACT_LONG_STREAK,Metronome,Metronóm
+CONTRACT_LONG_STREAK_DESC,"Eight strokes in sync in a row, at least once.",Aspoň raz osem záberov v rytme za sebou.
+CONTRACT_SCENIC,Scenic route,Vyhliadková jazda
+CONTRACT_SCENIC_DESC,"Tourists aboard. Take a third longer than usual, but do not miss the day.","Na palube sú turisti. Plavte sa o tretinu dlhšie ako zvyčajne, ale nezmeškajte deň."
+CONTRACT_ANVILS,Blacksmith,Kováč
+CONTRACT_ANVILS_DESC,Three more anvils. All three must arrive.,Tri nákovy navyše. Musia doraziť všetky tri.
+RESULT_WILD,Wild river,Divoká rieka
+END_NEW_HATS,New hats: {list},Nové klobúky: {list}
+END_NEW_BOATS,New boat: {list},Nová loď: {list}
+END_NEW_LOG,In the logbook: {list},V lodnom denníku: {list}
+END_DAILY_BEST,Best today,Dnešné maximum
+END_DAILY_NEW_BEST,Your best daily river today!,Vaša najlepšia denná rieka dnes!
+END_TRY_AGAIN,Try again,Skúsiť znova
+MENU_DAILY,Daily river,Denná rieka
+MENU_BOAT,Boat,Loď
+MENU_DIFFICULTY,River,Rieka
+MENU_LOGBOOK,Logbook,Lodný denník
+MENU_NEW_VOYAGE,New voyage,Nová plavba
+MENU_CAST_OFF,Cast off,Odraziť
+MENU_BACK,Back,Späť
+MENU_LEVEL,Difficulty,Náročnosť
+MENU_DAILY_TITLE,Daily river,Denná rieka
+MENU_DAILY_TEXT,"The same river, crates and twist for every crew today. Three legs, the normal boat. Tomorrow brings a new one.","Rovnaká rieka, debny a zvláštnosť pre každú posádku dnes. Tri úseky, obyčajná loď. Zajtra príde nová."
+MENU_DAILY_BEST,Your best today: {score} coins in {tries} tries,Vaše maximum dnes: {score} mincí na {tries} pokusov
+MENU_DAILY_NONE,Not rowed today yet.,Dnes ešte nevyveslovaná.
+MENU_DAILY_BOARD,Crew board,Rebríček posádok
+MENU_DAILY_BOARD_OFF,The shared board opens with the game's own Steam page. Until then only your scores are kept.,Spoločný rebríček sa otvorí s vlastnou stránkou hry na Steame. Dovtedy sa ukladajú len vaše výsledky.
+MENU_DAILY_ROW,Row the daily river,Veslovať dennú rieku
+MENU_DAILY_TWIST,Today: {twist},Dnes: {twist}
+MENU_LOCKED_BOAT,More boats open as you play.,Ďalšie lode sa otvoria hraním.
+MENU_LOG_TITLE,Logbook,Lodný denník
+MENU_LOG_COUNT,{done} of {total} entries,{done} z {total} záznamov
+LOBBY_BOAT,Boat,Loď
+LOBBY_LEVEL,Difficulty,Náročnosť
+LOBBY_DAILY,Daily river,Denná rieka
+STAT_CONTRACTS_DONE,Contracts done,Splnené zákazky
+ACH_FIRST_LEG,First delivery,Prvá zásielka
+ACH_FIRST_LEG_DESC,Deliver a leg.,Doručte jeden úsek.
+ACH_FIRST_VOYAGE,Down the river,Dolu riekou
+ACH_FIRST_VOYAGE_DESC,Finish a voyage.,Dokončite plavbu.
+ACH_TEN_VOYAGES,Old salts,Starí vlci
+ACH_TEN_VOYAGES_DESC,Finish ten voyages.,Dokončite desať plavieb.
+ACH_CREW_OF_FOUR,Full boat,Plná loď
+ACH_CREW_OF_FOUR_DESC,Row a voyage with four people.,Odveslujte plavbu so štyrmi ľuďmi.
+ACH_CRATES_100,Hundred crates,Sto debien
+ACH_CRATES_100_DESC,Deliver 100 crates.,Doručte 100 debien.
+ACH_CRATES_500,Freight company,Prepravná firma
+ACH_CRATES_500_DESC,Deliver 500 crates.,Doručte 500 debien.
+ACH_SYNC_200,Finding the beat,Hľadanie rytmu
+ACH_SYNC_200_DESC,Row 200 strokes in sync.,Odveslujte 200 záberov v rytme.
+ACH_SYNC_2000,One body,Jedno telo
+ACH_SYNC_2000_DESC,Row 2000 strokes in sync.,Odveslujte 2000 záberov v rytme.
+ACH_STREAK_8,In step,Do kroku
+ACH_STREAK_8_DESC,Eight strokes in sync in a row.,Osem záberov v rytme za sebou.
+ACH_STREAK_20,Machine,Stroj
+ACH_STREAK_20_DESC,Twenty strokes in sync in a row.,Dvadsať záberov v rytme za sebou.
+ACH_CRABS_25,Crab catcher,Lovec rakov
+ACH_CRABS_25_DESC,Catch 25 crabs: press again before the blade is back.,"Chyťte 25 rakov: stlačte znova skôr, než sa veslo vráti."
+ACH_SWIMS_10,Water rats,Vodné krysy
+ACH_SWIMS_10_DESC,Fall in ten times.,Spadnite do vody desaťkrát.
+ACH_PULLS_5,Helping hand,Pomocná ruka
+ACH_PULLS_5_DESC,Pull a friend out of the water five times.,Vytiahnite kamaráta z vody päťkrát.
+ACH_FISHED_10,Fisherman,Rybár
+ACH_FISHED_10_DESC,Fish ten crates out of the water.,Vylovte z vody desať debien.
+ACH_HONKS_100,Loud boat,Hlučná loď
+ACH_HONKS_100_DESC,Shout or honk 100 times on the river.,Zakričte alebo zatrúbte na rieke stokrát.
+ACH_CALLS_50,Cox,Kormidelník
+ACH_CALLS_50_DESC,Make 50 calls on the river.,Zavolajte na rieke päťdesiatkrát.
+ACH_FALLS_10,Gravity fans,Fanúšikovia gravitácie
+ACH_FALLS_10_DESC,Go over ten waterfalls.,Zleťte z desiatich vodopádov.
+ACH_BUMPS_500,Bumper boat,Autodróm
+ACH_BUMPS_500_DESC,Bump into things 500 times.,Narazte do niečoho päťstokrát.
+ACH_CRACKS_50,China shop,Obchod s porcelánom
+ACH_CRACKS_50_DESC,Crack crates 50 times.,Puknite debny päťdesiatkrát.
+ACH_CLEAN_LEGS_5,Fresh paint,Čerstvý náter
+ACH_CLEAN_LEGS_5_DESC,Deliver five legs without a hit on the hull.,Doručte päť úsekov bez úderu do trupu.
+ACH_FULL_LOADS_10,Nothing left behind,Nič nezostalo
+ACH_FULL_LOADS_10_DESC,Arrive with every crate ten times.,Doražte desaťkrát so všetkými debnami.
+ACH_CONTRACTS_1,Signed,Podpísané
+ACH_CONTRACTS_1_DESC,Fulfil a contract.,Splňte zákazku.
+ACH_CONTRACTS_25,Trusted crew,Spoľahlivá posádka
+ACH_CONTRACTS_25_DESC,Fulfil 25 contracts.,Splňte 25 zákaziek.
+ACH_CONTRACT_KINDS,Jack of all trades,Všetko zvládneme
+ACH_CONTRACT_KINDS_DESC,Fulfil every kind of contract once.,Splňte každý druh zákazky aspoň raz.
+ACH_WON_MELLOW,Mellow Creek,Lenivý potok
+ACH_WON_MELLOW_DESC,Finish a voyage on Mellow Creek.,Dokončite plavbu na Lenivom potoku.
+ACH_WON_MURMUR,Murmur Marsh,Šepkavé močiare
+ACH_WON_MURMUR_DESC,Finish a voyage on Murmur Marsh.,Dokončite plavbu na Šepkavých močiaroch.
+ACH_WON_GRAVEL,Gravel Gorge,Štrková roklina
+ACH_WON_GRAVEL_DESC,Finish a voyage on Gravel Gorge.,Dokončite plavbu v Štrkovej rokline.
+ACH_WON_THUNDER,Thunder Falls,Hromové vodopády
+ACH_WON_THUNDER_DESC,Finish a voyage on Thunder Falls.,Dokončite plavbu na Hromových vodopádoch.
+ACH_RIVERS_ALL,Every river,Každá rieka
+ACH_RIVERS_ALL_DESC,Finish a voyage on every river.,Dokončite plavbu na každej rieke.
+ACH_WON_GENTLE,Sunday trip,Nedeľný výlet
+ACH_WON_GENTLE_DESC,Finish a voyage on a gentle river.,Dokončite plavbu na pokojnej rieke.
+ACH_WON_WILD,Into the wild,Do divočiny
+ACH_WON_WILD_DESC,Finish a voyage on a wild river.,Dokončite plavbu na divokej rieke.
+ACH_WILD_5,Wild at heart,Divoké srdce
+ACH_WILD_5_DESC,Finish five voyages on a wild river.,Dokončite päť plavieb na divokej rieke.
+ACH_WON_TUB,Spin doctors,Majstri točenia
+ACH_WON_TUB_DESC,Finish a voyage in the washtub.,Dokončite plavbu vo vani.
+ACH_WON_BARGE,Heavy haulers,Ťažkí nosiči
+ACH_WON_BARGE_DESC,Finish a voyage in the barge.,Dokončite plavbu na šľape.
+ACH_DAILY_1,Daily bread,Chlieb každodenný
+ACH_DAILY_1_DESC,Row a daily river to the end.,Doveslujte dennú rieku do konca.
+ACH_DAILY_7,Regulars,Štamgasti
+ACH_DAILY_7_DESC,Row seven daily rivers to the end.,Doveslujte sedem denných riek do konca.
+ACH_GOATS_10,Goat whisperers,Kozí šepkári
+ACH_GOATS_10_DESC,Deliver ten goats.,Doručte desať kôz.
+ACH_ICE_10,Cold chain,Chladiaci reťazec
+ACH_ICE_10_DESC,Deliver ten blocks of ice.,Doručte desať kociek ľadu.
+ACH_EGGS_10,Mother hen,Kvočka
+ACH_EGGS_10_DESC,Deliver ten warm eggs.,Doručte desať teplých vajec.
+ACH_BEST_1500,Big payday,Veľká výplata
+ACH_BEST_1500_DESC,Earn 1500 coins in one voyage.,Zarobte 1500 mincí za jednu plavbu.

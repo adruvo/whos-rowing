@@ -3,13 +3,39 @@ extends RefCounted
 ## Contracts the crew can take in the boatyard for the next leg: one extra goal, fixed pay,
 ## no punishment when it fails. Parallel tables, index = contract. The rules are in Contract.
 
+## quiet: no call and no honk on the river. stern_first: cross the finish backwards.
+## no_scratch: the hull takes no hit. polar_dip: everybody swims once. fish_out: take two
+## crates out of the water. long_streak: eight strokes in a row in time. scenic: arrive no
+## sooner than a third over the par time. anvils: three anvils, all of them arrive.
 const IDS: PackedStringArray = [
-	"fragile", "express", "dry", "full_load", "rhythm", "zoo", "icebox", "tower"
+	"fragile",
+	"express",
+	"dry",
+	"full_load",
+	"rhythm",
+	"zoo",
+	"icebox",
+	"tower",
+	"quiet",
+	"stern_first",
+	"no_scratch",
+	"polar_dip",
+	"fish_out",
+	"long_streak",
+	"scenic",
+	"anvils",
 ]
-const REWARDS: PackedInt32Array = [90, 90, 60, 110, 90, 100, 100, 120]
+const REWARDS: PackedInt32Array = [
+	90, 90, 60, 110, 90, 100, 100, 120, 100, 130, 110, 80, 90, 100, 80, 110
+]
 ## Crates the client adds to the dock, as a CrateDefs id ("" = none) and how many.
-const EXTRA_TYPES: PackedStringArray = ["china", "", "", "", "", "goat", "ice", ""]
-const EXTRA_COUNTS: PackedInt32Array = [2, 0, 0, 0, 0, 3, 3, 0]
+const EXTRA_TYPES: PackedStringArray = [
+	"china", "", "", "", "", "goat", "ice", "", "", "", "", "", "", "", "", "anvils"
+]
+const EXTRA_COUNTS: PackedInt32Array = [2, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 3]
+## First leg of a voyage (0 based) on which a contract may hang on the board. Contracts that
+## turn the boat around or empty the deck wait until the crew knows the boat.
+const FROM_LEG: PackedInt32Array = [1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2, 1, 1, 1]
 ## How many contracts hang on the board.
 const OFFERS: int = 2
 
@@ -48,9 +74,12 @@ static func extra_count(id: String) -> int:
 
 ## A low bridge sweeps every tower away, so that contract is not offered there.
 static func fits(id: String, river: int, leg: int) -> bool:
+	var index: int = IDS.find(id)
+	if index < 0 or leg < FROM_LEG[index]:
+		return false
 	if id == "tower":
 		return not RiverDefs.has_segment(river, leg, RiverDefs.Seg.BRIDGE)
-	return IDS.has(id)
+	return true
 
 
 ## What hangs on the board before a leg. The same for everyone with the same seed.

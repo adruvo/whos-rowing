@@ -30,6 +30,8 @@ func setup(state: Dictionary) -> void:
 			{"name": tr(ContractDefs.name_key(result.contract))}
 		)
 		_line(title, result.contract_pay)
+	if result.bonus_pay > 0:
+		_line("RESULT_WILD", result.bonus_pay)
 	column.add_child(HSeparator.new())
 	var total: Label = add_row("RESULT_TOTAL", "+%d" % result.total())
 	total.theme_type_variation = &"ScoreLabel"

@@ -157,10 +157,10 @@ func test_calls_have_a_place_a_sound_and_a_name() -> void:
 
 
 func test_contract_tables_and_offers() -> void:
-	assert_int(ContractDefs.count()).is_equal(8)
-	assert_int(ContractDefs.REWARDS.size()).is_equal(8)
-	assert_int(ContractDefs.EXTRA_TYPES.size()).is_equal(8)
-	assert_int(ContractDefs.EXTRA_COUNTS.size()).is_equal(8)
+	assert_int(ContractDefs.count()).is_equal(16)
+	assert_int(ContractDefs.REWARDS.size()).is_equal(16)
+	assert_int(ContractDefs.EXTRA_TYPES.size()).is_equal(16)
+	assert_int(ContractDefs.EXTRA_COUNTS.size()).is_equal(16)
 	var seen: PackedStringArray = PackedStringArray()
 	for seed_value: int in 40:
 		for leg: int in range(1, 4):
@@ -172,7 +172,7 @@ func test_contract_tables_and_offers() -> void:
 				assert_bool(ContractDefs.fits(id, 1, leg)).is_true()
 				if not seen.has(id):
 					seen.append(id)
-	assert_int(seen.size()).is_greater_equal(7)
+	assert_int(seen.size()).is_greater_equal(14)
 	for id: String in ContractDefs.IDS:
 		for key: String in [ContractDefs.name_key(id), ContractDefs.description_key(id)]:
 			assert_str(tr(key)).is_not_equal(key)

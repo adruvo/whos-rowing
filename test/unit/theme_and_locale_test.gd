@@ -179,5 +179,20 @@ func test_every_data_driven_key_is_translated() -> void:
 		wanted.append(ShopCatalog.description_key(id))
 	for id: String in HatDefs.IDS:
 		wanted.append(HatDefs.name_key(id))
+	for id: String in HullDefs.IDS:
+		wanted.append(HullDefs.name_key(id))
+		wanted.append(HullDefs.description_key(id))
+	for level: int in DifficultyDefs.count():
+		wanted.append(DifficultyDefs.name_key(level))
+		wanted.append(DifficultyDefs.description_key(level))
+	for twist: String in DailyDefs.TWISTS:
+		wanted.append(DailyDefs.name_key(twist))
+		wanted.append(DailyDefs.description_key(twist))
+	for id: String in ContractDefs.IDS:
+		wanted.append(ContractDefs.name_key(id))
+		wanted.append(ContractDefs.description_key(id))
+	for id: String in AchievementDefs.IDS:
+		wanted.append(AchievementDefs.name_key(id))
+		wanted.append(AchievementDefs.description_key(id))
 	for key: String in wanted:
 		assert_bool(keys.has(key)).override_failure_message("not in strings.csv: " + key).is_true()

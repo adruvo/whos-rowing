@@ -21,7 +21,7 @@ static func make(game: Game, phase: int, new_hats: PackedStringArray, is_best: b
 			return shop
 		VoyageSim.Phase.ENDED:
 			var end: EndPanel = EndPanel.new()
-			end.setup(game.state, new_hats, game.voyage != null, is_best)
+			end.setup(game.state, new_hats, game.voyage != null, is_best, game.keeper())
 			end.again_pressed.connect(game.command_ready)
 			end.menu_pressed.connect(game.leave_to_menu)
 			var won: bool = VoyageState.flag(game.state, "won")

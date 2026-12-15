@@ -22,6 +22,8 @@ const QUACK_OFFSET: float = 1.5
 ## Stumps show through the fog from here on, so a blind crew has a moment to react.
 const FOG_SIGHT: float = 7.5
 const GOAT_STARTLE: float = 0.4
+## Lowest focus of a duck on the gentle river.
+const GUIDE_FOCUS: float = 0.8
 
 var river: River
 var spec: BoatSpec
@@ -48,6 +50,15 @@ var cracks: int = 0
 var bilge: Bilge = Bilge.new()
 ## ContractDefs id of this leg, "" for none.
 var contract: String = ""
+## DifficultyDefs.Level of the voyage.
+var difficulty: int = DifficultyDefs.Level.NORMAL
+## Counters of the river part, for contracts and the logbook.
+var honks: int = 0
+var calls: int = 0
+var falls: int = 0
+var pulls: int = 0
+## Hull points lost to hits and landings.
+var hull_lost: float = 0.0
 ## Seat that can see in the fog bank the boat is in, -1 in clear air.
 var wisp_seat: int = -1
 ## The last call of the crew (CallDefs.Call, -1 for none) and when it was.
@@ -180,6 +191,8 @@ func hear(slot: int, call: int) -> void:
 		return
 	last_call = call
 	last_call_tick = tick
+	if phase == Phase.RIVER:
+		calls += 1
 	for seat: int in oars.size():
 		if not is_duck_at(seat):
 			continue
@@ -264,7 +277,35 @@ func result() -> LegResult:
 	scored.contract = contract
 	if scored.is_success():
 		scored.contract_pay = Contract.pay(contract, self)
+		scored.bonus_pay = DifficultyDefs.bonus(difficulty, scored.total())
 	return scored
+
+
+## What this leg adds to the lifetime stats (SaveProfile.add_stats). Kinds of crates that
+## arrived count under "delivered_<id>".
+func tally() -> Dictionary:
+	var counts: Dictionary = {
+		"legs_delivered": 1 if outcome == LegResult.Outcome.DELIVERED else 0,
+		"falls": falls,
+		"crabs": crabs,
+		"bumps": bumps,
+		"cracks": cracks,
+		"pulls": pulls,
+		"fished": crew.fished,
+		"honks": honks,
+		"calls": calls,
+		"best_streak": rhythm.best_streak,
+	}
+	if outcome == LegResult.Outcome.DELIVERED:
+		for crate: CrateState in cargo.crates:
+			if crate.is_aboard():
+				var key: String = "delivered_" + CrateDefs.IDS[crate.type]
+				counts[key] = Loose.number(counts, key) + 1
+		if cargo.aboard_count() == cargo.crates.size():
+			counts["full_loads"] = 1
+		if hull_lost <= 0.0:
+			counts["clean_legs"] = 1
+	return counts
 
 
 func _new_bot(seat: int) -> RowBot:
@@ -276,6 +317,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 		var input: PlayerInput = inputs[member.slot]
 		if input.honk != member.last_honk:
 			member.last_honk = input.honk
+			honks += 1 if phase == Phase.RIVER else 0
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
 			for bot: RowBot in _bots:
@@ -321,6 +363,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
 	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
+	hull_lost += boat.damage
 	bilge.add(boat.damage * Bilge.PER_DAMAGE + boat.landing * Bilge.PER_LANDING)
 	bilge.step()
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
@@ -329,6 +372,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		bumps += 1
 		events.append(SimEvent.create(SimEvent.Type.BUMP, -1, boat.bump, boat.bump_point))
 	if boat.went_over:
+		falls += 1
 		events.append(SimEvent.create(SimEvent.Type.FALLS, -1, 0.0, boat.position))
 	if boat.landing > 0.0:
 		events.append(SimEvent.create(SimEvent.Type.LAND, -1, boat.landing, boat.position))
@@ -338,6 +382,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	cargo.step(boat, river, spec, knock, spin, spin - old_turn, bilge.grip())
 	CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng)
 	crew.step(inputs, boat, river, cargo, false, knock, bilge)
+	for event: SimEvent in crew.events:
+		pulls += 1 if event.type == SimEvent.Type.PULL else 0
 	rhythm.step()
 	if _next_bridge < river.bridges.size() and boat.position.y >= river.bridges[_next_bridge]:
 		_next_bridge += 1
@@ -426,7 +472,8 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 	for member: CrewMember in crew.members:
 		alone = alone and member.state != CrewMember.State.SEATED
 	# Ducks tell each other what they see, people have to say it.
-	var ducks_see: bool = _fog < 0 or seat_owner[wisp_seat] < 0
+	var guide: bool = DifficultyDefs.ducks_guide(difficulty)
+	var ducks_see: bool = _fog < 0 or seat_owner[wisp_seat] < 0 or guide
 	var steer: float = steer_hint() if ducks_see else 0.0
 	for seat: int in oars.size():
 		var oar: OarSim = oars[seat]
@@ -442,6 +489,9 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 		else:
 			var bot: RowBot = _bots[seat]
 			bot.alone = alone
+			if guide:
+				# On the gentle river the ducks keep their heads.
+				bot.focus = maxf(bot.focus, GUIDE_FOCUS)
 			bot.beat_tick = river_ticks
 			var ready: bool = oar.phase == OarSim.Phase.READY
 			var power: float = bot.decide(lead_started, lead_bracing, steer, _rng, ready)
@@ -460,6 +510,7 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 	match change:
 		OarSim.Change.STARTED:
 			events.append(SimEvent.create(SimEvent.Type.STROKE, seat, float(oar.direction), at))
+			oar.boost = spec.off_beat
 			var partner: int = rhythm.stroke_started(seat, tick)
 			if partner >= 0:
 				oar.boost = OarSim.sync_boost(rhythm.streak)

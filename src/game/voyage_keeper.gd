@@ -8,6 +8,12 @@ var is_crew: bool = false
 
 ## True when the finished voyage earned more than any before.
 var is_best: bool = false
+## Logbook entries (AchievementDefs ids) and boats (HullDefs ids) the voyage unlocked.
+var new_achievements: PackedStringArray = PackedStringArray()
+var new_boats: PackedStringArray = PackedStringArray()
+## A daily river: the best score of the day so far, and whether this voyage set it.
+var daily_best: int = 0
+var is_daily_best: bool = false
 
 var _recorded: bool = false
 
@@ -39,8 +45,30 @@ func finish(state: Dictionary) -> PackedStringArray:
 		return fresh
 	_recorded = true
 	var full: bool = Platform.entitlements.is_full_game()
-	var before: PackedStringArray = HatDefs.unlocked(SaveProfile.stats(Save.data), full)
+	var stats_before: Dictionary = SaveProfile.stats(Save.data)
+	var before: PackedStringArray = HatDefs.unlocked(stats_before, full)
+	var boats_before: PackedStringArray = HullDefs.unlocked(stats_before, full)
 	var won: bool = VoyageState.flag(state, "won") and not VoyageState.flag(state, "demo")
+	var earned: int = VoyageState.number(state, "earned")
+	var day: int = VoyageState.number(state, "day") if state.has("day") else -1
+	SaveProfile.add_stats(Save.data, VoyageState.dictionary(state, "tally"))
+	SaveProfile.add_stats(
+		Save.data,
+		SaveProfile.voyage_facts(
+			VoyageState.number(state, "river"),
+			VoyageState.number(state, "boat"),
+			VoyageState.number(state, "difficulty"),
+			won,
+			day >= 0,
+			VoyageState.number(state, "players"),
+			earned
+		)
+	)
+	if day >= 0:
+		is_daily_best = SaveProfile.record_daily(Save.data, day, earned)
+		daily_best = SaveProfile.daily_best(Save.data, day)
+		# Refused by the platform layer while the game runs as the Steam test app.
+		Platform.backend.submit_score(DailyDefs.board(day), earned)
 	is_best = SaveProfile.record_voyage(
 		Save.data,
 		VoyageState.number(state, "earned"),
@@ -50,9 +78,18 @@ func finish(state: Dictionary) -> PackedStringArray:
 		won,
 		VoyageState.number(state, "contracts")
 	)
-	for hat: String in HatDefs.unlocked(SaveProfile.stats(Save.data), full):
+	var stats_after: Dictionary = SaveProfile.stats(Save.data)
+	for hat: String in HatDefs.unlocked(stats_after, full):
 		if not before.has(hat):
 			fresh.append(hat)
+	new_boats = PackedStringArray()
+	for boat: String in HullDefs.unlocked(stats_after, full):
+		if not boats_before.has(boat):
+			new_boats.append(boat)
+	new_achievements = AchievementDefs.fresh(stats_before, stats_after)
+	for id: String in AchievementDefs.unlocked(stats_after):
+		Platform.backend.unlock_achievement(AchievementDefs.steam_name(id))
+	Platform.backend.store_stats()
 	_keep({}, [])
 	Save.save_game()
 	return fresh

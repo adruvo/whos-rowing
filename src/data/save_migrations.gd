@@ -13,8 +13,10 @@ extends RefCounted
 ## v5: rivers in saved voyages are ids, not numbers (a new river came in between);
 ##     profile gains contracts_done and crew_id; crew_voyage: {} is the voyage of the last
 ##     crew, kept by everyone aboard; last_crew: {} tells how to get back to that crew
+## v6: profile gains counts: {} (stats for the logbook), boat and difficulty (the last
+##     choice); daily: {day, best, tries} is the best score of the daily river of that day
 
-const CURRENT_VERSION: int = 5
+const CURRENT_VERSION: int = 6
 ## The rivers of version 4, whose numbers were saved.
 const V4_RIVERS: PackedStringArray = ["mellow", "gravel", "thunder"]
 
@@ -34,9 +36,12 @@ static func defaults() -> Dictionary:
 			"contracts_done": 0,
 			"hat": "captain",
 			"crew_id": "",
+			"counts": {},
+			"boat": "dinghy",
+			"difficulty": "normal",
 		},
 		"unlocked": [],
-		"daily": {},
+		"daily": {"day": -1, "best": 0, "tries": 0},
 		"voyage": {},
 		"crew_voyage": {},
 		"last_crew": {},
@@ -78,6 +83,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v3_to_v4(result)
 			4:
 				result = _v4_to_v5(result)
+			5:
+				result = _v5_to_v6(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -126,6 +133,22 @@ static func _v4_to_v5(data: Dictionary) -> Dictionary:
 			voyage["river"] = V4_RIVERS[river]
 			result["voyage"] = voyage
 	result["version"] = 5
+	return result
+
+
+static func _v5_to_v6(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	var raw: Variant = result.get("profile", {})
+	var profile: Dictionary = {}
+	if raw is Dictionary:
+		profile = raw
+	profile["counts"] = {}
+	profile["boat"] = "dinghy"
+	profile["difficulty"] = "normal"
+	result["profile"] = profile
+	# The daily of version 5 was never filled.
+	result["daily"] = {"day": -1, "best": 0, "tries": 0}
+	result["version"] = 6
 	return result
 
 

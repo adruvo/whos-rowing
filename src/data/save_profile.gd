@@ -43,15 +43,120 @@ static func _value(data: Dictionary, key: String) -> int:
 	return 0
 
 
-## Lifetime stats by name, as HatDefs reads them.
+## Lifetime stats by name, as HatDefs, HullDefs and AchievementDefs read them: the five
+## of old, every counter of the logbook and two that are counted from those.
 static func stats(data: Dictionary) -> Dictionary:
-	return {
-		"crates_delivered": _value(data, "crates_delivered"),
-		"swims": _value(data, "swims"),
-		"synced_strokes": _value(data, "synced_strokes"),
-		"voyages_won": _value(data, "voyages_won"),
-		"contracts_done": _value(data, "contracts_done"),
-	}
+	var result: Dictionary = counts(data)
+	result["crates_delivered"] = _value(data, "crates_delivered")
+	result["swims"] = _value(data, "swims")
+	result["synced_strokes"] = _value(data, "synced_strokes")
+	result["voyages_won"] = _value(data, "voyages_won")
+	result["contracts_done"] = _value(data, "contracts_done")
+	result["best_voyage"] = maxi(_value(data, "best_score"), Loose.number(result, "best_voyage"))
+	var kinds: int = 0
+	for id: String in ContractDefs.IDS:
+		kinds += 1 if Loose.number(result, "contract_" + id) > 0 else 0
+	result["contract_kinds"] = kinds
+	var rivers: int = 0
+	for id: String in RiverDefs.IDS:
+		rivers += 1 if Loose.number(result, "won_" + id) > 0 else 0
+	result["rivers_won"] = rivers
+	return result
+
+
+## The counters of the logbook (stat name to value), without the five of old.
+static func counts(data: Dictionary) -> Dictionary:
+	var raw: Variant = _profile(data).get("counts", {})
+	var result: Dictionary = {}
+	if raw is Dictionary:
+		var saved: Dictionary = raw
+		for key: Variant in saved:
+			if key is String:
+				var stat: String = key
+				result[stat] = maxi(Loose.number(saved, stat), 0)
+	return result
+
+
+## Adds counters to the logbook. Stats in AchievementDefs.MAX_STATS keep the highest value.
+static func add_stats(data: Dictionary, added: Dictionary) -> void:
+	var now: Dictionary = counts(data)
+	for key: Variant in added:
+		if not key is String:
+			continue
+		var name: String = key
+		var value: int = maxi(Loose.number(added, name), 0)
+		if AchievementDefs.MAX_STATS.has(name):
+			now[name] = maxi(Loose.number(now, name), value)
+		elif value > 0:
+			now[name] = Loose.number(now, name) + value
+	var profile: Dictionary = _profile(data)
+	profile["counts"] = now
+	data["profile"] = profile
+
+
+## What a finished voyage tells the logbook beyond its tally: which river, boat and
+## difficulty were won, a daily river, the size of the crew.
+static func voyage_facts(
+	river: int, boat: int, level: int, won: bool, daily: bool, humans: int, earned: int
+) -> Dictionary:
+	var facts: Dictionary = {"best_voyage": earned}
+	if humans >= BoatSpec.MAX_SEATS:
+		facts["crew_of_four"] = 1
+	if daily:
+		facts["daily_done"] = 1
+	if won and not daily:
+		# A daily river may be one the crew has not opened: it does not count for that river.
+		facts["won_" + RiverDefs.IDS[clampi(river, 0, RiverDefs.count() - 1)]] = 1
+	if won:
+		facts["won_" + HullDefs.id_at(boat)] = 1
+		facts["won_" + DifficultyDefs.IDS[DifficultyDefs.clamp_level(level)]] = 1
+	return facts
+
+
+## The boat picked last time (HullDefs id).
+static func boat(data: Dictionary) -> String:
+	var raw: Variant = _profile(data).get("boat", "")
+	var id: String = raw if raw is String else ""
+	return HullDefs.id_at(HullDefs.index_of(id))
+
+
+static func set_boat(data: Dictionary, id: String) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["boat"] = HullDefs.id_at(HullDefs.index_of(id))
+	data["profile"] = profile
+
+
+## The difficulty picked last time (DifficultyDefs.Level).
+static func difficulty(data: Dictionary) -> int:
+	var raw: Variant = _profile(data).get("difficulty", "")
+	var id: String = raw if raw is String else ""
+	return DifficultyDefs.index_of(id)
+
+
+static func set_difficulty(data: Dictionary, level: int) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["difficulty"] = DifficultyDefs.IDS[DifficultyDefs.clamp_level(level)]
+	data["profile"] = profile
+
+
+## Best score of the daily river of a day, 0 when it was not rowed that day.
+static func daily_best(data: Dictionary, day: int) -> int:
+	var daily: Dictionary = _child(data, "daily")
+	return Loose.number(daily, "best") if Loose.number(daily, "day") == day else 0
+
+
+static func daily_tries(data: Dictionary, day: int) -> int:
+	var daily: Dictionary = _child(data, "daily")
+	return Loose.number(daily, "tries") if Loose.number(daily, "day") == day else 0
+
+
+## Records a finished daily voyage. Returns true for a new best of that day.
+static func record_daily(data: Dictionary, day: int, score: int) -> bool:
+	var best: int = daily_best(data, day)
+	var tries: int = daily_tries(data, day)
+	var is_best: bool = score > best
+	data["daily"] = {"day": day, "best": maxi(best, score), "tries": tries + 1}
+	return is_best
 
 
 ## Adds a finished voyage to the lifetime stats. Returns true for a new best score.

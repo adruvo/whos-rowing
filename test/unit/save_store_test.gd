@@ -56,10 +56,18 @@ func test_fixture_v4_is_migrated() -> void:
 	assert_int(restored.leg_index).is_equal(1)
 
 
-func test_fixture_v5_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v5.json")
+func test_fixture_v6_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v6.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	assert_str(SaveProfile.boat(data)).is_equal("tub")
+	assert_int(SaveProfile.daily_best(data, 20437)).is_equal(540)
+
+
+func test_fixture_v5_is_migrated() -> void:
+	var store: SaveStore = _store_with("v5.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	assert_int(SaveProfile.stats(data)["contracts_done"]).is_equal(3)
 	assert_str(SaveProfile.crew_id(data)).is_equal("00112233445566778899aabb")
 	var restored: VoyageSim = VoyageSim.from_dict(SaveProfile.crew_voyage(data), 3)

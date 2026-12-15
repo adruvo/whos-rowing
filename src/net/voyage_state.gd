@@ -36,6 +36,12 @@ static func build(voyage: VoyageSim, hats: Array, names: Array) -> Dictionary:
 		"seats": leg.oars.size() if leg != null else 0,
 		"tick": leg.tick if leg != null else 0,
 		"save": voyage.to_dict() if is_yard(voyage.phase) else {},
+		"boat": voyage.boat_type,
+		"difficulty": voyage.difficulty,
+		"day": voyage.day,
+		"twist": voyage.twist,
+		"arrows": voyage.has_arrows(),
+		"tally": voyage.tally.duplicate(),
 	}
 
 

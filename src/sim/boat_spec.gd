@@ -25,11 +25,36 @@ var hull_max: float = BASE_HULL
 var sail_force: float = 0.0
 var has_anchor: bool = false
 var has_horn: bool = false
+## HullDefs index of the boat.
+var hull_type: int = 0
+## Multiplier of the drag of a blade held in the water.
+var brace_scale: float = 1.0
+## Multiplier of the hull points a hit costs (hull and difficulty).
+var damage_scale: float = 1.0
+## Push of a stroke that nobody matched (DifficultyDefs.off_beat).
+var off_beat: float = 1.0
 
 
 ## levels: ShopCatalog id to how many times it was bought. players: humans aboard.
-static func from_upgrades(levels: Dictionary, players: int) -> BoatSpec:
+## hull: HullDefs index, difficulty: DifficultyDefs.Level.
+static func from_upgrades(
+	levels: Dictionary, players: int, hull: int = 0, difficulty: int = DifficultyDefs.Level.NORMAL
+) -> BoatSpec:
 	var spec: BoatSpec = BoatSpec.new()
+	spec.hull_type = clampi(hull, 0, HullDefs.count() - 1)
+	var kind: int = spec.hull_type
+	spec.inertia_scale *= HullDefs.INERTIA[kind]
+	spec.drag_turn *= HullDefs.TURN_DRAG[kind]
+	spec.drag_sideways *= HullDefs.SIDE_DRAG[kind]
+	spec.drag_forward *= HullDefs.FORWARD_DRAG[kind]
+	spec.oar_force *= HullDefs.OAR_FORCE[kind]
+	spec.brace_scale = HullDefs.BRACE[kind]
+	spec.grip = HullDefs.GRIP[kind]
+	spec.base_mass += HullDefs.MASS[kind]
+	spec.hull_max += HullDefs.HULL[kind]
+	spec.damage_scale = HullDefs.DAMAGE[kind] * DifficultyDefs.damage(difficulty)
+	spec.off_beat = DifficultyDefs.off_beat(difficulty)
+	spec.rail_speed += DifficultyDefs.rail_bonus(difficulty)
 	spec.seat_count = clampi(maxi(players, 2) + Loose.number(levels, "spare_oar"), 2, MAX_SEATS)
 	spec.oar_force *= 1.0 + 0.18 * float(Loose.number(levels, "big_blades"))
 	# More oars are stronger together, but each one counts for a little less.

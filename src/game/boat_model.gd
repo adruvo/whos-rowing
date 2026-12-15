@@ -22,8 +22,40 @@ const SECTIONS: Array[Vector4] = [
 	Vector4(3.4, 0.7, -0.25, 0.68),
 	Vector4(4.0, 0.1, 0.05, 0.86),
 ]
+## The washtub: an oval of staves, deep, widest in the middle, round at both ends.
+const TUB_SECTIONS: Array[Vector4] = [
+	Vector4(-3.55, 0.55, -0.12, 0.92),
+	Vector4(-3.35, 0.61, -0.36, 0.90),
+	Vector4(-2.90, 1.07, -0.54, 0.87),
+	Vector4(-2.20, 1.45, -0.69, 0.84),
+	Vector4(-1.20, 1.74, -0.80, 0.82),
+	Vector4(0.00, 1.85, -0.84, 0.82),
+	Vector4(1.20, 1.74, -0.80, 0.82),
+	Vector4(2.20, 1.45, -0.69, 0.84),
+	Vector4(2.90, 1.07, -0.54, 0.87),
+	Vector4(3.35, 0.61, -0.36, 0.90),
+	Vector4(3.55, 0.55, -0.12, 0.92),
+]
+## The barge: long and flat, square ends, low sides.
+const BARGE_SECTIONS: Array[Vector4] = [
+	Vector4(-3.95, 1.3, -0.22, 0.5),
+	Vector4(-3.7, 1.45, -0.4, 0.44),
+	Vector4(-1.5, 1.5, -0.42, 0.42),
+	Vector4(1.5, 1.5, -0.42, 0.42),
+	Vector4(3.5, 1.45, -0.4, 0.44),
+	Vector4(4.05, 1.25, -0.12, 0.58),
+]
 const HULL_COLOR: Color = Color("e4572e")
 const TRIM_COLOR: Color = Color("fff1d0")
+## Paint and trim per HullDefs index, as one flat list: paint, trim, paint, trim...
+const HULL_PAINTS: PackedColorArray = [
+	Color("e4572e"),
+	Color("fff1d0"),
+	Color("b8743c"),
+	Color("4a5560"),
+	Color("2f7d5b"),
+	Color("f2c14e")
+]
 const WOOD: Color = Color("d9a066")
 const WOOD_DARK: Color = Color("9c6b3c")
 const DUCK_BLADE: Color = Color("e8c98a")
@@ -33,13 +65,22 @@ const WATER_LOW: float = 0.1
 const WATER_HIGH: float = 0.46
 
 var _oars: Array[Node3D] = []
+var _sections: Array[Vector4] = SECTIONS
+var _paint: Color = HULL_COLOR
+var _trim: Color = TRIM_COLOR
+var _kind: int = 0
 var _water: MeshInstance3D
 var _water_paint: StandardMaterial3D
 
 
 ## levels: ShopCatalog id to level, so bought parts show on the boat. players: that many
 ## blades wear the shirt colors of the crew, the ducks row with plain ones.
-func build(seat_count: int, levels: Dictionary, players: int = 1) -> void:
+## hull: HullDefs index, each boat has its own shape and paint.
+func build(seat_count: int, levels: Dictionary, players: int = 1, hull: int = 0) -> void:
+	_kind = clampi(hull, 0, HullDefs.count() - 1)
+	_sections = [SECTIONS, TUB_SECTIONS, BARGE_SECTIONS][_kind]
+	_paint = HULL_PAINTS[_kind * 2]
+	_trim = HULL_PAINTS[_kind * 2 + 1]
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -74,9 +115,9 @@ func set_water(level: float, slosh: float, color: Color) -> void:
 
 func _bilge() -> MeshInstance3D:
 	var tool: SurfaceTool = MeshKit.begin()
-	for index: int in SECTIONS.size() - 1:
-		var a: Vector4 = SECTIONS[index]
-		var b: Vector4 = SECTIONS[index + 1]
+	for index: int in _sections.size() - 1:
+		var a: Vector4 = _sections[index]
+		var b: Vector4 = _sections[index + 1]
 		var wide_a: float = maxf(a.y - 0.15, 0.0)
 		var wide_b: float = maxf(b.y - 0.15, 0.0)
 		MeshKit.quad(
@@ -137,9 +178,9 @@ func handle_position(seat: int) -> Vector3:
 
 
 func _hull(tool: SurfaceTool, plates: int) -> void:
-	for index: int in SECTIONS.size() - 1:
-		var a: Vector4 = SECTIONS[index]
-		var b: Vector4 = SECTIONS[index + 1]
+	for index: int in _sections.size() - 1:
+		var a: Vector4 = _sections[index]
+		var b: Vector4 = _sections[index + 1]
 		for side: float in [-1.0, 1.0]:
 			var out: Vector3 = Vector3(side, -0.3, 0.0)
 			var keel_a: Vector3 = Vector3(0.0, a.z, -a.x)
@@ -154,26 +195,50 @@ func _hull(tool: SurfaceTool, plates: int) -> void:
 			var in_b: Vector3 = Vector3(side * (b.y - 0.14), b.w, -b.x)
 			var deck_a: Vector3 = Vector3(side * (a.y - 0.16), DECK_Y, -a.x)
 			var deck_b: Vector3 = Vector3(side * (b.y - 0.16), DECK_Y, -b.x)
-			var plate: Color = Color("9aa5b1") if plates > 0 and index % 2 == 1 else HULL_COLOR
-			MeshKit.quad(tool, keel_a, keel_b, chine_b, chine_a, HULL_COLOR.darkened(0.25), out)
+			var plate: Color = Color("9aa5b1") if plates > 0 and index % 2 == 1 else _paint
+			var bottom: Color = _paint.darkened(0.25)
+			if _kind == 1:
+				# Staves of the tub, every other one a shade darker, and an iron hoop below.
+				plate = _paint.darkened(0.14 * float(index % 2)) if plates == 0 else plate
+				bottom = _trim
+			MeshKit.quad(tool, keel_a, keel_b, chine_b, chine_a, bottom, out)
 			MeshKit.quad(tool, chine_a, chine_b, belt_b, belt_a, plate, out)
-			MeshKit.quad(tool, belt_a, belt_b, rail_b, rail_a, TRIM_COLOR, out)
-			MeshKit.quad(tool, rail_a, rail_b, in_b, in_a, TRIM_COLOR.darkened(0.08), Vector3.UP)
+			MeshKit.quad(tool, belt_a, belt_b, rail_b, rail_a, _trim, out)
+			MeshKit.quad(tool, rail_a, rail_b, in_b, in_a, _trim.darkened(0.08), Vector3.UP)
 			MeshKit.quad(tool, in_a, in_b, deck_b, deck_a, WOOD_DARK, -out)
 			var mid_a: Vector3 = Vector3(0.0, DECK_Y, -a.x)
 			var mid_b: Vector3 = Vector3(0.0, DECK_Y, -b.x)
 			var plank: Color = WOOD.darkened(0.07 * float(index % 2))
 			MeshKit.quad(tool, mid_a, mid_b, deck_b, deck_a, plank, Vector3.UP)
-	var stern: Vector4 = SECTIONS[0]
+	var stern: Vector4 = _sections[0]
 	MeshKit.quad(
 		tool,
 		Vector3(-stern.y, stern.w, -stern.x),
 		Vector3(stern.y, stern.w, -stern.x),
 		Vector3(stern.y * 0.78, stern.z * 0.35, -stern.x),
 		Vector3(-stern.y * 0.78, stern.z * 0.35, -stern.x),
-		HULL_COLOR.darkened(0.1),
+		_paint.darkened(0.1),
 		Vector3.BACK
 	)
+	var bow: Vector4 = _sections[_sections.size() - 1]
+	if bow.y > 0.3:
+		# A blunt bow needs its own wall.
+		MeshKit.quad(
+			tool,
+			Vector3(bow.y, bow.w, -bow.x),
+			Vector3(-bow.y, bow.w, -bow.x),
+			Vector3(-bow.y * 0.78, bow.z * 0.35, -bow.x),
+			Vector3(bow.y * 0.78, bow.z * 0.35, -bow.x),
+			_paint.darkened(0.1),
+			Vector3.FORWARD
+		)
+	if _kind == 2:
+		# Bumpers of old tyres along the sides of the barge.
+		for z: float in [-2.4, 0.0, 2.4]:
+			for side: float in [-1.0, 1.0]:
+				MeshKit.blob(
+					tool, Vector3(side * 1.52, 0.2, z), Vector3(0.14, 0.26, 0.26), Color("2b2b2b")
+				)
 
 
 func _deck(tool: SurfaceTool, seat_count: int) -> void:
