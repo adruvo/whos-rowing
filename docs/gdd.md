@@ -54,7 +54,7 @@ slams into rocks and the cargo flies overboard.
 
 ## Boats
 
-Three hulls, picked before a voyage (the crew screen or the solo voyage screen). None is better,
+Five hulls, picked before a voyage (the crew screen or the solo voyage screen). None is better,
 each asks for another way of rowing:
 
 | Boat | How it rows | Opens |
@@ -62,6 +62,8 @@ each asks for another way of rowing:
 | Dinghy | turns when one side pulls, goes straight when both do | always |
 | Washtub | round and deep: every stroke spins it, only a crew in rhythm goes straight; dodges on the spot, rocks hurt it less, crates sit tight | first voyage won |
 | Barge | long, heavy, flat: strokes hardly turn it, it is steered by holding an oar in the water early; glides far, more hull, crates slide | four contracts done |
+| Racing shell | long, light, fast, but it rocks: a stroke nobody answers tips it toward that side, an answered one steadies it. Rocked over, whoever stands goes into the river and the top of every stack too. Rowers pair up and call strokes | 300 strokes in sync |
+| Log raft | logs tied together: slides sideways like on ice, so it is pointed down the river early; rocks hardly hurt it, but there is no rail, crates go over at the first shove | 15 swims |
 
 The demo rows the dinghy only.
 
@@ -118,12 +120,12 @@ passed on at once and never stored. Automated runs never open the microphone.
 
 ## Cargo
 
-Thirteen crate types with a silly label, value, mass, grip and fragility. Eight just sit
+Eighteen crate types with a silly label, value, mass, grip and fragility. Eight just sit
 there: rubber ducks, grandma's china, anvils, socks, pickles, fireworks, bees, soup. Fragile
 crates crack on hard hits and pay less. Anvils barely slide but make the boat heavy. The
 very last crate aboard is tied down, so nobody arrives with nothing.
 
-Five live (`CargoLife`), and come one at a time, from the second leg on:
+Ten live (`CargoLife`), and come one at a time, from the second leg on:
 
 | Crate | What it does | What the crew does |
 | --- | --- | --- |
@@ -132,6 +134,14 @@ Five live (`CargoLife`), and come one at a time, from the second leg on:
 | Soda | every knock adds pressure, then it shoots off | keep it still, row softly |
 | Fresh ice | melts, pays by what is left, wets the deck | be quick, bail the water |
 | Warm egg | cools down when nobody is near | keep it by a rower |
+| Live fish | gasp and lose freshness in a dry boat | leave a little water in, do not bail it all |
+| Flour | soaks up water above a low level, in the river at once | bail, keep it off a wet deck |
+| One parrot | left alone it shouts the crew's last call again; the ducks obey it | somebody minds it, the crew checks who called |
+| Hens | a spinning boat upsets them and they flap toward the rail | row straight, stand by them |
+| Honey | sticky: crates next to it hardly slide | build the load around it |
+
+Fish and flour pull the crew in two directions on the same boat: one wants water, the other
+none. The parrot makes the crew say who called.
 
 ## Water in the boat
 
@@ -158,10 +168,18 @@ half of its hull for free, so one bad leg does not doom the next.
 | Tiny sail | a small push forward, all the time | 1 |
 | Spare oar and duck | one more rubber duck rows with you | 2 |
 | Horn | your shout becomes a honk | 1 |
+| Bilge pump | water runs out by itself, slowly; a fish crew may not want it | 1 |
+| Lookout perch | whoever stands at the bow sees through the fog (fog rivers only) | 1 |
+| Bow bumpers | bow hits cost no hull and bounce the boat off | 1 |
+| Tiller | standing at the stern, holding back and left or right steers; that person does not row | 1 |
+| Boathook | crates are fished out of the water from the deck, further away | 1 |
+| Drum | the ducks row to a beat; the people have to follow the drum, not the other way round | 1 |
+| Rope ladder | swimmers are back aboard at once | 1 |
+| Icebreaker bow | the bow cuts through floes, ice costs no hull (ice rivers only) | 1 |
 
 Prices are fixed and visible. Nothing is random and nothing costs real money.
 
-Between two legs the board shows two of sixteen **contracts**: one extra goal for the next leg
+Between two legs the board shows two of twenty-five **contracts**: one extra goal for the next leg
 for a fixed pay. Taking one is free and failing costs nothing, so a weak crew is never punished
 for trying.
 
@@ -176,18 +194,27 @@ for trying.
 | Cold drinks | three blocks of ice, two arrive at half size |
 | Tower | three crates on top of each other at the finish |
 | Library run | not one call and not one honk on the river: row by looking |
-| Stern first | cross the finish backwards (from the third leg) |
+| Stern first | go backwards somewhere on the last 15 m before the finish (from the third leg); 0.3.0 asked for the finish line itself, which the current made nearly impossible |
 | Not a scratch | the hull takes no hit |
 | Polar dip | everybody aboard swims once (from the third leg) |
 | Diver | fish two crates out of the water, however they got there (from the third leg) |
 | Metronome | eight strokes in sync in a row |
 | Scenic route | take a third longer than par, without missing the day |
 | Blacksmith | three more anvils, all of them arrive |
+| Fish market | three crates of live fish, two arrive fresh |
+| Bakery | three sacks of flour, all arrive dry |
+| Henhouse | three crates of hens, all arrive |
+| Wet feet | arrive with the boat a third full of water |
+| Forward only | not one back stroke by a person |
+| Clean blades | no oar catches a crab |
+| Pirouette | turn the boat a whole circle once, and arrive |
+| Lookout | somebody stands on the deck through the last quarter of the river |
+| Not a scratch on the ice | no floe touched (ice rivers only) |
 
 ## Rivers
 
-Four rivers, each with four legs of rising difficulty: Mellow Creek, Murmur Marsh, Gravel
-Gorge, Thunder Falls. Each won voyage unlocks the next river. The seed shuffles the
+Six rivers, each with four legs of rising difficulty: Mellow Creek, Murmur Marsh, Gravel
+Gorge, Thunder Falls, Icebell Inlet, Corkscrew Run. Each won voyage unlocks the next river. The seed shuffles the
 middle segments, stretches lengths and places rocks, so a leg is never quite the same;
 host and guests build the same river from the same seed.
 
@@ -199,6 +226,19 @@ stump comes out of the fog about two boat lengths ahead. Every fog bank it picks
 so everybody leads and everybody listens. When it picks a duck, the duck quacks the way. Tested
 with bots: crews that call win, silent crews hit five to fifteen times as much.
 
+**Icebell Inlet** is the river of waiting together. Cold blue water, snow banks, pale light.
+Across the river lie doors of drifting ice that shut and open again on their own clock. A
+door that will be shut when the boat gets there has to be waited for: the crew calls stop,
+everybody back-rows or brakes at once, then rows through together when the gap opens. A crew
+that brakes on one side only turns into the ice. The ducks wait by themselves only for a lone
+rower; with friends somebody has to call. Floes cost hull, an icebreaker bow cuts through.
+
+**Corkscrew Run** is the river of counter-rowing. Warm green water, sandy banks, orange
+flowers. Whirlpools sit near the banks: they spin the boat and pull it toward the eye, and
+the lane runs past them on the far side. To get out one side rows back while the other pulls,
+against the spin, then both pull together. Crates and swimmers in the water circle the eye.
+The last leg brings a waterfall and floes too.
+
 ## Logbook
 
 Forty entries (achievements) from lifetime stats kept in the save: deliveries, rhythm, streaks,
@@ -208,17 +248,28 @@ rivers, goats, ice and eggs, a big payday. The logbook screen shows each with it
 first. The end panel names what is new in one line. Steam achievements carry the same names in
 capitals; none is sent while the game runs as the Steam test app.
 
-## Hats
+## Cosmetics
 
-Eight hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
-strokes in sync, voyages won). The pirate hat needs the full game. Hats and stats are the
+Forty things to wear or fly, all earned by play, never sold, nothing random:
+
+- 22 hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
+  strokes in sync, voyages won, calls, waterfalls, ice, honey, eggs and parrots delivered, a
+  streak, a big payday, the marsh, the ice river, every river). The pirate hat and the later
+  ones need the full game.
+- 12 paints for the whole boat: the hull's own colors and eleven more, from deliveries, legs,
+  rhythm, rivers, boats, bumped floes and a big payday.
+- 6 pennants at the stern (none, stripes, duck, skull, star, checkers) from won voyages,
+  rubber ducks, the raft, daily rivers and kinds of contracts.
+
+Paint and pennant are picked with the boat; guests see them. Cosmetics and stats are the
+only things kept between voyages, plus one saved solo voyage and one saved crew voyage. Hats and stats are the
 only things kept between voyages, plus one saved solo voyage and one saved crew voyage.
 There is no lasting power: friends of different hours can always row together.
 
 ## The next voyage
 
 The end panel says what the next voyage is good for: the river that just opened, or the
-closest hat and how much is missing. Everybody presses New voyage, guests too, and the crew is
+closest hat, paint or pennant and how much is missing. Everybody presses New voyage, guests too, and the crew is
 back at the dock without a lobby. The captain picks the river there.
 
 ## The first river

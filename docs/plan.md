@@ -7,14 +7,14 @@ should find 8 to 12 hours in the whole game.
 
 | Part | 1.0 | Now |
 | --- | --- | --- |
-| Rivers, four legs each | 6 | 4 |
-| Cargo types | 18 | 13 |
-| Hulls | 5 | 3 |
-| Add-ons in the boatyard | 18 | 10 |
-| Contracts | 25 | 16 |
+| Rivers, four legs each | 6 | 6 |
+| Cargo types | 18 | 18 |
+| Hulls | 5 | 5 |
+| Add-ons in the boatyard | 18 | 18 |
+| Contracts | 25 | 25 |
 | Difficulties | 3 | 3 |
 | Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
-| Cosmetics | 40 | 8 hats |
+| Cosmetics | 40 | 40: 22 hats, 12 paints, 6 pennants |
 | Achievements | 40 | 40, local; Steam writes wait for the own app |
 | Crew: reconnect, late join, kick, saved voyage | yes | done, see below |
 | Calls without voice, voice over Steam | yes | done, voice untested between people |
@@ -31,8 +31,39 @@ Milestones:
 2. **Reasons to come back**: daily river with one shared seed, three difficulties, two new
    hulls that row differently, 8 more contracts, own Steam app with stats and achievements.
    Before it: an evening with 2 to 4 real people on real lines.
-3. **Content**: rivers five and six, five cargo types, eight add-ons, cosmetics.
+3. **Content** (done in 0.4.0): rivers five and six, five cargo types, eight add-ons, cosmetics.
 4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
+
+## Done in the content milestone (0.4.0)
+
+Milestone 3. Every piece asks the crew to do or say something new:
+
+- **Icebell Inlet** (river 5): doors of drifting ice shut and open on a clock that host and
+  guests share (the leg's tick). A door that will be shut on arrival must be waited for: call
+  stop, brake together, row through together. Ducks wait by themselves only for a lone rower.
+- **Corkscrew Run** (river 6): whirlpools near the banks spin the boat and pull it in; one side
+  back-rows while the other pulls to get out. Crates and swimmers circle in them.
+- Two hulls: the **racing shell** rocks on every unanswered stroke and tips at the third (whoever
+  stands swims, stacks go overboard), so rowers pair up; the **log raft** slides sideways, has
+  no rail, shrugs rocks off.
+- Five cargo types: live fish (want a little water), flour (wants none), a parrot (repeats the
+  last call when alone, the ducks obey it), hens (flap in a spinning boat), honey (holds its
+  neighbours).
+- Eight add-ons: bilge pump, lookout perch (see through fog from the bow), bow bumpers, tiller
+  (a standing steerer instead of a rower), boathook, drum (ducks keep a beat the people must
+  follow), rope ladder, icebreaker bow. The yard offers the perch and the icebreaker only on
+  rivers that need them.
+- Nine contracts: fish market, bakery, henhouse, wet feet, forward only, clean blades,
+  pirouette, lookout, not a scratch on the ice.
+- 32 cosmetics (40 in all): 14 hats, 11 paints and 5 pennants, all from lifetime stats, never
+  sold, nothing random. Paint and pennant are picked with the boat and guests see them; the end
+  panel names new ones and points at the closest.
+- Fixes from 0.3.0: stern first counts backwards anywhere on the last 15 m (the current turned
+  boats back around at the line); tools now run with an in-memory local board, so the
+  "crew board" in tour screenshots no longer shows scores of the developer's own games (and
+  tools no longer write to that file); the daily river is now spread over all rivers (string hashes kept the last letter in
+  their low bits, six rivers would have shown two).
+- Save version 7 (paint, pennant), protocol 5 (roll of the shell in the snapshot).
 
 ## Done in the round "reasons to come back" (0.3.0)
 
@@ -223,6 +254,12 @@ From the second round, not repeated for this milestone:
   fog is led by a duck, which is less funny than a friend.
 - The share of lost cargo on the marsh depends a lot on the seed (0 to 7 of 8 crates with the
   same bot). Needs real players before it is tuned.
+- Icebell Inlet, Corkscrew Run, the shell, the raft and the eight add-ons were tuned with bots and
+  unit tests only. Whether waiting at a floe door is fun or only slow is not known.
+- The tiller, the perch and the drum change who does what on the boat; the bots use none of them
+  on purpose, so no test shows how a crew shares those jobs.
+- The new hats, paints and pennants are built from primitives like the rest; they read at the
+  camera distance, close up they are plain.
 
 ## Next
 
@@ -230,4 +267,4 @@ From the second round, not repeated for this milestone:
    and the new contracts were tuned with bots and unit tests only.
 2. Verify Steam guest join and invites with a second account; move to an own app id. Then the
    achievements and the daily board are written (the code is there, app 480 refuses).
-3. Milestone 3: rivers five and six, cargo, add-ons, cosmetics.
+3. Milestone 4: balance from playtests, store page, demo on Steam, Steam Deck check.

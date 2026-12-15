@@ -5,7 +5,7 @@ oar, nobody rows in rhythm. The boat spins, slams into rocks and the cargo flies
 overboard. Also playable alone with rubber duck bot rowers.
 
 Godot 4.7.2 (standard build), GDScript only, statically typed. PC (Windows, Linux).
-Status: early, four rivers playable. Design: [docs/gdd.md](docs/gdd.md), what is next and what is
+Status: early, six rivers playable. Design: [docs/gdd.md](docs/gdd.md), what is next and what is
 weak: [docs/plan.md](docs/plan.md).
 
 ## What is playable

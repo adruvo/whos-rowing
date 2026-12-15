@@ -46,15 +46,19 @@ tests run thousands of ticks in milliseconds.
 ```
 VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save dictionary
   LegSim             one leg: dock -> river -> done; collects SimEvents; makes LegSnapshot
-    River            centre line, width, current, rocks, falls, bridge (from RiverGen + seed)
+    River            centre line, width, current, rocks, falls, bridge, fog, floe doors,
+                     whirlpools (from RiverGen + seed)
     BoatSim          rigid body in 2D: oar forces at oar positions, current, drag, hits
     OarSim x seats   stroke phases; RhythmMeter finds strokes in sync
     CargoSim         crates on the dock, on deck (sliding), overboard, sunk
     CrewSim          walking, sitting, carrying, swimming, climbing, rescue
     CrewMotion       walking and swimming as pure functions, shared with the guest prediction
-    CargoLife        crates that do something: roll, hop, fizz, melt, get cold
+    CargoLife        crates that do something: roll, hop, fizz, melt, get cold, gasp,
+                     soak, shout, flap, stick
     Bilge            water in the boat: mass, grip, damage, buckets
-    RowBot           a duck at an empty seat: mood, focus and slips
+    RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
+  LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
+                     what the lookout and stern first contracts watch
   LegScoring         LegResult: cargo pay and bonuses
     Contract         the extra goal of a leg and whether it still can be met
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
@@ -85,7 +89,17 @@ the host and are shown the same way.
 
 Fog: `River` knows the fog banks, `LegSim.wisp_seat` is the one seat that sees. Only the view
 hides things (`RiverAir.sight`), the snapshot carries the seat. A guest with a changed game
-could look through the fog; among friends that is fine.
+could look through the fog; among friends that is fine. With the lookout perch the view of a
+player who stands at the bow sees too (`WorldView.perch`, from the upgrades in the state).
+
+Floes and whirlpools: `River.floe_gates` are doors of ice that open and shut on a clock
+(`River.clock`, the leg's tick, so host and guests agree without sending floes); `floes_near`
+gives the floes at any tick, `BoatSim` collides with them and `BoatCourse` predicts them.
+`River.whirls` add a swirl and a pull to `water_velocity` and a turn (`swirl_at`) to the boat.
+`LegHazards.floe_wait` says when a door will be shut on arrival; ducks of a lone rower and
+`AutoPilot` hold the boat then. The racing shell has a `roll` (in the snapshot): `LegHazards.rock`
+adds to it on an unanswered stroke, at 1 the boat tips. Add-ons are flags on `BoatSpec`
+(`has_pump`, `has_tiller`, ...) read where their rule lives.
 
 Messages (`NetSession`, formats in `NetWire`, one byte type first): HELLO, ROSTER and BYE (who is
 in, why somebody is out), PING and PONG, VOYAGE (state dictionary, reliable, on every phase
@@ -159,7 +173,9 @@ everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
 `CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
 oar, `GameHints` picks the words. `GamePanels` builds the panel of a phase.
-`BoatModel` builds one of three hull shapes. `VoyageChoice` (river or daily river, boat,
+`BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`.
+`RiverHazards` draws the floes (one MultiMesh, moved from the smoothed clock) and turns the
+whirlpools. `VoyageChoice` (river or daily river, boat,
 difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and
 `LogbookScreen` are `MenuModal`s of the main menu.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
@@ -247,7 +263,8 @@ Game code asks `owns(...)` and never calls a store SDK.
 - `SaveStore.last_status` tells what happened, `Save` turns it into a toast.
 
 To change the format: bump `CURRENT_VERSION`, add one migration step, add
-`test/fixtures/saves/vN.json` and a test. Old steps are never edited.
+`test/fixtures/saves/vN.json` and a test. Old steps are never edited. Version 7 (0.4.0) adds
+the paint and pennant of the profile.
 
 ## Settings
 
