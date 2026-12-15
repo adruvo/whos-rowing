@@ -32,6 +32,9 @@ const LEAVES: PackedColorArray = [
 	Color("e4572e"), Color("f2a93b"), Color("c8432b"), Color("ffcf5a")
 ]
 
+## The meshes are the same on every leg: built once.
+static var _meshes: Dictionary[int, ArrayMesh] = {}
+
 var _scenery: RiverScenery
 var _river: River
 ## Kind -> chunk index -> transforms and colors.
@@ -213,6 +216,12 @@ func _commit() -> void:
 
 
 static func _mesh(kind: int) -> ArrayMesh:
+	if not _meshes.has(kind):
+		_meshes[kind] = _build_mesh(kind)
+	return _meshes[kind]
+
+
+static func _build_mesh(kind: int) -> ArrayMesh:
 	var tool: SurfaceTool = MeshKit.begin()
 	match kind:
 		Kind.PEBBLE, Kind.BOULDER:
