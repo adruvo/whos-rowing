@@ -25,6 +25,9 @@ var _measure: bool = false
 var _last_usec: int = 0
 ## When the last picture was saved: the process stood still for it (tools skip that moment).
 var _shot_msec: int = -100000
+## --cheap: draws only the frames that become pictures (CI on a software renderer, where a
+## drawn frame costs over half a second). Frame times then say nothing and are not reported.
+var _cheap: bool = false
 ## --album=N: a picture every N game seconds, to read a whole session like a comic.
 var _album: float = 0.0
 var _album_wait: float = 1.0
@@ -40,6 +43,8 @@ func _ready() -> void:
 	if not port.is_empty():
 		_port = port.to_int()
 	_album = DevTools.argument(arguments, "--album").to_float()
+	_cheap = arguments.has("--cheap") and DisplayServer.get_name() != "headless"
+	RenderingServer.render_loop_enabled = not _cheap
 	_out_dir = "res://out/%s%s" % [argument, DevTools.argument(arguments, "--out")]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out_dir))
 	# Keeps Godot from importing the screenshots as project assets.
@@ -117,7 +122,7 @@ func _game() -> Game:
 
 
 func _report_frames() -> void:
-	if _frames.size() < 30:
+	if _frames.size() < 30 or _cheap:
 		return
 	var sorted: Array = Array(_frames)
 	sorted.sort()
@@ -135,6 +140,11 @@ func _report_frames() -> void:
 			% [argument, _frames.size(), total / float(_frames.size()), p95, worst, hitches, HITCH]
 		)
 	)
+	var slowest: PackedStringArray = PackedStringArray()
+	for index: int in mini(5, sorted.size()):
+		var value: float = sorted[sorted.size() - 1 - index]
+		slowest.append("%.1f" % value)
+	print("FRAMES slowest (ms): %s" % ", ".join(slowest))
 
 
 ## Real seconds, but never less than two frames: a slow machine draws a frame in half a
@@ -215,6 +225,10 @@ func _pad(button: JoyButton) -> void:
 func _shot(label: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if _cheap:
+		# Two drawn frames: the first one after a pause may still show the old screen.
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
 	_shot_index += 1
@@ -225,6 +239,7 @@ func _shot(label: String) -> void:
 	# Saving a picture takes longer than a frame. That is not a hitch of the game.
 	_last_usec = 0
 	_shot_msec = Time.get_ticks_msec()
+	RenderingServer.render_loop_enabled = not _cheap
 
 
 func _expect_scene(scene_name: String) -> void:

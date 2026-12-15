@@ -126,7 +126,8 @@ jobs:
   visual:
     name: Visual smoke playtest (screenshots)
     runs-on: ubuntu-latest
-    # The smoke run draws about two frames a second in software and takes about 14 minutes.
+    # Software rendering draws about two frames a second, so --cheap draws only the frames
+    # that become screenshots; the game itself runs every frame and every check as before.
     timeout-minutes: 25
     # Software rendering on a virtual display can be flaky, so this job informs but does
     # not block. The screenshots are uploaded for review.
@@ -156,7 +157,7 @@ jobs:
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
           godot --path . --rendering-driver opengl3 --audio-driver Dummy
-          --resolution 1280x800 -- --autoplay=smoke --demo --speed=6
+          --resolution 1280x800 -- --autoplay=smoke --demo --speed=6 --cheap
 
       - name: Upload screenshots
         if: always()
