@@ -36,6 +36,7 @@ tools\run_tests.cmd --headless       all tests, exit 0 = green (this is what CI 
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 tools\coverage_report.cmd            every non-view class must be named in a test
 tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog), PNGs in out\<scenario>
+tools\tour.cmd [WxH]                 menus of 0.3.0, both hulls, a daily river, PNGs in out\progress
 tools\first_minutes.cmd [WxH] [lang] [minutes]  a new player who rows badly, out\first
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick

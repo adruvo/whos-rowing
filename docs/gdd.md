@@ -52,6 +52,40 @@ slams into rocks and the cargo flies overboard.
   hard rowing up the river hardly holds it. Hammering the button is a bad way to row, but it
   still gets down the river.
 
+## Boats
+
+Three hulls, picked before a voyage (the crew screen or the solo voyage screen). None is better,
+each asks for another way of rowing:
+
+| Boat | How it rows | Opens |
+| --- | --- | --- |
+| Dinghy | turns when one side pulls, goes straight when both do | always |
+| Washtub | round and deep: every stroke spins it, only a crew in rhythm goes straight; dodges on the spot, rocks hurt it less, crates sit tight | first voyage won |
+| Barge | long, heavy, flat: strokes hardly turn it, it is steered by holding an oar in the water early; glides far, more hull, crates slide | four contracts done |
+
+The demo rows the dinghy only.
+
+## Difficulty
+
+Picked with the boat. Every step changes what the crew does, not only numbers:
+
+- **Gentle**: soft rocks, the yard mends the whole hull for free, and the ducks steer the boat for
+  the crew, in the fog too. For a first evening with friends who never played.
+- **Normal**: the game as described here.
+- **Wild**: no arrows on the water, so the crew reads the river itself; rocks bite harder, the yard
+  patches nothing, and a stroke that nobody matches pulls with 80 percent. Every leg pays a
+  quarter more.
+
+## Daily river
+
+One river a day (UTC), the same for every crew: river, seed, crates and one **twist** come from the
+date. Three legs, the dinghy, normal difficulty. Twists change what the crew looks after: zoo day
+(only living cargo), glass day (china, pickles, soup, eggs), heavy day (anvils and bowling balls),
+blind day (no arrows). The menu shows the twist, the own best of the day and the crew board. The
+board is one Steam leaderboard per day; while the game runs as the Steam test app nothing is
+written there and the screen says so. A crew can row the daily river too (river list of the crew
+screen).
+
 ## Crew
 
 - Stand up, walk on the deck, fall in, swim, climb back at the hull, pull a swimmer
@@ -127,10 +161,28 @@ half of its hull for free, so one bad leg does not doom the next.
 
 Prices are fixed and visible. Nothing is random and nothing costs real money.
 
-Between two legs the board shows two of eight **contracts**: one extra goal for the next leg
-for a fixed pay (china without a crack, beat the clock, nobody in the water, the whole load,
-rhythm, a zoo of goats, cold drinks, a tower of three crates). Taking one is free and failing
-costs nothing, so a weak crew is never punished for trying.
+Between two legs the board shows two of sixteen **contracts**: one extra goal for the next leg
+for a fixed pay. Taking one is free and failing costs nothing, so a weak crew is never punished
+for trying.
+
+| Contract | Goal |
+| --- | --- |
+| Handle with care | no crate gets a crack, two crates of china more |
+| Express | a little faster than par |
+| Dry socks | nobody falls in |
+| The whole load | every crate of the dock arrives |
+| Show rowers | six strokes of ten in sync |
+| Goat farm | three more goats, two arrive |
+| Cold drinks | three blocks of ice, two arrive at half size |
+| Tower | three crates on top of each other at the finish |
+| Library run | not one call and not one honk on the river: row by looking |
+| Stern first | cross the finish backwards (from the third leg) |
+| Not a scratch | the hull takes no hit |
+| Polar dip | everybody aboard swims once (from the third leg) |
+| Diver | fish two crates out of the water, however they got there (from the third leg) |
+| Metronome | eight strokes in sync in a row |
+| Scenic route | take a third longer than par, without missing the day |
+| Blacksmith | three more anvils, all of them arrive |
 
 ## Rivers
 
@@ -146,6 +198,15 @@ moon, lamps and willows as silhouettes. Those show where the banks are, never a 
 stump comes out of the fog about two boat lengths ahead. Every fog bank it picks another rower,
 so everybody leads and everybody listens. When it picks a duck, the duck quacks the way. Tested
 with bots: crews that call win, silent crews hit five to fifteen times as much.
+
+## Logbook
+
+Forty entries (achievements) from lifetime stats kept in the save: deliveries, rhythm, streaks,
+crabs, swims, friends pulled out, fished crates, calls and honks, waterfalls, bumps, clean legs,
+full loads, contracts and every kind of contract, every river, gentle and wild, each boat, daily
+rivers, goats, ice and eggs, a big payday. The logbook screen shows each with its progress, earned
+first. The end panel names what is new in one line. Steam achievements carry the same names in
+capitals; none is sent while the game runs as the Steam test app.
 
 ## Hats
 

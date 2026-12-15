@@ -9,13 +9,13 @@ should find 8 to 12 hours in the whole game.
 | --- | --- | --- |
 | Rivers, four legs each | 6 | 4 |
 | Cargo types | 18 | 13 |
-| Hulls | 5 | 1 |
+| Hulls | 5 | 3 |
 | Add-ons in the boatyard | 18 | 10 |
-| Contracts | 25 | 8 |
-| Difficulties | 3 | 1 |
-| Daily river with a crew leaderboard | yes | no |
+| Contracts | 25 | 16 |
+| Difficulties | 3 | 3 |
+| Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
 | Cosmetics | 40 | 8 hats |
-| Achievements | 40 | 0 |
+| Achievements | 40 | 40, local; Steam writes wait for the own app |
 | Crew: reconnect, late join, kick, saved voyage | yes | done, see below |
 | Calls without voice, voice over Steam | yes | done, voice untested between people |
 
@@ -33,6 +33,29 @@ Milestones:
    Before it: an evening with 2 to 4 real people on real lines.
 3. **Content**: rivers five and six, five cargo types, eight add-ons, cosmetics.
 4. **Release**: balance from playtests, store page, demo on Steam, Steam Deck check.
+
+## Done in the round "reasons to come back" (0.3.0)
+
+Milestone 2 without the own Steam app (that needs money and a decision of the owner).
+
+- Three difficulties that change the job, not only numbers: gentle (soft rocks, full repair in
+  the yard, the ducks steer, in the fog too), normal, wild (no arrows, harder rocks, no free patch,
+  strokes nobody matches pull 80 percent, legs pay a quarter more).
+- Two new hulls: the washtub (every stroke spins it, only rhythm goes straight, rocks hurt less)
+  and the barge (strokes hardly turn it, it steers by bracing, more hull, slippery deck). Each
+  has its own shape and paint. They open with the first won voyage and four contracts.
+- Daily river: river, seed, crates and a twist from the date (UTC), three legs, the same for
+  everybody. Own best of the day in the save, one leaderboard per day through the platform layer
+  (refused on app 480, the screen says so). Solo from the menu, a crew from the river list.
+- Eight more contracts: library run (no calls), stern first, not a scratch, polar dip, diver,
+  metronome, scenic route, blacksmith. The ones that turn the boat around or empty the deck wait
+  for the third leg.
+- Logbook: 40 achievements from lifetime stats, a screen with progress, one line of news on the
+  end panel. Steam names are the ids in capitals; writes stay behind the platform layer.
+- Solo voyage screen (river or daily river, boat, difficulty with a line that says what changes),
+  the same choice on the crew screen. The very first voyage still starts with one press.
+- Save version 6 (counters, last boat and difficulty, daily best), protocol 4.
+- `tools\tour.cmd` walks these screens and both hulls and rows a daily river to its end.
 
 ## Done in the crew milestone (0.2.0)
 
@@ -203,8 +226,8 @@ From the second round, not repeated for this milestone:
 
 ## Next
 
-See milestone 2 of the roadmap. First of all:
-
-1. Playtest with 2 to 4 real people over the internet, voice included.
-2. Verify Steam guest join and invites with a second account; move to an own app id.
-3. Stats and achievements on the own Steam app (none are written to app 480).
+1. Playtest with 2 to 4 real people over the internet, voice included. The hulls, the wild river
+   and the new contracts were tuned with bots and unit tests only.
+2. Verify Steam guest join and invites with a second account; move to an own app id. Then the
+   achievements and the daily board are written (the code is there, app 480 refuses).
+3. Milestone 3: rivers five and six, cargo, add-ons, cosmetics.

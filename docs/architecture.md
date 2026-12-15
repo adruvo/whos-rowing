@@ -9,7 +9,7 @@ of the game.
 ```
 src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine time.
 src/data/       Plain data and file formats: GameConfig, rivers, crates, hats, boatyard catalog,
-                save store + migrations, settings data.
+                hulls, difficulties, daily river, logbook, save store + migrations, settings.
 src/net/        NetSession (lobby roster, messages), NetTransport with EnetTransport and
                 LobbyTransport (Steam), SnapshotCodec, GameSession (how the game was started),
                 prediction and playback for guests, NetConditions (a simulated bad line).
@@ -59,6 +59,22 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     Contract         the extra goal of a leg and whether it still can be met
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
 ```
+
+Choices of a voyage live in `VoyageSim` and travel in its save dictionary and the voyage state:
+
+- `boat_type` (`HullDefs`) and `difficulty` (`DifficultyDefs`) go into `BoatSpec.from_upgrades`:
+  inertia, drag, brace strength (`brace_scale`), damage per hit (`damage_scale`), the push of a
+  stroke nobody matched (`off_beat`). `LegSim.difficulty` lets ducks steer on the gentle river.
+  `VoyageSim.has_arrows()` is published as `arrows`; the view hides the course line without it.
+- `VoyageSim.create(..., daily)` builds the daily river: `DailyDefs` turns a day number (the
+  caller reads the clock, the sim never does) into river, seed and twist. The twist replaces the
+  crate weights or takes the arrows away.
+- `LegSim.tally()` counts what the logbook wants (falls, crabs, pulls, fished crates, calls,
+  kinds of delivered crates...). `VoyageSim.tally` adds the legs up, the voyage state carries it,
+  so every machine of a crew records its own lifetime stats. `VoyageKeeper.finish` adds the
+  tally and `SaveProfile.voyage_facts` to `SaveProfile.counts`; `AchievementDefs` reads one stat
+  per entry, so an achievement needs no own save. Steam gets `unlock_achievement` and the daily
+  score through `Platform.backend`, which refuses every write on app 480.
 
 `Game` (`src/game/game.gd`) owns the `VoyageSim` when it is the host or solo. Each tick it
 collects one `PlayerInput` per human (local from `Input`, guests from the network), steps
@@ -143,6 +159,9 @@ everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
 `CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
 oar, `GameHints` picks the words. `GamePanels` builds the panel of a phase.
+`BoatModel` builds one of three hull shapes. `VoyageChoice` (river or daily river, boat,
+difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and
+`LogbookScreen` are `MenuModal`s of the main menu.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
 who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
 
