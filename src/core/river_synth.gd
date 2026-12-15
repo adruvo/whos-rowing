@@ -28,6 +28,10 @@ static func sounds() -> Dictionary[StringName, AudioStreamWAV]:
 		&"quack_sleepy": quack(0.7, 0.42, 1),
 		&"scream": crowd(470.0, 300.0, 1.0, 0.5),
 		&"hooray": crowd(330.0, 520.0, 0.6, 0.46),
+		&"boing": boing(1.0, 0.42),
+		&"boing_low": boing(0.62, 0.5),
+		&"glug": glug(0.55, 0.32, 61),
+		&"plop": plop(1.0, 0.46),
 	}
 
 
@@ -109,6 +113,45 @@ static func thunk(pitch: float, seconds: float, peak: float) -> AudioStreamWAV:
 			value += ring * loud[partial] * exp(-time * decays[partial] * pitch)
 		knock += (rng.randf_range(-1.0, 1.0) - knock) * 0.45
 		out[frame] = value + knock * 1.3 * exp(-time * 85.0)
+	return pack(out, peak)
+
+
+## A cartoon spring: a tone that wobbles fast around a falling pitch and dies away. Plays
+## when the boat bounces off something, so a knock is funny instead of only loud.
+static func boing(pitch: float, peak: float) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(0.5)
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var time: float = float(frame) / float(RATE)
+		var wobble: float = 1.0 + 0.22 * sin(TAU * 17.0 * time) * exp(-time * 3.0)
+		var freq: float = (230.0 + 260.0 * exp(-time * 9.0)) * pitch * wobble
+		phase += TAU * freq / float(RATE)
+		var tone: float = sin(phase) + 0.3 * sin(phase * 2.0)
+		out[frame] = tone * minf(time * 400.0, 1.0) * exp(-time * 6.0)
+	return pack(out, peak)
+
+
+## Somebody under water: a row of bubbles that rise in pitch, a little faster each time.
+static func glug(seconds: float, peak: float, seed_value: int) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var rng: RandomNumberGenerator = _rng(seed_value)
+	var start: float = 0.02
+	var freq: float = 260.0
+	while start < seconds - 0.08:
+		_add_bubble(out, start, freq, rng.randf_range(0.5, 0.8))
+		start += rng.randf_range(0.06, 0.11)
+		freq *= rng.randf_range(1.08, 1.2)
+	return pack(out, peak)
+
+
+## A crate dropping into the water: a short, round bloop that falls in pitch.
+static func plop(pitch: float, peak: float) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(0.22)
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var time: float = float(frame) / float(RATE)
+		phase += TAU * (520.0 * exp(-time * 14.0) + 150.0) * pitch / float(RATE)
+		out[frame] = sin(phase) * minf(time * 300.0, 1.0) * exp(-time * 16.0)
 	return pack(out, peak)
 
 

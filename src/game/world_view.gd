@@ -36,6 +36,7 @@ var _crate_height: PackedFloat32Array = PackedFloat32Array()
 var _crate_hops: Array[Hop] = []
 var _player_hops: Array[Hop] = []
 var _blades: PackedVector3Array = PackedVector3Array()
+var _shown_zones: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -172,6 +173,17 @@ func cheer(seconds: float) -> void:
 func squash_crew(amount: float) -> void:
 	for model: CharacterModel in _everyone():
 		model.squash(amount)
+
+
+## Everybody aboard rocks from side to side, the crates on deck jump.
+func wobble_crew(amount: float) -> void:
+	for model: CharacterModel in _everyone():
+		model.wobble(amount)
+	if _shown_zones.is_empty():
+		return
+	for id: int in mini(_crates.size(), _shown_zones.size()):
+		if _shown_zones[id] == CrateState.Zone.DECK:
+			_crates[id].kick(0.12 + amount * 0.25)
 
 
 ## A duck got its stroke wrong.
@@ -460,6 +472,7 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 
 
 func _render_crates(snapshot: LegSnapshot, delta: float) -> void:
+	_shown_zones = snapshot.crate_zone
 	for id: int in mini(_crates.size(), snapshot.crate_zone.size()):
 		var crate: CrateModel = _crates[id]
 		var zone: int = snapshot.crate_zone[id]

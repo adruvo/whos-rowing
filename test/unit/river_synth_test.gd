@@ -93,3 +93,21 @@ func test_sounds_are_the_same_every_time() -> void:
 	var second: Dictionary[StringName, AudioStreamWAV] = RiverSynth.sounds()
 	for sound: StringName in first:
 		assert_bool(first[sound].data == second[sound].data).is_true()
+
+
+func test_the_funny_sounds_are_there_and_short() -> void:
+	var sounds: Dictionary[StringName, AudioStreamWAV] = RiverSynth.sounds()
+	for sound: StringName in [&"boing", &"boing_low", &"glug", &"plop"]:
+		assert_bool(sounds.has(sound)).is_true()
+		assert_float(sounds[sound].get_length()).is_less(0.7)
+	# The low spring is the same sound, deeper: more samples between zero crossings.
+	assert_int(_crossings(sounds[&"boing_low"])).is_less(_crossings(sounds[&"boing"]))
+
+
+func _crossings(stream: AudioStreamWAV) -> int:
+	var samples: PackedFloat32Array = _samples(stream)
+	var count: int = 0
+	for frame: int in range(1, samples.size()):
+		if (samples[frame - 1] < 0.0) != (samples[frame] < 0.0):
+			count += 1
+	return count

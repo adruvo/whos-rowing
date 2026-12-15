@@ -45,6 +45,10 @@ var _bucket: Node3D
 var _scoop: float = 0.0
 var _signal: float = 0.0
 var _signal_way: Vector3 = Vector3.UP
+## Side to side rocking after a knock, dies away by itself.
+var _wobble: float = 0.0
+## Little stars that circle the head of somebody who was knocked out.
+var _stars: Node3D
 
 
 ## Shirt (and blade) color of a player slot, color safe when the setting asks for it.
@@ -60,6 +64,7 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 	_arms.clear()
 	_legs.clear()
 	_bucket = null
+	_stars = null
 	is_duck = duck
 	_time = float(slot) * 1.7
 	_body = Node3D.new()
@@ -95,6 +100,15 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 ## Squash and stretch kick, for landings, grabs and bumps. Positive squashes.
 func squash(amount: float = 0.35) -> void:
 	_stretch_speed -= amount * 14.0
+
+
+## Rocks the whole body from side to side for a moment, like a toy that was knocked.
+func wobble(amount: float) -> void:
+	_wobble = clampf(maxf(_wobble, amount), 0.0, 1.0)
+
+
+func is_wobbling() -> bool:
+	return _wobble > 0.02
 
 
 ## Arms up and a big grin for a moment.
@@ -133,6 +147,8 @@ func pose(
 	_face.set_mood(FaceModel.Mood.DIZZY if stunned else feels)
 	_face.animate(delta, sin(_time * 0.7) * 0.8)
 	_spring(delta)
+	_wobble = move_toward(_wobble, 0.0, delta * 1.6)
+	_show_stars(stunned, delta)
 	var wave: float = sin(_time * 12.0)
 	var lean: float = 0.0
 	var arms: float = -0.25
@@ -169,6 +185,7 @@ func pose(
 	_body.position.y = lerpf(_body.position.y, lift, minf(delta * 14.0, 1.0))
 	_body.rotation.x = lerp_angle(_body.rotation.x, lean + tilt, minf(delta * 12.0, 1.0))
 	_body.rotation.z = wave * 0.07 if moving and state == CrewMember.State.STANDING else 0.0
+	_body.rotation.z += sin(_time * 19.0) * _wobble * 0.32
 	# The head stays upright while the body leans, and shakes in panic.
 	_head.rotation.x = -_body.rotation.x * 0.55 if not stunned else 0.0
 	_head.rotation.y = sin(_time * 30.0) * 0.1 if panic else sin(_time * 0.9) * 0.12
@@ -254,6 +271,46 @@ func finish_pose(delta: float) -> void:
 	)
 
 
+func _show_stars(stunned: bool, delta: float) -> void:
+	if not stunned:
+		if _stars != null:
+			_stars.visible = false
+		return
+	if _stars == null:
+		_stars = _make_stars()
+		_head.add_child(_stars)
+	_stars.visible = true
+	_stars.rotation.y += delta * 5.0
+	_stars.position.y = 0.62 + sin(_time * 6.0) * 0.04
+
+
+func _make_stars() -> Node3D:
+	var ring: Node3D = Node3D.new()
+	var tool: SurfaceTool = MeshKit.begin()
+	for star: int in 3:
+		var angle: float = TAU * float(star) / 3.0
+		var center: Vector3 = Vector3(cos(angle) * 0.42, float(star % 2) * 0.07, sin(angle) * 0.42)
+		_star(tool, center, 0.11, Color("ffd23f") if star != 1 else Color("fff6e0"))
+	ring.add_child(MeshKit.instance(tool, false))
+	return ring
+
+
+## A flat five pointed star facing out of the ring, lit from both sides.
+static func _star(tool: SurfaceTool, center: Vector3, radius: float, color: Color) -> void:
+	var out: Vector3 = Vector3(center.x, 0.0, center.z).normalized()
+	var up: Vector3 = Vector3.UP
+	var across: Vector3 = up.cross(out)
+	for point: int in 10:
+		var a: float = TAU * float(point) / 10.0
+		var b: float = TAU * float(point + 1) / 10.0
+		var ra: float = radius if point % 2 == 0 else radius * 0.45
+		var rb: float = radius if point % 2 == 1 else radius * 0.45
+		var pa: Vector3 = center + (up * cos(a) + across * sin(a)) * ra
+		var pb: Vector3 = center + (up * cos(b) + across * sin(b)) * rb
+		MeshKit.tri(tool, center, pa, pb, color, out)
+		MeshKit.tri(tool, center, pa, pb, color.darkened(0.15), -out)
+
+
 func _make_bucket() -> Node3D:
 	var tool: SurfaceTool = MeshKit.begin()
 	MeshKit.prism(tool, Vector3.ZERO, 0.17, 0.24, 0.34, 10, Color("9aa5b1"))
@@ -266,7 +323,8 @@ func _spring(delta: float) -> void:
 	var rest: float = minf(delta, 0.05)
 	_stretch_speed += (-_stretch * SPRING - _stretch_speed * DAMPING) * rest
 	_stretch = clampf(_stretch + _stretch_speed * rest, -0.45, 0.45)
-	var tall: float = 1.0 + _stretch
+	# Breathing, so nobody stands like a statue while waiting.
+	var tall: float = 1.0 + _stretch + sin(_time * 2.3) * 0.018
 	var wide: float = 1.0 / sqrt(tall)
 	_body.scale = Vector3(wide, tall, wide) * SIZE
 

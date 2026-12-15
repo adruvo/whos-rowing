@@ -8,6 +8,10 @@ const CHEER_STREAK: int = 5
 const SLIP_KEYS: Array[String] = [
 	"", "POP_SLIP_EARLY", "POP_SLIP_LATE", "POP_SLIP_MISSED", "POP_SLIP_BACK"
 ]
+## Words for the same mishap take turns, so the tenth knock is still worth reading.
+const OUCH_KEYS: Array[String] = ["POP_OUCH", "POP_OUCH_B", "POP_OUCH_C"]
+const SPLASH_KEYS: Array[String] = ["POP_SPLASH", "POP_SPLASH_B", "POP_SPLASH_C"]
+const OVERBOARD_KEYS: Array[String] = ["POP_OVERBOARD", "POP_OVERBOARD_B"]
 
 var world: WorldView
 var hud: Hud
@@ -15,6 +19,8 @@ var calls: CrewCalls
 var my_slot: int = 0
 ## Hit-stop slows the whole engine, so only solo games use it.
 var allow_hit_stop: bool = true
+
+var _turns: Dictionary[String, int] = {}
 
 
 func _init(new_world: WorldView, new_hud: Hud) -> void:
@@ -48,8 +54,10 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
 			Audio.play_sfx(&"splash_mid", 0.15)
+			Audio.play_sfx(&"plop", 0.2)
 			world.splash(event.position, 0.9)
-			hud.pop(_crate_text(snapshot, event.who, "POP_OVERBOARD"), at, Palette.CORAL)
+			var gone: String = _crate_text(snapshot, event.who, next_key(OVERBOARD_KEYS))
+			hud.pop(gone, at, Palette.CORAL)
 		SimEvent.Type.CRATE_LOST:
 			Audio.play_sfx(&"deny")
 			hud.pop(_crate_text(snapshot, event.who, "POP_LOST"), at, Palette.negative())
@@ -67,6 +75,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"scream", 0.1)
 			world.add_shake(0.7)
 			world.squash_crew(0.8)
+			world.wobble_crew(1.0)
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
@@ -147,17 +156,26 @@ func _slip(event: SimEvent) -> void:
 		hud.pop(hud.tr(SLIP_KEYS[slip]), at, Color("fff1d0"), "slip")
 
 
+## The next of a set of words for the same thing.
+func next_key(keys: Array[String]) -> String:
+	var turn: int = _turns.get(keys[0], -1) + 1
+	_turns[keys[0]] = turn
+	return keys[turn % keys.size()]
+
+
 func _bump(event: SimEvent) -> void:
 	var power: float = clampf(event.value / 4.0, 0.15, 1.0)
 	Audio.play_sfx(&"thunk_big" if event.value > 2.4 else &"thunk", 0.15)
+	world.wobble_crew(power * 0.8)
 	if event.value > 1.2:
 		world.squash_crew(power * 0.5)
+		Audio.play_sfx(&"boing_low" if event.value > 2.4 else &"boing", 0.12)
 	world.add_shake(power)
 	world.chips(event.position, power)
 	world.splash(event.position, power * 0.9)
 	Audio.play_sfx(&"splash_small", 0.2)
 	if event.value > 2.4:
-		hud.pop(hud.tr("POP_OUCH"), world.project(event.position), Palette.CORAL)
+		hud.pop(hud.tr(next_key(OUCH_KEYS)), world.project(event.position), Palette.CORAL)
 		if allow_hit_stop:
 			HitStop.trigger(hud.get_tree(), 0.05)
 
@@ -166,8 +184,10 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 	match event.type:
 		SimEvent.Type.SPLASH:
 			Audio.play_sfx(&"splash_big", 0.1)
+			Audio.play_sfx(&"glug", 0.15)
 			world.splash(event.position, 1.3)
-			hud.pop(hud.tr("POP_SPLASH"), at, Palette.WATER)
+			world.wobble_crew(0.35)
+			hud.pop(hud.tr(next_key(SPLASH_KEYS)), at, Palette.WATER)
 		SimEvent.Type.CLIMB:
 			Audio.play_sfx(&"place", 0.1)
 			world.squash_player(event.who)
@@ -177,6 +197,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			hud.pop(hud.tr("POP_HEAVE"), at, Palette.positive())
 		SimEvent.Type.BONK:
 			Audio.play_sfx(&"thunk", 0.1)
+			Audio.play_sfx(&"boing", 0.2)
 			world.add_shake(0.5)
 			hud.pop(hud.tr("POP_BONK"), at, Palette.CORAL)
 		SimEvent.Type.RESCUE:
@@ -203,6 +224,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"thunk_big")
 			world.add_shake(1.0)
 			world.squash_crew(0.9)
+			world.wobble_crew(0.7)
 			_landing(snapshot)
 			var high: Vector2 = world.project(snapshot.boat_position, 5.6)
 			hud.pop(hud.tr("POP_LANDING"), high, Palette.ACCENT, "falls")
