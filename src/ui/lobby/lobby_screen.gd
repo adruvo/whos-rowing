@@ -25,11 +25,10 @@ var _crew: CrewList
 var _door: CrewDoor
 var _hat: OptionCycle
 var _voyage: OptionCycle
-var _rivers: OptionCycle
+var _choice: VoyageChoice
 var _cast_off: Button
 var _host_button: Button
 var _hat_ids: PackedStringArray = PackedStringArray()
-var _river_list: PackedInt32Array = PackedInt32Array()
 var _resume: Dictionary = {}
 var _closing: bool = false
 var _starting: bool = false
@@ -151,7 +150,8 @@ func cast_off() -> void:
 		return
 	_starting = true
 	var saved: Dictionary = _resume if _voyage.visible and _voyage.index == 0 else {}
-	GameSession.start_host(_session, river, saved)
+	GameSession.start_host(_session, _choice.river(), saved)
+	_choice.apply()
 	SceneRouter.go_to_game()
 
 
@@ -247,14 +247,9 @@ func _build_voyage_options() -> void:
 	_voyage.name = "Voyage"
 	_voyage.visible = can_resume
 	_voyage.selected.connect(_on_voyage_picked)
-	var won: int = SaveProfile.stats(Save.data)["voyages_won"]
-	_river_list = RiverDefs.unlocked(won, full)
-	var river_names: PackedStringArray = PackedStringArray()
-	for index: int in _river_list:
-		river_names.append(RiverDefs.name_key(index))
-	_rivers = _option("MENU_RIVER", river_names, maxi(_river_list.find(river), 0))
-	_rivers.name = "River"
-	_rivers.selected.connect(_on_river_picked)
+	_choice = VoyageChoice.new()
+	_crew_box.add_child(_choice)
+	_choice.setup(river, DailyDefs.day_of(int(Time.get_unix_time_from_system())))
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:
@@ -323,9 +318,8 @@ func _refresh() -> void:
 	var can_resume: bool = _voyage.visible
 	var row: Control = _voyage.get_parent()
 	row.visible = host and can_resume
-	var rivers: Control = _rivers.get_parent()
 	var fresh: bool = not can_resume or _voyage.index == 1
-	rivers.visible = host and fresh and _river_list.size() > 1
+	_choice.visible = host and fresh
 	if host:
 		_status.text = "LOBBY_HOSTING_ALONE" if alone else "LOBBY_HOSTING"
 	elif _session.is_joined():
@@ -434,10 +428,6 @@ func _on_kick(slot: int) -> void:
 
 func _on_voyage_picked(_index: int) -> void:
 	_refresh()
-
-
-func _on_river_picked(index: int) -> void:
-	river = _river_list[index]
 
 
 func _on_hat(index: int) -> void:

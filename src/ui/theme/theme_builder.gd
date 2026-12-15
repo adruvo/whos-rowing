@@ -170,6 +170,19 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("BadgePanel", "PanelContainer")
 	theme.set_stylebox("panel", "BadgePanel", badge)
 
+	# Cards of a list that takes focus (the logbook): the focused one gets the accent rim.
+	for focused: bool in [false, true]:
+		var rim: Color = Palette.ACCENT if focused else Color(Palette.OUTLINE, 0.5)
+		var card: StyleBoxFlat = _box(Color(Palette.BACKGROUND_DEEP, 0.72), rim, 3)
+		card.set_corner_radius_all(16)
+		card.content_margin_left = 22.0
+		card.content_margin_right = 22.0
+		card.content_margin_top = 10.0
+		card.content_margin_bottom = 12.0
+		var card_name: String = "CardFocusPanel" if focused else "CardPanel"
+		theme.set_type_variation(card_name, "PanelContainer")
+		theme.set_stylebox("panel", card_name, card)
+
 	var line: StyleBoxLine = StyleBoxLine.new()
 	line.color = Palette.OUTLINE
 	line.thickness = 2

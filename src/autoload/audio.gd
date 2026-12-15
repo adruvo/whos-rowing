@@ -162,6 +162,9 @@ func _ensure_bus(bus: StringName) -> void:
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
 		var button: BaseButton = node
+		# A button that moves to another parent enters the tree again.
+		if button.pressed.is_connected(play_ui.bind(&"ui_click")):
+			return
 		button.focus_entered.connect(play_ui.bind(&"ui_hover"))
 		button.mouse_entered.connect(play_ui.bind(&"ui_hover"))
 		button.pressed.connect(play_ui.bind(&"ui_click"))

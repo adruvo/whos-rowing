@@ -8,8 +8,9 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 static var _launch_invite_used: bool = false
 
 var _hat_ids: PackedStringArray = PackedStringArray()
-var _rivers: PackedInt32Array = PackedInt32Array()
 var _river: int = 0
+var _daily: Button
+var _logbook: Button
 
 @onready var _content: MarginContainer = %Content
 @onready var _continue: Button = %Continue
@@ -38,6 +39,7 @@ func _ready() -> void:
 	# Quit makes no sense on phones and consoles handle it themselves.
 	_quit.visible = not OS.has_feature("mobile")
 	_build_options()
+	_build_extra_buttons()
 	_build_rejoin()
 	_refresh_best_score()
 	_continue.visible = VoyageSim.can_resume(
@@ -94,15 +96,47 @@ func _build_options() -> void:
 	var hat: OptionCycle = _option("MENU_HAT", names, _hat_ids.find(SaveProfile.hat(Save.data)))
 	hat.name = "Hat"
 	hat.selected.connect(_on_hat)
-	var river_names: PackedStringArray = PackedStringArray()
 	var won: int = SaveProfile.stats(Save.data)["voyages_won"]
-	_rivers = RiverDefs.unlocked(won, full)
-	for river: int in _rivers:
-		river_names.append(RiverDefs.name_key(river))
-	if _rivers.size() > 1:
-		var picker: OptionCycle = _option("MENU_RIVER", river_names, 0)
-		picker.name = "River"
-		picker.selected.connect(_on_river)
+	var rivers: PackedInt32Array = RiverDefs.unlocked(won, full)
+	_river = rivers[rivers.size() - 1]
+
+
+## Daily river under the crew button, logbook next to the settings.
+func _build_extra_buttons() -> void:
+	_daily = Button.new()
+	_daily.name = "Daily"
+	_daily.text = "MENU_DAILY"
+	_daily.custom_minimum_size = _friends.custom_minimum_size
+	_daily.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_daily.pressed.connect(_on_daily)
+	_friends.add_sibling(_daily)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Pair"
+	row.add_theme_constant_override("separation", 12)
+	row.custom_minimum_size = Vector2(_settings.custom_minimum_size.x, 0.0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_settings.add_sibling(row)
+	var half: Vector2 = Vector2((_settings.custom_minimum_size.x - 12.0) * 0.5, 70.0)
+	_logbook = Button.new()
+	_logbook.name = "Logbook"
+	_logbook.text = "MENU_LOGBOOK"
+	_logbook.custom_minimum_size = half
+	_logbook.pressed.connect(_on_logbook)
+	row.add_child(_logbook)
+	_settings.reparent(row)
+	_settings.custom_minimum_size = half
+	# Owned like the nodes of the scene, so lookups by name find them.
+	for node: Node in [_daily, row, _logbook, _settings]:
+		node.owner = self
+	_logbook.focus_neighbor_right = _settings.get_path()
+	_settings.focus_neighbor_left = _logbook.get_path()
+	# Down from the hat and up from quit land on the left half, the way the eye reads.
+	var hat: Control = _options.find_child("Hat", true, false)
+	if hat != null:
+		hat.focus_neighbor_bottom = _logbook.get_path()
+		_logbook.focus_neighbor_top = hat.get_path()
+		_settings.focus_neighbor_top = hat.get_path()
+	_quit.focus_neighbor_top = _logbook.get_path()
 
 
 ## After a crash or a lost connection the way back to the crew is one press.
@@ -154,10 +188,6 @@ func _on_hat(index: int) -> void:
 	_backdrop.set_hat(_hat_ids[index])
 
 
-func _on_river(index: int) -> void:
-	_river = _rivers[index]
-
-
 func _on_continue() -> void:
 	Audio.play_ui(&"ui_confirm")
 	var saved: Dictionary = SaveProfile.voyage(Save.data)
@@ -166,9 +196,24 @@ func _on_continue() -> void:
 
 
 func _on_play() -> void:
-	Audio.play_ui(&"ui_confirm")
-	GameSession.start_solo(_river)
-	SceneRouter.go_to_game()
+	# The very first voyage starts at once: nothing to choose yet, and the river teaches.
+	if SaveProfile.runs(Save.data) == 0:
+		Audio.play_ui(&"ui_confirm")
+		GameSession.start_solo(_river)
+		GameSession.choose(0, DifficultyDefs.Level.NORMAL)
+		SceneRouter.go_to_game()
+		return
+	var screen: VoyageScreen = VoyageScreen.new()
+	screen.river = _river
+	UiOverlay.open(_content, screen, self)
+
+
+func _on_daily() -> void:
+	UiOverlay.open(_content, DailyScreen.new(), self)
+
+
+func _on_logbook() -> void:
+	UiOverlay.open(_content, LogbookScreen.new(), self)
 
 
 ## An invite counts wherever the player is: on the crew screen, in the settings, anywhere.
