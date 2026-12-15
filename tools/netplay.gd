@@ -19,6 +19,8 @@ const TRACK_SECONDS: float = 0.25
 const HOST_TRACK_SECONDS: float = 0.03
 ## Own input must be on screen after at most this many frames.
 const MAX_RESPONSE_FRAMES: int = 2
+## Track rows are left out for this long after a screenshot.
+const SHOT_SETTLE_MSEC: int = 600
 
 var _track: FileAccess
 var _track_wait: float = 0.0
@@ -42,6 +44,10 @@ func _process(delta: float) -> void:
 	_track_wait -= delta
 	var shown: LegSnapshot = _game().shown()
 	if _track_wait > 0.0 or shown.oar_phase.is_empty():
+		return
+	# Saving a screenshot stops this process for a moment while the other one plays on: what
+	# it shows right after is late because of the tool, not because of the network.
+	if Time.get_ticks_msec() - _shot_msec < SHOT_SETTLE_MSEC:
 		return
 	_track_wait = HOST_TRACK_SECONDS if argument == "host" else TRACK_SECONDS
 	var newest: LegSnapshot = _game().snapshot()

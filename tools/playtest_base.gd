@@ -23,6 +23,8 @@ var _port: int = EnetTransport.DEFAULT_PORT
 var _frames: PackedFloat32Array = PackedFloat32Array()
 var _measure: bool = false
 var _last_usec: int = 0
+## When the last picture was saved: the process stood still for it (tools skip that moment).
+var _shot_msec: int = -100000
 ## --album=N: a picture every N game seconds, to read a whole session like a comic.
 var _album: float = 0.0
 var _album_wait: float = 1.0
@@ -222,6 +224,7 @@ func _shot(label: String) -> void:
 		_fail("cannot save %s" % file)
 	# Saving a picture takes longer than a frame. That is not a hitch of the game.
 	_last_usec = 0
+	_shot_msec = Time.get_ticks_msec()
 
 
 func _expect_scene(scene_name: String) -> void:

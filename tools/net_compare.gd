@@ -13,6 +13,9 @@ const RECEIVED_TOLERANCE: float = 0.002
 const FAST_BOAT: float = 7.5
 const PLAYBACK_SECONDS: float = 0.2
 const MIN_COMMON_SAMPLES: int = 20
+## The host writes a row every 30 ms. A longer hole is a screenshot that stopped it (netplay
+## leaves those moments out): what it showed in between is unknown, so it is not compared.
+const HOST_HOLE_MSEC: float = 250.0
 
 var _failures: PackedStringArray = PackedStringArray()
 
@@ -64,6 +67,8 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 		if int(before[1]) != int(row[1]) or int(after[1]) != int(row[1]):
 			continue
 		if int(before[5]) != LegSim.Phase.RIVER or int(row[5]) != LegSim.Phase.RIVER:
+			continue
+		if after[0] - before[0] > HOST_HOLE_MSEC:
 			continue
 		var span: float = maxf(after[0] - before[0], 1.0)
 		var weight: float = clampf((row[0] - before[0]) / span, 0.0, 1.0)
