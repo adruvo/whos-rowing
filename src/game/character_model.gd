@@ -7,6 +7,11 @@ extends Node3D
 const SHIRTS: PackedColorArray = [
 	Color("f0413f"), Color("2fa8e0"), Color("ffb31a"), Color("9b6bf2"), Color("6cc234")
 ]
+## With the color safe palette: hues told apart with every common color blindness (after
+## Okabe and Ito), and far apart in lightness as well.
+const SAFE_SHIRTS: PackedColorArray = [
+	Color("d55e00"), Color("0072b2"), Color("f0e442"), Color("cc79a7"), Color("009e73")
+]
 const SKINS: PackedColorArray = [
 	Color("ffcf9f"), Color("a8683c"), Color("f2b483"), Color("7a4a2c"), Color("ffd9b0")
 ]
@@ -42,6 +47,12 @@ var _signal: float = 0.0
 var _signal_way: Vector3 = Vector3.UP
 
 
+## Shirt (and blade) color of a player slot, color safe when the setting asks for it.
+static func shirt_of(slot: int) -> Color:
+	var shirts: PackedColorArray = SAFE_SHIRTS if Palette.color_safe else SHIRTS
+	return shirts[posmod(slot, shirts.size())]
+
+
 func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.LATE) -> void:
 	for child: Node in get_children():
 		remove_child(child)
@@ -57,7 +68,7 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 	_head = Node3D.new()
 	_head.position.y = DUCK_HEAD_Y if duck else HEAD_Y
 	_body.add_child(_head)
-	var shirt: Color = SHIRTS[slot % SHIRTS.size()]
+	var shirt: Color = shirt_of(slot)
 	var skin: Color = DUCK_COLOR if duck else SKINS[slot % SKINS.size()]
 	var torso: SurfaceTool = MeshKit.begin()
 	var skull: SurfaceTool = MeshKit.begin()
@@ -268,6 +279,22 @@ func _person_body(tool: SurfaceTool, shirt: Color) -> void:
 		var y: float = 0.5 + 0.17 * float(stripe)
 		var wide: float = 0.345 - 0.03 * float(stripe)
 		MeshKit.prism(tool, Vector3(0.0, y, 0.0), wide, wide - 0.005, 0.07, 14, Color("fff6e0"))
+	# Belt with a brass buckle, a sailor collar on the back and a knotted neckerchief.
+	MeshKit.prism(tool, Vector3(0.0, 0.37, 0.0), 0.322, 0.33, 0.06, 16, Color("5a3a22"))
+	MeshKit.box(tool, Vector3(0.0, 0.4, -0.315), Vector3(0.1, 0.075, 0.03), Color("e8b84a"))
+	MeshKit.blob(
+		tool, Vector3(0.0, 0.8, 0.17), Vector3(0.24, 0.05, 0.16), PANTS, Basis(Vector3.RIGHT, 0.5)
+	)
+	MeshKit.prism(tool, Vector3(0.0, 0.82, 0.0), 0.2, 0.17, 0.05, 12, Color("fff6e0"))
+	MeshKit.blob(tool, Vector3(0.0, 0.78, -0.23), Vector3(0.06, 0.05, 0.04), shirt.darkened(0.3))
+	for side: float in [-1.0, 1.0]:
+		MeshKit.blob(
+			tool,
+			Vector3(side * 0.05, 0.7, -0.27),
+			Vector3(0.035, 0.08, 0.025),
+			shirt.darkened(0.3),
+			Basis(Vector3.BACK, side * 0.35)
+		)
 
 
 func _person_head(tool: SurfaceTool, skin: Color, hat: String) -> void:

@@ -139,13 +139,14 @@ func build(
 		_outriggers(tool, seat_count)
 	_deck(tool, seat_count)
 	_addons(tool, levels)
+	BoatTrim.add(tool, _kind, _sections, _paint, _trim, seat_count)
 	_pennant(tool, CosmeticDefs.PENNANTS.find(pennant))
 	add_child(MeshKit.instance(tool))
 	for seat: int in seat_count:
 		var oar: Node3D = _make_oar(
 			BoatSpec.seat_side(seat),
 			Loose.number(levels, "big_blades"),
-			CharacterModel.SHIRTS[seat] if seat < players else DUCK_BLADE
+			CharacterModel.shirt_of(seat) if seat < players else DUCK_BLADE
 		)
 		var at: Vector2 = BoatSpec.seat_position(seat)
 		oar.position = Vector3(float(BoatSpec.seat_side(seat)) * 1.42, OAR_PIVOT_Y, -at.y)
