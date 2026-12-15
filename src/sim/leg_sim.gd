@@ -75,6 +75,8 @@ var floe_hits: int = 0
 var tips: int = 0
 ## True while the boat touches a floe (for counting floe hits once each).
 var on_floe: bool = false
+## What each player did on this leg, for the crew awards.
+var crew_log: CrewLog
 ## Events of the last step.
 var events: Array[SimEvent] = []
 
@@ -114,6 +116,7 @@ func _init(
 	_duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
 	crew.setup(players)
+	crew_log = CrewLog.new(players)
 	LegHazards.fit_crew(self)
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
 	boat.position = dock_position(river)
@@ -149,6 +152,7 @@ func add_player(new_spec: BoatSpec) -> int:
 	LegHazards.fit_crew(self)
 	crew.add_member(phase == Phase.DOCK)
 	seat_owner[slot] = slot
+	crew_log.fit(slot + 1)
 	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 1.0, boat.position))
 	return slot
 
@@ -280,6 +284,7 @@ func step(inputs: Array[PlayerInput]) -> void:
 		_step_river(inputs)
 	events.append_array(cargo.events)
 	events.append_array(crew.events)
+	crew_log.read(crew.events)
 	for event: SimEvent in cargo.events:
 		if event.type == SimEvent.Type.CRATE_CRACK:
 			cracks += 1
@@ -311,33 +316,9 @@ func result() -> LegResult:
 	return scored
 
 
-## What this leg adds to the lifetime stats (SaveProfile.add_stats). Kinds of crates that
-## arrived count under "delivered_<id>".
+## What this leg adds to the lifetime stats, see LegScoring.tally.
 func tally() -> Dictionary:
-	var counts: Dictionary = {
-		"legs_delivered": 1 if outcome == LegResult.Outcome.DELIVERED else 0,
-		"falls": falls,
-		"crabs": crabs,
-		"bumps": bumps,
-		"cracks": cracks,
-		"pulls": pulls,
-		"fished": crew.fished,
-		"honks": honks,
-		"calls": calls,
-		"best_streak": rhythm.best_streak,
-		"tips": tips,
-		"floe_hits": floe_hits,
-	}
-	if outcome == LegResult.Outcome.DELIVERED:
-		for crate: CrateState in cargo.crates:
-			if crate.is_aboard():
-				var key: String = "delivered_" + CrateDefs.IDS[crate.type]
-				counts[key] = Loose.number(counts, key) + 1
-		if cargo.aboard_count() == cargo.crates.size():
-			counts["full_loads"] = 1
-		if hull_lost <= 0.0:
-			counts["clean_legs"] = 1
-	return counts
+	return LegScoring.tally(self)
 
 
 func _new_bot(seat: int) -> RowBot:
@@ -569,7 +550,13 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 				back_strokes += 1
 			var partner: int = rhythm.stroke_started(seat, tick)
 			LegHazards.rock(self, seat, partner >= 0)
+			var rower: int = -1 if is_duck_at(seat) else seat_owner[seat]
+			crew_log.add(CrewLog.Stat.STROKES, rower)
 			if partner >= 0:
+				crew_log.add(CrewLog.Stat.SYNCED, rower)
+				crew_log.add(
+					CrewLog.Stat.SYNCED, -1 if is_duck_at(partner) else seat_owner[partner]
+				)
 				oar.boost = OarSim.sync_boost(rhythm.streak)
 				oars[partner].boost = oar.boost
 				events.append(
@@ -579,6 +566,7 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 			rhythm.stroke_ended(seat)
 		OarSim.Change.CRAB:
 			crabs += 1
+			crew_log.add(CrewLog.Stat.CRABS, -1 if is_duck_at(seat) else seat_owner[seat])
 			events.append(SimEvent.create(SimEvent.Type.CRAB, seat, 0.0, at))
 
 

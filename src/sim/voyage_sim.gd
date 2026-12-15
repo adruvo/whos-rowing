@@ -38,6 +38,10 @@ var delivered: int = 0
 var loaded: int = 0
 var swims: int = 0
 var synced: int = 0
+## What each player did on the last finished leg and on the whole voyage (CrewAwards).
+## Not saved: a voyage continued another day counts from there on.
+var leg_crew: CrewLog = CrewLog.new()
+var voyage_crew: CrewLog = CrewLog.new()
 ## HullDefs index of the boat.
 var boat_type: int = 0
 var difficulty: int = DifficultyDefs.Level.NORMAL
@@ -402,6 +406,8 @@ func _finish_leg() -> void:
 	loaded += last_result.loaded
 	swims += last_result.swims
 	synced += last_result.synced
+	leg_crew = leg.crew_log
+	voyage_crew.merge(leg.crew_log)
 	hull = leg.boat.hull
 	contracts_done += 1 if last_result.contract_pay > 0 else 0
 	add_tally(leg.tally())

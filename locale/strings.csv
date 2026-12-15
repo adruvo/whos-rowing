@@ -103,6 +103,8 @@ POP_CAST_OFF,CAST OFF!,VYRÁŽAME!
 POP_HONK,HOOONK!,TÚÚÚT!
 POP_HEY,HEY!,HEJ!
 RESULT_TITLE,Delivered!,Doručené!
+RESULT_TITLE_ALL,"Delivered, every crate!","Doručené, všetky debny!"
+RESULT_TITLE_FEW,Delivered... some of it,Doručené... aspoň niečo
 RESULT_DELIVERED,{count} of {loaded} crates made it.,Dorazilo {count} z {loaded} debien.
 RESULT_CARGO,Cargo,Náklad
 RESULT_TIME,Early bird bonus,Bonus za rýchlosť
@@ -110,7 +112,7 @@ RESULT_SYNC,Rowing in sync,Veslovanie v rytme
 RESULT_DRY,Dry socks (nobody fell in),Suché ponožky (nikto nespadol)
 RESULT_TOTAL,Paid,Výplata
 RESULT_CONTINUE,To the boatyard,Do lodenice
-PANEL_WAITING,Waiting for the crew: {ready} ready,"Čaká sa na posádku, pripravení: {ready}"
+PANEL_WAITING_FOR,Waiting for {names},Čaká sa na: {names}
 SHOP_TITLE,Boatyard,Lodenica
 SHOP_CAST_OFF,Next leg,Ďalší úsek
 SHOP_OWNED,Have it,Máš
@@ -578,3 +580,27 @@ POP_OUCH_C,WHOOPS!,JAJ!
 POP_SPLASH_B,MAN OVERBOARD!,MUŽ CEZ PALUBU!
 POP_SPLASH_C,SWIM TIME!,PLAVÁRNE!
 POP_OVERBOARD_B,"Bye, {crate}!","Zbohom, {crate}!"
+RESULT_CREW,Crew awards,Ocenenia posádky
+END_CREW,Crew of the voyage,Posádka plavby
+AWARD_SWIMMER,Swimmer,Plavec
+AWARD_SWIMMER_TEXT,{count}x in the water,{count}x vo vode
+AWARD_HASTY,Hasty hands,Splašené ruky
+AWARD_HASTY_TEXT,{count}x too fast,{count}x prirýchlo
+AWARD_BRIDGE,Bridge tester,Skúšač mostov
+AWARD_BRIDGE_TEXT,{count}x bonk,{count}x bum
+AWARD_LIFEGUARD,Lifeguard,Plavčík
+AWARD_LIFEGUARD_TEXT,{count}x pulled out a friend,{count}x vytiahnutý kamarát
+AWARD_METRONOME,Metronome,Metronóm
+AWARD_METRONOME_TEXT,{count}% of strokes in time,{count} % záberov v rytme
+AWARD_ENGINE,Engine room,Strojovňa
+AWARD_ENGINE_TEXT,{count} strokes,{count} záberov
+AWARD_PORTER,Porter,Nosič
+AWARD_PORTER_TEXT,{count} crates carried,{count} prenesených debien
+AWARD_TOURIST,Enjoyed the view,Turista
+AWARD_TOURIST_TEXT,only {count} strokes,iba {count} záberov
+POP_WHO,{name}: {what},{name}: {what}
+POP_ARRIVED,WE MADE IT!,SME TU!
+POP_SUNK,BLUB BLUB...,BUBLI BUBLI...
+LOBBY_OAR_LEFT,left oar,ľavé veslo
+LOBBY_OAR_RIGHT,right oar,pravé veslo
+AWARD_YOU,You,Ty

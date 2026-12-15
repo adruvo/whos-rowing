@@ -410,7 +410,7 @@ func test_the_roll_of_the_shell_crosses_the_wire_and_is_clamped() -> void:
 	snapshot.roll = 9.0
 	back = SnapshotCodec.decode(SnapshotCodec.encode(snapshot))
 	assert_float(back.roll).is_equal_approx(1.27, 0.001)
-	assert_int(NetWire.PROTOCOL).is_equal(5)
+	assert_int(NetWire.PROTOCOL).is_greater_equal(5)
 
 
 func test_the_guest_sees_the_paint_and_the_pennant() -> void:

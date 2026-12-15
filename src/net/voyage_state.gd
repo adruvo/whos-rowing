@@ -49,6 +49,8 @@ static func build(
 		"twist": voyage.twist,
 		"arrows": voyage.has_arrows(),
 		"tally": voyage.tally.duplicate(),
+		"crew_leg": voyage.leg_crew.to_dict(),
+		"crew_voyage": voyage.voyage_crew.to_dict(),
 		"paint": CosmeticDefs.paint_or_default(paint),
 		"pennant": CosmeticDefs.pennant_or_default(pennant),
 	}

@@ -12,7 +12,7 @@ func setup(state: Dictionary) -> void:
 	name = "ResultPanel"
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
 	var result: LegResult = LegResult.from_dict(VoyageState.dictionary(state, "result"))
-	add_label("RESULT_TITLE", "HeaderLabel")
+	add_label(ResultPanel.title_key(result), "HeaderLabel").name = "Title"
 	var summary: Label = add_label(
 		tr("RESULT_DELIVERED").format({"count": result.delivered, "loaded": result.loaded}),
 		"DimLabel",
@@ -42,7 +42,17 @@ func setup(state: Dictionary) -> void:
 	_continue = add_button("RESULT_CONTINUE", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
+	_rows.append_array(add_awards(state, "crew_leg", "RESULT_CREW"))
 	refresh(state)
+
+
+## The headline says how it went: every crate, most of them, or hardly any.
+static func title_key(result: LegResult) -> String:
+	if result.loaded > 0 and result.delivered >= result.loaded:
+		return "RESULT_TITLE_ALL"
+	if result.delivered * 2 < result.loaded:
+		return "RESULT_TITLE_FEW"
+	return "RESULT_TITLE"
 
 
 func _ready() -> void:
@@ -57,7 +67,7 @@ func _ready() -> void:
 		if not is_instance_valid(row):
 			return
 		Juice.fade_in(row, 0.12)
-		Audio.play_sfx(&"coin", 0.08)
+		Audio.play_sfx(&"boing" if row.name.begins_with("Award") else &"coin", 0.08)
 
 
 func _line(key: String, coins: int) -> void:

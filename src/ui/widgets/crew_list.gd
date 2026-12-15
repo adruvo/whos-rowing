@@ -68,7 +68,8 @@ func _refresh_row(slot: int) -> void:
 	var raw_hat: Variant = entry.get("hat", 0)
 	var hat: int = raw_hat if raw_hat is int else 0
 	var hat_name: String = tr(HatDefs.name_key(HatDefs.IDS[clampi(hat, 0, HatDefs.count() - 1)]))
-	label.text = "%d.  %s  -  %s" % [slot + 1, str(entry.get("name", "")), hat_name]
+	var oar: String = tr("LOBBY_OAR_LEFT" if BoatSpec.seat_side(slot) < 0 else "LOBBY_OAR_RIGHT")
+	label.text = "%d.  %s  -  %s  -  %s" % [slot + 1, str(entry.get("name", "")), oar, hat_name]
 	if mine:
 		label.text += "  " + tr("LOBBY_YOU")
 	elif _session.is_away(slot):

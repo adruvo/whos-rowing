@@ -54,6 +54,7 @@ func setup(
 			add_label("END_DAILY_NEW_BEST", "AccentLabel").name = "DailyNewBest"
 	elif is_best:
 		add_label("END_NEW_BEST", "AccentLabel")
+	add_awards(state, "crew_voyage", "END_CREW")
 	var hats: PackedStringArray = PackedStringArray()
 	for hat: String in new_hats:
 		hats.append(tr(HatDefs.name_key(hat)))
@@ -93,10 +94,20 @@ func setup(
 func _add_news(key: String, names: PackedStringArray, node_name: String) -> void:
 	if names.is_empty():
 		return
-	var line: Label = add_label(tr(key).format({"list": ", ".join(names)}), "AccentLabel", false)
+	var line: Label = _side_label(tr(key).format({"list": ", ".join(names)}), "AccentLabel")
 	line.name = node_name
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size = Vector2(700.0, 0.0)
+
+
+## News of the voyage go in the column beside the numbers, under the crew awards.
+func _side_label(text: String, variation: String) -> Label:
+	var label: Label = Label.new()
+	label.theme_type_variation = variation
+	label.text = text
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(520.0, 0.0)
+	side_column().add_child(label)
+	return label
 
 
 ## Boat, difficulty and daily twist, when they are not the plain ones.
@@ -160,7 +171,7 @@ func _add_goal(won: bool) -> void:
 	if won and _has_opened_one(rivers, wins):
 		var river: String = tr(RiverDefs.name_key(rivers[rivers.size() - 1]))
 		var opened: String = tr("END_NEW_RIVER").format({"river": river})
-		add_label(opened, "AccentLabel", false).name = "NextGoal"
+		_side_label(opened, "AccentLabel").name = "NextGoal"
 		return
 	var goal: Dictionary = CosmeticDefs.next_goal(stats, full)
 	if goal.is_empty():
@@ -180,7 +191,7 @@ func _add_goal(won: bool) -> void:
 			}
 		)
 	)
-	var label: Label = add_label(text, "SectionLabel", false)
+	var label: Label = _side_label(text, "SectionLabel")
 	label.name = "NextGoal"
 
 

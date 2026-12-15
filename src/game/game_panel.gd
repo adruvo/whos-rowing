@@ -8,6 +8,7 @@ var panel: PanelContainer
 
 var _dim: ColorRect
 var _waiting: Label
+var _side: VBoxContainer
 
 
 func _init() -> void:
@@ -78,18 +79,111 @@ func add_row(text: String, value: String, parent: Control = null) -> Label:
 	return value_label
 
 
+## A second column beside the first one (crew awards, news), made on first use.
+func side_column(width: float = 520.0) -> VBoxContainer:
+	if _side != null:
+		return _side
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Columns"
+	row.add_theme_constant_override("separation", 40)
+	panel.remove_child(column)
+	panel.add_child(row)
+	row.add_child(column)
+	row.add_child(VSeparator.new())
+	var side: VBoxContainer = VBoxContainer.new()
+	side.name = "Side"
+	side.custom_minimum_size = Vector2(width, 0.0)
+	side.add_theme_constant_override("separation", 18)
+	row.add_child(side)
+	_side = side
+	return side
+
+
+## The crew awards of a log in the state ("crew_leg" or "crew_voyage") under a title, in a
+## column beside the panel. Returns the rows, empty when nobody earned anything.
+func add_awards(state: Dictionary, key: String, title: String) -> Array[Control]:
+	var rows: Array[Control] = []
+	var names: PackedStringArray = VoyageState.strings(state, "names")
+	var log: CrewLog = CrewLog.from_dict(VoyageState.dictionary(state, key))
+	var present: PackedInt32Array = PackedInt32Array()
+	for slot: int in mini(names.size(), log.player_count()):
+		if not VoyageState.is_set(state, "away", slot):
+			present.append(slot)
+	var found: Array[Dictionary] = CrewAwards.pick(log, present)
+	if found.is_empty():
+		return rows
+	var side: VBoxContainer = side_column()
+	var header: Label = Label.new()
+	header.theme_type_variation = &"SectionLabel"
+	header.text = title
+	side.add_child(header)
+	for entry: Dictionary in found:
+		var award: int = entry["award"]
+		var slot: int = entry["slot"]
+		var count: int = entry["count"]
+		var row: Control = _award_row(award, names[slot], slot, count)
+		row.name = "Award%d" % rows.size()
+		side.add_child(row)
+		rows.append(row)
+	return rows
+
+
+func _award_row(award: int, who: String, slot: int, count: int) -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var swatch: ColorRect = ColorRect.new()
+	swatch.color = CharacterModel.shirt_of(slot)
+	swatch.custom_minimum_size = Vector2(12.0, 0.0)
+	row.add_child(swatch)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 0)
+	row.add_child(lines)
+	var title: Label = Label.new()
+	title.theme_type_variation = &"AccentLabel"
+	title.text = CrewAwards.TITLE_KEYS[award]
+	lines.add_child(title)
+	var detail: Label = Label.new()
+	detail.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var what: String = tr(CrewAwards.DETAIL_KEYS[award]).format({"count": count})
+	var shown: String = who.left(CrewTags.LONGEST)
+	if slot == GameSession.my_slot():
+		shown = tr("AWARD_YOU") if shown.is_empty() else "%s %s" % [shown, tr("LOBBY_YOU")]
+	detail.text = "%s - %s" % [shown, what]
+	lines.add_child(detail)
+	return row
+
+
 ## Shows a new state of the voyage. Panels with more to update extend this.
 func refresh(state: Dictionary) -> void:
 	if _waiting == null:
 		return
-	var ready: String = GamePanel.ready_text(state)
-	_waiting.text = tr("PANEL_WAITING").format({"ready": ready}) if not ready.is_empty() else ""
-	_waiting.visible = not ready.is_empty()
+	var missing: String = GamePanel.waiting_names(state)
+	_waiting.text = (
+		tr("PANEL_WAITING_FOR").format({"names": missing}) if not missing.is_empty() else ""
+	)
+	_waiting.visible = not missing.is_empty()
 
 
 ## The line that says who the crew is waiting for.
 func add_waiting() -> void:
 	_waiting = add_label("", "DimLabel", false)
+
+
+## The names of the crew who are here and not ready yet, "" when alone or all are ready.
+static func waiting_names(state: Dictionary) -> String:
+	if GamePanel.ready_text(state).is_empty():
+		return ""
+	var names: PackedStringArray = VoyageState.strings(state, "names")
+	var raw: Variant = state.get("ready", [])
+	if not raw is Array:
+		return ""
+	var flags: Array = raw
+	var missing: PackedStringArray = PackedStringArray()
+	for slot: int in flags.size():
+		if VoyageState.is_set(state, "away", slot) or VoyageState.is_set(state, "ready", slot):
+			continue
+		missing.append(names[slot].left(CrewTags.LONGEST) if slot < names.size() else "?")
+	return ", ".join(missing)
 
 
 ## "2/3 ready" for crews, "" when alone.

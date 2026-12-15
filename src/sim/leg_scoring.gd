@@ -57,3 +57,32 @@ static func sync_bonus(synced: int, strokes: int) -> int:
 	var share: float = float(synced * 2) / float(strokes)
 	var part: float = clampf(inverse_lerp(SYNC_SHARE_FROM, SYNC_SHARE_FULL, share), 0.0, 1.0)
 	return roundi(part * float(SYNC_BONUS_CAP))
+
+
+## What this leg adds to the lifetime stats (SaveProfile.add_stats). Kinds of crates that
+## arrived count under "delivered_<id>".
+static func tally(leg: LegSim) -> Dictionary:
+	var counts: Dictionary = {
+		"legs_delivered": 1 if leg.outcome == LegResult.Outcome.DELIVERED else 0,
+		"falls": leg.falls,
+		"crabs": leg.crabs,
+		"bumps": leg.bumps,
+		"cracks": leg.cracks,
+		"pulls": leg.pulls,
+		"fished": leg.crew.fished,
+		"honks": leg.honks,
+		"calls": leg.calls,
+		"best_streak": leg.rhythm.best_streak,
+		"tips": leg.tips,
+		"floe_hits": leg.floe_hits,
+	}
+	if leg.outcome == LegResult.Outcome.DELIVERED:
+		for crate: CrateState in leg.cargo.crates:
+			if crate.is_aboard():
+				var key: String = "delivered_" + CrateDefs.IDS[crate.type]
+				counts[key] = Loose.number(counts, key) + 1
+		if leg.cargo.aboard_count() == leg.cargo.crates.size():
+			counts["full_loads"] = 1
+		if leg.hull_lost <= 0.0:
+			counts["clean_legs"] = 1
+	return counts
