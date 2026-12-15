@@ -6,6 +6,7 @@ signal continue_pressed
 
 var _continue: Button
 var _rows: Array[Control] = []
+var _has_awards: bool = false
 
 
 func setup(state: Dictionary) -> void:
@@ -42,7 +43,8 @@ func setup(state: Dictionary) -> void:
 	_continue = add_button("RESULT_CONTINUE", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
-	_rows.append_array(add_awards(state, "crew_leg", "RESULT_CREW"))
+	# The awards stand from the start: a column with only its title looks broken.
+	_has_awards = not add_awards(state, "crew_leg", "RESULT_CREW").is_empty()
 	refresh(state)
 
 
@@ -67,7 +69,9 @@ func _ready() -> void:
 		if not is_instance_valid(row):
 			return
 		Juice.fade_in(row, 0.12)
-		Audio.play_sfx(&"boing" if row.name.begins_with("Award") else &"coin", 0.08)
+		Audio.play_sfx(&"coin", 0.08)
+	if _has_awards:
+		Audio.play_sfx(&"boing", 0.08)
 
 
 func _line(key: String, coins: int) -> void:

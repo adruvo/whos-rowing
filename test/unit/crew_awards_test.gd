@@ -179,3 +179,19 @@ func test_the_crew_panel_names_who_is_not_ready_and_the_headline_follows_the_car
 func test_a_poor_beat_is_no_metronome() -> void:
 	var log: CrewLog = _log(1, {CrewLog.Stat.STROKES: [20], CrewLog.Stat.SYNCED: [5]})
 	assert_array(CrewAwards.pick(log, PackedInt32Array([0]))).is_empty()
+
+
+func test_the_result_panel_has_no_award_column_without_awards() -> void:
+	var voyage: VoyageSim = VoyageSim.new(0, 2, 5)
+	var state: Dictionary = VoyageState.build(voyage, [], ["Anna", "Bob"])
+	var plain: ResultPanel = auto_free(ResultPanel.new())
+	plain.setup(state)
+	assert_object(plain.find_child("Side", true, false)).is_null()
+	var log: CrewLog = _log(2, {CrewLog.Stat.SWIMS: [0, 2]})
+	state["crew_leg"] = log.to_dict()
+	var named: ResultPanel = auto_free(ResultPanel.new())
+	named.setup(state)
+	assert_object(named.find_child("Side", true, false)).is_not_null()
+	var row: Control = named.find_child("Award0", true, false)
+	assert_object(row).is_not_null()
+	assert_float(row.modulate.a).is_equal(1.0)

@@ -49,7 +49,8 @@ first:
    Hasty hands (rowed too fast), Bridge tester, Lifeguard, Metronome (at least half the strokes
    in time), Engine room, Porter and Enjoyed the view (less than half of the busiest rower).
    Mishaps first, everybody gets one before anybody gets a second; the end of a voyage names the
-   crew of the whole voyage. Fixed.
+   crew of the whole voyage. Without an award the panel keeps its single column; the awards
+   stand from the start while the pay lines fade in one by one. Fixed.
 2. **A mishap did not say whose it was.** In a crew the pops now read "Anna: TOO FAST!",
    "Bob: SPLASH!", "Cyril: BONK!", "Dana: HEAVE!" (the one who pulled), YOU for the own one. Fixed.
 3. **The finish and the sinking were never seen.** The panel covered the boat on the very tick
