@@ -214,8 +214,11 @@ static func blob(
 				tool.add_vertex(center + basis * (unit * radii))
 
 
-## A lumpy rock around the origin with radius about 1, shaped by a seed.
-static func rock(tool: SurfaceTool, seed_value: int, color: Color) -> void:
+## A lumpy rock around the origin with radius about 1, shaped by a seed. The lowest ring is
+## dark and wet; top: the color of moss or snow on the cap, transparent for bare stone.
+static func rock(
+	tool: SurfaceTool, seed_value: int, color: Color, top: Color = Color(0.0, 0.0, 0.0, 0.0)
+) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var rings: int = 3
@@ -239,10 +242,15 @@ static func rock(tool: SurfaceTool, seed_value: int, color: Color) -> void:
 			var c: Vector3 = points[(ring + 1) * sides + (side + 1) % sides]
 			var d: Vector3 = points[(ring + 1) * sides + side]
 			var shade: Color = color.lightened(0.1 * float(ring)).darkened(rng.randf() * 0.08)
+			if ring == 0:
+				shade = shade.darkened(0.28)
+			elif ring == rings - 1 and top.a > 0.0 and side % 3 != 1:
+				shade = shade.lerp(top, 0.55)
 			tri(tool, a, b, c, shade, a + b + c)
 			tri(tool, a, c, d, shade.darkened(0.05), a + c + d)
 	var cap: Vector3 = Vector3(0.0, 1.05, 0.0)
 	for side: int in sides:
 		var a: Vector3 = points[rings * sides + side]
 		var b: Vector3 = points[rings * sides + (side + 1) % sides]
-		tri(tool, a, b, cap, color.lightened(0.28), Vector3.UP)
+		var crown: Color = color.lightened(0.28) if top.a <= 0.0 else top
+		tri(tool, a, b, cap, crown, Vector3.UP)

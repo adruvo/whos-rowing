@@ -6,9 +6,11 @@ extends Node3D
 
 const WATER_SHADER: Shader = preload("res://src/game/water.gdshader")
 const FOAM_SHADER: Shader = preload("res://src/game/foam.gdshader")
-const BANK_OFFSETS: PackedFloat32Array = [-1.6, 0.4, 3.5, 12.0, 55.0, 150.0]
-const BANK_HEIGHTS: PackedFloat32Array = [-1.1, 0.3, 1.1, 1.7, 3.0, 12.0]
-const GORGE_HEIGHTS: PackedFloat32Array = [-1.1, 3.0, 7.5, 9.0, 10.0, 16.0]
+## Distances from the water's edge and heights of the bank lines. The near meadow has more
+## lines, so the ground rolls there instead of lying in one big facet.
+const BANK_OFFSETS: PackedFloat32Array = [-1.6, 0.4, 1.6, 3.5, 7.0, 12.0, 55.0, 150.0]
+const BANK_HEIGHTS: PackedFloat32Array = [-1.1, 0.3, 0.72, 1.1, 1.45, 1.7, 3.0, 12.0]
+const GORGE_HEIGHTS: PackedFloat32Array = [-1.1, 3.0, 5.6, 7.5, 8.4, 9.0, 10.0, 16.0]
 const BRIDGE_HEIGHT: float = 2.7
 const FALL_SHADER: Shader = preload("res://src/game/waterfall.gdshader")
 const FALL_CLEARING: float = 12.0
@@ -21,15 +23,19 @@ const PALETTES: PackedStringArray = [
 	"0a8fb5 48d6c9 e3bd80 7fbf45 4f9c3c a89078 3f9b46 f08c3a 9be3f5",
 	"2d4f7c 5f8fa8 8d7f78 5d8a5c 3d6a58 6b6480 6aa77a b58bc4 c9a9d6",
 	"12809c 5fd0b4 d9b47c c09a3e 9c7028 9a6b4f c9592a f2b134 ffd9a8",
-	"1565a8 4fb8e0 cfd4d8 4f9a66 2f7d5c 6d7a86 1f6b4f 3c8f8a b8d8f0",
+	"1565a8 4fb8e0 c9cfd2 3f8a5c 2a6a4e 6d7a86 1f5f48 2f7d74 a9c4d8",
 	"1f5f8b 6fb7d6 dfe7ee eef3f8 c4d4e2 8a98a8 2f6b5a e8f1f7 cfe6f5",
-	"0e7c86 3fd0c9 f1d9a0 8cc63f 5e9e3a b07b52 2e8b57 ff9f43 a6e7f0",
+	"0e7c86 3fd0c9 ecd29a b3b648 7d8c34 a8704a d4572a f2a93b ffd9b0",
 ]
 
 var palette: PackedColorArray = PackedColorArray()
 ## Marsh, lamps and the stumps in the fog, only on rivers that have fog.
 var fen: FenScenery
 var trees: MultiMesh
+## Pines, willows, leafy trees and snow on them (RiverWoods).
+var woods: RiverWoods
+## Grass, pebbles, flowers, snow and the like along the water (BankDress).
+var dress: BankDress
 
 var _river: River
 var _water_material: ShaderMaterial
@@ -69,8 +75,16 @@ func build(river: River) -> void:
 	_build_water()
 	_build_banks()
 	_build_rocks()
-	_build_trees()
+	woods = RiverWoods.new()
+	add_child(woods)
+	woods.build(self, river)
+	trees = woods.trees
 	_build_props()
+	dress = null
+	if not _is_fen():
+		dress = BankDress.new()
+		add_child(dress)
+		dress.build(self, river)
 	fen = null
 	if _is_fen():
 		fen = FenScenery.new()
@@ -79,7 +93,11 @@ func build(river: River) -> void:
 
 
 func _is_fen() -> bool:
-	return RiverDefs.IDS[_river.river_index] == "murmur"
+	return river_id() == "murmur"
+
+
+func river_id() -> String:
+	return RiverDefs.IDS[clampi(_river.river_index, 0, RiverDefs.IDS.size() - 1)]
 
 
 func set_motion(amount: float) -> void:
@@ -97,7 +115,8 @@ static func gorge(river: River, y: float) -> float:
 	return clampf((8.6 - river.half_width_at(y)) / 2.0, 0.0, 1.0)
 
 
-func _bank_height(offset: float, y: float) -> float:
+## Height of the bank above the water at a distance from the edge, without the bumps.
+func bank_height(offset: float, y: float) -> float:
 	var gorge: float = gorge(_river, y)
 	for index: int in range(1, BANK_OFFSETS.size()):
 		if offset <= BANK_OFFSETS[index]:
@@ -169,30 +188,65 @@ func _build_banks() -> void:
 func _bank_point(side: float, column: int, y: float) -> Vector3:
 	var offset: float = BANK_OFFSETS[column]
 	var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
-	var bump: float = 0.0
-	if column >= 2:
-		bump = (
-			(hash_of(roundi(y * 3.0) + column * 977 + int(side) * 31) - 0.5) * float(column) * 0.5
-		)
 	var gorge: float = gorge(_river, y)
-	var height: float = lerpf(BANK_HEIGHTS[column], GORGE_HEIGHTS[column], gorge) + bump
-	return Vector3(x, surface_height(_river, y) + height, -y)
+	var height: float = lerpf(BANK_HEIGHTS[column], GORGE_HEIGHTS[column], gorge)
+	return Vector3(x, surface_height(_river, y) + height + _bump(side, column, y), -y)
+
+
+func _bump(side: float, column: int, y: float) -> float:
+	if column < 2:
+		return 0.0
+	var amount: float = clampf(0.25 + BANK_OFFSETS[column] * 0.03, 0.0, 1.0)
+	return (hash_of(roundi(y * 3.0) + column * 977 + int(side) * 31) - 0.5) * amount
+
+
+## The real ground of the bank mesh at a distance from the water's edge, bumps included,
+## so things that stand on it neither float nor sink.
+func ground(side: float, offset: float, y: float) -> float:
+	var step: float = River.STEP * 2.0
+	var row: float = floorf((y + LEAD_IN) / step)
+	var y0: float = -LEAD_IN + row * step
+	var along: float = clampf((y - y0) / step, 0.0, 1.0)
+	var column: int = BANK_OFFSETS.size() - 2
+	for index: int in range(1, BANK_OFFSETS.size()):
+		if offset <= BANK_OFFSETS[index]:
+			column = index - 1
+			break
+	var across: float = clampf(
+		inverse_lerp(BANK_OFFSETS[column], BANK_OFFSETS[column + 1], offset), 0.0, 1.0
+	)
+	var near: float = lerpf(
+		_bank_point(side, column, y0).y, _bank_point(side, column + 1, y0).y, across
+	)
+	var far: float = lerpf(
+		_bank_point(side, column, y0 + step).y, _bank_point(side, column + 1, y0 + step).y, across
+	)
+	return lerpf(near, far, along)
 
 
 func _bank_color(column: int, y: float, row: int) -> Color:
-	var base: Color = palette[2]
-	if column == 0:
-		base = palette[2].darkened(0.15)
-	elif column == 1:
-		base = palette[2].lerp(palette[3], 0.6)
-	elif column == 2:
-		base = palette[3]
-	elif column == 3:
-		base = palette[3].lerp(palette[4], 0.6)
-	else:
-		base = palette[4].lerp(palette[8], 0.35)
-	var cliff: Color = palette[5].lightened(0.1 * float(column % 2))
-	base = base.lerp(cliff, gorge(_river, y) * (1.0 if column < 3 else 0.5))
+	var sand: Color = palette[2]
+	var grass: Color = palette[3]
+	var dark: Color = palette[4]
+	var bands: PackedColorArray = [
+		sand.darkened(0.2),
+		sand,
+		sand.lerp(grass, 0.65),
+		grass,
+		grass.lerp(dark, 0.35),
+		grass.lerp(dark, 0.7),
+		dark.lerp(palette[8], 0.35),
+	]
+	var base: Color = bands[clampi(column, 0, bands.size() - 1)]
+	# Patches of lighter and darker meadow that run along the river.
+	if column >= 2:
+		var patch: float = sin(y * 0.05 + float(column) * 1.3) * sin(y * 0.017 + float(column))
+		base = base.lightened(patch * 0.08) if patch > 0.0 else base.darkened(-patch * 0.08)
+	# Rock walls in layers: every band of the cliff a different stone.
+	var cliff: Color = palette[5].lightened(0.1 * float(column % 2)).darkened(
+		0.06 * float(column % 3 == 2)
+	)
+	base = base.lerp(cliff, gorge(_river, y) * (1.0 if column < 5 else 0.5))
 	return base.darkened(hash_of(row * 13 + column * 101) * 0.07)
 
 
@@ -210,7 +264,14 @@ func _build_rocks() -> void:
 	if stones.is_empty():
 		return
 	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.rock(tool, 11, palette[5].lerp(Color("8d99a6"), 0.5))
+	var caps: Dictionary[String, Color] = {
+		"mellow": Color("6f9a3a"),
+		"thunder": Color("4f8a52"),
+		"floes": Color("f4f8fc"),
+		"whirls": Color("8f9a3a")
+	}
+	var cap: Color = caps.get(river_id(), Color(0.0, 0.0, 0.0, 0.0))
+	MeshKit.rock(tool, 11, palette[5].lerp(Color("8d99a6"), 0.5), cap)
 	var rocks: MultiMesh = MultiMesh.new()
 	rocks.transform_format = MultiMesh.TRANSFORM_3D
 	rocks.mesh = MeshKit.commit(tool)
@@ -242,64 +303,6 @@ func _build_rocks() -> void:
 	foam_node.multimesh = foam
 	foam_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(foam_node)
-
-
-func _build_trees() -> void:
-	var tool: SurfaceTool = MeshKit.begin()
-	if _is_fen():
-		FenScenery.willow(tool)
-	else:
-		_pine(tool)
-	trees = MultiMesh.new()
-	trees.transform_format = MultiMesh.TRANSFORM_3D
-	trees.use_colors = true
-	trees.mesh = MeshKit.commit(tool)
-	var places: Array[Transform3D] = []
-	var colors: PackedColorArray = PackedColorArray()
-	var y: float = -LEAD_IN
-	var index: int = 0
-	while y < _river.length + LEAD_OUT:
-		for side: float in [-1.0, 1.0]:
-			index += 1
-			var offset: float = 4.5 + pow(hash_of(index * 17), 1.6) * 50.0
-			if gorge(_river, y) > 0.3 and offset < 13.0:
-				continue
-			if y > River.DOCK_Y - 9.0 and y < River.DOCK_Y + 9.0 and side < 0.0 and offset < 10.0:
-				continue
-			if offset < FALL_CLEARING and _is_near_fall(y):
-				continue
-			var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
-			var ground: float = surface_height(_river, y) + _bank_height(offset, y) - 0.2
-			var size: float = 0.9 + hash_of(index * 29 + 5) * 1.1
-			var basis: Basis = Basis(Vector3.UP, hash_of(index) * TAU).scaled(
-				Vector3(size, size * (0.9 + hash_of(index * 3) * 0.4), size)
-			)
-			places.append(Transform3D(basis, Vector3(x, ground, -y)))
-			var leaf: Color = palette[6] if hash_of(index * 41) > 0.22 else palette[7]
-			colors.append(leaf.darkened(hash_of(index * 53) * 0.18))
-		y += 2.6
-	trees.instance_count = places.size()
-	for at: int in places.size():
-		trees.set_instance_transform(at, places[at])
-		trees.set_instance_color(at, colors[at])
-	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.multimesh = trees
-	add_child(node)
-
-
-func _pine(tool: SurfaceTool) -> void:
-	MeshKit.prism(tool, Vector3.ZERO, 0.22, 0.16, 1.2, 5, Color("7a5230"))
-	MeshKit.prism(tool, Vector3(0.0, 0.9, 0.0), 1.3, 0.0, 1.9, 6, Color.WHITE)
-	MeshKit.prism(tool, Vector3(0.0, 1.9, 0.0), 1.0, 0.0, 1.7, 6, Color.WHITE.darkened(0.06), 0.5)
-	MeshKit.prism(tool, Vector3(0.0, 2.9, 0.0), 0.65, 0.0, 1.3, 6, Color.WHITE, 1.0)
-
-
-## Where the waterfall camera swings past, trees would stand in the picture.
-func _is_near_fall(y: float) -> bool:
-	for fall_y: float in _river.falls:
-		if y > fall_y - 14.0 and y < fall_y + 18.0:
-			return true
-	return false
 
 
 func _build_props() -> void:

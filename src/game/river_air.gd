@@ -1,7 +1,9 @@
 class_name RiverAir
 extends Node3D
-## Sky, light and fog. Every river has its own time of day. Inside a fog bank the picture
-## closes in, except for the rower who holds the wisp: they keep seeing the stumps, and
+## Sky, light and fog. Every river has its own time of day: a bright morning on Mellow Creek,
+## dusk in the marsh, hot afternoon in the gorge, a cool grey sky over Thunder Falls, low
+## winter sun on Icebell Inlet and golden autumn evening on Corkscrew Run. Inside a fog bank
+## the picture closes in, except for the rower who holds the wisp: they keep seeing the stumps, and
 ## have to tell the others.
 
 ## Distances from the camera where the fog starts and where it is solid.
@@ -17,9 +19,9 @@ const LIGHTS: Array[Dictionary] = [
 	{"sun": "ffedc4", "power": 0.72, "pitch": -48.0, "ambient": "dfe6f5", "fill": 0.4},
 	{"sun": "ffc7a0", "power": 0.42, "pitch": -34.0, "ambient": "a9b4e6", "fill": 0.5},
 	{"sun": "ffdcab", "power": 0.74, "pitch": -40.0, "ambient": "e6dcea", "fill": 0.4},
-	{"sun": "f4f0e2", "power": 0.7, "pitch": -50.0, "ambient": "d3e2f5", "fill": 0.4},
+	{"sun": "eef2f6", "power": 0.62, "pitch": -54.0, "ambient": "c6d6ea", "fill": 0.46},
 	{"sun": "f5f7ff", "power": 0.66, "pitch": -30.0, "ambient": "d6e3f4", "fill": 0.5},
-	{"sun": "fff0c8", "power": 0.78, "pitch": -56.0, "ambient": "e2f0e8", "fill": 0.42},
+	{"sun": "ffcf8a", "power": 0.8, "pitch": -30.0, "ambient": "f0dcc6", "fill": 0.42},
 ]
 
 var environment: Environment = Environment.new()
