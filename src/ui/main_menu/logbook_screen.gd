@@ -90,16 +90,40 @@ func _card(id: String, stats: Dictionary) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	var goal: int = AchievementDefs.goal(id)
+	var progress: int = mini(AchievementDefs.progress(id, stats), goal)
 	var mark: Label = Label.new()
+	mark.name = "Mark"
 	mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	mark.theme_type_variation = &"AccentLabel" if done else &"DimLabel"
-	mark.text = "%d / %d" % [AchievementDefs.progress(id, stats), goal]
+	mark.text = tr("MENU_LOG_EARNED") if done else "%d / %d" % [progress, goal]
 	top.add_child(mark)
 	var text: Label = Label.new()
 	text.text = AchievementDefs.description_key(id)
 	text.theme_type_variation = &"DimLabel"
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
-	if not done:
-		card.modulate = Color(1.0, 1.0, 1.0, 0.72)
+	box.add_child(_bar(float(progress) / float(maxi(goal, 1)), done))
+	if done:
+		card.self_modulate = Color(1.0, 0.93, 0.75)
+	else:
+		card.modulate = Color(1.0, 1.0, 1.0, 0.78)
 	return card
+
+
+## How far an entry is, as a thin bar: gold when earned, pale blue on the way.
+static func _bar(part: float, done: bool) -> Control:
+	var bar: Control = Control.new()
+	bar.name = "Bar"
+	bar.custom_minimum_size = Vector2(0.0, 8.0)
+	var track: ColorRect = ColorRect.new()
+	track.color = Palette.BACKGROUND_DEEP
+	track.anchor_right = 1.0
+	track.anchor_bottom = 1.0
+	bar.add_child(track)
+	var fill: ColorRect = ColorRect.new()
+	fill.name = "Fill"
+	fill.color = Palette.ACCENT if done else Palette.OUTLINE_BRIGHT
+	fill.anchor_right = clampf(part, 0.0, 1.0)
+	fill.anchor_bottom = 1.0
+	bar.add_child(fill)
+	return bar
