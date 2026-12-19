@@ -39,6 +39,31 @@ Milestones:
    0.9.3 is a fresh-eyes audit of the four player evening: who does what, and the comedy.
    0.9.4 closes what that audit left open: the crew screen, whirlpools, the boatyard, the finish.
    0.9.5 is a fresh audit of the late game, the logbook, the looks, settings, pause and the demo.
+   0.9.6 closes the three things that audit left open: the wild last legs, the demo logbook, settings.
+
+## Done in the leftovers round (0.9.6)
+
+- **The last legs on wild, measured.** `tools/leg_probe.gd` rows every leg of a river 40 to 100
+  times on its own from a fresh boat (as the late tour did) and inside whole voyages with the
+  boatyard, for a careful rower and a clumsy one (rows out of time, steers late), on wild and on
+  normal. The 1 of 8 crates of the audit came mostly from the tour: it starts at leg 3 with a
+  bare boat. Inside a voyage on wild a careful crew brings 74 % of the last cargo of Icebell
+  Inlet home (79 % on normal) and a clumsy one 40 % (37 % on normal): its last legs are as hard
+  as its first, on both difficulties. Not changed.
+  The last leg of Corkscrew Run was a cliff on every difficulty: a clumsy crew brought 92 % of
+  leg 3 home and 28 % of leg 4 on wild, 12 of 100 boats sank there and 80 of 100 voyages were
+  won (normal: 26 %, 87 won). The leg had both whirlpools and the rapids longer than any other
+  (610 m). It is now 530 m (whirlpools 110 and 100 m, rapids 70 m, falls and floes as before).
+  100 clumsy voyages after: leg 4 41 % on wild with 7 sunk and 86 won, 41 % and 90 won on
+  normal; careful on wild 60 % to 69 %, 38 to 39 of 40 won. The balance tests are unchanged.
+- **The demo logbook says what needs the full game.** Eleven entries can never be earned in the
+  demo (the other rivers, the tub and the barge, waterfalls, goats, ice, eggs, every kind of
+  contract). `AchievementDefs.needs_full_game` works them out from the demo rules (one river, two
+  legs, the dinghy, the crates of those legs); in the demo they stand last, dimmer, with "Full
+  game" instead of a count.
+- **Settings:** the voice volume row shows only while voice chat is on; "Reset controls" has
+  its label ("All keys and buttons"); every action shows its key and its pad button side by side
+  under "Keyboard" and "Gamepad", not only the device used last.
 
 ## Done in the late game round (0.9.5)
 
@@ -71,12 +96,12 @@ things, worst first:
    full game in the overlay or the browser once the game has its own app id
    (`GameConfig.STEAM_APP_ID`); on the test app 480 the toast stays. Half: needs the own app.
 8. **On wild the bots lose most of the cargo on the last legs** (1 of 8 crates on leg 4 of both
-   Icebell Inlet and Corkscrew Run, hull at 32 to 35). Wild is meant to be hard; whether this is
-   fun or unfair needs people. Open.
+   Icebell Inlet and Corkscrew Run, hull at 32 to 35). Measured and Corkscrew Run softened in 0.9.6.
 9. **The demo's logbook lists entries the demo can never earn** (Thunder Falls, the barge...)
-   without saying that they need the full game. Open.
+   without saying that they need the full game. Fixed in 0.9.6.
 10. **Settings small things**: the voice volume row stays while voice chat is off, "Reset
-    controls" sits in a row without a label, bindings show only the device used last. Open.
+    controls" sits in a row without a label, bindings show only the device used last. Fixed in
+    0.9.6.
 
 No save format or protocol change. `tools\net_test.cmd` takes a river and a leg (the crew rows
 only that leg), `tools\net_trouble.cmd` a river.

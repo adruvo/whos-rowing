@@ -220,7 +220,9 @@ leave room.
 whirlpools with their pull zone (a dashed rim at the radius of the pull, darker water inside). `VoyageChoice` (river or daily river, boat,
 difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and
 `LogbookScreen` are `MenuModal`s of the main menu. A logbook card shows "Earned" or the count and
-a thin bar of how far it is. `VoyageChoice` shows a sample of the paint (`BoatModel.HULL_PAINTS`
+a thin bar of how far it is; in the demo the entries only the full game can earn
+(`AchievementDefs.needs_full_game`, from the demo rules of rivers, legs, hulls and crates) stand
+last and say "Full game". `VoyageChoice` shows a sample of the paint (`BoatModel.HULL_PAINTS`
 for the classic one), how many paints and pennants are earned and the closest one to earn
 (`VoyageChoice.closest_look`, `CosmeticDefs.next_goal` with a kind). `PauseMenu.describe` turns
 the voyage state into the line under "Paused" (river, leg, boat, difficulty, contract).
@@ -331,7 +333,9 @@ UI bus follows SFX), window mode, vsync, UI scale (`content_scale_factor`), lang
 reduced motion, screen shake amount, color-safe palette flag and input bindings. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
 `Settings.rebind` never leaves one key on two actions: the other action gets this one's old key
-(`InputGlyphs.same_input`), and the settings screen says so in a toast.
+(`InputGlyphs.same_input`), and the settings screen says so in a toast. The screen shows the key
+and the pad button of every action side by side under "Keyboard" and "Gamepad", and the voice
+volume only while voice chat is on.
 `ui_*` actions are not rebindable so menus always work.
 
 ## UI
