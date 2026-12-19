@@ -212,6 +212,12 @@ func _client() -> void:
 		_fail("could not join the host on localhost")
 		return
 	session.conditions = conditions()
+	# The guest reads the captain's pick before the cast off.
+	await _until(func() -> bool: return not screen.plan_text().is_empty(), 10.0)
+	if screen.plan_text().is_empty():
+		_fail("the guest never saw the captain's pick")
+		return
+	print("NET %s: captain's pick %s" % [argument, screen.plan_text().replace("\n", " / ")])
 	await _shot("crew_joined")
 	await _until(func() -> bool: return _game() != null, 60.0)
 	await _wait(1.0)
@@ -221,6 +227,7 @@ func _client() -> void:
 	Engine.time_scale = _speed
 	game.set_input_source(_guest_input, _is_pressing)
 	var shots: Dictionary[String, bool] = {}
+	var heard: PackedStringArray = PackedStringArray()
 	var ended: bool = false
 	while not _failed and not ended:
 		await _wait(0.5)
@@ -236,7 +243,15 @@ func _client() -> void:
 			key = "leg%d_river" % (game.state_int("leg") + 1)
 			if newest.phase != LegSim.Phase.RIVER or progress < 0.5:
 				continue
-		elif phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP:
+		elif phase == VoyageSim.Phase.SHOP:
+			# The captain buys a part a moment after the yard opens: it must be told.
+			await _until(func() -> bool: return not _news(game).is_empty(), 4.0)
+			if not _news(game).is_empty() and not heard.has(_news(game)):
+				heard.append(_news(game))
+				shots[key] = true
+				await _shot(key)
+			game.command_ready()
+		elif phase == VoyageSim.Phase.RESULT:
 			game.command_ready()
 		else:
 			ended = true
@@ -252,8 +267,20 @@ func _client() -> void:
 		)
 	)
 	_report_response(game)
+	print("NET %s: purchases heard: %s" % [argument, " / ".join(heard)])
+	if game.state_int("buys") > 0 and heard.is_empty():
+		_fail("the captain bought a part and the guest was not told")
 	if game.state.get("won", false) != true and not _clumsy:
 		_fail("the guest should see the voyage won")
+
+
+## The purchase line of the open boatyard, "" without one.
+func _news(game: Game) -> String:
+	var panel: GamePanel = game.current_panel()
+	if panel is ShopPanel:
+		var shop: ShopPanel = panel
+		return shop.news_text()
+	return ""
 
 
 ## The guest's hands: sit down at the dock, then row along the safe lane. Reads only what

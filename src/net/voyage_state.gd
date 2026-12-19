@@ -51,6 +51,9 @@ static func build(
 		"tally": voyage.tally.duplicate(),
 		"crew_leg": voyage.leg_crew.to_dict(),
 		"crew_voyage": voyage.voyage_crew.to_dict(),
+		"buys": voyage.buys,
+		"buyer": voyage.last_buyer,
+		"bought": voyage.last_bought,
 		"paint": CosmeticDefs.paint_or_default(paint),
 		"pennant": CosmeticDefs.pennant_or_default(pennant),
 	}

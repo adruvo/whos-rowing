@@ -4,11 +4,13 @@ extends RefCounted
 ## Everything that comes in is checked, a broken packet gives an empty result.
 
 ## First byte of every packet. New ones go to the end.
-enum Message { HELLO = 1, ROSTER, VOYAGE, SNAPSHOT, INPUT, COMMAND, BYE, PING, PONG, CALL, VOICE }
+enum Message {
+	HELLO = 1, ROSTER, VOYAGE, SNAPSHOT, INPUT, COMMAND, BYE, PING, PONG, CALL, VOICE, PLAN
+}
 
 ## Both sides must have the same number. Raise it with every change of a packet, of the
 ## SnapshotCodec or of the simulation that guests predict.
-const PROTOCOL: int = 6
+const PROTOCOL: int = 7
 ## "WR". Typed packed arrays in constants are unreliable, so two numbers.
 const MAGIC_A: int = 87
 const MAGIC_B: int = 82
@@ -90,6 +92,33 @@ static func inputs(newest: int, encoded: Array[PackedByteArray]) -> PackedByteAr
 	return body
 
 
+## The inputs of an input packet, oldest first; the newest has the number in the first four
+## bytes. Empty for a packet that is too short.
+static func read_inputs(body: PackedByteArray) -> Array[PlayerInput]:
+	var inputs: Array[PlayerInput] = []
+	if body.size() < 4 + PlayerInput.SIZE:
+		return inputs
+	for index: int in mini((body.size() - 4) / PlayerInput.SIZE, INPUT_REPEATS):
+		inputs.append(PlayerInput.decode(body, 4 + index * PlayerInput.SIZE))
+	return inputs
+
+
+## Puts one packet (type byte, then body) on the peer, reliable unless is_loose. Returns the
+## bytes sent, 0 when there is no connection or the peer refused.
+static func put(peer: MultiplayerPeer, target: int, type: Message, body: PackedByteArray) -> int:
+	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return 0
+	var packet: PackedByteArray = PackedByteArray([type])
+	packet.append_array(body)
+	peer.set_target_peer(target)
+	peer.transfer_mode = (
+		MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
+		if is_loose(type)
+		else MultiplayerPeer.TRANSFER_MODE_RELIABLE
+	)
+	return packet.size() if peer.put_packet(packet) == OK else 0
+
+
 ## The clock of the sender and the measured round trips of all slots.
 static func ping(clock: int, pings: PackedInt32Array) -> PackedByteArray:
 	var body: PackedByteArray = PackedByteArray()
@@ -105,6 +134,34 @@ static func read_pings(body: PackedByteArray) -> PackedInt32Array:
 	for slot: int in mini((body.size() - 4) / 2, CrewRoster.MAX_SEATS):
 		pings.append(body.decode_u16(4 + slot * 2))
 	return pings
+
+
+## The voyage the captain picked on the crew screen, for the guests to read before it starts.
+## {"river", "boat", "level", "day" (-1 = not the daily river), "leg" (-1 = a new voyage, else
+## the saved leg it goes on from)}.
+static func plan(river: int, boat: int, level: int, day: int, leg: int) -> PackedByteArray:
+	var body: PackedByteArray = PackedByteArray()
+	body.resize(10)
+	body.encode_u8(0, clampi(river, 0, 255))
+	body.encode_u8(1, clampi(boat, 0, 255))
+	body.encode_u8(2, clampi(level, 0, 255))
+	body.encode_s32(3, day)
+	body.encode_s16(7, clampi(leg, -1, 255))
+	body.encode_u8(9, 1)
+	return body
+
+
+## The plan, every index clamped to what this build knows, or {} when it is broken.
+static func read_plan(body: PackedByteArray) -> Dictionary:
+	if body.size() != 10 or body[9] != 1:
+		return {}
+	return {
+		"river": clampi(body[0], 0, RiverDefs.count() - 1),
+		"boat": clampi(body[1], 0, HullDefs.count() - 1),
+		"level": DifficultyDefs.clamp_level(body[2]),
+		"day": maxi(body.decode_s32(3), -1),
+		"leg": clampi(body.decode_s16(7), -1, 255),
+	}
 
 
 ## A quick call. point is where it points to in the world, INF for nowhere.

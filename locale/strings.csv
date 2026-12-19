@@ -604,3 +604,6 @@ POP_SUNK,BLUB BLUB...,BUBLI BUBLI...
 LOBBY_OAR_LEFT,left oar,ľavé veslo
 LOBBY_OAR_RIGHT,right oar,pravé veslo
 AWARD_YOU,You,Ty
+LOBBY_PLAN_TITLE,The captain's pick,Kapitánov výber
+LOBBY_PLAN_WAITING,The captain is still choosing the river.,Kapitán ešte vyberá rieku.
+SHOP_BOUGHT_BY,{name} bought: {item},{name} kupuje: {item}

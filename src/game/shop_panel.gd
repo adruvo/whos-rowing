@@ -18,6 +18,8 @@ var _description: Label
 var _contract_box: VBoxContainer = VBoxContainer.new()
 var _all: GridContainer
 var _more: Button
+## Who of the crew bought what last, so a purchase is never silent.
+var _news: Label
 
 
 func setup(state: Dictionary) -> void:
@@ -64,6 +66,9 @@ func setup(state: Dictionary) -> void:
 	# The first boatyard of a voyage is enough to take in without a second list.
 	if VoyageState.number(state, "leg") > 0 or VoyageState.number(state, "river") > 0:
 		_build_contracts(VoyageState.strings(state, "offers"))
+	_news = add_label("", "AccentLabel", false)
+	_news.name = "News"
+	_news.visible = false
 	add_waiting()
 	_continue = add_button("SHOP_CAST_OFF", true)
 	_continue.name = "Continue"
@@ -78,6 +83,22 @@ func _ready() -> void:
 
 func item_button(id: String) -> Button:
 	return _buttons.get(id)
+
+
+## Somebody else of the crew bought a part: say who and make the part jump.
+func announce(text: String, id: String) -> void:
+	_news.text = text
+	_news.visible = true
+	_news.pivot_offset = _news.size * 0.5
+	Juice.punch(_news, 0.18, 0.3)
+	var button: Button = _buttons.get(id)
+	if button != null and button.is_visible_in_tree():
+		button.pivot_offset = button.size * 0.5
+		Juice.punch(button, 0.06, 0.3)
+
+
+func news_text() -> String:
+	return _news.text if _news.visible else ""
 
 
 ## The whole catalog instead of the few picks and the contracts.

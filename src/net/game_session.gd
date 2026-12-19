@@ -98,6 +98,16 @@ static func name_of(slot: int) -> String:
 	return str(net.roster[slot].get("name", ""))
 
 
+## The HatDefs id the player in slot wears, fallback without a crew (solo).
+static func hat_of(slot: int, fallback: String) -> String:
+	if net != null and mode != Mode.SOLO and slot >= 0 and slot < net.roster.size():
+		var raw: Variant = net.roster[slot].get("hat", 0)
+		if raw is int:
+			var index: int = raw
+			return HatDefs.IDS[clampi(index, 0, HatDefs.count() - 1)]
+	return fallback
+
+
 static func is_muted(slot: int) -> bool:
 	return muted.get(name_of(slot), false)
 

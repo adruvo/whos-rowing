@@ -236,6 +236,61 @@ func test_guest_joins_and_both_see_the_same_roster() -> void:
 	assert_int(_guest.roster[0]["hat"]).is_equal(6)
 
 
+func test_plan_is_read_back_clamped_and_rejects_garbage() -> void:
+	var plan: Dictionary = NetWire.read_plan(NetWire.plan(2, 1, 2, 20500, -1))
+	assert_int(plan["river"]).is_equal(2)
+	assert_int(plan["boat"]).is_equal(1)
+	assert_int(plan["level"]).is_equal(2)
+	assert_int(plan["day"]).is_equal(20500)
+	assert_int(plan["leg"]).is_equal(-1)
+	var wild: Dictionary = NetWire.read_plan(NetWire.plan(250, 250, 250, -7, 400))
+	assert_int(wild["river"]).is_equal(RiverDefs.count() - 1)
+	assert_int(wild["boat"]).is_equal(HullDefs.count() - 1)
+	assert_int(wild["level"]).is_equal(DifficultyDefs.count() - 1)
+	assert_int(wild["day"]).is_equal(-1)
+	assert_int(wild["leg"]).is_equal(255)
+	assert_dict(NetWire.read_plan(PackedByteArray([1, 2, 3]))).is_empty()
+	assert_dict(NetWire.read_plan(PackedByteArray())).is_empty()
+	var lines: PackedStringArray = VoyageChoice.describe(plan)
+	assert_int(lines.size()).is_equal(3)
+	(
+		assert_int(VoyageChoice.describe(NetWire.read_plan(NetWire.plan(0, 0, 1, -1, 3))).size())
+		. is_equal(2)
+	)
+	assert_int(VoyageChoice.describe({}).size()).is_equal(0)
+
+
+func test_the_captains_pick_reaches_guests_now_and_later() -> void:
+	await _connect_pair()
+	var heard: Array[int] = []
+	_guest.plan_changed.connect(
+		func() -> void: heard.append(NetWire.read_plan(_guest.plan_bytes).get("river", -1))
+	)
+	_host.set_plan(3, 0, 2, -1, -1)
+	await _until(func() -> bool: return not heard.is_empty())
+	assert_array(heard).is_equal([3])
+	assert_int(NetWire.read_plan(_guest.plan_bytes)["level"]).is_equal(2)
+	# Guests cannot send a plan.
+	_guest.set_plan(1, 0, 0, -1, -1)
+	await _pump(10)
+	assert_int(NetWire.read_plan(_host.plan_bytes)["river"]).is_equal(3)
+	# A guest who comes in later is told at once.
+	var late: NetSession = NetSession.new()
+	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	assert_int(late.join(transport, "Late", 1)).is_equal(OK)
+	for frame: int in 400:
+		late.poll()
+		_host.poll()
+		_guest.poll()
+		await get_tree().process_frame
+		if not late.plan_bytes.is_empty():
+			break
+	assert_int(NetWire.read_plan(late.plan_bytes).get("river", -1)).is_equal(3)
+	late.close()
+	_guest.close()
+	assert_bool(_guest.plan_bytes.is_empty()).is_true()
+
+
 func test_voyage_snapshot_input_and_commands_travel() -> void:
 	await _connect_pair()
 	var states: Array[Dictionary] = []
@@ -377,7 +432,10 @@ func test_game_session_modes() -> void:
 	GameSession.pending_state = {"phase": 0}
 	assert_int(GameSession.mode).is_equal(GameSession.Mode.CLIENT)
 	assert_int(GameSession.my_slot()).is_equal(1)
+	assert_str(GameSession.hat_of(1, "x")).is_equal(HatDefs.IDS[3])
+	assert_str(GameSession.hat_of(7, "x")).is_equal("x")
 	GameSession.leave()
+	assert_str(GameSession.hat_of(1, "x")).is_equal("x")
 	assert_bool(_guest.is_active()).is_false()
 	assert_int(GameSession.mode).is_equal(GameSession.Mode.SOLO)
 	assert_object(GameSession.net).is_null()

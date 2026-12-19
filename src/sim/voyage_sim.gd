@@ -51,6 +51,11 @@ var day: int = -1
 var twist: String = ""
 ## Lifetime stat counters this voyage adds up (LegSim.tally of every leg).
 var tally: Dictionary = {}
+## Purchases in the boatyard so far, and who bought what last, so the crew hears of it.
+## Not saved.
+var buys: int = 0
+var last_buyer: int = 0
+var last_bought: String = ""
 
 
 ## leg_limit above 0 caps the number of legs (the demo plays the first two).
@@ -179,12 +184,16 @@ func blocked_reason(id: String) -> String:
 	return ShopCatalog.blocked_reason(id, level(id), coins, hull_max() - hull_now())
 
 
-## Buys an item in the shop. Returns "" on success, else the reason as a translation key.
-func buy(id: String) -> String:
+## Buys an item in the shop for the player in slot. Returns "" on success, else the reason
+## as a translation key.
+func buy(id: String, slot: int = 0) -> String:
 	var reason: String = blocked_reason(id)
 	if not reason.is_empty():
 		return reason
 	coins -= ShopCatalog.cost(id)
+	buys += 1
+	last_buyer = clampi(slot, 0, BoatSpec.MAX_SEATS - 1)
+	last_bought = id
 	if id == "repair":
 		hull = minf(hull_now() + ShopCatalog.REPAIR_AMOUNT, hull_max())
 		return ""

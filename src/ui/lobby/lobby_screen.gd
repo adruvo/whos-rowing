@@ -26,6 +26,10 @@ var _door: CrewDoor
 var _hat: OptionCycle
 var _voyage: OptionCycle
 var _choice: VoyageChoice
+## Guests: the voyage the captain picked.
+var _plan_box: VBoxContainer
+var _plan_line: Label
+var _plan_info: Label
 var _cast_off: Button
 var _host_button: Button
 var _hat_ids: PackedStringArray = PackedStringArray()
@@ -83,6 +87,7 @@ func _ready() -> void:
 	_session.closed.connect(_on_closed)
 	_session.rejoining.connect(func() -> void: _status.text = "NET_REJOINING")
 	_session.voyage_received.connect(_on_voyage)
+	_session.plan_changed.connect(_show_plan)
 	_lobby.created.connect(_on_lobby_created)
 	_lobby.joined.connect(_on_lobby_joined)
 	_show_crew(false)
@@ -144,6 +149,11 @@ func join_direct(address: String) -> bool:
 	return _join()
 
 
+## The lines a guest reads about the captain's pick, for tools and tests.
+func plan_text() -> String:
+	return "%s\n%s" % [_plan_line.text, _plan_info.text] if _plan_box.visible else ""
+
+
 ## Starts the voyage for everyone. Host only.
 func cast_off() -> void:
 	if not _session.is_host() or _starting:
@@ -202,6 +212,7 @@ func _build_crew(column: VBoxContainer) -> void:
 	_crew_box.add_child(_crew)
 	_crew.setup(_session)
 	_crew.kick_requested.connect(_on_kick)
+	_build_plan()
 	var names: PackedStringArray = PackedStringArray()
 	for id: String in _hat_ids:
 		names.append(HatDefs.name_key(id))
@@ -250,6 +261,32 @@ func _build_voyage_options() -> void:
 	_choice = VoyageChoice.new()
 	_crew_box.add_child(_choice)
 	_choice.setup(river, DailyDefs.day_of(int(Time.get_unix_time_from_system())))
+	_choice.changed.connect(_send_plan)
+
+
+## What a guest sees of the captain's choice: river, boat and difficulty, and what it means.
+func _build_plan() -> void:
+	_plan_box = VBoxContainer.new()
+	_plan_box.name = "Plan"
+	_plan_box.add_theme_constant_override("separation", 4)
+	_crew_box.add_child(_plan_box)
+	var title: Label = Label.new()
+	title.theme_type_variation = &"SectionLabel"
+	title.text = "LOBBY_PLAN_TITLE"
+	_plan_box.add_child(title)
+	_plan_line = Label.new()
+	_plan_line.name = "PlanLine"
+	_plan_line.theme_type_variation = &"AccentLabel"
+	_plan_line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_plan_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_plan_box.add_child(_plan_line)
+	_plan_info = Label.new()
+	_plan_info.name = "PlanInfo"
+	_plan_info.theme_type_variation = &"DimLabel"
+	_plan_info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_plan_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_plan_box.add_child(_plan_info)
+	_plan_box.visible = false
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:
@@ -320,6 +357,11 @@ func _refresh() -> void:
 	row.visible = host and can_resume
 	var fresh: bool = not can_resume or _voyage.index == 1
 	_choice.visible = host and fresh
+	_plan_box.visible = not host and _session.is_joined()
+	if host:
+		_send_plan()
+	else:
+		_show_plan()
 	if host:
 		_status.text = "LOBBY_HOSTING_ALONE" if alone else "LOBBY_HOSTING"
 	elif _session.is_joined():
@@ -428,6 +470,31 @@ func _on_kick(slot: int) -> void:
 
 func _on_voyage_picked(_index: int) -> void:
 	_refresh()
+
+
+## Host: tells the guests which voyage is picked, so they know before the cast off.
+func _send_plan() -> void:
+	if not _session.is_host():
+		return
+	var saved: VoyageSim = null
+	if _voyage.visible and _voyage.index == 0:
+		saved = VoyageSim.from_dict(_resume)
+	if saved != null:
+		_session.set_plan(
+			saved.river_index, saved.boat_type, saved.difficulty, saved.day, saved.leg_index + 2
+		)
+		return
+	_session.set_plan(_choice.river(), _choice.boat(), _choice.level(), _choice.day(), -1)
+
+
+func _show_plan() -> void:
+	var lines: PackedStringArray = VoyageChoice.describe(NetWire.read_plan(_session.plan_bytes))
+	if lines.is_empty():
+		_plan_line.text = tr("LOBBY_PLAN_WAITING")
+		_plan_info.text = ""
+		return
+	_plan_line.text = lines[0]
+	_plan_info.text = "\n".join(lines.slice(1))
 
 
 func _on_hat(index: int) -> void:

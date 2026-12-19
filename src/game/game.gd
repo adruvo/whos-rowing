@@ -53,6 +53,8 @@ var _guests: CrewInputs = CrewInputs.new()
 var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
 var _voice: VoiceChat
+## Purchases already told, -1 before the first state.
+var _buys_seen: int = -1
 
 
 ## The scene comes up over a few frames behind the curtain, so none of them takes long.
@@ -258,11 +260,12 @@ func command_ready(slot: int = -1) -> void:
 	_after_yard(old_leg)
 
 
-func command_buy(id: String) -> void:
+## slot: who buys, -1 for this player.
+func command_buy(id: String, slot: int = -1) -> void:
 	if voyage == null:
 		_net.send_command(NetSession.Command.BUY, id)
 		return
-	if not voyage.buy(id).is_empty():
+	if not voyage.buy(id, my_slot() if slot < 0 else slot).is_empty():
 		Audio.play_ui(&"ui_error")
 	publish()
 
@@ -383,7 +386,7 @@ func publish() -> void:
 	var hats: Array = []
 	var names: Array = []
 	for slot: int in voyage.player_count:
-		hats.append(_hat_of(slot))
+		hats.append(GameSession.hat_of(slot, SaveProfile.hat(Save.data)))
 		names.append(GameSession.name_of(slot))
 	var fresh: Dictionary = VoyageState.build(
 		voyage, hats, names, SaveProfile.paint(Save.data), SaveProfile.pennant(Save.data)
@@ -391,15 +394,6 @@ func publish() -> void:
 	if _net != null:
 		_net.send_voyage(fresh)
 	_apply_state(fresh)
-
-
-func _hat_of(slot: int) -> String:
-	if _net != null and slot < _net.roster.size():
-		var raw: Variant = _net.roster[slot].get("hat", 0)
-		if raw is int:
-			var index: int = raw
-			return HatDefs.IDS[clampi(index, 0, HatDefs.count() - 1)]
-	return SaveProfile.hat(Save.data)
 
 
 ## Shows a voyage state: rebuilds the river when the leg changed, opens the right panel.
@@ -426,6 +420,10 @@ func _apply_state(fresh: Dictionary) -> void:
 	_feedback.names = VoyageState.strings(state, "names")
 	calls.my_slot = my_slot()
 	_keeper.update(state)
+	var news: String = GamePanels.purchase_news(state, _buys_seen, my_slot())
+	_buys_seen = state_int("buys")
+	if not news.is_empty():
+		GamePanels.announce(_panel, news, VoyageState.text(state, "bought"))
 	var phase: int = state_int("phase")
 	if phase == VoyageSim.Phase.ENDED:
 		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
@@ -470,7 +468,7 @@ func _on_remote_command(slot: int, command: int, argument: String) -> void:
 	if command == NetSession.Command.READY:
 		command_ready(slot)
 	elif command == NetSession.Command.BUY:
-		command_buy(argument)
+		command_buy(argument, slot)
 	elif command == NetSession.Command.CONTRACT:
 		command_contract(argument)
 

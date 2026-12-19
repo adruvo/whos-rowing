@@ -124,6 +124,15 @@ func prune() -> void:
 			seats.remove_at(slot)
 
 
+## The round trip of every seat in milliseconds, as the watch measured it.
+func pings(watch: LinkWatch) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	for seat: Dictionary in seats:
+		var at: int = seat["peer"]
+		found.append(watch.ping_of(at))
+	return found
+
+
 ## What everybody may know, in slot order.
 func public_list() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []

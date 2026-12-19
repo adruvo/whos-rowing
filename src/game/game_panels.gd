@@ -28,3 +28,32 @@ static func make(game: Game, phase: int, new_hats: PackedStringArray, is_best: b
 			Audio.music.sting(MusicBook.WON if won else MusicBook.LOST)
 			return end
 	return null
+
+
+## The line that tells this player that somebody else bought a part, "" when there is no
+## news. seen: the purchases of the voyage already told, -1 before the first state.
+static func purchase_news(state: Dictionary, seen: int, my_slot: int) -> String:
+	var buyer: int = VoyageState.number(state, "buyer")
+	var id: String = VoyageState.text(state, "bought")
+	if seen < 0 or VoyageState.number(state, "buys") <= seen or buyer == my_slot:
+		return ""
+	if ShopCatalog.index_of(id) < 0:
+		return ""
+	var names: PackedStringArray = VoyageState.strings(state, "names")
+	var who: String = names[buyer] if buyer >= 0 and buyer < names.size() else "LOBBY_ROWER"
+	return TranslationServer.translate("SHOP_BOUGHT_BY").format(
+		{
+			"name": TranslationServer.translate(who),
+			"item": TranslationServer.translate(ShopCatalog.name_key(id))
+		}
+	)
+
+
+## Says the purchase news in the boatyard, or as a toast when the yard is not open.
+static func announce(panel: GamePanel, news: String, id: String) -> void:
+	Audio.play_sfx(&"coin", 0.05)
+	if panel is ShopPanel:
+		var shop: ShopPanel = panel
+		shop.announce(news, id)
+	else:
+		Events.toast_requested.emit(news)

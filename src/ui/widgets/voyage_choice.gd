@@ -102,6 +102,50 @@ func level() -> int:
 	return DifficultyDefs.clamp_level(_level.index)
 
 
+## The day of the daily river, -1 for a river of choice.
+func day() -> int:
+	return _today if is_daily() else -1
+
+
+## What a guest reads about the captain's pick (NetWire.read_plan): the voyage in one line,
+## then what the difficulty or today's twist changes. Empty for an empty plan.
+static func describe(plan: Dictionary) -> PackedStringArray:
+	if plan.is_empty():
+		return PackedStringArray()
+	var river_name: String = TranslationServer.translate(
+		RiverDefs.name_key(Loose.number(plan, "river"))
+	)
+	var day_number: int = Loose.number(plan, "day")
+	var leg: int = Loose.number(plan, "leg")
+	var level_index: int = DifficultyDefs.clamp_level(Loose.number(plan, "level"))
+	var boat_name: String = TranslationServer.translate(
+		HullDefs.name_key(HullDefs.id_at(Loose.number(plan, "boat")))
+	)
+	var level_name: String = TranslationServer.translate(DifficultyDefs.name_key(level_index))
+	if day_number >= 0:
+		var twist: String = DailyDefs.twist_of(day_number)
+		return PackedStringArray(
+			[
+				"%s: %s" % [TranslationServer.translate("MENU_DAILY"), river_name],
+				TranslationServer.translate("MENU_DAILY_TWIST").format(
+					{"twist": TranslationServer.translate(DailyDefs.name_key(twist))}
+				),
+				TranslationServer.translate(DailyDefs.description_key(twist)),
+			]
+		)
+	var where: String = river_name
+	if leg > 0:
+		where = (TranslationServer.translate("LOBBY_VOYAGE_SAVED").format(
+			{"river": river_name, "leg": leg}
+		))
+	return PackedStringArray(
+		[
+			"%s  \u00b7  %s  \u00b7  %s" % [where, boat_name, level_name],
+			TranslationServer.translate(DifficultyDefs.description_key(level_index)),
+		]
+	)
+
+
 ## Hands the choice to the next game and keeps it in the profile for next time.
 func apply() -> void:
 	GameSession.river_index = river()

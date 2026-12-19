@@ -15,6 +15,8 @@ signal command_received(slot: int, command: int, argument: String)
 ## Somebody else called something. point is INF when it points nowhere.
 signal call_received(slot: int, call: int, point: Vector2)
 signal voice_received(slot: int, data: PackedByteArray)
+## Guest only: the captain picked another voyage on the crew screen (see plan_bytes).
+signal plan_changed
 ## Host only: a guest got a seat (new, or the old one again) or lost the connection.
 signal seat_taken(slot: int)
 signal seat_dropped(slot: int)
@@ -60,6 +62,9 @@ var rejoin_msec: int = 40000
 var conditions: NetConditions
 ## Number of the last input this guest sent.
 var input_number: int = 0
+## The voyage the captain picked as NetWire.plan bytes (read with NetWire.read_plan), empty
+## until the host tells.
+var plan_bytes: PackedByteArray = PackedByteArray()
 
 var _peer: MultiplayerPeer
 var _transport: NetTransport
@@ -168,6 +173,14 @@ func set_hat(hat: int) -> void:
 		_send_hello()
 
 
+## Host: the voyage picked on the crew screen, for every guest now and every new one.
+func set_plan(river: int, boat: int, level: int, day: int, leg: int) -> void:
+	if role != Role.HOST:
+		return
+	plan_bytes = NetWire.plan(river, boat, level, day, leg)
+	_send_all(NetWire.Message.PLAN, plan_bytes)
+
+
 ## Reads everything that arrived. Call once per frame.
 func poll() -> void:
 	var now: int = Time.get_ticks_msec()
@@ -252,6 +265,7 @@ func close() -> void:
 	_last_call.clear()
 	_pending_fail = ""
 	input_number = 0
+	plan_bytes = PackedByteArray()
 
 
 func _own_id() -> String:
@@ -394,10 +408,7 @@ func _step_watch(now: int) -> void:
 		if _said_hello:
 			_send(HOST_PEER, NetWire.Message.PING, NetWire.ping(now, PackedInt32Array()))
 		return
-	pings.resize(_crew.seats.size())
-	for slot: int in _crew.seats.size():
-		var at: int = _crew.seats[slot]["peer"]
-		pings[slot] = _watch.ping_of(at)
+	pings = _crew.pings(_watch)
 	_send_all(NetWire.Message.PING, NetWire.ping(now, pings))
 
 
@@ -467,6 +478,8 @@ func _welcome(from: int, hello: Dictionary) -> void:
 	if old_peer != from:
 		_watch.start(from, Time.get_ticks_msec())
 	_send_roster()
+	if not plan_bytes.is_empty():
+		_send(from, NetWire.Message.PLAN, plan_bytes)
 	if old_peer != from:
 		seat_taken.emit(slot)
 
@@ -478,13 +491,9 @@ func _say_bye(to: int, reason: String, detail: String = "") -> void:
 
 ## The number of the newest input, then the last few inputs, oldest first.
 func _read_inputs(slot: int, body: PackedByteArray) -> void:
-	if body.size() < 4 + PlayerInput.SIZE:
-		return
-	var newest: int = body.decode_u32(0)
-	var count: int = mini((body.size() - 4) / PlayerInput.SIZE, NetWire.INPUT_REPEATS)
-	for index: int in count:
-		var input: PlayerInput = PlayerInput.decode(body, 4 + index * PlayerInput.SIZE)
-		input_received.emit(slot, newest - count + 1 + index, input)
+	var inputs: Array[PlayerInput] = NetWire.read_inputs(body)
+	for index: int in inputs.size():
+		input_received.emit(slot, body.decode_u32(0) - inputs.size() + 1 + index, inputs[index])
 
 
 ## A call or a piece of voice of a guest: for the host itself and for everybody else.
@@ -531,6 +540,9 @@ func _handle_as_client(type: int, body: PackedByteArray) -> void:
 				voyage_received.emit(state)
 		NetWire.Message.SNAPSHOT:
 			snapshot_received.emit(body)
+		NetWire.Message.PLAN:
+			plan_bytes = body
+			plan_changed.emit()
 		NetWire.Message.CALL, NetWire.Message.VOICE:
 			_deliver(type, body)
 		NetWire.Message.BYE:
@@ -581,18 +593,7 @@ func _send_all(type: NetWire.Message, body: PackedByteArray) -> void:
 
 
 func _send(target: int, type: NetWire.Message, body: PackedByteArray) -> void:
-	if _peer == null:
-		return
-	if _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		return
-	var packet: PackedByteArray = PackedByteArray([type])
-	packet.append_array(body)
-	_peer.set_target_peer(target)
-	_peer.transfer_mode = (
-		MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
-		if NetWire.is_loose(type)
-		else MultiplayerPeer.TRANSFER_MODE_RELIABLE
-	)
-	if _peer.put_packet(packet) == OK:
-		bytes_sent += packet.size()
+	var sent: int = NetWire.put(_peer, target, type, body)
+	if sent > 0:
+		bytes_sent += sent
 		packets_sent += 1
