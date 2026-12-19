@@ -142,19 +142,21 @@ const LEGS: Array[Array] = [
 			Seg.CALM,
 			50
 		],
+		# The last leg asks for everything once. Longer whirlpools and rapids sank one clumsy
+		# crew in eight on wild (docs/plan.md, 0.9.6).
 		[
 			Seg.CALM,
 			40,
 			Seg.WHIRL,
-			120,
+			110,
 			Seg.FALLS,
 			70,
 			Seg.FLOES,
-			100,
+			90,
 			Seg.WHIRL,
-			120,
+			100,
 			Seg.RAPIDS,
-			110,
+			70,
 			Seg.CALM,
 			50
 		],

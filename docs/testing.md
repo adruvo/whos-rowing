@@ -228,6 +228,15 @@ godot --headless --path . -s res://tools/sim_probe.gd -- [voyages] [river] [slop
 The styles are NORMAL, TOGETHER, CHAOS (rows when it likes) and MASH (hammers the button and
 never steers). "stuck" lists the places where the boat made less than 4 m in 20 seconds.
 
+Cargo and hull per leg of one river on one difficulty, to compare a last leg with the legs
+before it (each leg alone from a bare boat, and inside whole voyages with the boatyard):
+
+```
+godot --headless --path . -s res://tools/leg_probe.gd -- [runs] [river id] [gentle|normal|wild] [careful|clumsy]
+```
+
+Numbers of 0.9.6 are in `docs/plan.md`.
+
 ## Performance bench
 
 ```
