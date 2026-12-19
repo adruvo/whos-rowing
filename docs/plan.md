@@ -37,6 +37,38 @@ Milestones:
    0.9.1 is a polish round on look, words and feel; the owner judges the game not ready for 1.0.
    0.9.2 closes the weak spots of 0.9.1: the first leg built at once, plain hats, a slow CI job.
    0.9.3 is a fresh-eyes audit of the four player evening: who does what, and the comedy.
+   0.9.4 closes what that audit left open: the crew screen, whirlpools, the boatyard, the finish.
+
+## Done in the open ends round (0.9.4)
+
+- **Guests see the captain's pick.** The crew screen of a guest shows "The captain's pick": river,
+  boat and difficulty in one line ("Mellow Creek  ·  Rowboat  ·  Normal") and what the difficulty
+  changes; the daily river with its twist; a saved voyage with its leg. A new PLAN message
+  (`NetWire.plan`, ten bytes, every index clamped on reading) goes to every guest when the choice
+  changes and to every guest who sits down later. Before the host picks: "The captain is still
+  choosing the river."
+- **Whirlpools show how far they pull.** A dashed foam ring that turns with the water marks the
+  radius where `River.water_velocity` starts to pull, and the water inside darkens softly toward
+  the eye (`RiverHazards._pull_zone`, one transparent mesh per whirlpool, above the waves).
+- **A purchase is never silent.** The voyage state carries who bought what last (`buys`, `buyer`,
+  `bought`, not saved); everybody else hears a coin and reads "Bob bought: Bilge pump" in the
+  boatyard while the part jumps (`GamePanels.purchase_news`, `ShopPanel.announce`), as a toast
+  when the yard is not open.
+- **The finish behind the panels.** The delivery dock moved 50 m past the line, out of the
+  picture of the risen camera; the finish posts are lower and striped, the pennants smaller, and
+  the line dithers away when the camera comes within 6 to 12 m (`FinishLine`).
+- **Lobby and invite flow on a fresh profile** walked again as host and three guests
+  (`tools\net_test.cmd "" 4 3`); the guest now checks that it read the captain's pick and heard
+  the captain's purchase, or the test fails.
+- Protocol 7 (PLAN, three keys in the voyage state). No save format change. Smaller pieces moved
+  out of files at the length limit: `NetWire.put` and `NetWire.read_inputs`, `CrewRoster.pings`,
+  `GameSession.hat_of`, `FinishLine`.
+
+Measured on the same PC: `tools\bench.cmd` 2.76 ms average frame before, 2.53 ms after (p95 3.55
+and 3.44 ms, 284 and 280 draw calls), sim tick 140 and 118 microseconds. `tools\net_test.cmd "" 4 3`
+windowed: all four won, own stroke after 2 frames, boats 0.30 m apart on average, worst 0.75 m of
+1.50; every guest read the pick and heard "Player bought: High rails". `tools\net_trouble.cmd`
+passed. Before and after pictures at 1920x1080 and 1280x800 (smoke tour, Corkscrew Run peek).
 
 ## Done in the crew comedy round (0.9.3)
 
@@ -61,17 +93,19 @@ first:
 4. **Behind the panels the camera sat under the finish bunting** (giant flags in the picture),
    and the end panel with many news ran off a 1920x1080 screen. The camera stays risen and
    further back while a panel is open; the news of a voyage (hats, boats, logbook, next goal)
-   moved into the column beside the numbers. Better, the dock hut still shows behind.
+   moved into the column beside the numbers. Better, the dock hut still shows behind (fixed in
+   0.9.4).
 5. **"Waiting for the crew: 3/4 ready"** did not say for whom. Now "Waiting for Bob". Fixed.
 6. **"Delivered!" for 1 of 5 crates.** The headline follows the cargo: "Delivered, every
    crate!", "Delivered!", "Delivered... some of it". Fixed.
 7. **The own rower was hard to find** among four once the names faded: a small arrow in the
    shirt color. It is twice as big now, with a white rim, a shadow and a slow hop. Fixed.
 8. **The crew screen did not say who rows which side.** Every row now says "left oar" or
-   "right oar". Guests still do not see the river and difficulty the captain picked. Half.
-9. **Whirlpools show their streaks but not how far they pull.** Open.
+   "right oar". Guests still do not see the river and difficulty the captain picked. Half (fixed
+   in 0.9.4).
+9. **Whirlpools show their streaks but not how far they pull.** Fixed in 0.9.4.
 10. **In the boatyard a guest's purchase is silent**: the others see a level change, not who
-    bought it. Open.
+    bought it. Fixed in 0.9.4.
 
 Sound: the arrival plays a hooray, the sinking a glug and a splash, a mishap award a boing.
 Protocol 6 (the crew logs travel in the voyage state); no save format change, the logs are not

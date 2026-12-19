@@ -112,7 +112,8 @@ Messages (`NetSession`, formats in `NetWire`, one byte type first): HELLO, ROSTE
 in, why somebody is out), PING and PONG, VOYAGE (state dictionary, reliable, on every phase
 change or purchase), SNAPSHOT (binary, unreliable, every second tick), INPUT (a running
 number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, contract),
-CALL (reliable) and VOICE (unreliable). Guests rebuild the river from the seed in the voyage
+CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
+every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
 
 ### Seats, not connections
@@ -206,12 +207,17 @@ leg came on screen (a guest waits for its snapshot, at most `ArrivalHold.WAIT`),
 the finish or the boat sinking (`WorldView`, from `outcome` in the snapshot) is seen;
 `RiverCamera` rises over the finish meanwhile. `GamePanel.add_awards` puts the awards in a
 column beside the panel, the waiting line names who is not ready. In a crew a mishap pop names
-the player (`GameFeedback`, "Anna: SPLASH!").
+the player (`GameFeedback`, "Anna: SPLASH!"). `VoyageSim.buy` records the buyer; the voyage state
+carries `buys`, `buyer` and `bought` and every other machine shows it in the boatyard
+(`GamePanels.purchase_news`, `ShopPanel.announce`). `FinishLine` builds the buoys, the striped
+posts with pennants (a dithered distance fade keeps them out of a close camera) and the delivery
+dock `FinishLine.DELIVERY_AHEAD` past the line, where `BankDress`, `RiverWoods` and `FenScenery`
+leave room.
 `BoatModel` builds one of five hull shapes with the paint and pennant from `CosmeticDefs`:
 `BoatLivery` paints the pattern of the paint along the hull (`CosmeticDefs.PAINT_PATTERNS`),
 `PennantModel` the pole, line and waving flag with its figure.
 `RiverHazards` draws the floes (one MultiMesh, moved from the smoothed clock) and turns the
-whirlpools. `VoyageChoice` (river or daily river, boat,
+whirlpools with their pull zone (a dashed rim at the radius of the pull, darker water inside). `VoyageChoice` (river or daily river, boat,
 difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and
 `LogbookScreen` are `MenuModal`s of the main menu.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
