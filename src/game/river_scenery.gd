@@ -368,18 +368,28 @@ func _dock(tool: SurfaceTool, boat: Vector2) -> void:
 		MeshKit.prism(
 			tool, Vector3(px, -1.2, -(boat.y + pz)), 0.2, 0.18, 2.1 + height, 6, Color("8a5a2b")
 		)
-	# A little warehouse on the bank behind the dock.
+	# A little timber warehouse on the bank behind the dock. Wood, not plaster: pale walls
+	# vanished on the snow and left a roof and a door floating at the edge of the picture.
 	var hut: Vector3 = Vector3(left - 1.5, 1.0, -(boat.y + 1.0))
-	MeshKit.box(tool, hut + Vector3(0.0, 1.3, 0.0), Vector3(5.0, 2.6, 6.0), Color("f4e3c1"))
+	MeshKit.box(tool, hut + Vector3(0.0, 0.15, 0.0), Vector3(5.4, 0.3, 6.4), Color("6b6259"))
+	MeshKit.box(tool, hut + Vector3(0.0, 1.4, 0.0), Vector3(5.0, 2.5, 6.0), Color("a8693b"))
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
+		MeshKit.box(
+			tool,
+			hut + Vector3(corner.x * 2.45, 1.4, corner.y * 2.95),
+			Vector3(0.3, 2.5, 0.3),
+			Color("6e4223")
+		)
 	MeshKit.box(
 		tool,
 		hut + Vector3(0.0, 3.0, 0.0),
 		Vector3(5.8, 0.9, 6.8),
-		Color("e4572e"),
+		Color("c8432a"),
 		Basis.IDENTITY,
-		Color("f0764f")
+		Color("e4572e")
 	)
-	MeshKit.box(tool, hut + Vector3(2.55, 0.9, 0.0), Vector3(0.1, 1.8, 1.3), Color("7a4a26"))
+	MeshKit.box(tool, hut + Vector3(2.55, 1.05, 0.6), Vector3(0.12, 1.8, 1.3), Color("4e2c14"))
+	MeshKit.box(tool, hut + Vector3(2.55, 1.8, -1.6), Vector3(0.12, 0.8, 1.0), Color("ffd98a"))
 
 
 func _bridge(tool: SurfaceTool, y: float) -> void:
