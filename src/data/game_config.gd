@@ -7,6 +7,8 @@ const GAME_ID: String = "whos_rowing"
 
 ## Steam app id of the full game. 480 is Valve's public test app (Spacewar).
 const STEAM_APP_ID: int = 480
+## Valve's test app: no store page of this game, never written to.
+const TEST_APP_ID: int = 480
 
 ## Steam DLC app ids by the id used in game code.
 const DLC_APP_IDS: Dictionary[String, int] = {

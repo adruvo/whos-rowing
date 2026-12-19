@@ -32,17 +32,12 @@ func setup(
 	if not badge.is_empty():
 		add_label(badge, "SectionLabel", false).name = "Badge"
 	var result: LegResult = LegResult.from_dict(VoyageState.dictionary(state, "result"))
-	var reason: String = "END_WON_TEXT"
-	if not won:
-		reason = "END_SUNK_TEXT" if result.outcome == LegResult.Outcome.SUNK else "END_EMPTY_TEXT"
-		if result.outcome == LegResult.Outcome.LATE:
-			reason = "END_LATE_TEXT"
-	elif demo:
-		reason = "END_DEMO_TEXT"
-	var text: Label = add_label(reason, "DimLabel")
+	var text: Label = add_label(EndPanel.reason_key(won, demo, result), "DimLabel")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(700.0, 0.0)
 	add_gap(4.0)
+	if won:
+		_add_last_leg(result)
 	add_row("END_EARNED", str(VoyageState.number(state, "earned")))
 	add_row("END_DELIVERED", str(VoyageState.number(state, "delivered")))
 	add_row("END_SWIMS", str(VoyageState.number(state, "swims")))
@@ -88,6 +83,47 @@ func setup(
 	menu.name = "Menu"
 	menu.pressed.connect(menu_pressed.emit)
 	refresh(state)
+
+
+## Why the voyage ended. A won voyage that left most of its last cargo in the river does
+## not get the praise of a clean one.
+static func reason_key(won: bool, demo: bool, result: LegResult) -> String:
+	if not won:
+		if result.outcome == LegResult.Outcome.SUNK:
+			return "END_SUNK_TEXT"
+		return "END_LATE_TEXT" if result.outcome == LegResult.Outcome.LATE else "END_EMPTY_TEXT"
+	if demo:
+		return "END_DEMO_TEXT"
+	return (
+		"END_WON_FEW_TEXT"
+		if ResultPanel.title_key(result) == "RESULT_TITLE_FEW"
+		else "END_WON_TEXT"
+	)
+
+
+## The last leg has no pay slip of its own: what it brought and its contract, at the top of
+## the column beside the numbers (the numbers column is full on a crew's end panel).
+func _add_last_leg(result: LegResult) -> void:
+	var side: VBoxContainer = side_column()
+	var leg: Label = add_row(
+		tr("END_LAST_LEG").format({"count": result.delivered, "loaded": result.loaded}),
+		"+%d" % result.total(),
+		side
+	)
+	leg.get_parent().name = "LastLeg"
+	if result.contract.is_empty():
+		return
+	var met: bool = result.contract_pay > 0
+	var title: String = tr("RESULT_CONTRACT").format(
+		{"name": tr(ContractDefs.name_key(result.contract))}
+	)
+	var pay: Label = add_row(
+		title, "+%d" % result.contract_pay if met else tr("END_CONTRACT_MISSED"), side
+	)
+	var row: Control = pay.get_parent() as Control
+	row.name = "LastContract"
+	if not met:
+		row.modulate = Color(1.0, 1.0, 1.0, 0.5)
 
 
 ## One line for everything new of a kind: "New hats: Duck, Chef".
@@ -200,5 +236,9 @@ func _on_again() -> void:
 	again_pressed.emit()
 
 
+## The store page of the full game in the overlay or the browser. The test app has no page
+## of this game, so there it stays a friendly line.
 func _on_wishlist() -> void:
-	Events.toast_requested.emit("END_WISHLIST_TOAST")
+	var own_app: bool = GameConfig.STEAM_APP_ID != GameConfig.TEST_APP_ID
+	if not (own_app and Platform.backend.open_store_page(GameConfig.STEAM_APP_ID)):
+		Events.toast_requested.emit("END_WISHLIST_TOAST")

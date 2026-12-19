@@ -176,6 +176,33 @@ func test_the_crew_panel_names_who_is_not_ready_and_the_headline_follows_the_car
 	assert_str(ResultPanel.title_key(result)).is_equal("RESULT_TITLE_FEW")
 
 
+func test_the_end_of_a_won_voyage_does_not_praise_a_lost_cargo() -> void:
+	var result: LegResult = LegResult.new()
+	result.loaded = 8
+	result.delivered = 1
+	assert_str(EndPanel.reason_key(true, false, result)).is_equal("END_WON_FEW_TEXT")
+	result.delivered = 5
+	assert_str(EndPanel.reason_key(true, false, result)).is_equal("END_WON_TEXT")
+	assert_str(EndPanel.reason_key(true, true, result)).is_equal("END_DEMO_TEXT")
+	result.outcome = LegResult.Outcome.SUNK
+	assert_str(EndPanel.reason_key(false, false, result)).is_equal("END_SUNK_TEXT")
+	result.outcome = LegResult.Outcome.LATE
+	assert_str(EndPanel.reason_key(false, false, result)).is_equal("END_LATE_TEXT")
+
+
+func test_the_pause_menu_says_where_the_crew_is() -> void:
+	assert_array(Array(PauseMenu.describe({}))).is_empty()
+	var voyage: VoyageSim = VoyageSim.create(5, 1, 9, 0, 0, DifficultyDefs.Level.WILD)
+	voyage.leg_index = 3
+	voyage.contract = "pirouette"
+	var lines: PackedStringArray = PauseMenu.describe(VoyageState.build(voyage, [], []))
+	assert_int(lines.size()).is_equal(2)
+	assert_str(lines[0]).contains(TranslationServer.translate(RiverDefs.name_key(5)))
+	assert_str(lines[0]).contains("4")
+	assert_str(lines[0]).contains(TranslationServer.translate(DifficultyDefs.name_key(2)))
+	assert_str(lines[1]).contains(TranslationServer.translate(ContractDefs.name_key("pirouette")))
+
+
 func test_a_poor_beat_is_no_metronome() -> void:
 	var log: CrewLog = _log(1, {CrewLog.Stat.STROKES: [20], CrewLog.Stat.SYNCED: [5]})
 	assert_array(CrewAwards.pick(log, PackedInt32Array([0]))).is_empty()
