@@ -121,6 +121,23 @@ func test_rebind_replaces_only_the_same_device_kind() -> void:
 	Settings.rebind(&"no_such_action", key)
 
 
+func test_rebinding_to_a_used_key_swaps_the_two_actions() -> void:
+	assert_str(InputGlyphs.action_text(&"interact", InputGlyphs.Device.KEYBOARD)).is_equal("E")
+	assert_str(InputGlyphs.action_text(&"grab", InputGlyphs.Device.KEYBOARD)).is_equal("F")
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_E
+	assert_str(String(Settings.rebind(&"grab", key))).is_equal("interact")
+	assert_str(InputGlyphs.action_text(&"grab", InputGlyphs.Device.KEYBOARD)).is_equal("E")
+	assert_str(InputGlyphs.action_text(&"interact", InputGlyphs.Device.KEYBOARD)).is_equal("F")
+	# The pad buttons of the other action stay where they were.
+	assert_str(InputGlyphs.action_text(&"interact", InputGlyphs.Device.GAMEPAD)).is_not_empty()
+	var free: InputEventKey = InputEventKey.new()
+	free.physical_keycode = KEY_J
+	assert_str(String(Settings.rebind(&"grab", free))).is_empty()
+	Settings.reset_bindings()
+	assert_str(InputGlyphs.action_text(&"interact", InputGlyphs.Device.KEYBOARD)).is_equal("E")
+
+
 func test_bindings_survive_save_and_reset_restores_defaults() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_P

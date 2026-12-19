@@ -52,8 +52,14 @@ func _input(event: InputEvent) -> void:
 	var action: StringName = _listening_action
 	_listening_action = &""
 	if not event.is_action(&"ui_cancel"):
-		Settings.rebind(action, _clean_event(event))
+		var swapped: StringName = Settings.rebind(action, _clean_event(event))
 		Audio.play_ui(&"ui_confirm")
+		if swapped != &"":
+			Events.toast_requested.emit(
+				tr("TOAST_CONTROLS_SWAPPED").format(
+					{"key": InputGlyphs.event_text(event), "action": tr(_action_key(swapped))}
+				)
+			)
 	_refresh_bindings()
 
 
@@ -192,7 +198,11 @@ func _binding(action: StringName) -> void:
 	button.custom_minimum_size = Vector2(300.0, 52.0)
 	button.pressed.connect(_on_bind_pressed.bind(action, button))
 	_bind_buttons[action] = button
-	_row("ACTION_" + String(action).to_upper(), button)
+	_row(_action_key(action), button)
+
+
+static func _action_key(action: StringName) -> String:
+	return "ACTION_" + String(action).to_upper()
 
 
 func _refresh_bindings() -> void:

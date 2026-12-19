@@ -24,6 +24,18 @@ func _axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	return event
 
 
+func test_same_input_compares_keys_and_buttons() -> void:
+	assert_bool(InputGlyphs.same_input(_key(KEY_E), _key(KEY_E))).is_true()
+	assert_bool(InputGlyphs.same_input(_key(KEY_E), _key(KEY_F))).is_false()
+	var by_label: InputEventKey = InputEventKey.new()
+	by_label.keycode = KEY_E
+	assert_bool(InputGlyphs.same_input(by_label, _key(KEY_E))).is_true()
+	assert_bool(InputGlyphs.same_input(_button(JOY_BUTTON_A), _button(JOY_BUTTON_A))).is_true()
+	assert_bool(InputGlyphs.same_input(_button(JOY_BUTTON_A), _button(JOY_BUTTON_B))).is_false()
+	assert_bool(InputGlyphs.same_input(_key(KEY_A), _button(JOY_BUTTON_A))).is_false()
+	assert_bool(InputGlyphs.same_input(InputEventKey.new(), InputEventKey.new())).is_false()
+
+
 func test_device_for_event() -> void:
 	assert_int(InputGlyphs.device_for_event(_key(KEY_A))).is_equal(InputGlyphs.Device.KEYBOARD)
 	assert_int(InputGlyphs.device_for_event(_button(JOY_BUTTON_A))).is_equal(

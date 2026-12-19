@@ -112,6 +112,26 @@ static func device_for_event(event: InputEvent) -> int:
 	return -1
 
 
+## True when two bindings are the same key or the same pad button. A key bound by its
+## physical place and one bound by its label count as the same when the codes agree.
+static func same_input(a: InputEvent, b: InputEvent) -> bool:
+	if a is InputEventKey and b is InputEventKey:
+		var left: InputEventKey = a
+		var right: InputEventKey = b
+		var left_code: Key = (
+			left.physical_keycode if left.physical_keycode != KEY_NONE else left.keycode
+		)
+		var right_code: Key = (
+			right.physical_keycode if right.physical_keycode != KEY_NONE else right.keycode
+		)
+		return left_code != KEY_NONE and left_code == right_code
+	if a is InputEventJoypadButton and b is InputEventJoypadButton:
+		var first: InputEventJoypadButton = a
+		var second: InputEventJoypadButton = b
+		return first.button_index == second.button_index
+	return false
+
+
 ## Short label for one event, for example "Space", "A" or "LS Left".
 static func event_text(event: InputEvent) -> String:
 	if event is InputEventKey:

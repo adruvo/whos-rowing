@@ -163,19 +163,42 @@ func current_language() -> String:
 
 
 ## Replaces the binding of one device kind (keyboard or gamepad) for an action and keeps
-## the bindings of the other kind.
-func rebind(action: StringName, event: InputEvent) -> void:
+## the bindings of the other kind. A key or button that another rebindable action used
+## moves over: that action gets this one's old binding, so no key does two things. Returns
+## the action that was swapped, empty when none was.
+func rebind(action: StringName, event: InputEvent) -> StringName:
 	if not InputMap.has_action(action):
-		return
+		return &""
 	var replace_pad: bool = _is_pad(event)
 	var events: Array[InputEvent] = []
+	var old: Array[InputEvent] = []
 	for existing: InputEvent in InputMap.action_get_events(action):
 		if _is_pad(existing) != replace_pad:
 			events.append(existing)
+		else:
+			old.append(existing)
 	events.append(event)
+	var swapped: StringName = &""
+	for other: StringName in REMAPPABLE_ACTIONS:
+		if other == action or not InputMap.has_action(other):
+			continue
+		var kept: Array[InputEvent] = []
+		var clash: bool = false
+		for existing: InputEvent in InputMap.action_get_events(other):
+			if InputGlyphs.same_input(existing, event):
+				clash = true
+			else:
+				kept.append(existing)
+		if not clash:
+			continue
+		swapped = other
+		if not old.is_empty() and not InputGlyphs.same_input(old[0], event):
+			kept.append(old[0])
+		data.set_binding(other, kept)
 	data.set_binding(action, events)
 	_apply_bindings()
 	_changed(&"input_bindings")
+	return swapped
 
 
 func reset_bindings() -> void:
