@@ -38,6 +38,57 @@ Milestones:
    0.9.2 closes the weak spots of 0.9.1: the first leg built at once, plain hats, a slow CI job.
    0.9.3 is a fresh-eyes audit of the four player evening: who does what, and the comedy.
    0.9.4 closes what that audit left open: the crew screen, whirlpools, the boatyard, the finish.
+   0.9.5 is a fresh audit of the late game, the logbook, the looks, settings, pause and the demo.
+
+## Done in the late game round (0.9.5)
+
+Fresh eyes on what earlier rounds did not look at: the last two legs of Icebell Inlet and
+Corkscrew Run on wild with contracts from the second half of the list, the logbook, paints and
+pennants, settings, pause, the end of the demo (`tools\tour.cmd WxH late`, `tools\tour.cmd WxH
+demo --demo`) and a crew of four on the last leg of the last river on a lossy line. The ten worst
+things, worst first:
+
+1. **The end of a voyage hid its last leg and praised a lost cargo.** The last leg has no pay
+   slip, so its crates, pay and contract were never shown, and "Every leg delivered. The river
+   tips its hat." stood above a last leg with 1 of 8 crates. Now the side column starts with
+   "Last leg: 1 of 8 crates +111" and "Contract: Stern first - missed", and the words follow the
+   cargo ("Every leg arrived. Most of the last cargo stayed with the river."). Fixed.
+2. **The warehouse at the start dock fell apart on the snow.** Its cream walls vanished against
+   Icebell Inlet, so a red roof and a brown door floated at the edge of the picture. It is a
+   timber shed now, with a stone plinth, corner posts and a lit window. Fixed.
+3. **Logbook: earned and open entries looked alike** (a yellow title, slightly dimmer cards),
+   and "420 / 2000" was the only sign of progress. Earned cards say "Earned" with a gold bar,
+   open ones carry a bar of how far they are. Fixed.
+4. **Paints and pennants were picked blind**: a name like "Lagoon", no color, no word of how many
+   exist or how to get more. The paint row shows a sample of hull and trim on the chosen boat,
+   and a line says "Earned so far: 4 of 12 paints, 3 of 6 pennants. Next paint: Royal. Coins in
+   one voyage 1480/2000". Fixed.
+5. **Rebinding a key that another action used left both on it** without a word (E for grab and
+   for sit, the second never worked). Now the two swap and a toast says so. Fixed.
+6. **Pause said nothing about the voyage.** Under "Paused": "Icebell Inlet · Leg 4 of 4 ·
+   Dinghy · Wild" and the contract of the leg. Fixed.
+7. **The demo's "Wishlist the full game" only showed a toast.** It opens the store page of the
+   full game in the overlay or the browser once the game has its own app id
+   (`GameConfig.STEAM_APP_ID`); on the test app 480 the toast stays. Half: needs the own app.
+8. **On wild the bots lose most of the cargo on the last legs** (1 of 8 crates on leg 4 of both
+   Icebell Inlet and Corkscrew Run, hull at 32 to 35). Wild is meant to be hard; whether this is
+   fun or unfair needs people. Open.
+9. **The demo's logbook lists entries the demo can never earn** (Thunder Falls, the barge...)
+   without saying that they need the full game. Open.
+10. **Settings small things**: the voice volume row stays while voice chat is off, "Reset
+    controls" sits in a row without a label, bindings show only the device used last. Open.
+
+No save format or protocol change. `tools\net_test.cmd` takes a river and a leg (the crew rows
+only that leg), `tools\net_trouble.cmd` a river.
+
+Measured on the same PC, alternating with a worktree of 0.9.4: `tools\bench.cmd` 2.48 and 2.61 ms
+average frame before, 2.59 and 2.52 ms after (p95 3.3 to 3.5 ms, 280 draw calls both), sim tick
+117 to 128 microseconds. `tools\net_test.cmd --headless 4 3 120 20 2 5 3` (host and three guests,
+leg 4 of Corkscrew Run, 120 ms round trip, 20 ms jitter, 2 % loss): won on all four, own stroke on
+screen after 2 frames at worst, the host's answer after 337 to 356 ms, boats 0.61 to 0.65 m apart
+on average, worst 1.11 m of 2.40. `tools\net_trouble.cmd 120 20 2 "" 5` on Corkscrew Run passed
+(way back after 237 ms, cut line back after 208 ms). Before and after pictures at 1920x1080 and
+1280x800 (late tour, demo tour).
 
 ## Done in the open ends round (0.9.4)
 
