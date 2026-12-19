@@ -338,7 +338,7 @@ func _build_props() -> void:
 		_bridge(tool, bridge_y)
 	for fall_y: float in _river.falls:
 		_fall_lip(tool, fall_y)
-	_finish(tool)
+	add_child(FinishLine.build(_river, tool))
 	add_child(MeshKit.instance(tool))
 	for fall_y: float in _river.falls:
 		_curtain(fall_y)
@@ -541,57 +541,3 @@ func _mist(y: float) -> CPUParticles3D:
 	mist.position = to_world(_river, Vector2(_river.center_at(y + 4.0), y + 2.8), 0.2)
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mist
-
-
-func _finish(tool: SurfaceTool) -> void:
-	var y: float = _river.finish_y()
-	var center: float = _river.center_at(y)
-	var half: float = _river.half_width_at(y)
-	var water: float = surface_height(_river, y)
-	for side: float in [-1.0, 1.0]:
-		MeshKit.prism(
-			tool,
-			Vector3(center + side * (half + 0.8), water - 0.5, -y),
-			0.3,
-			0.24,
-			7.5,
-			6,
-			Color.WHITE
-		)
-	var flags: int = 14
-	for flag: int in flags:
-		var t: float = (float(flag) + 0.5) / float(flags)
-		var x: float = lerpf(center - half - 0.8, center + half + 0.8, t)
-		var sag: float = sin(t * PI) * 1.4
-		var tint: Color = [Color("ff5d5d"), Color("ffc93c"), Color("4cc9f0"), Color("8fd14f")][
-			flag % 4
-		]
-		MeshKit.tri(
-			tool,
-			Vector3(x - 0.6, water + 6.8 - sag, -y),
-			Vector3(x + 0.6, water + 6.8 - sag, -y),
-			Vector3(x, water + 5.6 - sag, -y),
-			tint,
-			Vector3.BACK
-		)
-	# Buoys across the line and a delivery dock on the left bank.
-	for buoy: int in 7:
-		var x: float = lerpf(center - half + 1.0, center + half - 1.0, float(buoy) / 6.0)
-		var tint: Color = Color("ff5d5d") if buoy % 2 == 0 else Color.WHITE
-		MeshKit.prism(tool, Vector3(x, water - 0.1, -y), 0.35, 0.2, 0.55, 6, tint)
-	var hut: Vector3 = Vector3(center - half - 5.0, water + 1.0, -y - 9.0)
-	MeshKit.box(
-		tool,
-		Vector3(center - half - 1.0, water + 0.35, -y - 9.0),
-		Vector3(7.0, 0.2, 8.0),
-		Color("c58a4b")
-	)
-	MeshKit.box(tool, hut + Vector3(0.0, 1.4, 0.0), Vector3(5.0, 2.8, 6.0), Color("fff1d0"))
-	MeshKit.box(
-		tool,
-		hut + Vector3(0.0, 3.2, 0.0),
-		Vector3(5.8, 0.9, 6.8),
-		Color("3d8fd1"),
-		Basis.IDENTITY,
-		Color("5fb0ee")
-	)

@@ -148,7 +148,10 @@ func _is_kept_free(side: float, offset: float, y: float) -> bool:
 			return true
 	if side > 0.0 or offset > 10.0:
 		return false
-	return absf(y - River.DOCK_Y) < DOCK_FREE or absf(y - _river.finish_y() - DOCK_FREE) < DOCK_FREE
+	return (
+		absf(y - River.DOCK_Y) < DOCK_FREE
+		or absf(y - _river.finish_y() - FinishLine.DELIVERY_AHEAD) < DOCK_FREE
+	)
 
 
 func _place(kind: int, side: float, offset: float, y: float, index: int) -> void:

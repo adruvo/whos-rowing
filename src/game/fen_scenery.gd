@@ -246,7 +246,10 @@ func _fireflies() -> CPUParticles3D:
 func _is_kept_free(y: float, side: float) -> bool:
 	if side > 0.0:
 		return false
-	return absf(y - River.DOCK_Y) < 9.0 or absf(y - _river.finish_y() - 9.0) < 8.0
+	return (
+		absf(y - River.DOCK_Y) < 9.0
+		or absf(y - _river.finish_y() - FinishLine.DELIVERY_AHEAD) < 8.0
+	)
 
 
 static func crowd_of(mesh: Mesh, places: Array[Transform3D]) -> MultiMesh:

@@ -37,6 +37,9 @@ func build(scenery: RiverScenery, river: River) -> void:
 				continue
 			if y > River.DOCK_Y - 9.0 and y < River.DOCK_Y + 9.0 and side < 0.0 and offset < 10.0:
 				continue
+			var delivery: float = _river.finish_y() + FinishLine.DELIVERY_AHEAD
+			if absf(y - delivery) < 7.0 and side < 0.0 and offset < 11.0:
+				continue
 			if offset < RiverScenery.FALL_CLEARING and _is_near_fall(y):
 				continue
 			var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
