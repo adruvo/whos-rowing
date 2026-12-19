@@ -11,7 +11,7 @@ extends "res://tools/playtest_base.gd"
 ##                       loses the line for a moment and must come back by itself
 ##   --trouble=old       speaks an old protocol and must be told the host's version
 ##   --trouble=rude      joins, gets thrown out and must not get back in
-## Options: --port, --speed, --delay, --jitter, --loss like tools/netplay.gd.
+## Options: --port, --speed, --delay, --jitter, --loss like tools/netplay.gd, --river=N (from 0).
 
 const SEED: int = 77
 
@@ -84,10 +84,14 @@ func _host() -> void:
 		return
 	_say("guest is in the lobby")
 	screen.cast_off()
+	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
+	if not river.is_empty():
+		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
 	await _until(func() -> bool: return _game() != null and _game().voyage != null, 30.0)
 	if _failed:
 		return
 	var game: Game = _game()
+	_say("rowing river %d" % game.voyage.river_index)
 	game.pilots[0] = AutoPilot.new(0, 7, 0.05)
 	for part: Callable in [_host_crash, _host_late, _host_kick, _host_leave]:
 		if not _failed:

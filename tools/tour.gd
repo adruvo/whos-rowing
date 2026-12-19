@@ -1,6 +1,9 @@
 extends "res://tools/playtest_base.gd"
 ## Scripted tours of the parts a returning player sees, with screenshots in out/<tour>/.
 ##
+##   --tour=late       a veteran: logbook, paints, settings, the last legs of Icebell Inlet
+##                     and Corkscrew Run on wild with a contract, pause and the end panels
+##   --tour=demo       the demo (start with --demo) to its end panel, wishlist, menu after
 ##   --tour=progress   menu with the daily river and the logbook, the voyage screen, the
 ##                     washtub and the barge on a wild river, the racing shell on Icebell
 ##                     Inlet and the raft on Corkscrew Run with every add-on, a paint and a
@@ -29,7 +32,188 @@ const ALL_ADD_ONS: Dictionary = {
 
 
 func _run() -> void:
-	await _progress()
+	if argument == "late":
+		await _late()
+	elif argument == "demo":
+		await _demo()
+	else:
+		await _progress()
+
+
+## A veteran: half of the logbook, every river open. The logbook to its end, the voyage and
+## settings screens, then the last two legs of Icebell Inlet and Corkscrew Run on wild with a
+## late contract taken in the yard between them, and the end of the river.
+func _late() -> void:
+	await _wait(1.0)
+	var veteran: Dictionary = {}
+	for index: int in AchievementDefs.count():
+		var id: String = AchievementDefs.IDS[index]
+		var goal: int = AchievementDefs.goal(id)
+		var value: int = goal if index % 2 == 0 else goal / 2
+		var stat: String = AchievementDefs.stat(id)
+		veteran[stat] = maxi(Loose.number(veteran, stat), value)
+	SaveProfile.add_stats(Save.data, veteran)
+	for voyage: int in 6:
+		SaveProfile.record_voyage(Save.data, 1480, 40, 1, 420, true, 5)
+	Save.save_game()
+	SceneRouter.go_to_menu()
+	await _wait(1.4)
+	await _expect_scene("MainMenu")
+	await _shot("menu")
+	await _focus("Logbook")
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	await _expect_node("LogbookScreen")
+	await _shot("logbook")
+	for step: int in 40:
+		await _key(KEY_DOWN)
+	await _wait(0.4)
+	await _shot("logbook_end")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _focus("Play")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _expect_node("VoyageScreen")
+	await _focus("Paint")
+	await _key(KEY_RIGHT)
+	await _wait(0.3)
+	await _shot("voyage_looks")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _focus("Settings")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _expect_node("SettingsScreen")
+	await _shot("settings")
+	for step: int in 30:
+		await _key(KEY_DOWN)
+	await _wait(0.4)
+	await _shot("settings_end")
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	for river: int in [4, 5]:
+		await _late_river(river)
+		if _failed:
+			return
+
+
+## Legs three and four of a river on wild, a contract between them, the end panel.
+func _late_river(river: int) -> void:
+	GameSession.seed_value = SEED + river
+	GameSession.start_solo(river)
+	GameSession.choose(0, DifficultyDefs.Level.WILD)
+	SceneRouter.go_to_game()
+	await _wait(1.5)
+	await _expect_scene("Game")
+	var game: Game = _game()
+	if game == null:
+		return
+	game.voyage.leg_index = 2
+	game.voyage.start_leg()
+	game.play_leg_again()
+	await _wait(0.5)
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	var tag: String = RiverDefs.IDS[river]
+	await _row_leg(game, "%s_leg3" % tag)
+	if _failed:
+		return
+	await _expect_node("ResultPanel")
+	await _shot("%s_result" % tag)
+	await _key(KEY_ENTER)
+	await _wait(0.7)
+	await _expect_node("ShopPanel")
+	await _shot("%s_yard" % tag)
+	if not game.voyage.offers.is_empty():
+		await _focus("Contract_" + game.voyage.offers[0])
+		await _key(KEY_ENTER)
+		await _wait(0.3)
+		await _shot("%s_contract" % tag)
+	await _focus("Continue")
+	await _key(KEY_ENTER)
+	await _wait(1.0)
+	await _key(KEY_ESCAPE)
+	await _wait(0.5)
+	await _expect_node("PauseMenu")
+	await _shot("%s_pause" % tag)
+	await _key(KEY_ESCAPE)
+	await _wait(0.4)
+	await _row_leg(game, "%s_leg4" % tag)
+	await _wait(1.6)
+	await _expect_node("EndPanel")
+	await _shot("%s_end" % tag)
+
+
+## Rows a leg with the pilot and takes a picture at the dock and three on the river.
+func _row_leg(game: Game, tag: String) -> void:
+	var leg: LegSim = game.voyage.leg
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return leg.cargo.aboard_count() >= 2 or leg.is_done(), 100.0)
+	Engine.time_scale = 1.0
+	await _wait(0.4)
+	await _shot("%s_dock" % tag)
+	for target: float in [0.2, 0.55, 0.85]:
+		Engine.time_scale = _speed
+		await _until(func() -> bool: return leg.progress() >= target or leg.is_done(), 300.0)
+		Engine.time_scale = 1.0
+		if leg.is_done():
+			break
+		await _wait(0.6)
+		await _shot("%s_%d" % [tag, roundi(target * 100.0)])
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return game.voyage.phase != VoyageSim.Phase.LEG, 300.0)
+	Engine.time_scale = 1.0
+	await _wait(2.0)
+
+
+## The demo from the first press to its end panel, the wishlist button and the menu after.
+func _demo() -> void:
+	await _wait(1.2)
+	await _expect_scene("MainMenu")
+	await _shot("menu")
+	await _focus("Play")
+	await _key(KEY_ENTER)
+	await _wait(1.4)
+	await _expect_scene("Game")
+	var game: Game = _game()
+	if game == null:
+		return
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	await _row_leg(game, "demo_leg1")
+	await _expect_node("ResultPanel")
+	await _shot("demo_result")
+	await _key(KEY_ENTER)
+	await _wait(0.7)
+	await _expect_node("ShopPanel")
+	await _shot("demo_yard")
+	await _focus("Continue")
+	await _key(KEY_ENTER)
+	await _wait(1.0)
+	await _row_leg(game, "demo_leg2")
+	await _wait(1.6)
+	await _expect_node("EndPanel")
+	await _shot("demo_end")
+	var wishlist: Node = _find("Wishlist")
+	if wishlist != null:
+		await _focus("Wishlist")
+		await _key(KEY_ENTER)
+		await _wait(0.4)
+		await _shot("demo_wishlist")
+	await _focus("Menu")
+	await _key(KEY_ENTER)
+	await _wait(1.4)
+	await _expect_scene("MainMenu")
+	await _shot("demo_menu_after")
+	await _focus("Play")
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	await _shot("demo_voyage_screen")
+	await _key(KEY_ESCAPE)
+	await _wait(0.4)
+	await _focus("Logbook")
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	await _shot("demo_logbook")
 
 
 ## The reasons to come back, as a player who finished a few voyages sees them.

@@ -9,6 +9,7 @@ extends "res://tools/playtest_base.gd"
 ## speed, so the game feels it the same at any speed.
 ## --clumsy: everybody rows badly and losing is fine, to see a first evening with friends
 ## (with --album=N --lang=sk --out=NAME, see playtest_base.gd).
+## --river=N --leg=N (host, from 0): the crew rows only that leg of that river.
 ## All write out/<role>/track.csv; tools/net_compare.gd checks that they saw the same.
 ##
 ## Run: tools\net_test.cmd
@@ -129,11 +130,15 @@ func _host() -> void:
 	await _wait(0.5)
 	await _shot("crew_%d_players" % crew)
 	screen.cast_off()
+	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
+	if not river.is_empty():
+		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
 	await _wait(1.5)
 	await _expect_scene("Game")
 	if _failed:
 		return
 	var game: Game = _game()
+	await _jump_to_leg(game)
 	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 	if _clumsy:
 		game.pilots[0].style = AutoPilot.Style.CHAOS
@@ -161,8 +166,18 @@ func _host() -> void:
 	var bytes: Vector2i = game.net_bytes()
 	print(
 		(
-			"NET host: won=%s coins=%d earned=%d sent=%d B received=%d B in %.1f s"
-			% [game.voyage.won, game.voyage.coins, game.voyage.earned, bytes.x, bytes.y, seconds]
+			"NET host: river %d leg %d/%d won=%s coins=%d earned=%d sent=%d B received=%d B in %.1f s"
+			% [
+				game.voyage.river_index,
+				game.voyage.leg_index + 1,
+				game.voyage.leg_total,
+				game.voyage.won,
+				game.voyage.coins,
+				game.voyage.earned,
+				bytes.x,
+				bytes.y,
+				seconds
+			]
 		)
 	)
 	print(
@@ -176,6 +191,19 @@ func _host() -> void:
 		_fail("the crew voyage should be won")
 	# Give the guest time to see the end before the session closes.
 	await _wait(4.0)
+
+
+## --leg=N: the crew rows only leg N (from 0) of the river, the last one for the hardest.
+func _jump_to_leg(game: Game) -> void:
+	var first: int = DevTools.argument(OS.get_cmdline_user_args(), "--leg").to_int()
+	if first <= 0:
+		return
+	first = mini(first, RiverDefs.leg_count(game.voyage.river_index) - 1)
+	game.voyage.leg_total = maxi(game.voyage.leg_total, first + 1)
+	game.voyage.leg_index = first
+	game.voyage.start_leg()
+	game.play_leg_again()
+	await _wait(0.5)
 
 
 func _host_leg(leg_index: int) -> void:

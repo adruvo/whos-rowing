@@ -6,6 +6,7 @@ rem   tools\net_test.cmd --headless             without windows (as CI does)
 rem   tools\net_test.cmd --headless 1           real time (speed 1) for honest numbers
 rem   tools\net_test.cmd --headless 1 3 120 20 2   3 guests, 120 ms round trip, 20 ms
 rem                                             jitter, 2 percent of the packets lost
+rem   tools\net_test.cmd --headless 4 3 120 20 2 5 3   the same on leg 4 of river 6 only
 rem Exit code 0 = everybody finished the voyage, saw own input at once and agrees.
 setlocal enabledelayedexpansion
 cd /d "%~dp0.."
@@ -21,9 +22,12 @@ set "JITTER=%~5"
 if "%JITTER%"=="" set "JITTER=0"
 set "LOSS=%~6"
 if "%LOSS%"=="" set "LOSS=0"
+set "RIVER=%~7"
+set "LEG=%~8"
 set "PORT=24699"
 set /a CREW=GUESTS+1
 set "LINE=--demo --speed=%SPEED% --port=%PORT% --crew=%CREW% --delay=%DELAY% --jitter=%JITTER% --loss=%LOSS%"
+if not "%RIVER%"=="" set "LINE=%LINE% --river=%RIVER% --leg=%LEG%"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
 if not exist out mkdir out
 del /q out\host.log out\guest*.log out\host\track.csv out\guest1\track.csv out\guest2\track.csv out\guest3\track.csv >nul 2>&1

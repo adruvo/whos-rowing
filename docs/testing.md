@@ -123,6 +123,15 @@ tools\autoplay.cmd 1920x1080 wardrobe --out=_after    every hat, paint and penna
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
+The late game and the demo, as a veteran and as a demo player see them:
+
+```
+tools\tour.cmd 1920x1080 late --speed=6       logbook, paints, settings, the last two legs of
+                                               Icebell Inlet and Corkscrew Run on wild with a
+                                               contract, pause, the end panels (out\late)
+tools\tour.cmd 1920x1080 demo --speed=6 --demo   the demo to its end, wishlist, menu after
+```
+
 The first minutes of a new player, who loads and rows badly, as a picture book:
 
 ```
@@ -164,6 +173,7 @@ tools\net_test.cmd                                windowed, screenshots in out\h
 tools\net_test.cmd --headless                     host and one guest (tools/net_test.sh on Linux)
 tools\net_test.cmd --headless 4 3 120 20 2        speed, guests, round trip ms, jitter ms, loss %
 tools\net_test.cmd --headless 1 3 120 20 2        the same in real time, for honest numbers
+tools\net_test.cmd --headless 4 3 120 20 2 5 3    only leg 4 of river 6 (river, leg from 0)
 ```
 
 Starts real instances of the game (`--netplay=host`, `--netplay=guest1` to `guest3`,
@@ -189,6 +199,7 @@ them), `test/unit/net_test.gd` and `test/integration/game_flow_test.gd`.
 ```
 tools\net_trouble.cmd                 perfect line
 tools\net_trouble.cmd 120 20 2        round trip ms, jitter ms, loss %
+tools\net_trouble.cmd 120 20 2 "" 5   the same on the last river (port, river from 0)
 ```
 
 `tools/net_trouble_run.gd` starts six real processes of the game (`tools/net_trouble.gd`) one

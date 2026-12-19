@@ -3,7 +3,7 @@ extends SceneTree
 ## the right order and checks how each one ended. Exit code 0 = everything went as it
 ## should. Logs in out/trouble_<role>.log.
 ##
-## Arguments: round trip ms, jitter ms, loss percent, port.
+## Arguments: round trip ms, jitter ms, loss percent, port, river (from 0).
 
 const ROLE_SECONDS: float = 170.0
 
@@ -14,9 +14,9 @@ var _problems: PackedStringArray = PackedStringArray()
 
 func _init() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
-	var names: PackedStringArray = ["--delay", "--jitter", "--loss", "--port"]
+	var names: PackedStringArray = ["--delay", "--jitter", "--loss", "--port", "--river"]
 	for index: int in names.size():
-		var value: String = arguments[index] if arguments.size() > index else ""
+		var value: String = arguments[index].replace('"', "") if arguments.size() > index else ""
 		if names[index] == "--port" and value.is_empty():
 			value = "24733"
 		if not value.is_empty():
