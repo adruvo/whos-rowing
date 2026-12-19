@@ -2,6 +2,7 @@ class_name LogbookScreen
 extends MenuModal
 ## Forty entries a crew can earn, two columns, with how far each one is. Entries come from the
 ## lifetime stats in the save (AchievementDefs), so the list is the same with or without Steam.
+## In the demo the entries only the full game can earn stand last and say so.
 
 const COLUMNS: int = 2
 
@@ -12,6 +13,7 @@ func _ready() -> void:
 	name = "LogbookScreen"
 	frame("MENU_LOG_TITLE", 1500.0)
 	var stats: Dictionary = SaveProfile.stats(Save.data)
+	var full: bool = Platform.entitlements.is_full_game()
 	var done: int = AchievementDefs.unlocked(stats).size()
 	var count: Label = add_text(
 		tr("MENU_LOG_COUNT").format({"done": done, "total": AchievementDefs.count()}),
@@ -33,8 +35,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	_scroll.add_child(grid)
 	var first: Control = null
-	for id: String in _ordered(stats):
-		var card: Control = _card(id, stats)
+	for id: String in _ordered(stats, full):
+		var card: Control = _card(id, stats, _beyond(id, stats, full))
 		grid.add_child(card)
 		first = card if first == null else first
 	var back: Button = add_button("COMMON_BACK", false)
@@ -50,8 +52,18 @@ func _process(_delta: float) -> void:
 	_scroll.custom_minimum_size.y = clampf(room, 300.0, 720.0)
 
 
-## Earned entries first, then the closest ones. A stable order for equal progress.
-static func _ordered(stats: Dictionary) -> PackedStringArray:
+## Not earned and out of reach of the demo.
+static func _beyond(id: String, stats: Dictionary, full: bool) -> bool:
+	return (
+		not full
+		and AchievementDefs.needs_full_game(id)
+		and not AchievementDefs.is_unlocked(id, stats)
+	)
+
+
+## Earned entries first, then the closest ones, in the demo the full game ones last. A stable
+## order for equal progress.
+static func _ordered(stats: Dictionary, full: bool = true) -> PackedStringArray:
 	var ids: Array = Array(AchievementDefs.IDS)
 	var order: Dictionary = {}
 	for index: int in ids.size():
@@ -59,6 +71,8 @@ static func _ordered(stats: Dictionary) -> PackedStringArray:
 		var part: float = (
 			float(AchievementDefs.progress(id, stats)) / float(AchievementDefs.goal(id))
 		)
+		if _beyond(id, stats, full):
+			part = -1.0
 		order[id] = Vector2(-part, float(index))
 	ids.sort_custom(
 		func(a: String, b: String) -> bool:
@@ -69,7 +83,7 @@ static func _ordered(stats: Dictionary) -> PackedStringArray:
 	return PackedStringArray(ids)
 
 
-func _card(id: String, stats: Dictionary) -> Control:
+func _card(id: String, stats: Dictionary, beyond: bool) -> Control:
 	var done: bool = AchievementDefs.is_unlocked(id, stats)
 	var card: PanelContainer = PanelContainer.new()
 	card.name = id
@@ -96,15 +110,20 @@ func _card(id: String, stats: Dictionary) -> Control:
 	mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	mark.theme_type_variation = &"AccentLabel" if done else &"DimLabel"
 	mark.text = tr("MENU_LOG_EARNED") if done else "%d / %d" % [progress, goal]
+	if beyond:
+		mark.text = tr("MENU_LOG_FULL_GAME")
 	top.add_child(mark)
 	var text: Label = Label.new()
 	text.text = AchievementDefs.description_key(id)
 	text.theme_type_variation = &"DimLabel"
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
-	box.add_child(_bar(float(progress) / float(maxi(goal, 1)), done))
+	if not beyond:
+		box.add_child(_bar(float(progress) / float(maxi(goal, 1)), done))
 	if done:
 		card.self_modulate = Color(1.0, 0.93, 0.75)
+	elif beyond:
+		card.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	else:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.78)
 	return card

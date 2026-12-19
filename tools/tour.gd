@@ -214,6 +214,11 @@ func _demo() -> void:
 	await _key(KEY_ENTER)
 	await _wait(0.6)
 	await _shot("demo_logbook")
+	# The entries of the full game stand last and say so.
+	for step: int in 40:
+		await _key(KEY_DOWN)
+	await _wait(0.4)
+	await _shot("demo_logbook_end")
 
 
 ## The reasons to come back, as a player who finished a few voyages sees them.

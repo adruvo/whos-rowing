@@ -610,6 +610,7 @@ SHOP_BOUGHT_BY,{name} bought: {item},{name} kupuje: {item}
 END_WON_FEW_TEXT,Every leg arrived. Most of the last cargo stayed with the river.,Každý úsek doplával. Väčšinu posledného nákladu si nechala rieka.
 END_LAST_LEG,Last leg: {count} of {loaded} crates,Posledný úsek: {count} z {loaded} debien
 MENU_LOG_EARNED,Earned,Splnené
+MENU_LOG_FULL_GAME,Full game,Plná hra
 MENU_LOOKS_COUNT,"Earned so far: {paints} of {paint_total} paints, {pennants} of {pennant_total} pennants.","Zatiaľ získané: {paints} z {paint_total} farieb, {pennants} z {pennant_total} vlajok."
 TOAST_CONTROLS_SWAPPED,{key} moved here. {action} got the old key.,{key} je teraz tu. {action} dostalo starý kláves.
 PAUSE_LEG,Leg {leg} of {legs},Úsek {leg} z {legs}

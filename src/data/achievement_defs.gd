@@ -170,6 +170,46 @@ static func progress(id: String, stats: Dictionary) -> int:
 	return mini(Loose.number(stats, stat(id)), goal(id))
 
 
+## True when only the full game can earn the entry, by the rules of the demo: its one river and
+## first legs (RiverDefs.DEMO_RIVERS, DEMO_LEGS), the dinghy (HullDefs) and the crates of
+## those legs (CrateDefs.weights).
+static func needs_full_game(id: String) -> bool:
+	var key: String = stat(id)
+	# Every river, and every kind of contract (fish, flour, hens and floes never reach the demo).
+	if key == "rivers_won" or key == "contract_kinds":
+		return true
+	if key == "falls":
+		return not _demo_has(RiverDefs.Seg.FALLS)
+	if key.begins_with("won_"):
+		var what: String = key.substr(4)
+		var river: int = RiverDefs.IDS.find(what)
+		if river >= 0:
+			return not RiverDefs.is_in_demo(river)
+		if HullDefs.IDS.has(what):
+			return not HullDefs.is_unlocked(what, {}, false)
+		return false
+	if key.begins_with("delivered_"):
+		var type: int = CrateDefs.IDS.find(key.substr(10))
+		return type >= 0 and not _demo_carries(type)
+	return false
+
+
+static func _demo_has(kind: RiverDefs.Seg) -> bool:
+	for river: int in RiverDefs.DEMO_RIVERS:
+		for leg: int in RiverDefs.DEMO_LEGS:
+			if RiverDefs.has_segment(river, leg, kind):
+				return true
+	return false
+
+
+static func _demo_carries(type: int) -> bool:
+	for river: int in RiverDefs.DEMO_RIVERS:
+		for leg: int in RiverDefs.DEMO_LEGS:
+			if CrateDefs.weights(river, leg)[type] > 0.0:
+				return true
+	return false
+
+
 static func is_unlocked(id: String, stats: Dictionary) -> bool:
 	return IDS.has(id) and Loose.number(stats, stat(id)) >= goal(id)
 

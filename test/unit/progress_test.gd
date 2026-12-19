@@ -313,6 +313,35 @@ func test_achievement_tables_and_unlocks() -> void:
 	assert_int(AchievementDefs.goal("rivers_all")).is_equal(RiverDefs.count())
 
 
+## The demo rows one river, two legs, the dinghy: the logbook knows what lies beyond it.
+func test_the_logbook_knows_which_entries_only_the_full_game_can_earn() -> void:
+	var full_only: Array = []
+	for id: String in AchievementDefs.IDS:
+		if AchievementDefs.needs_full_game(id):
+			full_only.append(id)
+	(
+		assert_array(full_only)
+		. contains_exactly_in_any_order(
+			[
+				"falls_10",
+				"contract_kinds",
+				"won_murmur",
+				"won_gravel",
+				"won_thunder",
+				"rivers_all",
+				"won_tub",
+				"won_barge",
+				"goats_10",
+				"ice_10",
+				"eggs_10",
+			]
+		)
+	)
+	assert_bool(AchievementDefs.needs_full_game("won_mellow")).is_false()
+	assert_bool(AchievementDefs.needs_full_game("daily_7")).is_false()
+	assert_bool(AchievementDefs.needs_full_game("nope")).is_false()
+
+
 func test_profile_keeps_the_counters_and_counts_kinds_and_rivers() -> void:
 	var data: Dictionary = SaveMigrations.defaults()
 	SaveProfile.add_stats(data, {"crabs": 2, "best_streak": 7, "contract_dry": 1, "won_mellow": 1})
