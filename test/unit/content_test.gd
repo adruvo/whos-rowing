@@ -453,6 +453,12 @@ func test_forty_cosmetics_are_earned_by_play() -> void:
 	assert_bool(found).is_true()
 	var goal: Dictionary = CosmeticDefs.next_goal({"voyages_won": 1}, true)
 	assert_bool(goal.has("kind") and goal.has("now")).is_true()
+	for kind: int in [CosmeticDefs.Kind.PAINT, CosmeticDefs.Kind.PENNANT]:
+		var only: Dictionary = CosmeticDefs.next_goal({"voyages_won": 1}, true, kind)
+		assert_int(Loose.number(only, "kind")).is_equal(kind)
+	var look: Dictionary = VoyageChoice.closest_look({"voyages_won": 1}, true)
+	assert_bool(Loose.number(look, "kind") != CosmeticDefs.Kind.HAT).is_true()
+	assert_bool(VoyageChoice.closest_look({}, false).is_empty()).is_true()
 
 
 func test_every_paint_draws_a_pattern_on_the_hull() -> void:

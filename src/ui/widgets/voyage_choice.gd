@@ -17,6 +17,9 @@ var _paints: PackedStringArray = PackedStringArray()
 var _pennants: PackedStringArray = PackedStringArray()
 var _paint: OptionCycle
 var _pennant: OptionCycle
+var _swatch: ColorRect
+var _trim: ColorRect
+var _looks: Label
 var _info: Label
 var _today: int = -1
 
@@ -62,6 +65,7 @@ func setup(river: int, today: int) -> void:
 		"MENU_PENNANT", CosmeticDefs.Kind.PENNANT, _pennants, SaveProfile.pennant(Save.data)
 	)
 	_pennant.name = "Pennant"
+	_looks = _looks_line(stats, full)
 	_info = Label.new()
 	_info.name = "Info"
 	_info.theme_type_variation = &"DimLabel"
@@ -72,6 +76,7 @@ func setup(river: int, today: int) -> void:
 	_river.selected.connect(_on_changed.unbind(1))
 	_boat.selected.connect(_on_changed.unbind(1))
 	_level.selected.connect(_on_changed.unbind(1))
+	_paint.selected.connect(_refresh_swatch.unbind(1))
 	_refresh()
 
 
@@ -163,6 +168,7 @@ func _on_changed() -> void:
 
 
 func _refresh() -> void:
+	_refresh_swatch()
 	var daily: bool = is_daily()
 	_boat_row.visible = not daily and _boats.size() > 1
 	_level_row.visible = not daily
@@ -187,7 +193,109 @@ func _look_option(
 	var cycle: OptionCycle = _option(title, names, maxi(ids.find(current), 0))
 	var row: Control = cycle.get_parent() as Control
 	row.visible = ids.size() > 1
+	if kind == CosmeticDefs.Kind.PAINT:
+		row.add_child(_swatch_box())
+		row.move_child(row.get_child(row.get_child_count() - 1), 1)
 	return cycle
+
+
+## A sample of the paint beside its name: hull color with a band of the trim, as the boat
+## would wear it. A name like Lagoon says little before it is seen.
+func _swatch_box() -> Control:
+	var box: PanelContainer = PanelContainer.new()
+	box.name = "Swatch"
+	box.theme_type_variation = &"CardPanel"
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var colors: VBoxContainer = VBoxContainer.new()
+	colors.add_theme_constant_override("separation", 0)
+	box.add_child(colors)
+	_swatch = ColorRect.new()
+	_swatch.custom_minimum_size = Vector2(72.0, 26.0)
+	colors.add_child(_swatch)
+	_trim = ColorRect.new()
+	_trim.custom_minimum_size = Vector2(72.0, 10.0)
+	colors.add_child(_trim)
+	return box
+
+
+func _refresh_swatch() -> void:
+	if _swatch == null or _paints.is_empty():
+		return
+	var kind: int = HullDefs.index_of(_boats[clampi(_boat.index, 0, _boats.size() - 1)])
+	var colors: PackedColorArray = CosmeticDefs.paint_colors(
+		_paints[clampi(_paint.index, 0, _paints.size() - 1)],
+		BoatModel.HULL_PAINTS[kind * 2],
+		BoatModel.HULL_PAINTS[kind * 2 + 1]
+	)
+	_swatch.color = colors[0]
+	_trim.color = colors[1]
+
+
+## How many paints and pennants are earned and the closest one still to earn. Only once
+## there is something to pick, like the rows above it.
+func _looks_line(stats: Dictionary, full: bool) -> Label:
+	var line: Label = Label.new()
+	line.name = "Looks"
+	line.theme_type_variation = &"DimLabel"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	line.visible = _paints.size() > 1 or _pennants.size() > 1
+	var parts: PackedStringArray = [
+		(
+			tr("MENU_LOOKS_COUNT")
+			. format(
+				{
+					"paints": _paints.size(),
+					"paint_total": CosmeticDefs.count(CosmeticDefs.Kind.PAINT),
+					"pennants": _pennants.size(),
+					"pennant_total": CosmeticDefs.count(CosmeticDefs.Kind.PENNANT),
+				}
+			)
+		)
+	]
+	var next: Dictionary = VoyageChoice.closest_look(stats, full)
+	if not next.is_empty():
+		var kind: CosmeticDefs.Kind = next["kind"]
+		var key: String = (
+			"END_NEXT_PAINT" if kind == CosmeticDefs.Kind.PAINT else "END_NEXT_PENNANT"
+		)
+		var stat: String = next["stat"]
+		(
+			parts
+			. append(
+				(
+					tr(key)
+					. format(
+						{
+							"hat": tr(CosmeticDefs.name_key(kind, str(next["id"]))),
+							"what": tr("STAT_" + stat.to_upper()),
+							"now": next["now"],
+							"goal": next["goal"],
+						}
+					)
+				)
+			)
+		)
+	line.text = " ".join(parts)
+	add_child(line)
+	return line
+
+
+## The paint or pennant closest to being earned, empty when all of them are.
+static func closest_look(stats: Dictionary, full: bool) -> Dictionary:
+	var best: Dictionary = {}
+	var best_part: float = -1.0
+	for kind: int in [CosmeticDefs.Kind.PAINT, CosmeticDefs.Kind.PENNANT]:
+		var goal: Dictionary = CosmeticDefs.next_goal(stats, full, kind)
+		if goal.is_empty():
+			continue
+		var part: float = (
+			float(Loose.number(goal, "now")) / float(maxi(Loose.number(goal, "goal"), 1))
+		)
+		if part > best_part:
+			best_part = part
+			best = goal
+	return best
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:

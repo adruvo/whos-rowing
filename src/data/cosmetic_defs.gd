@@ -171,11 +171,13 @@ static func fresh(before: Dictionary, after: Dictionary, full_game: bool) -> Arr
 
 
 ## The locked item that is closest, of any kind: {"kind", "id", "stat", "now", "goal"}, empty
-## when everything is earned. Ties go to the earlier kind and item.
-static func next_goal(stats: Dictionary, full_game: bool) -> Dictionary:
+## when everything is earned. Ties go to the earlier kind and item. only: one Kind, -1 for all.
+static func next_goal(stats: Dictionary, full_game: bool, only: int = -1) -> Dictionary:
 	var best: Dictionary = {}
 	var best_part: float = -1.0
 	for kind: int in Kind.size():
+		if only >= 0 and kind != only:
+			continue
 		var which: Kind = kind as Kind
 		var list: PackedStringArray = ids(which)
 		for index: int in list.size():
