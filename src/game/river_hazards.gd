@@ -8,6 +8,11 @@ const FLOE_TOP: float = 0.32
 const WHIRL_RINGS: int = 4
 ## Turns of the drawn water per second at the eye of a whirlpool.
 const WHIRL_SPIN: float = 0.35
+## The edge of the pull: a ring of foam dashes where River.water_velocity starts to pull,
+## and water that darkens toward the eye inside it.
+const ZONE_DASHES: int = 18
+const ZONE_RIM: float = 0.6
+const ZONE_SEGMENTS: int = 48
 ## Door lamps: red shut, green open, blinking amber for the last seconds before a change.
 const LAMP_OPEN: Color = Color("5fe08a")
 const LAMP_SHUT: Color = Color("ff5a4f")
@@ -140,9 +145,82 @@ func _build_whirl(whirl: Vector4, palette: PackedColorArray) -> void:
 				6,
 				3
 			)
-	pivot.add_child(MeshKit.instance(tool, false))
+	var streaks: MeshInstance3D = MeshKit.instance(tool, false)
+	# The streaks lie on the shade of the pull zone, both above the waves.
+	streaks.position.y = 0.12
+	pivot.add_child(streaks)
+	pivot.add_child(_pull_zone(whirl.z, palette[0]))
 	add_child(pivot)
 	_whirls.append(pivot)
+
+
+## How far the whirlpool pulls (River.water_velocity works inside whirl.z): the water
+## darkens softly toward the eye, and a dashed foam ring that turns with it marks the edge.
+static func _pull_zone(radius: float, water: Color) -> MeshInstance3D:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var deep: Color = water.darkened(0.55)
+	# Shade: alpha from the eye outward, gone at the rim.
+	var rings: PackedFloat32Array = PackedFloat32Array([0.0, 0.45, 0.8, 1.0])
+	var alphas: PackedFloat32Array = PackedFloat32Array([0.6, 0.42, 0.25, 0.0])
+	for ring: int in rings.size() - 1:
+		for piece: int in ZONE_SEGMENTS:
+			var a0: float = TAU * float(piece) / float(ZONE_SEGMENTS)
+			var a1: float = TAU * float(piece + 1) / float(ZONE_SEGMENTS)
+			_quad(
+				tool,
+				Vector2(radius * rings[ring], radius * rings[ring + 1]),
+				Vector2(a0, a1),
+				Color(deep, alphas[ring]),
+				Color(deep, alphas[ring + 1]),
+				0.0
+			)
+	# The rim: curved dashes, a little above the shade.
+	var foam: Color = Color(1.0, 1.0, 1.0, 0.85)
+	var span: float = TAU / float(ZONE_DASHES) * 0.55
+	for dash: int in ZONE_DASHES:
+		var start: float = TAU * float(dash) / float(ZONE_DASHES)
+		for part: int in 3:
+			_quad(
+				tool,
+				Vector2(radius - ZONE_RIM * 0.5, radius + ZONE_RIM * 0.5),
+				Vector2(start + span * float(part) / 3.0, start + span * float(part + 1) / 3.0),
+				foam,
+				foam,
+				0.03
+			)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.name = "PullZone"
+	node.mesh = tool.commit()
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Above the highest wave of the water shader, so the waves never cover it.
+	node.position.y = 0.08
+	return node
+
+
+## One piece of a flat ring: radii (inner, outer), angles (from, to).
+static func _quad(
+	tool: SurfaceTool, radii: Vector2, angles: Vector2, inner: Color, outer: Color, lift: float
+) -> void:
+	var corners: Array[Vector3] = [
+		Vector3(cos(angles.x) * radii.x, lift, sin(angles.x) * radii.x),
+		Vector3(cos(angles.x) * radii.y, lift, sin(angles.x) * radii.y),
+		Vector3(cos(angles.y) * radii.y, lift, sin(angles.y) * radii.y),
+		Vector3(cos(angles.y) * radii.x, lift, sin(angles.y) * radii.x),
+	]
+	var colors: Array[Color] = [inner, outer, outer, inner]
+	for index: int in [0, 1, 2, 0, 2, 3]:
+		tool.set_color(colors[index])
+		tool.set_normal(Vector3.UP)
+		tool.add_vertex(corners[index])
 
 
 ## A post with a lamp on each bank: the door is read from far away, before its ice is.
