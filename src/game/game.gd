@@ -243,6 +243,7 @@ func open_pause() -> void:
 	calls.close_wheel()
 	_pause_menu = PauseMenu.new()
 	_pause_menu.session = _net
+	_pause_menu.voyage = state
 	_pause_menu.resumed.connect(_on_resumed)
 	_pause_menu.menu_requested.connect(leave_to_menu)
 	var below: Control = _panel if _panel != null else hud

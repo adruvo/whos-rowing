@@ -9,6 +9,8 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 
 ## The crew's session, null when rowing alone. Set before opening.
 var session: NetSession
+## The voyage state (VoyageState.build), for the line that says where the crew is.
+var voyage: Dictionary = {}
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -37,6 +39,15 @@ func _ready() -> void:
 	title.theme_type_variation = &"HeaderLabel"
 	title.text = "PAUSE_TITLE"
 	column.add_child(title)
+	for line: String in PauseMenu.describe(voyage):
+		var where: Label = Label.new()
+		where.theme_type_variation = (
+			&"DimLabel" if column.get_child_count() > 1 else &"SectionLabel"
+		)
+		where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		where.text = line
+		column.add_child(where)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_RESUME"])
 	var gap: Control = Control.new()
@@ -58,6 +69,32 @@ func _ready() -> void:
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.2, 0.94)
 	_accepts_input = true
+
+
+## Where the crew is: river, leg, boat and difficulty in one line, the contract of the leg
+## in a second one. Empty without a voyage.
+static func describe(state: Dictionary) -> PackedStringArray:
+	if not state.has("river") or not state.has("legs"):
+		return PackedStringArray()
+	var parts: PackedStringArray = [
+		TranslationServer.translate(RiverDefs.name_key(VoyageState.number(state, "river"))),
+		TranslationServer.translate("PAUSE_LEG").format(
+			{"leg": VoyageState.number(state, "leg") + 1, "legs": VoyageState.number(state, "legs")}
+		),
+	]
+	var boat: int = VoyageState.number(state, "boat")
+	parts.append(TranslationServer.translate(HullDefs.name_key(HullDefs.id_at(boat))))
+	var level: int = DifficultyDefs.clamp_level(VoyageState.number(state, "difficulty"))
+	parts.append(TranslationServer.translate(DifficultyDefs.name_key(level)))
+	var lines: PackedStringArray = ["  \u00b7  ".join(parts)]
+	var contract: String = VoyageState.text(state, "contract")
+	if ContractDefs.index_of(contract) >= 0:
+		lines.append(
+			TranslationServer.translate("CONTRACT_OPEN").format(
+				{"name": TranslationServer.translate(ContractDefs.name_key(contract))}
+			)
+		)
+	return lines
 
 
 func _unhandled_input(event: InputEvent) -> void:
