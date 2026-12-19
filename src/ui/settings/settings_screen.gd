@@ -11,6 +11,8 @@ const LANGUAGE_NAMES: PackedStringArray = ["SETTINGS_LANGUAGE_SYSTEM", "English"
 const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
+const BIND_WIDTH: float = 200.0
+const BIND_GAP: int = 12
 const VOICE_MODES: PackedStringArray = [
 	"SETTINGS_VOICE_OFF", "SETTINGS_VOICE_PUSH", "SETTINGS_VOICE_OPEN"
 ]
@@ -18,7 +20,11 @@ const VOICE_MODES: PackedStringArray = [
 var _first_control: Control
 var _listening_action: StringName = &""
 var _listening_button: Button
+## The key of each action; the pad button sits beside it in _pad_buttons.
 var _bind_buttons: Dictionary[StringName, Button] = {}
+var _pad_buttons: Dictionary[StringName, Button] = {}
+var _voice_volume_row: PanelContainer
+var _last_row: PanelContainer
 var _closing: bool = false
 
 @onready var _content: MarginContainer = %Content
@@ -92,7 +98,14 @@ func _build_rows() -> void:
 	_slider("SETTINGS_MUSIC", data.music_volume, Settings.set_music_volume)
 	_slider("SETTINGS_SFX", data.sfx_volume, Settings.set_sfx_volume)
 	_cycle("SETTINGS_VOICE", VOICE_MODES, int(data.voice_mode), _on_voice_mode)
-	_slider("SETTINGS_VOICE_VOLUME", data.voice_volume, Settings.set_voice_volume)
+	var voice: HSlider = _slider(
+		"SETTINGS_VOICE_VOLUME", data.voice_volume, Settings.set_voice_volume
+	)
+	voice.name = "VoiceVolumeSlider"
+	# Only there while voice chat is on: a volume of nothing reads as a broken setting.
+	_voice_volume_row = _last_row
+	_voice_volume_row.name = "VoiceVolume"
+	_voice_volume_row.visible = data.voice_mode != SettingsData.VoiceMode.OFF
 
 	_section("SETTINGS_DISPLAY")
 	_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
@@ -111,13 +124,14 @@ func _build_rows() -> void:
 	_switch("SETTINGS_FLASHES", data.flashes, Settings.set_flashes)
 
 	_section("SETTINGS_CONTROLS")
+	_binding_heads()
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
 		_binding(action)
 	var reset_controls: Button = Button.new()
 	reset_controls.theme_type_variation = &"SmallButton"
 	reset_controls.text = "SETTINGS_RESET_CONTROLS"
 	reset_controls.pressed.connect(_on_reset_controls)
-	_row("", reset_controls)
+	_row("SETTINGS_ALL_CONTROLS", reset_controls)
 	_refresh_bindings()
 
 
@@ -146,6 +160,7 @@ func _row(title: String, control: Control) -> void:
 	control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(control)
 	_rows.add_child(panel)
+	_last_row = panel
 
 
 func _slider(title: String, value: float, setter: Callable) -> HSlider:
@@ -191,14 +206,50 @@ func _cycle(title: String, options: PackedStringArray, current: int, handler: Ca
 	_row(title, cycle)
 
 
+## Every action shows its key and its pad button side by side, whichever device was last used.
 func _binding(action: StringName) -> void:
+	var pair: HBoxContainer = HBoxContainer.new()
+	pair.add_theme_constant_override("separation", BIND_GAP)
+	_bind_buttons[action] = _bind_button(action, pair)
+	_pad_buttons[action] = _bind_button(action, pair)
+	_row(_action_key(action), pair)
+
+
+func _bind_button(action: StringName, pair: HBoxContainer) -> Button:
 	var button: Button = Button.new()
 	button.theme_type_variation = &"SmallButton"
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	button.custom_minimum_size = Vector2(300.0, 52.0)
+	button.custom_minimum_size = Vector2(BIND_WIDTH, 52.0)
 	button.pressed.connect(_on_bind_pressed.bind(action, button))
-	_bind_buttons[action] = button
-	_row(_action_key(action), button)
+	pair.add_child(button)
+	return button
+
+
+## "Keyboard" and "Gamepad" over the two columns of buttons, in line with them.
+func _binding_heads() -> void:
+	var row: PanelContainer = PanelContainer.new()
+	row.name = "BindingHeads"
+	var frame: StyleBox = get_theme_stylebox(&"panel", &"RowPanel")
+	var empty: StyleBoxEmpty = StyleBoxEmpty.new()
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		empty.set_content_margin(side, frame.get_content_margin(side))
+	empty.content_margin_top = 0.0
+	empty.content_margin_bottom = 0.0
+	row.add_theme_stylebox_override(&"panel", empty)
+	var box: HBoxContainer = HBoxContainer.new()
+	box.add_theme_constant_override("separation", BIND_GAP)
+	row.add_child(box)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(spacer)
+	for key: String in ["SETTINGS_KEYBOARD", "SETTINGS_GAMEPAD"]:
+		var head: Label = Label.new()
+		head.text = key
+		head.theme_type_variation = &"DimLabel"
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.custom_minimum_size = Vector2(BIND_WIDTH, 0.0)
+		box.add_child(head)
+	_rows.add_child(row)
 
 
 static func _action_key(action: StringName) -> String:
@@ -207,15 +258,16 @@ static func _action_key(action: StringName) -> String:
 
 func _refresh_bindings() -> void:
 	for action: StringName in _bind_buttons:
-		var button: Button = _bind_buttons[action]
-		if action == _listening_action:
-			button.text = tr("SETTINGS_PRESS_KEY")
-			continue
-		var device: int = InputHints.device
-		if device == InputGlyphs.Device.TOUCH:
-			device = InputGlyphs.Device.KEYBOARD
-		var glyph: String = InputGlyphs.action_text(action, device)
-		button.text = glyph if not glyph.is_empty() else "-"
+		_show_binding(action, _bind_buttons[action], InputGlyphs.Device.KEYBOARD)
+		_show_binding(action, _pad_buttons[action], InputGlyphs.Device.GAMEPAD)
+
+
+func _show_binding(action: StringName, button: Button, device: int) -> void:
+	if action == _listening_action and button == _listening_button:
+		button.text = tr("SETTINGS_PRESS_KEY")
+		return
+	var glyph: String = InputGlyphs.action_text(action, device)
+	button.text = glyph if not glyph.is_empty() else "-"
 
 
 func _on_bind_pressed(action: StringName, button: Button) -> void:
@@ -231,6 +283,7 @@ func _on_device_changed(_device: int) -> void:
 
 func _on_voice_mode(index: int) -> void:
 	Settings.set_voice_mode(index as SettingsData.VoiceMode)
+	_voice_volume_row.visible = index != SettingsData.VoiceMode.OFF
 
 
 func _on_window_mode(index: int) -> void:
@@ -268,6 +321,7 @@ func _on_reset_answer(confirmed: bool) -> void:
 		_rows.remove_child(child)
 		child.queue_free()
 	_bind_buttons.clear()
+	_pad_buttons.clear()
 	_build_rows()
 	UiOverlay.focus(_first_control)
 	Events.toast_requested.emit("TOAST_SETTINGS_RESET")

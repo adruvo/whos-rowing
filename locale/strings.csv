@@ -38,6 +38,9 @@ SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
 SETTINGS_CONTROLS,Controls,Ovládanie
 SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
 SETTINGS_RESET_CONTROLS,Reset controls,Obnoviť ovládanie
+SETTINGS_ALL_CONTROLS,All keys and buttons,Všetky klávesy a tlačidlá
+SETTINGS_KEYBOARD,Keyboard,Klávesnica
+SETTINGS_GAMEPAD,Gamepad,Gamepad
 SETTINGS_RESET,Reset all,Obnoviť všetko
 SETTINGS_RESET_TITLE,Reset all settings?,Obnoviť všetky nastavenia?
 SETTINGS_RESET_TEXT,"Volume, display, language and controls return to their defaults.","Hlasitosť, obraz, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."

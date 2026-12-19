@@ -146,7 +146,8 @@ func test_language_cycle_switches_texts_live() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
-	for step: int in 8:
+	# The voice volume row is hidden while voice chat is off.
+	for step: int in 7:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -164,8 +165,16 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 13:
+	var heads: Control = runner.find_child("BindingHeads")
+	assert_bool(heads.visible and heads.size.y > 20.0).is_true()
+	for step: int in 12:
 		await _key(runner, KEY_DOWN)
+	# The pad button stands beside the key, whatever device was used last; the focus comes
+	# down from the switches on the right into the pad column.
+	var pad: Button = get_viewport().gui_get_focus_owner()
+	assert_str(pad.text).is_equal(InputGlyphs.action_text(&"move_up", InputGlyphs.Device.GAMEPAD))
+	assert_str(pad.text).is_not_equal("-")
+	await _key(runner, KEY_LEFT)
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
 	await _key(runner, KEY_ENTER)
@@ -179,6 +188,22 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	assert_bool(screen.is_listening()).is_false()
 	assert_str(button.text).is_equal("I")
 	Settings.reset_bindings()
+
+
+func test_the_voice_volume_shows_only_while_voice_chat_is_on() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _open_settings(runner)
+	var row: Control = runner.find_child("VoiceVolume")
+	assert_bool(row.visible).is_false()
+	for step: int in 3:
+		await _key(runner, KEY_DOWN)
+	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
+	await _key(runner, KEY_RIGHT)
+	assert_bool(row.visible).is_true()
+	await _key(runner, KEY_LEFT)
+	assert_bool(row.visible).is_false()
+	assert_int(Settings.data.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
 
 
 func test_escape_asks_before_quitting_and_cancel_is_default() -> void:
