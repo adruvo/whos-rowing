@@ -3,6 +3,7 @@ extends RefCounted
 ## Starts development tools from user command line arguments (after "--"):
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
 ##   --tour=progress    what a returning player sees, with screenshots (tools/tour.gd)
+##   --deck=evening     a Steam Deck evening with the pad only (tools/deck_tour.gd)
 ##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
@@ -13,6 +14,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--tour": "res://tools/tour.gd",
 	"--first": "res://tools/first_minutes.gd",
+	"--deck": "res://tools/deck_tour.gd",
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",
 	"--bench": "res://tools/bench.gd",
