@@ -130,11 +130,12 @@ func _build_extra_buttons() -> void:
 	_logbook = Button.new()
 	_logbook.name = "Logbook"
 	_logbook.text = "MENU_LOGBOOK"
-	_logbook.custom_minimum_size = half
+	_logbook.custom_minimum_size = half - Vector2(16.0, 0.0)
 	_logbook.pressed.connect(_on_logbook)
 	row.add_child(_logbook)
 	_settings.reparent(row)
-	_settings.custom_minimum_size = half
+	# "Nastavenia" is longer than half a row, so the right column is a little wider.
+	_settings.custom_minimum_size = half + Vector2(16.0, 0.0)
 	# Owned like the nodes of the scene, so lookups by name find them.
 	for node: Node in [_daily, row, _logbook, _settings]:
 		node.owner = self
@@ -165,7 +166,7 @@ func _build_credits() -> void:
 	credits.pressed.connect(_on_credits)
 	row.add_child(credits)
 	_quit.reparent(row)
-	_quit.custom_minimum_size = half
+	_quit.custom_minimum_size = half + Vector2(32.0, 0.0)
 	for node: Node in [row, credits, _quit]:
 		node.owner = self
 	credits.focus_neighbor_right = _quit.get_path()
@@ -209,6 +210,8 @@ func _option(title: String, names: PackedStringArray, current: int) -> OptionCyc
 	row.add_child(label)
 	var cycle: OptionCycle = OptionCycle.new()
 	cycle.set_options(names, maxi(current, 0))
+	# As wide as the buttons above and below it.
+	cycle.set_value_width(232.0)
 	row.add_child(cycle)
 	_options.add_child(panel)
 	return cycle

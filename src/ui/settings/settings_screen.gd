@@ -28,6 +28,7 @@ var _last_row: PanelContainer
 var _closing: bool = false
 
 @onready var _content: MarginContainer = %Content
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _rows: VBoxContainer = %Rows
 @onready var _hints: HintBar = %Hints
 @onready var _reset: Button = %Reset
@@ -39,9 +40,11 @@ func _ready() -> void:
 	_back.pressed.connect(close)
 	_reset.pressed.connect(_on_reset)
 	_hints.set_hints(
-		[&"ui_left", &"ui_accept", &"ui_cancel"], ["HINT_CHANGE", "HINT_SELECT", "HINT_BACK"]
+		[InputHints.SIDEWAYS, &"ui_accept", &"ui_cancel"],
+		["HINT_CHANGE", "HINT_SELECT", "HINT_BACK"]
 	)
 	Events.input_device_changed.connect(_on_device_changed)
+	get_viewport().gui_focus_changed.connect(_show_row)
 	UiOverlay.focus(_first_control)
 	Juice.fade_in(self, 0.16)
 	Juice.slide_in(_content, Vector2(0.0, 40.0), 0.3)
@@ -183,6 +186,29 @@ func _slider(title: String, value: float, setter: Callable) -> HSlider:
 	slider.value_changed.connect(_on_slider_changed.bind(percent, setter))
 	_row(title, holder)
 	return slider
+
+
+## Keeps the whole row of the focus and its neighbours in view: the engine scrolls only until
+## the small control is inside, which left half a row at the edge.
+func _show_row(control: Control) -> void:
+	if not _rows.is_ancestor_of(control):
+		return
+	var row: Node = control
+	while row.get_parent() != _rows:
+		row = row.get_parent()
+	await get_tree().process_frame
+	if not is_instance_valid(row) or not row.is_inside_tree():
+		return
+	var top: float = _rows.size.y
+	var bottom: float = 0.0
+	var at: int = row.get_index()
+	for index: int in range(maxi(at - 1, 0), mini(at + 2, _rows.get_child_count())):
+		var near: Node = _rows.get_child(index)
+		if near is Control and (near as Control).visible:
+			top = minf(top, (near as Control).position.y)
+			bottom = maxf(bottom, (near as Control).position.y + (near as Control).size.y)
+	var lowest: int = ceili(bottom - _scroll.size.y)
+	_scroll.scroll_vertical = mini(maxi(_scroll.scroll_vertical, lowest), floori(top))
 
 
 func _on_slider_changed(value: float, percent: Label, setter: Callable) -> void:

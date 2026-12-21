@@ -4,6 +4,10 @@ extends Control
 ## down a river forever, played by the AutoPilot. Purely decorative.
 
 const TICKS: int = LegSim.TICKS_PER_SECOND
+## Frames in a row without a new shader that the river must be drawn before the cover lifts.
+const QUIET_FRAMES: int = 8
+## The cover lifts after this many seconds even on a machine that keeps compiling.
+const COVER_LONGEST: float = 4.0
 
 var _world: WorldView = WorldView.new()
 var _leg: LegSim
@@ -17,6 +21,13 @@ var _run: int = 0
 var _no_events: Array[SimEvent] = []
 ## The river of the next run, built ahead a piece per frame while this one ends.
 var _upcoming: River
+## Hides the river until it is built and drawn: on the very first start the shaders are
+## compiled while it draws, and a grey half-drawn world was the first thing a buyer saw.
+var _cover: ColorRect = ColorRect.new()
+var _covered: float = 0.0
+var _compiled: int = -1
+var _quiet: int = 0
+var _lifting: bool = false
 
 
 func _ready() -> void:
@@ -37,6 +48,10 @@ func _ready() -> void:
 	shade.anchor_right = 0.62
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	_cover.color = Palette.BACKGROUND_DEEP
+	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cover)
 	_world.camera.side = -6.5
 	_world.camera.distance = 0.95
 	_restart()
@@ -63,6 +78,35 @@ func _process(delta: float) -> void:
 		_world.prepare_leg(_upcoming)
 	_shown.blend(_from, _to, _ticker.alpha())
 	_world.render(_shown, delta)
+	_follow_cover(delta)
+
+
+## True while the cover still hides part of the river.
+func is_covered() -> bool:
+	return _cover.visible
+
+
+func _follow_cover(delta: float) -> void:
+	if not _cover.visible:
+		return
+	if not _lifting:
+		_covered += delta
+		var compiled: int = (
+			RenderingServer.get_rendering_info(
+				RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW
+			)
+			+ RenderingServer.get_rendering_info(
+				RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION
+			)
+		)
+		var calm: bool = compiled == _compiled and not _world.is_loading()
+		_quiet = _quiet + 1 if calm else 0
+		_compiled = compiled
+		_lifting = _quiet >= QUIET_FRAMES or _covered > COVER_LONGEST
+		return
+	var speed: float = 3.0 if not Juice.reduced_motion else 30.0
+	_cover.modulate.a = move_toward(_cover.modulate.a, 0.0, delta * speed)
+	_cover.visible = _cover.modulate.a > 0.0
 
 
 func set_hat(hat: String) -> void:
