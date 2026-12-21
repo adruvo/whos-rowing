@@ -2,7 +2,7 @@ keys,en,sk
 GAME_TITLE,"Who's
 Rowing?","Kto
 vesluje?"
-GAME_TAGLINE,One boat. One oar each. Nobody in rhythm.,Jeden čln. Každý jedno veslo. Nikto do rytmu.
+GAME_TAGLINE,One boat. One oar each. Nobody in rhythm.,Jeden čln. Každý jedno veslo. Nikto v rytme.
 MENU_SETTINGS,Settings,Nastavenia
 MENU_QUIT,Quit,Ukončiť
 MENU_BEST_SCORE,Best voyage: {score} coins,Najlepšia plavba: {score} mincí
@@ -56,7 +56,7 @@ PAUSE_TITLE,Paused,Pauza
 PAUSE_RESUME,Resume,Pokračovať
 PAUSE_TO_MENU,Main menu,Hlavné menu
 PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
-PAUSE_TO_MENU_TEXT,The voyage ends here. In the boatyard it is saved.,Plavba sa tu skončí. V lodenici je uložená.
+PAUSE_TO_MENU_TEXT,The voyage is saved at every boatyard. What you rowed since then is lost.,"Plavba sa ukladá v každej lodenici. Čo je odveslované odvtedy, sa stratí."
 PAUSE_TO_MENU_CONFIRM,End voyage,Ukončiť plavbu
 END_NEW_BEST,New best voyage!,Nová najlepšia plavba!
 TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
@@ -66,7 +66,7 @@ TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
 MENU_PLAY,Row solo,Veslovať sám
 MENU_CONTINUE,Continue voyage,Pokračovať v plavbe
-MENU_FRIENDS,Play with friends,Hrať s kamarátmi
+MENU_FRIENDS,Play with friends online,Hrať s kamarátmi online
 MENU_HAT,Hat,Klobúk
 MENU_RIVER,River,Rieka
 ACTION_INTERACT,Sit or stand,Sadnúť / vstať
@@ -139,16 +139,16 @@ SHOP_ANCHOR,Lazy anchor,Lenivá kotva
 SHOP_ANCHOR_DESC,Stop rowing and the boat holds against the current.,Prestaň veslovať a čln odoláva prúdu.
 SHOP_SAIL,Tiny sail,Malá plachta
 SHOP_SAIL_DESC,"A small push forward, all the time.",Stále trochu tlačí dopredu.
-SHOP_SPARE_OAR,Spare oar and duck,Náhradné veslo s kačkou
+SHOP_SPARE_OAR,Spare oar and duck,Veslo s kačkou
 SHOP_SPARE_OAR_DESC,One more rubber duck rows with you.,Vesluje s vami ďalšia gumená kačka.
 SHOP_HORN,Horn,Trúba
 SHOP_HORN_DESC,Your shout becomes a honk. That is all.,Namiesto kriku budeš trúbiť. To je všetko.
 END_WON,Voyage complete!,Plavba dokončená!
-END_WON_TEXT,Every leg delivered. The river tips its hat.,Všetky úseky doručené. Rieka smeká.
+END_WON_TEXT,Every leg delivered. The river tips its hat.,Doplávali ste každý úsek. Rieka pred vami smeká klobúk.
 END_LOST,Voyage over,Koniec plavby
 END_SUNK_TEXT,The boat sank. The crates are furniture for fish now.,Čln sa potopil. Debny sú teraz nábytok pre ryby.
 END_EMPTY_TEXT,You arrived with no cargo at all. Nobody pays for an empty boat.,Dorazili ste bez nákladu. Za prázdny čln nikto neplatí.
-END_LATE_TEXT,The tide went out before you arrived.,"Príliv odišiel skôr, než ste dorazili."
+END_LATE_TEXT,The tide went out before you arrived.,"Voda opadla skôr, než ste dorazili."
 END_DEMO,That was the demo!,To bolo demo!
 END_DEMO_TEXT,"The full game has four legs on every river, more rivers, waterfalls and more boat parts and hats.","Plná hra má na každej rieke štyri úseky, ďalšie rieky, vodopády, viac dielov a klobúkov."
 END_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
@@ -160,7 +160,7 @@ END_SYNCED,Strokes in sync,Zábery v rytme
 END_NEW_HAT,New hat: {hat},Nový klobúk: {hat}
 END_AGAIN,New voyage,Nová plavba
 LOBBY_TITLE,Crew,Posádka
-LOBBY_INTRO,"Host and invite a friend, or accept the invite they sent you in Steam.","Založ posádku a pozvi kamaráta, alebo prijmi jeho pozvánku v Steame."
+LOBBY_INTRO,"Host and invite a friend, or accept the invite they sent you in Steam. Everyone plays on their own computer.","Založ posádku a pozvi kamaráta, alebo prijmi jeho pozvánku v Steame. Každý hrá na svojom počítači."
 LOBBY_HOST,Host a crew,Založiť posádku
 LOBBY_JOIN,Join,Pripojiť sa
 LOBBY_ADDRESS,Host's address,Adresa hostiteľa
@@ -179,7 +179,7 @@ LOBBY_NO_OVERLAY,Steam cannot show the invite window. Ask your friend to right-c
 LOBBY_ROWER,Rower,Veslár
 NET_WAITING_HOST,Waiting for the captain...,Čaká sa na kapitána...
 NET_LOST,Connection lost. The captain can host the saved voyage again.,Spojenie sa stratilo. Kapitán môže uloženú plavbu založiť znova.
-NET_HOST_LEFT,"The captain left. You both have the voyage saved, either of you can host it.","Kapitán odišiel. Plavbu máte uloženú obaja, založiť ju môže ktokoľvek z vás."
+NET_HOST_LEFT,"The captain left. Everybody has the voyage saved, any of you can host it.","Kapitán odišiel. Plavbu máte uloženú všetci, založiť ju môže ktokoľvek z vás."
 HAT_NONE,No hat,Bez klobúka
 HAT_CAPTAIN,Captain,Kapitán
 HAT_BUCKET,Bucket,Vedro
@@ -293,7 +293,7 @@ HINT_LET_GO,"Braking! Let go, then tap",Brzdíš! Pusti a stláčaj
 HINT_STAND_BAIL,Stand up and bail water,Vstaň a vylievaj vodu
 HINT_LESSON,Together: straight. Alone: you turn.,Spolu: rovno. Sám: točíš sa.
 HINT_LESSON_SOLO,"You row, the duck copies.","Ty vesluješ, kačka po tebe."
-DOCK_MORE,"More crates, or sit down. {seconds} s","Ďalšie debny, alebo si sadni. {seconds} s"
+DOCK_MORE,"More crates, or sit down. {seconds} s",Nos ďalej alebo si sadni. {seconds} s
 DOCK_WAIT,Waiting for {name}. {seconds} s,Čakáme na: {name}. {seconds} s
 LOBBY_INTRO_NO_STEAM,Steam is not running. Start it and restart the game to invite friends. At home you can join by address.,"Steam nie je spustený. Zapni ho a spusti hru znova, potom môžeš pozvať kamarátov. Doma sa dá pripojiť cez adresu."
 LOBBY_BY_ADDRESS,Join by address,Pripojiť sa cez adresu
@@ -315,7 +315,7 @@ HULL_DINGHY,Dinghy,Bárka
 HULL_DINGHY_DESC,"The boat everybody knows. Turns when one side pulls, goes straight when both do.","Loď, ktorú pozná každý. Zatočí, keď ťahá jedna strana, ide rovno, keď obe."
 HULL_TUB,Washtub,Vaňa
 HULL_TUB_DESC,"Round and deep. Every stroke spins it, so only a crew in rhythm goes straight. Dodges on the spot, rocks hurt it less, crates sit tight.","Okrúhla a hlboká. Každý záber ňou zatočí, rovno ide len posádka v rytme. Uhne na mieste, skaly jej ublížia menej, debny sedia pevne."
-HULL_BARGE,Barge,Šľapa
+HULL_BARGE,Barge,Šalanda
 HULL_BARGE_DESC,"Long, heavy and flat. Strokes hardly turn it: steer by holding an oar in the water, early. Glides far, crates slide.","Dlhá, ťažká a plochá. Zábery ňou skoro nezatočia: kormidluje sa podržaným veslom vo vode, a zavčasu. Kĺže ďaleko, debny sa šmýkajú."
 DIFFICULTY_GENTLE,Gentle,Pokojná
 DIFFICULTY_GENTLE_DESC,"Soft rocks, the yard mends the whole hull, the ducks steer for you.","Mäkké skaly, lodenica opraví celý trup, kačky kormidlujú za vás."
@@ -324,11 +324,11 @@ DIFFICULTY_NORMAL_DESC,The river as it is.,"Rieka, aká je."
 DIFFICULTY_WILD,Wild,Divoká
 DIFFICULTY_WILD_DESC,"No arrows on the water, rocks bite, no free patch in the yard, strokes out of rhythm pull weaker. Pays a quarter more.","Žiadne šípky na vode, skaly hryzú, lodenica nič nezaplátá, zábery mimo rytmu ťahajú slabšie. Platí o štvrtinu viac."
 TWIST_ZOO,Zoo day,Deň zoo
-TWIST_ZOO_DESC,"Only cargo that moves: balls, goats, soda, ice and eggs.","Len náklad, ktorý sa hýbe: gule, kozy, limonáda, ľad a vajcia."
+TWIST_ZOO_DESC,"Only cargo that moves: balls, goats, soda, ice and eggs.","Len náklad, ktorý sa hýbe: gule, kozy, sóda, ľad a vajcia."
 TWIST_FRAGILE,Glass day,Sklenený deň
 TWIST_FRAGILE_DESC,"China, pickles, soup and eggs. Every knock costs.","Porcelán, uhorky, polievka a vajcia. Každý náraz stojí peniaze."
 TWIST_HEAVY,Heavy day,Ťažký deň
-TWIST_HEAVY_DESC,Anvils and bowling balls. A slow boat that rolls its own cargo.,"Nákovy a kolkárske gule. Pomalá loď, po ktorej sa kotúľa vlastný náklad."
+TWIST_HEAVY_DESC,Anvils and bowling balls. A slow boat that rolls its own cargo.,"Nákovy a bowlingové gule. Pomalá loď a náklad, ktorý sa kotúľa."
 TWIST_BLIND,Blind day,Slepý deň
 TWIST_BLIND_DESC,No arrows on the water. Read the river yourselves.,Žiadne šípky na vode. Čítajte rieku sami.
 CONTRACT_QUIET,Library run,Knižničná jazda
@@ -352,20 +352,20 @@ END_NEW_HATS,New hats: {list},Nové klobúky: {list}
 END_NEW_BOATS,New boat: {list},Nová loď: {list}
 END_NEW_LOG,In the logbook: {list},V lodnom denníku: {list}
 END_DAILY_BEST,Best today,Dnešné maximum
-END_DAILY_NEW_BEST,Your best daily river today!,Vaša najlepšia denná rieka dnes!
+END_DAILY_NEW_BEST,Your best daily river today!,Váš dnešný rekord na dennej rieke!
 END_TRY_AGAIN,Try again,Skúsiť znova
 MENU_DAILY,Daily river,Denná rieka
 MENU_BOAT,Boat,Loď
 MENU_DIFFICULTY,River,Rieka
-MENU_LOGBOOK,Logbook,Lodný denník
+MENU_LOGBOOK,Logbook,Denník
 MENU_NEW_VOYAGE,New voyage,Nová plavba
-MENU_CAST_OFF,Cast off,Odraziť
+MENU_CAST_OFF,Cast off,Vyraziť
 MENU_BACK,Back,Späť
 MENU_LEVEL,Difficulty,Náročnosť
 MENU_DAILY_TITLE,Daily river,Denná rieka
-MENU_DAILY_TEXT,"The same river, crates and twist for every crew today. Three legs, the normal boat. Tomorrow brings a new one.","Rovnaká rieka, debny a zvláštnosť pre každú posádku dnes. Tri úseky, obyčajná loď. Zajtra príde nová."
-MENU_DAILY_BEST,Your best today: {score} coins in {tries} tries,Vaše maximum dnes: {score} mincí na {tries} pokusov
-MENU_DAILY_NONE,Not rowed today yet.,Dnes ešte nevyveslovaná.
+MENU_DAILY_TEXT,"The same river, crates and twist for every crew today. Three legs, the normal boat. Tomorrow brings a new one.","Dnes majú všetky posádky rovnakú rieku, debny aj zvláštnosť. Tri úseky, obyčajná loď. Zajtra príde nová."
+MENU_DAILY_BEST,Your best today: {score} coins in {tries} tries,Dnešné maximum: {score} mincí (pokusy: {tries})
+MENU_DAILY_NONE,Not rowed today yet.,Dnes ste ju ešte neveslovali.
 MENU_DAILY_BOARD,Crew board,Rebríček posádok
 MENU_DAILY_BOARD_OFF,The shared board opens with the game's own Steam page. Until then only your scores are kept.,Spoločný rebríček sa otvorí s vlastnou stránkou hry na Steame. Dovtedy sa ukladajú len vaše výsledky.
 MENU_DAILY_ROW,Row the daily river,Veslovať dennú rieku
@@ -414,11 +414,11 @@ ACH_FALLS_10_DESC,Go over ten waterfalls.,Zleťte z desiatich vodopádov.
 ACH_BUMPS_500,Bumper boat,Autodróm
 ACH_BUMPS_500_DESC,Bump into things 500 times.,Narazte do niečoho päťstokrát.
 ACH_CRACKS_50,China shop,Obchod s porcelánom
-ACH_CRACKS_50_DESC,Crack crates 50 times.,Puknite debny päťdesiatkrát.
+ACH_CRACKS_50_DESC,Crack crates 50 times.,Nechajte debny puknúť päťdesiatkrát.
 ACH_CLEAN_LEGS_5,Fresh paint,Čerstvý náter
 ACH_CLEAN_LEGS_5_DESC,Deliver five legs without a hit on the hull.,Doručte päť úsekov bez úderu do trupu.
 ACH_FULL_LOADS_10,Nothing left behind,Nič nezostalo
-ACH_FULL_LOADS_10_DESC,Arrive with every crate ten times.,Doražte desaťkrát so všetkými debnami.
+ACH_FULL_LOADS_10_DESC,Arrive with every crate ten times.,Doplávajte desaťkrát so všetkými debnami.
 ACH_CONTRACTS_1,Signed,Podpísané
 ACH_CONTRACTS_1_DESC,Fulfil a contract.,Splňte zákazku.
 ACH_CONTRACTS_25,Trusted crew,Spoľahlivá posádka
@@ -444,7 +444,7 @@ ACH_WILD_5_DESC,Finish five voyages on a wild river.,Dokončite päť plavieb na
 ACH_WON_TUB,Spin doctors,Majstri točenia
 ACH_WON_TUB_DESC,Finish a voyage in the washtub.,Dokončite plavbu vo vani.
 ACH_WON_BARGE,Heavy haulers,Ťažkí nosiči
-ACH_WON_BARGE_DESC,Finish a voyage in the barge.,Dokončite plavbu na šľape.
+ACH_WON_BARGE_DESC,Finish a voyage in the barge.,Dokončite plavbu na šalande.
 ACH_DAILY_1,Daily bread,Chlieb každodenný
 ACH_DAILY_1_DESC,Row a daily river to the end.,Doveslujte dennú rieku do konca.
 ACH_DAILY_7,Regulars,Štamgasti
@@ -471,7 +471,7 @@ HULL_RAFT_DESC,"Logs tied together. Slides sideways like on ice, so point it dow
 SHOP_PUMP,Bilge pump,Pumpa
 SHOP_PUMP_DESC,"Water runs out by itself, slowly.",Voda z člna pomaly odteká sama.
 SHOP_PERCH,Lookout perch,Strážny kôš
-SHOP_PERCH_DESC,Stand at the bow and see through the fog.,Postav sa na prov a uvidíš cez hmlu.
+SHOP_PERCH_DESC,Stand at the bow and see through the fog.,Postav sa na provu a uvidíš cez hmlu.
 SHOP_BUMPERS,Bow bumpers,Nárazníky na prove
 SHOP_BUMPERS_DESC,Bow hits cost no hull and bounce you off.,Nárazy provou nič nestoja a odrazia vás.
 SHOP_TILLER,Tiller,Kormidlo
@@ -495,7 +495,7 @@ CONTRACT_WET_FEET_DESC,Arrive with the boat a third full of water. Somebody want
 CONTRACT_FORWARD_ONLY,Forward only,Len dopredu
 CONTRACT_FORWARD_ONLY_DESC,Not one back stroke by a rower. Steer with rhythm and braking.,Ani jeden záber dozadu. Kormidlujte rytmom a brzdením.
 CONTRACT_CLEAN_BLADES,Clean blades,Čisté listy
-CONTRACT_CLEAN_BLADES_DESC,No oar catches a crab. Wait until the blade is out.,"Žiadne veslo nechytí kraba. Počkajte, kým je list von z vody."
+CONTRACT_CLEAN_BLADES_DESC,No oar catches a crab. Wait until the blade is out.,"Žiadne veslo nechytí raka. Počkajte, kým je list von z vody."
 CONTRACT_PIROUETTE,Pirouette,Pirueta
 CONTRACT_PIROUETTE_DESC,"Turn the boat a whole circle once, and still arrive.",Otočte čln raz dokola a aj tak doplávajte.
 CONTRACT_LOOKOUT,Lookout,Hliadka
@@ -553,7 +553,7 @@ STAT_WON_FLOES,Voyages on Icebell Inlet,Plavby na Zvonivých kryhách
 STAT_RIVERS_WON,Rivers completed,Dokončené rieky
 STAT_DELIVERED_FISH,Fish delivered,Doručené ryby
 STAT_LEGS_DELIVERED,Legs delivered,Doručené úseky
-STAT_WON_BARGE,Voyages in the barge,Plavby v šľape
+STAT_WON_BARGE,Voyages in the barge,Plavby na šalande
 STAT_WON_GRAVEL,Voyages on Gravel Gorge,Plavby Štrkovou roklinou
 STAT_FLOE_HITS,Floes bumped,Narazené kryhy
 STAT_WON_THUNDER,Voyages on Thunder Falls,Plavby Hromovými vodopádmi
@@ -563,12 +563,12 @@ STAT_DELIVERED_DUCKS,Rubber ducks delivered,Doručené gumené kačky
 STAT_WON_RAFT,Voyages on the raft,Plavby na plti
 STAT_DAILY_DONE,Daily rivers,Denné rieky
 STAT_CONTRACT_KINDS,Kinds of contracts done,Druhy splnených zákaziek
-POP_GASP,GASP!,LAPÁ PO VODE!
+POP_GASP,GASP!,LAPÁ DYCH!
 POP_SOGGY,SOGGY!,NAMOKLO!
 POP_FLAP,FLAP FLAP!,TREP TREP!
 POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
 POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
-HINT_FLOE,"Ice! Green: row on. Red: stop, go on the bell.","Ľad! Zelená: veslujte. Červená: stoj, na zvonček ďalej."
+HINT_FLOE,"Ice! Green: row on. Red: stop, go on the bell.","Ľad! Zelená: veslujte. Červená: stojte, na zvonček ďalej."
 HINT_WHIRL,"Whirlpool! One side back, one side pulls.","Vír! Jedna strana späť, druhá ťahá."
 SETTINGS_FLASHES,Flashes and freezes,Záblesky a zamrznutia
 MENU_CREDITS,Credits,Autori
@@ -581,7 +581,7 @@ WELCOME_GO,Let's row,Poďme veslovať
 POP_OUCH_B,OOF!,AU!
 POP_OUCH_C,WHOOPS!,JAJ!
 POP_SPLASH_B,MAN OVERBOARD!,MUŽ CEZ PALUBU!
-POP_SPLASH_C,SWIM TIME!,PLAVÁRNE!
+POP_SPLASH_C,SWIM TIME!,KÚPAČKA!
 POP_OVERBOARD_B,"Bye, {crate}!","Zbohom, {crate}!"
 RESULT_CREW,Crew awards,Ocenenia posádky
 END_CREW,Crew of the voyage,Posádka plavby
@@ -610,11 +610,13 @@ AWARD_YOU,You,Ty
 LOBBY_PLAN_TITLE,The captain's pick,Kapitánov výber
 LOBBY_PLAN_WAITING,The captain is still choosing the river.,Kapitán ešte vyberá rieku.
 SHOP_BOUGHT_BY,{name} bought: {item},{name} kupuje: {item}
-END_WON_FEW_TEXT,Every leg arrived. Most of the last cargo stayed with the river.,Každý úsek doplával. Väčšinu posledného nákladu si nechala rieka.
+END_WON_FEW_TEXT,Every leg arrived. Most of the last cargo stayed with the river.,Doplávali ste každý úsek. Väčšinu posledného nákladu si však nechala rieka.
 END_LAST_LEG,Last leg: {count} of {loaded} crates,Posledný úsek: {count} z {loaded} debien
 MENU_LOG_EARNED,Earned,Splnené
 MENU_LOG_FULL_GAME,Full game,Plná hra
 MENU_LOOKS_COUNT,"Earned so far: {paints} of {paint_total} paints, {pennants} of {pennant_total} pennants.","Zatiaľ získané: {paints} z {paint_total} farieb, {pennants} z {pennant_total} vlajok."
-TOAST_CONTROLS_SWAPPED,{key} moved here. {action} got the old key.,{key} je teraz tu. {action} dostalo starý kláves.
+TOAST_CONTROLS_SWAPPED,{key} moved here. {action} took the old one.,{key} je teraz tu. {action} dostalo to predošlé.
 PAUSE_LEG,Leg {leg} of {legs},Úsek {leg} z {legs}
-END_CONTRACT_MISSED,missed,nevyšlo
+END_CONTRACT_MISSED,missed,nevyšla
+SHOP_HINT_BUY,Buy,Kúpiť
+PADS_ONE_ROWER,"Every pad moves your rower. Friends row with you online, each from their own game.","Každý gamepad ovláda tvojho veslára. Kamaráti veslujú s tebou online, každý zo svojej hry."

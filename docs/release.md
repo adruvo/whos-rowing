@@ -85,6 +85,10 @@ Steamworks for lobbies. Usage and the local two window stand-in: `docs/steam-int
 - `Platform.backend.open_store_page()` opens the game's store page in the overlay, or in
   the browser when there is no overlay. Use it for the demo's "get the full game" button
   with the full game's app id.
+- Players: tick **Online Co-op** (and Single-player) only. The game has no local or shared
+  screen co-op: every pad on one machine moves the same rower, and a second pad plugged in
+  says so (`PADS_ONE_ROWER`). Never tick Shared/Split Screen, Local Co-op or Remote Play
+  Together, and keep "couch" out of the store texts.
 - `set_rich_presence(key, value)`: for localized texts define tokens in Steamworks > Rich
   Presence and set the key `steam_display`.
 
@@ -177,8 +181,10 @@ credentials as repository secrets (`config.vdf` / TOTP); not set up in this temp
 
 ### Steam Deck
 
-Test at 1280x800 with a gamepad only (`tools\autoplay.cmd 1280x800` for layout, a real
-Deck for input). The Linux export is what Deck runs natively. Deck Verified needs: all
+Test at 1280x800 with a gamepad only: `tools\deck.cmd 1280x800 evening` walks every screen
+with simulated pad presses and fails on lost focus, unreachable controls, text off its panel
+or under 16 px, and keyboard words; `tools\deck.cmd 1280x800 fresh` is the first launch. A
+real Deck is still needed for the input itself. The Linux export is what Deck runs natively. Deck Verified needs: all
 text readable, gamepad glyphs shown, no launcher, on-screen keyboard for text entry.
 
 ## Google Play (free download, one unlock)
