@@ -10,7 +10,7 @@ var _stamp: StyleBoxFlat
 
 func setup(id: String) -> void:
 	name = "Contract_" + id
-	custom_minimum_size = Vector2(590.0, 132.0)
+	custom_minimum_size = Vector2(590.0, 142.0)
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var margin: MarginContainer = MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE

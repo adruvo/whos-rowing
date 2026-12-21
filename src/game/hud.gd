@@ -258,7 +258,8 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String =
 	var label: Label = _free_pops.pop_back()
 	label.text = text
 	label.reset_size()
-	var area: Rect2 = Rect2(20.0, 130.0, size.x - 40.0, size.y - 300.0)
+	# Below the river bar and the line of the contract.
+	var area: Rect2 = Rect2(20.0, 166.0, size.x - 40.0, size.y - 336.0)
 	# Room for the counter, so a growing text does not run into its neighbour.
 	var room: Vector2 = label.size + Vector2(64.0, 0.0)
 	var place: PopBoard.Pop = _board.add(group, at, room, area, now)
@@ -314,7 +315,7 @@ func _build_left(top: HBoxContainer) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	panel.add_child(row)
-	row.add_child(_chip(Palette.ACCENT))
+	row.add_child(coin_chip(Palette.ACCENT))
 	_coins = _label("ScoreLabel", "0")
 	_coins.custom_minimum_size = Vector2(90.0, 0.0)
 	row.add_child(_coins)
@@ -436,7 +437,8 @@ func _label(variation: String, text: String) -> Label:
 	return label
 
 
-func _chip(color: Color) -> Control:
+## A round token beside a number: gold for coins.
+static func coin_chip(color: Color) -> Control:
 	var chip: Panel = Panel.new()
 	chip.custom_minimum_size = Vector2(44.0, 44.0)
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER

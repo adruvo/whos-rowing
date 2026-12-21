@@ -18,6 +18,11 @@ var _description: Label
 var _contract_box: VBoxContainer = VBoxContainer.new()
 var _all: GridContainer
 var _more: Button
+## The part whose description is shown, and the levels the boat has.
+var _described: String = ""
+var _levels: Dictionary = {}
+## What the accept button does with the thing that has the focus.
+var _hints: HintBar
 ## Who of the crew bought what last, so a purchase is never silent.
 var _news: Label
 
@@ -32,6 +37,9 @@ func setup(state: Dictionary) -> void:
 	title.text = "SHOP_TITLE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	# The same gold disc as on the river: a bare number did not say it was money.
+	head.add_theme_constant_override("separation", 14)
+	head.add_child(Hud.coin_chip(Palette.ACCENT))
 	_coins = Label.new()
 	_coins.theme_type_variation = &"ScoreLabel"
 	_coins.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -73,6 +81,9 @@ func setup(state: Dictionary) -> void:
 	_continue = add_button("SHOP_CAST_OFF", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
+	_continue.focus_entered.connect(_hint.bind("HINT_SELECT"))
+	_more.focus_entered.connect(_hint.bind("HINT_SELECT"))
+	_hints = add_hints([&"ui_accept"], ["HINT_SELECT"])
 	refresh(state)
 
 
@@ -105,6 +116,7 @@ func news_text() -> String:
 func show_all() -> void:
 	_more.visible = false
 	_all.visible = true
+	panel.custom_minimum_size.x = 1370.0
 	_description.visible = true
 	_contract_box.visible = false
 	for id: String in _buttons:
@@ -128,13 +140,24 @@ func refresh(state: Dictionary) -> void:
 		var reason: String = ShopCatalog.blocked_reason(id, level, coins, missing)
 		_buttons[id].disabled = not reason.is_empty()
 		_prices[id].modulate.a = 1.0 if reason.is_empty() else 0.4
-		var limit: int = ShopCatalog.max_level(id)
-		var owned: String = "%d/%d" % [level, limit] if limit > 0 else ""
-		_states[id].text = (
-			tr(reason) if reason == "SHOP_OWNED" or reason == "SHOP_NOT_NEEDED" else owned
-		)
+		var done: bool = reason == "SHOP_OWNED" or reason == "SHOP_NOT_NEEDED"
+		_states[id].text = tr(reason) if done else ShopPanel.level_text(id, level)
+		# A low card has room for one word beside the name: the price, or why there is none.
+		if _all.is_ancestor_of(_buttons[id]):
+			_states[id].visible = done
+			_prices[id].visible = not done
 	for id: String in _contracts:
 		_contracts[id].set_taken(id == VoyageState.text(state, "contract"))
+	_levels = upgrades
+	if not _described.is_empty():
+		_describe(_described)
+	_show_hint()
+
+
+## "1/2" of a part with levels, "" for one without.
+static func level_text(id: String, level: int) -> String:
+	var limit: int = ShopCatalog.max_level(id)
+	return "%d/%d" % [level, limit] if limit > 0 else ""
 
 
 func _build_contracts(offers: PackedStringArray) -> void:
@@ -160,8 +183,22 @@ func _build_contracts(offers: PackedStringArray) -> void:
 		var card: ContractCard = ContractCard.new()
 		card.setup(id)
 		card.pressed.connect(_on_contract.bind(id))
+		card.focus_entered.connect(_hint.bind("CONTRACT_TAKE"))
 		row.add_child(card)
 		_contracts[id] = card
+
+
+## The prompt says "Buy" on a part and "Take it" on a contract, not the same for all.
+func _hint(key: String) -> void:
+	_hints.set_hints([&"ui_accept"], [key])
+	_show_hint()
+
+
+## No prompt on a part that cannot be bought.
+func _show_hint() -> void:
+	var owner_now: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var dead: bool = owner_now is BaseButton and (owner_now as BaseButton).disabled
+	_hints.modulate.a = 0.0 if dead else 1.0
 
 
 func _on_contract(id: String) -> void:
@@ -187,12 +224,16 @@ func _item(id: String, explained: bool) -> Control:
 	var button: Button = Button.new()
 	button.name = "Buy_" + id
 	button.custom_minimum_size = Vector2(590.0, 122.0) if explained else Vector2(392.0, 64.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not explained:
+		button.add_theme_font_size_override("font_size", 26)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
 	if explained:
 		_explain(button, id)
 	button.pressed.connect(_on_buy.bind(id))
 	button.focus_entered.connect(_describe.bind(id))
+	button.focus_entered.connect(_hint.bind("SHOP_HINT_BUY"))
 	button.mouse_entered.connect(_describe.bind(id))
 	var price: Label = Label.new()
 	price.theme_type_variation = &"AccentLabel"
@@ -204,7 +245,7 @@ func _item(id: String, explained: bool) -> Control:
 	var owned: Label = Label.new()
 	owned.theme_type_variation = &"DimLabel"
 	owned.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_pin_right(owned, 110.0, explained)
+	_pin_right(owned, 110.0 if explained else 30.0, explained)
 	owned.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(owned)
 	_buttons[id] = button
@@ -236,7 +277,9 @@ func _explain(button: Button, id: String) -> void:
 
 
 func _describe(id: String) -> void:
-	_description.text = ShopCatalog.description_key(id)
+	_described = id
+	var level: String = ShopPanel.level_text(id, VoyageState.number(_levels, id))
+	_description.text = "  ".join([tr(ShopCatalog.description_key(id)), level]).strip_edges()
 
 
 func _on_buy(id: String) -> void:

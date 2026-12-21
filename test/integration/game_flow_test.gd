@@ -155,6 +155,18 @@ func test_a_leg_ends_in_the_result_then_the_boatyard_then_the_next_leg() -> void
 	assert_str(shown.text).is_equal(str(game.voyage.coins))
 	var saved: VoyageSim = VoyageSim.from_dict(SaveProfile.voyage(Save.data))
 	assert_int(saved.level("horn")).is_equal(1)
+	# The whole catalog: beside the name stands the price or one word, never both.
+	shop.show_all()
+	await runner.simulate_frames(2)
+	for id: String in ShopCatalog.IDS:
+		var card: Button = shop.item_button(id)
+		if card.size.y > 100.0:
+			continue
+		var shown_labels: int = 0
+		for child: Node in card.get_children():
+			if child is Label and (child as Label).visible:
+				shown_labels += 1
+		assert_int(shown_labels).override_failure_message(id).is_equal(1)
 	game.command_buy("nothing")
 	game.command_ready()
 	await runner.simulate_frames(5)
