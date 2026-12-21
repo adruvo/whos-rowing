@@ -120,7 +120,11 @@ func test_button_names_follow_the_pad_style() -> void:
 	InputGlyphs.pad_style = InputGlyphs.PadStyle.PLAYSTATION
 	assert_str(InputGlyphs.action_text(&"ui_cancel", InputGlyphs.Device.GAMEPAD)).is_equal("Circle")
 	assert_str(InputGlyphs.event_text(_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0))).is_equal("R2")
-	assert_str(InputGlyphs.move_text(InputGlyphs.Device.GAMEPAD)).is_equal("L3")
+	# Walking is moving the stick, not pressing it: never "L3".
+	assert_str(InputGlyphs.move_text(InputGlyphs.Device.GAMEPAD)).is_equal("LS")
+	InputGlyphs.pad_style = InputGlyphs.PadStyle.DECK
+	assert_str(InputGlyphs.event_text(_axis(JOY_AXIS_LEFT_X, -1.0))).is_equal("LS Left")
+	assert_str(InputGlyphs.move_text(InputGlyphs.Device.GAMEPAD)).is_equal("LS")
 
 
 func test_every_style_names_every_button() -> void:
@@ -147,3 +151,15 @@ func test_default_bindings_do_not_clash() -> void:
 				. is_equal(str(action))
 			)
 			seen[key] = action
+
+
+func test_a_second_pad_is_explained_once() -> void:
+	assert_bool(InputGlyphs.tells_one_rower(1, false)).is_false()
+	assert_bool(InputGlyphs.tells_one_rower(2, false)).is_true()
+	assert_bool(InputGlyphs.tells_one_rower(3, true)).is_false()
+
+
+func test_sideways_is_one_glyph() -> void:
+	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.GAMEPAD)).is_equal("D-pad")
+	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.KEYBOARD)).is_equal("Left Right")
+	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.TOUCH)).is_empty()

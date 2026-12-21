@@ -91,8 +91,19 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_DPAD_RIGHT: "D-Right",
 }
 
+## The sticks when they are moved, the same on every pad. "L3" names a press of the stick on
+## a PlayStation pad and the Deck, and "L3 Walk" sent players clicking the stick.
+const LEFT_STICK: String = "LS"
+const RIGHT_STICK: String = "RS"
+
 ## The style of the pad used last, set by InputHints.
 static var pad_style: PadStyle = PadStyle.XBOX
+
+
+## True when a pad was just plugged in beside another and nobody was told yet that the game
+## has no couch co-op: every pad moves the one rower of this machine.
+static func tells_one_rower(pads: int, told: bool) -> bool:
+	return pads >= 2 and not told
 
 
 ## Device an event belongs to, or -1 when the event should not switch hints (mouse motion,
@@ -143,7 +154,7 @@ static func event_text(event: InputEvent) -> String:
 		return button_text(button.button_index, pad_style)
 	if event is InputEventJoypadMotion:
 		var motion: InputEventJoypadMotion = event
-		var stick: String = _pad_name(10) if motion.axis <= JOY_AXIS_LEFT_Y else _pad_name(11)
+		var stick: String = LEFT_STICK if motion.axis <= JOY_AXIS_LEFT_Y else RIGHT_STICK
 		if motion.axis == JOY_AXIS_TRIGGER_LEFT:
 			return _pad_name(8)
 		if motion.axis == JOY_AXIS_TRIGGER_RIGHT:
@@ -161,12 +172,22 @@ static func event_text(event: InputEvent) -> String:
 ## The four walking keys as one glyph: "WASD", on a gamepad the stick.
 static func move_text(device: int) -> String:
 	if device == Device.GAMEPAD:
-		return _pad_name(10)
+		return LEFT_STICK
 	var text: String = ""
 	for action: StringName in [&"move_up", &"move_left", &"move_down", &"move_right"]:
 		var one: String = action_text(action, device)
 		text += one if one.length() <= 1 else " " + one
 	return text.strip_edges()
+
+
+## Left and right in a menu as one glyph: "Left Right", on a gamepad the d-pad. One side
+## alone ("D-Left") read as if only that side changed a value.
+static func sideways_text(device: int) -> String:
+	if device == Device.GAMEPAD:
+		return "D-pad"
+	if device == Device.TOUCH:
+		return ""
+	return "%s %s" % [action_text(&"ui_left", device), action_text(&"ui_right", device)]
 
 
 ## Glyph of the first binding of an action that matches the device. Empty for touch or

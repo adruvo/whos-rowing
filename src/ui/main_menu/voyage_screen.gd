@@ -20,7 +20,7 @@ func _ready() -> void:
 	var back: Button = add_button("COMMON_BACK", false)
 	back.name = "Back"
 	back.pressed.connect(close)
-	finish()
+	finish(true)
 	UiOverlay.focus(go)
 
 

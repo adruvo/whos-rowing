@@ -28,6 +28,11 @@ func _init() -> void:
 	focus_exited.connect(queue_redraw)
 
 
+## Room for the longest value, less than LABEL_WIDTH in a narrow row.
+func set_value_width(width: float) -> void:
+	_label.custom_minimum_size.x = width
+
+
 ## options are translation keys or plain text.
 func set_options(options: PackedStringArray, current: int) -> void:
 	_options = options

@@ -63,6 +63,12 @@ func _ready() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	buttons.add_theme_constant_override("separation", 20)
 	column.add_child(buttons)
+	# The prompts stand left of the answers: on a pad, B is the safe one.
+	var hints: HintBar = HintBar.new()
+	hints.name = "Hints"
+	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
+	buttons.add_child(hints)
 	_cancel = _button(_cancel_text, false)
 	buttons.add_child(_cancel)
 	_confirm = _button(_confirm_text, true)

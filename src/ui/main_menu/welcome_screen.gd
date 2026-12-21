@@ -39,7 +39,7 @@ func _ready() -> void:
 	var go: Button = add_button("WELCOME_GO", true)
 	go.name = "Go"
 	go.pressed.connect(close)
-	finish()
+	finish(true)
 	UiOverlay.focus(_first)
 
 

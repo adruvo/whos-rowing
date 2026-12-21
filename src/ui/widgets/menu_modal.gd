@@ -33,9 +33,16 @@ func frame(title: String, width: float = 900.0) -> void:
 
 
 ## Adds the hint bar at the bottom of the column. Call after filling it.
-func finish() -> void:
+## changes: the screen has rows that left and right change.
+func finish(changes: bool = false) -> void:
 	_hints = HintBar.new()
-	_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
+	if changes:
+		_hints.set_hints(
+			[InputHints.SIDEWAYS, &"ui_accept", &"ui_cancel"],
+			["HINT_CHANGE", "HINT_SELECT", "HINT_BACK"]
+		)
+	else:
+		_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
 	column.add_child(_hints)
 	Juice.fade_in(self, 0.16)
 
