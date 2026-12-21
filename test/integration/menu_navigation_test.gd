@@ -281,6 +281,23 @@ func test_friends_opens_the_crew_screen_and_hosting_lists_the_player() -> void:
 	assert_str(_focused()).is_equal("Friends")
 
 
+func test_cancel_leaves_the_crew_screen_from_the_address_field() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
+	assert_str(_focused()).is_equal("Address")
+	await _pad(runner, JOY_BUTTON_DPAD_RIGHT)
+	assert_str(_focused()).is_equal("Join")
+	await _pad(runner, JOY_BUTTON_DPAD_LEFT)
+	assert_str(_focused()).is_equal("Address")
+	await _pad(runner, JOY_BUTTON_B)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("LobbyScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Friends")
+
+
 func test_joining_nobody_reports_a_failure_and_stays_usable() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)

@@ -5,6 +5,8 @@ extends Control
 ## and always by direct address over ENet.
 
 const GUEST_HAT: String = "bucket"
+const START_WIDTH: float = 1000.0
+const CREW_WIDTH: float = 1560.0
 
 var river: int = 0
 ## Platform lobby id to join as soon as the screen opens (accepted invite).
@@ -18,7 +20,10 @@ var _transport: NetTransport
 var _lobby: PlatformLobby
 var _panel: PanelContainer
 var _start_box: VBoxContainer
+var _hints: HintBar
 var _crew_box: VBoxContainer
+## The right half of the crew: hat, river and boat, or the captain's pick.
+var _voyage_box: VBoxContainer
 var _address: LineEdit
 var _status: Label
 var _crew: CrewList
@@ -61,7 +66,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(1000.0, 0.0)
+	_panel.custom_minimum_size = Vector2(START_WIDTH, 0.0)
 	center.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
@@ -81,8 +86,8 @@ func _ready() -> void:
 	back.name = "Back"
 	back.pressed.connect(close)
 	var hints: HintBar = HintBar.new()
-	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
 	column.add_child(hints)
+	_hints = hints
 	_session.roster_changed.connect(_refresh)
 	_session.closed.connect(_on_closed)
 	_session.rejoining.connect(func() -> void: _status.text = "NET_REJOINING")
@@ -104,7 +109,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and not _address.has_focus():
+	if event.is_action_pressed(&"ui_cancel") and not _address.is_editing():
 		get_viewport().set_input_as_handled()
 		Audio.play_ui(&"ui_back")
 		close()
@@ -202,14 +207,25 @@ func _build_start(column: VBoxContainer) -> void:
 	join.custom_minimum_size = Vector2(260.0, 72.0)
 	join.pressed.connect(_on_join)
 	row.add_child(join)
+	# A pad found no way from the address field to its button.
+	_address.focus_neighbor_right = _address.get_path_to(join)
+	join.focus_neighbor_left = join.get_path_to(_address)
 
 
 func _build_crew(column: VBoxContainer) -> void:
 	_crew_box = VBoxContainer.new()
 	_crew_box.add_theme_constant_override("separation", 10)
 	column.add_child(_crew_box)
+	# The crew left, the voyage right: in one column a captain with every paint and pennant
+	# had the button to cast off below the edge of the screen.
+	var columns: HBoxContainer = HBoxContainer.new()
+	columns.name = "Columns"
+	columns.add_theme_constant_override("separation", 48)
+	_crew_box.add_child(columns)
+	var left: VBoxContainer = _crew_column(columns)
+	_voyage_box = _crew_column(columns)
 	_crew = CrewList.new()
-	_crew_box.add_child(_crew)
+	left.add_child(_crew)
 	_crew.setup(_session)
 	_crew.kick_requested.connect(_on_kick)
 	_build_plan()
@@ -222,13 +238,22 @@ func _build_crew(column: VBoxContainer) -> void:
 	_build_voyage_options()
 	_door = CrewDoor.new()
 	_door.compact = true
-	_crew_box.add_child(_door)
-	_more = _small_button(_crew_box, "LOBBY_MORE")
+	left.add_child(_door)
+	_more = _small_button(left, "LOBBY_MORE")
 	_more.name = "More"
 	_more.pressed.connect(_on_more)
 	_cast_off = _button(_crew_box, "LOBBY_CAST_OFF", true)
 	_cast_off.name = "CastOff"
 	_cast_off.pressed.connect(cast_off)
+
+
+func _crew_column(columns: HBoxContainer) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.custom_minimum_size = Vector2(700.0, 0.0)
+	columns.add_child(column)
+	return column
 
 
 ## Which voyage: the one this crew did not finish, or a new one on a river of choice.
@@ -259,7 +284,7 @@ func _build_voyage_options() -> void:
 	_voyage.visible = can_resume
 	_voyage.selected.connect(_on_voyage_picked)
 	_choice = VoyageChoice.new()
-	_crew_box.add_child(_choice)
+	_voyage_box.add_child(_choice)
 	_choice.setup(river, DailyDefs.day_of(int(Time.get_unix_time_from_system())))
 	_choice.changed.connect(_send_plan)
 
@@ -269,7 +294,7 @@ func _build_plan() -> void:
 	_plan_box = VBoxContainer.new()
 	_plan_box.name = "Plan"
 	_plan_box.add_theme_constant_override("separation", 4)
-	_crew_box.add_child(_plan_box)
+	_voyage_box.add_child(_plan_box)
 	var title: Label = Label.new()
 	title.theme_type_variation = &"SectionLabel"
 	title.text = "LOBBY_PLAN_TITLE"
@@ -298,7 +323,7 @@ func _option(title: String, names: PackedStringArray, current: int) -> OptionCyc
 	var cycle: OptionCycle = OptionCycle.new()
 	cycle.set_options(names, maxi(current, 0))
 	row.add_child(cycle)
-	_crew_box.add_child(row)
+	_voyage_box.add_child(row)
 	return cycle
 
 
@@ -329,6 +354,14 @@ func _has_platform() -> bool:
 func _show_crew(in_crew: bool) -> void:
 	_start_box.visible = not in_crew
 	_crew_box.visible = in_crew
+	_panel.custom_minimum_size.x = CREW_WIDTH if in_crew else START_WIDTH
+	if in_crew:
+		_hints.set_hints(
+			[InputHints.SIDEWAYS, &"ui_accept", &"ui_cancel"],
+			["HINT_CHANGE", "HINT_SELECT", "HINT_BACK"]
+		)
+	else:
+		_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
 	if in_crew:
 		if _session.is_host():
 			_door.setup(_session, port)
