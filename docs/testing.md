@@ -140,6 +140,23 @@ tools\first_minutes.cmd [WxH] [language] [minutes]      out\first
 
 It also takes a picture 0.7 s after the end of every leg (`*_arrival`), before the panel opens.
 
+A Steam Deck evening with the pad only (`tools/deck_tour.gd`, d-pad, A, B and Start, never
+`grab_focus`):
+
+```
+tools\deck.cmd 1280x800 evening [--speed=6]   menu, every modal, hat, settings, a whole voyage
+                                              with pause, then leg 1 and the yard of every river
+tools\deck.cmd 1280x800 menus [--lang=sk]     only the menus, the crew screen and the settings
+tools\deck.cmd 1280x800 fresh [--lang=sk]     first launch: welcome, first river, first boatyard
+```
+
+After every press something visible must hold the focus. On every screen it walks the focus
+graph of the engine (`Control.find_valid_focus_neighbor`) from the first focus and reports each
+focusable control it cannot reach, every text that runs off the screen or out of its panel,
+text under 16 px on the real screen, a price or level that covers the name on its card, and keyboard or mouse words while a pad is in use. It
+moves to a button along the shortest way the engine offers, so a control that cannot be
+reached fails the run. Pictures in `out\deck_<scenario>`, the issues as `DECK ISSUE` lines.
+
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
 (a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
 options show what a guest sees on the first evening. The run ends with the number of frames

@@ -185,7 +185,8 @@ pieces; small things are drawn only near the camera. `RiverScenery.steps` gives 
 in pieces of a few milliseconds; `LegLoader` holds a build in progress and runs one piece per
 frame, the scenery first, then the crew (one rower or duck per frame, then they board). When a
 leg is done `WorldView` builds the next leg hidden behind the result panel and `setup_leg` swaps
-it in; the main menu backdrop prepares its next river the same way. The first leg of a voyage
+it in; the main menu backdrop prepares its next river the same way and hides behind a plain cover until
+its first river is built and a few frames passed without a new shader. The first leg of a voyage
 is built behind a dark `LoadCurtain`: `WorldView` is in the `world_loading` group meanwhile,
 `SceneRouter` keeps the screen dark until the group is empty, `Game` starts its HUD, music and
 the river sounds (`Audio.prepare_river`, one per frame) on separate frames and does not tick
@@ -256,7 +257,9 @@ is the text size. `SettingsData.welcomed` false opens `WelcomeScreen` on the mai
 (language, size, motion, flashes, colors). `CreditsScreen` lists the licenses of the engine,
 the fonts and GodotSteam. `InputGlyphs.pad_style` (set by `InputHints` from
 `Input.get_joy_name` and the `SteamDeck` environment variable) names pad buttons for Xbox,
-PlayStation, Nintendo and Steam Deck pads. `BoatTrim` adds close-up detail to every hull.
+PlayStation, Nintendo and Steam Deck pads; a moved stick is always "LS" or "RS", never "L3". A
+second pad plugged in gets a toast once: there is no local co-op, every pad moves the one rower of
+the machine. `BoatTrim` adds close-up detail to every hull.
 `InputHints` was added to the list in the original brief because device tracking needs
 `_input` and fits none of the others.
 
@@ -335,7 +338,8 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 `Settings.rebind` never leaves one key on two actions: the other action gets this one's old key
 (`InputGlyphs.same_input`), and the settings screen says so in a toast. The screen shows the key
 and the pad button of every action side by side under "Keyboard" and "Gamepad", and the voice
-volume only while voice chat is on.
+volume only while voice chat is on. `SettingsScreen._show_row` keeps the row of the focus and its
+neighbours whole in view.
 `ui_*` actions are not rebindable so menus always work.
 
 ## UI

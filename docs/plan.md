@@ -40,6 +40,44 @@ Milestones:
    0.9.4 closes what that audit left open: the crew screen, whirlpools, the boatyard, the finish.
    0.9.5 is a fresh audit of the late game, the logbook, the looks, settings, pause and the demo.
    0.9.6 closes the three things that audit left open: the wild last legs, the demo logbook, settings.
+   0.9.7 is a pad-only evening at Steam Deck size, a Slovak pass and the first launch of a new player.
+
+## Done in the Deck, Slovak and first launch round (0.9.7)
+
+A new tool, `tools\deck.cmd`, plays an evening with simulated pad presses only and checks every
+screen for lost focus, controls out of reach, text off the screen or under another text, text
+under 16 px and keyboard words. What it and fresh eyes found, worst first:
+
+1. **The crew screen of a returning captain ran off the screen.** With every row there (boat,
+   difficulty, paint, pennant) "Cast off" and "Back" stood below the edge at 1280x800 and at
+   1920x1080. The crew is on the left now, the voyage on the right, the buttons below. Fixed.
+2. **"All parts" in the boatyard wrote names, levels and prices over each other** ("Spare oar and
+   duck" under "130"). A low card shows its name and one word (the price, "Have it" or "Not
+   needed"), the level stands in the line that describes the part. Fixed.
+3. **The very first picture was a grey half-drawn river** while the shaders compiled. The menu
+   covers it until it is drawn (`MenuBackdrop`, at most 4 s). Fixed.
+4. **A pad could not leave the address field**: no way to "Join", and B did nothing. Fixed.
+5. **Settings left half a row at the edge** when the focus moved down. The row and its neighbours
+   are always whole. Fixed.
+6. **Prompts**: walking showed "L3" (a press of the stick) on Deck and PlayStation pads, now "LS";
+   screens with rows that change say "D-pad Change"; the boatyard says "Buy" on a part and "Take
+   it" on a contract; dialogs have prompts. The coins of the yard carry the gold disc. Fixed.
+7. **Leaving said "In the boatyard it is saved."** Now: "The voyage is saved at every boatyard.
+   What you rowed since then is lost." Fixed.
+8. **Nothing suggests couch co-op**: the menu says "Play with friends online", the crew screen that
+   everyone plays on their own computer, a second pad plugged in explains that every pad moves the
+   same rower, and `docs/release.md` lists what not to tick on Steam. Fixed.
+9. **Slovak**: about 30 lines that were translated word by word or wrong (a barge was a pedalo, a
+   crab of an oar a sea crab), and two that did not fit their button or line. Fixed.
+10. Floating texts no longer cover the line of the contract at the top. Fixed.
+
+Open: typing an address needs a keyboard (only without Steam); a real Deck was not used.
+No save format or protocol change.
+
+Measured: the pad evening at 1280x800 (six rivers, 1459 presses, 148 screens) ends with 0 issues;
+0.9.6 had at least 6 issues in the menus and 24 in the first two boatyards. 557 tests green. Bench at
+1920x1080, 16 runs of 0.9.6 and 17 of 0.9.7 with other work on the PC: median 2.77 ms and 2.76 ms,
+single runs from 2.3 to 3.6 ms. Too noisy to show a difference under about 10%.
 
 ## Done in the leftovers round (0.9.6)
 

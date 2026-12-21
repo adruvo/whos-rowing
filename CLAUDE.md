@@ -38,6 +38,7 @@ tools\coverage_report.cmd            every non-view class must be named in a tes
 tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog, rivers, wardrobe), PNGs in out\<scenario>
 tools\tour.cmd [WxH]                 menus of 0.3.0, both hulls, a daily river, PNGs in out\progress
 tools\first_minutes.cmd [WxH] [lang] [minutes]  a new player who rows badly, out\first
+tools\deck.cmd [WxH] [evening|menus|fresh] [--lang=sk]  pad only: focus, reach, text size, prompts
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
@@ -108,8 +109,8 @@ tools\export.cmd [demo]              release builds in build\
   palette looks washed out, with the wrong winding faces are lit from behind.
 - `Array.sort_custom` is not stable: give equal elements a tie breaker.
 - Automated runs set `NO_STEAM=1`. Tools: `--autoplay=smoke|peek|falls|wardrobe`, `--first=N`,
-  `--netplay=host|guest1` with `--speed=N --port=N --demo --clumsy --album=N --lang=sk`;
-  `--cheap` draws only the screenshot frames (CI).
+  `--deck=evening|menus|fresh`, `--netplay=host|guest1` with
+  `--speed=N --port=N --demo --clumsy --album=N --lang=sk`; `--cheap` draws only the screenshot frames (CI).
 
 ## Mobile
 
