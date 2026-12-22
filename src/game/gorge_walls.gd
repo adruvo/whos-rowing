@@ -1,33 +1,46 @@
 class_name GorgeWalls
 extends Node3D
-## The rock of a gorge: beds of hard and soft stone laid in blocks before the slope of
-## RiverGround. Hard beds stand out and hang over the soft ones, their ledges carry plants
-## and nests, fallen stones lie at the foot and light falls in over the rim. Only for the
-## eye: at boat height nothing comes closer to the water than FOOT.
+## The rock of a gorge: a cliff of broken stone before the slope of RiverGround. Beds of
+## uneven thickness run up and down along the river and jump at faults; each is split into
+## pieces of its own size that stand out, lean and crack. Gullies cut in from the rim, fallen
+## blocks lie below them, plants and nests sit on the ledges. On a river of soft banks
+## (RiverScenery.softness) only a few outcrops stand in the grass. Only for the eye: at boat
+## height nothing comes closer to the water than FOOT.
 
 const SHAFT: Shader = preload("res://src/game/shaft.gdshader")
 ## Meters of river per building step.
-const PART: float = 24.0
+const PART: float = 16.0
 ## Walls lower than this (m) are left to the slope behind.
-const LEAST: float = 1.6
+const LEAST: float = 1.3
 const FOOT: float = 0.14
-## Thickness of hard and soft beds, thinnest and thickest (m).
-const HARD: Vector2 = Vector2(0.95, 1.75)
-const SOFT: Vector2 = Vector2(0.4, 0.7)
-## Distances along a block where its front has a row of points, 0 and 1 are the ends.
-const ALONG: PackedFloat32Array = [0.0, 0.1, 0.5, 0.9, 1.0]
+## Lowest point of the rock under the water (m).
+const DEEP: float = -0.95
+## Meters between two columns of points and rows of points from the foot to the rim.
+const STEP: float = 0.36
+const ROWS: int = 24
+const LOW_STEP: float = 0.7
+const LOW_ROWS: int = 13
+## Thickness of thick and thin beds, least and most (m).
+const HARD: Vector2 = Vector2(1.1, 2.9)
+const SOFT: Vector2 = Vector2(0.3, 0.75)
+const TOP: float = 12.5
 const SHAFT_STEP: float = 9.0
 
+static var _noise: FastNoiseLite
 static var _nest_mesh: ArrayMesh
-static var _stone_mesh: ArrayMesh
+static var _stone_meshes: Array[ArrayMesh] = []
 
 var _scenery: RiverScenery
 var _river: River
 var _paint: ShaderMaterial
 var _cliff: Color
-## Bottom of every bed over the water, from below the surface to over the rim. The first
-## bed is hard, then soft and hard take turns.
-var _beds: PackedFloat32Array = PackedFloat32Array()
+var _soft: float = 0.0
+## Per bed: bottom, thickness, length of its pieces, 1 for hard stone.
+var _beds: Array[Vector4] = []
+## Pieces of the beds near the part that is built. Per bed: along, height, how far it stands
+## out, how it leans along and up, tone.
+var _pieces: Array[PackedFloat32Array] = []
+var _first_piece: PackedInt32Array = PackedInt32Array()
 var _tufts: Array[Transform3D] = []
 var _bushes: Array[Transform3D] = []
 var _nests: Array[Transform3D] = []
@@ -37,23 +50,24 @@ var _stones: Array[Transform3D] = []
 func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	_scenery = scenery
 	_river = river
+	_soft = RiverScenery.softness(river)
 	_cliff = scenery.palette[5]
+	if _noise == null:
+		_noise = FastNoiseLite.new()
+		_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_noise.frequency = 1.0
+		_noise.fractal_octaves = 2
 	_paint = MeshKit.solid().duplicate()
 	_paint.set_shader_parameter("grain", 1.0)
 	var bare: Color = Color(scenery.palette[2].lightened(0.05), 0.55)
 	_paint.set_shader_parameter("cover", RiverScenery.STONE_COVER.get(scenery.river_id(), bare))
-	_beds = [-0.9]
-	var bed: int = 0
-	while _beds[bed] < 9.5:
-		var span: Vector2 = HARD if bed % 2 == 0 else SOFT
-		var pick: float = RiverScenery.hash_of(bed * 17 + river.river_index * 5 + river.leg_index)
-		_beds.append(_beds[bed] + lerpf(span.x, span.y, pick))
-		bed += 1
+	_lay_beds()
 	var list: Array[Callable] = []
 	var y: float = -RiverScenery.LEAD_IN
 	while y < river.length + RiverScenery.LEAD_OUT:
-		if _is_walled(y):
-			list.append(_build.bind(y))
+		for side: float in [-1.0, 1.0]:
+			if _is_walled(side, y):
+				list.append(_build.bind(side, y))
 		y += PART
 	if not list.is_empty():
 		list.append(_dress)
@@ -62,21 +76,54 @@ func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	return list
 
 
-func _is_walled(from: float) -> bool:
-	for step: int in 13:
-		if RiverScenery.gorge(_river, from + PART * float(step) / 12.0) > 0.1:
+func _lay_beds() -> void:
+	_beds.clear()
+	var low: float = -3.5
+	var salt: int = _river.river_index * 71 + _river.leg_index * 13
+	var index: int = 0
+	var was_hard: bool = false
+	while low < TOP:
+		var dice: float = RiverScenery.hash_of(index * 17 + salt)
+		# Two hard beds may follow each other, two soft ones never do.
+		var hard: bool = not was_hard or RiverScenery.hash_of(index * 23 + salt + 5) < 0.4
+		var span: Vector2 = HARD if hard else SOFT
+		var tall: float = lerpf(span.x, span.y, dice * dice)
+		var long: float = lerpf(2.3, 5.6, RiverScenery.hash_of(index * 29 + salt + 9))
+		_beds.append(Vector4(low, tall, long, 1.0 if hard else 0.0))
+		low += tall
+		was_hard = hard
+		index += 1
+
+
+func _is_walled(side: float, from: float) -> bool:
+	for step: int in 9:
+		var y: float = from + PART * float(step) / 8.0
+		if _rim(side, y) > LEAST:
 			return true
 	return false
 
 
+## Height of the rock over the water, 0 or less where there is none.
+func _rim(side: float, y: float) -> float:
+	var walls: float = RiverScenery.gorge(_river, y)
+	if walls < 0.08:
+		return 0.0
+	var ragged: float = _noise.get_noise_2d(y * 0.11, side * 9.0)
+	if _soft > 0.5:
+		var out: float = RiverScenery.outcrop(_river, side, y)
+		return out * (4.3 + ragged * 2.6) - 0.6
+	var rim: float = RiverScenery.bank_profile(7.5, walls)
+	return rim + walls * (minf(ragged * 3.4, 0.6) + 0.5 * _noise.get_noise_2d(y * 0.6, side * 3.0))
+
+
 ## Distance from the water where the slope behind reaches a height.
-static func reach(height: float, walls: float) -> float:
+static func reach(height: float, walls: float, soft: float = 0.0) -> float:
 	for index: int in range(1, RiverScenery.BANK_OFFSETS.size()):
 		var to: float = RiverScenery.BANK_OFFSETS[index]
-		var top: float = RiverScenery.bank_profile(to, walls)
+		var top: float = RiverScenery.bank_profile(to, walls, soft)
 		if height <= top:
 			var from: float = RiverScenery.BANK_OFFSETS[index - 1]
-			var low: float = RiverScenery.bank_profile(from, walls)
+			var low: float = RiverScenery.bank_profile(from, walls, soft)
 			return lerpf(from, to, clampf(inverse_lerp(low, top, height), 0.0, 1.0))
 	return RiverScenery.BANK_OFFSETS[RiverScenery.BANK_OFFSETS.size() - 1]
 
@@ -86,184 +133,265 @@ static func clearance(height: float) -> float:
 	return lerpf(FOOT, 1.25, smoothstep(2.4, 4.6, height))
 
 
-func _build(from: float) -> void:
+## How far the beds are lifted at a place: they bend, and jump at a fault.
+func _dip(side: float, y: float) -> float:
+	var bend: float = 1.1 * sin(y * 0.052 + side) + 0.35 * sin(y * 0.17 + side * 2.0)
+	var fault: int = floori((y + 4.0 * _noise.get_noise_1d(y * 0.02)) / 23.0)
+	return bend + 1.7 * (RiverScenery.hash_of(fault * 37 + (3 if side < 0.0 else 91)) - 0.5)
+
+
+## Breaks the beds into pieces along a stretch of river.
+func _split(side: float, from: float, to: float) -> void:
+	_pieces.clear()
+	_first_piece.resize(_beds.size())
+	for bed: int in _beds.size():
+		var shape: Vector4 = _beds[bed]
+		var first: int = floori(from / shape.z) - 2
+		var last: int = ceili(to / shape.z) + 2
+		var list: PackedFloat32Array = PackedFloat32Array()
+		_first_piece[bed] = first
+		for index: int in range(first, last + 1):
+			var dice: int = index * 131 + bed * 7919 + (0 if side < 0.0 else 50021)
+			var hard: bool = shape.w > 0.5
+			var h: float = RiverScenery.hash_of(dice)
+			# A bed stands out as a whole, its pieces a little more or less.
+			var stands: float = -0.4 - 0.35 * h
+			if hard:
+				stands = 0.75 * RiverScenery.hash_of(bed * 67 + 11) + lerpf(-0.5, 0.5, h)
+			list.append_array(
+				[
+					(float(index) + 0.5 + 0.8 * (RiverScenery.hash_of(dice + 1) - 0.5)) * shape.z,
+					shape.x + shape.y * (0.5 + 0.5 * (RiverScenery.hash_of(dice + 2) - 0.5)),
+					stands,
+					(RiverScenery.hash_of(dice + 3) - 0.5) * 0.5,
+					lerpf(-0.12, 0.34, RiverScenery.hash_of(dice + 4)),
+					RiverScenery.hash_of(dice + 5)
+				]
+			)
+		_pieces.append(list)
+
+
+## The rock at a point of the wall. x: distance from the water, y: 0 in a crack to 1, z: bed,
+## w: tone of the piece.
+func _rock(side: float, y: float, height: float, walls: float, dip: float) -> Vector4:
+	var along: float = y + 0.45 * _noise.get_noise_2d(y * 0.45, height * 0.6 + side * 7.0)
+	var up: float = height - dip + 0.55 * _noise.get_noise_2d(y * 0.2 + 40.0, height * 0.35)
+	var bed: int = 0
+	while bed < _beds.size() - 2 and _beds[bed + 1].x < up:
+		bed += 1
+	var best: float = INF
+	var next: float = INF
+	var at: int = 0
+	var own: int = bed
+	for near: int in range(maxi(bed - 1, 0), mini(bed + 2, _beds.size())):
+		var shape: Vector4 = _beds[near]
+		var middle: int = floori(along / shape.z) - _first_piece[near]
+		var list: PackedFloat32Array = _pieces[near]
+		for index: int in range(middle - 1, middle + 2):
+			var place: int = index * 6
+			var dx: float = (along - list[place]) / shape.z
+			var dy: float = (up - list[place + 1]) / shape.y
+			var far: float = dx * dx + dy * dy
+			if far < best:
+				next = best
+				best = far
+				at = place
+				own = near
+			elif far < next:
+				next = far
+	var piece: PackedFloat32Array = _pieces[own]
+	var crack: float = clampf((sqrt(next) - sqrt(best)) * 4.0, 0.0, 1.0)
+	var middle_height: float = maxf(piece[at + 1] + dip, 0.0)
+	var base: float = 0.35 + 0.3 * middle_height
+	if _soft < 0.5:
+		base = 0.12 + 0.74 * reach(middle_height, walls)
+	var gully: float = smoothstep(0.12, 0.5, _noise.get_noise_2d(y * 0.085, side * 21.0 + 5.0))
+	var out: float = base - piece[at + 2] * smoothstep(-0.2, 1.4, height)
+	out += piece[at + 3] * (along - piece[at]) + piece[at + 4] * (up - piece[at + 1])
+	out += (1.0 - crack) * 0.22 + gully * clampf(height * 0.28, 0.0, 1.5)
+	return Vector4(maxf(out, clearance(height)), crack, float(own), piece[at + 5])
+
+
+func _build(side: float, from: float) -> void:
+	var step: float = LOW_STEP if Look.is_low() else STEP
+	var rows: int = LOW_ROWS if Look.is_low() else ROWS
+	var columns: int = roundi(PART / step) + 1
+	var wide: float = PART / float(columns - 1)
+	_split(side, from - 1.0, from + PART + 1.0)
+	var full: int = rows + 2
+	var points: PackedVector3Array = PackedVector3Array()
+	var tones: PackedColorArray = PackedColorArray()
+	var outs: PackedFloat32Array = PackedFloat32Array()
+	var rims: PackedFloat32Array = PackedFloat32Array()
+	for column: int in columns:
+		var ends: bool = column == 0 or column == columns - 1
+		var line: float = from + wide * float(column)
+		var dip: float = _dip(side, line)
+		var walls: float = RiverScenery.gorge(_river, line)
+		var rim: float = _rim(side, line)
+		rims.append(rim)
+		var top: float = maxf(rim, -0.5)
+		var last: float = 0.0
+		var water: float = RiverScenery.surface_height(_river, line)
+		var edge: float = _river.center_at(line) + side * _river.half_width_at(line)
+		for row: int in rows:
+			var dice: int = roundi(line * 50.0) * 7 + row * 4099 + (0 if side < 0.0 else 11)
+			var height: float = lerpf(DEEP, top, float(row) / float(rows - 1))
+			if row > 0 and row < rows - 1:
+				height += (RiverScenery.hash_of(dice) - 0.5) * (top - DEEP) / float(rows) * 0.8
+			var y: float = line
+			if not ends:
+				y += (RiverScenery.hash_of(dice + 3) - 0.5) * wide * 0.7
+			var rock: Vector4 = _rock(side, y, height, walls, dip)
+			last = rock.x
+			outs.append(rock.x)
+			points.append(Vector3(edge + side * rock.x, water + height, -y))
+			tones.append(_tone(rock, y, height, rim))
+		# The top runs back into the hill.
+		var back: float = maxf(reach(top, walls, _soft) + 1.2, last + 0.7)
+		for away: float in [lerpf(last, back, 0.35), back]:
+			var sink: float = 0.0 if away < back else 0.35
+			outs.append(away)
+			points.append(Vector3(edge + side * away, water + top + 0.06 - sink, -line))
+			tones.append(tones[tones.size() - 1])
 	var tool: SurfaceTool = MeshKit.begin()
-	for side: float in [-1.0, 1.0]:
-		# Pillars: stretches of wall that stand out or back as a whole, with a crack between.
-		var pillar: float = from
-		while pillar < from + PART - 0.01:
-			var dice: int = roundi(pillar * 10.0) * 31 + (0 if side < 0.0 else 7001)
-			var wide: float = 3.4 + 5.2 * RiverScenery.hash_of(dice)
-			if from + PART - pillar - wide < 2.8:
-				wide = from + PART - pillar
-			_pillar(tool, side, pillar, wide, dice)
-			pillar += wide
+	for column: int in columns - 1:
+		if maxf(rims[column], rims[column + 1]) < LEAST * 0.4:
+			continue
+		for row: int in full - 1:
+			_face(tool, points, tones, outs, column * full + row, full, side)
 	var mesh: ArrayMesh = MeshKit.commit(tool)
 	if mesh.get_surface_count() > 0:
 		var node: MeshInstance3D = MeshInstance3D.new()
 		node.mesh = mesh
 		node.material_override = _paint
 		add_child(node)
+	_settle(side, points, outs, rims, full)
+	_drop_stones(side, from)
 
 
-func _pillar(tool: SurfaceTool, side: float, from: float, wide: float, dice: int) -> void:
-	# x: how far it stands out, y: how much lower it ends, z: how much darker it is.
-	var shape: Vector3 = Vector3(
-		RiverScenery.hash_of(dice + 1) * 1.15 - 0.15,
-		maxf(RiverScenery.hash_of(dice + 2) * 3.4 - 1.5, 0.0),
-		RiverScenery.hash_of(dice + 3) * 0.16
-	)
-	for bed: int in _beds.size() - 1:
-		var y: float = from
-		var block: int = 0
-		while y < from + wide - 0.01:
-			var own: int = dice + bed * 613 + block * 101
-			var length: float = 1.5 + 3.4 * RiverScenery.hash_of(own)
-			if from + wide - y - length < 1.3:
-				length = from + wide - y
-			_block(tool, side, bed, Vector2(y, length), shape, own)
-			y += length
-			block += 1
-
-
-## One block of a bed, nothing where the wall is not that high. span: where it begins and
-## how long it is.
-func _block(
-	tool: SurfaceTool, side: float, bed: int, span: Vector2, shape: Vector3, dice: int
+## Two flat triangles. The edge between them runs along the break, not across it.
+func _face(
+	tool: SurfaceTool,
+	points: PackedVector3Array,
+	tones: PackedColorArray,
+	outs: PackedFloat32Array,
+	at: int,
+	full: int,
+	side: float
 ) -> void:
-	var y: float = span.x
-	var length: float = span.y
-	var walls: float = RiverScenery.gorge(_river, y + length * 0.5)
-	var rim: float = RiverScenery.bank_profile(7.5, walls) - shape.y * walls
-	var low: float = _beds[bed]
-	if rim < LEAST or low > rim - 0.35 or walls < 0.08:
-		return
-	var hard: bool = bed % 2 == 0
-	var h1: float = RiverScenery.hash_of(dice + 3)
-	var h2: float = RiverScenery.hash_of(dice + 7)
-	var high: float = minf(_beds[bed + 1] + (0.3 * h1 if hard else 0.0), rim + 0.1)
-	var out: float = reach(low, walls) - (0.15 + 0.6 * h1 if hard else -0.05)
-	out = maxf(out - shape.x * smoothstep(0.3, 2.0, low), clearance(high))
-	var under: float = (0.12 + 0.38 * h2) if hard and bed > 0 else 0.0
-	var back: float = maxf(reach(high, walls) + 1.0, out + 0.9)
-	var tall: float = high - low
-	# Points of the section: distance from the water and height.
-	var section: PackedVector2Array = [
-		Vector2(out + under + 0.25, low - 0.04),
-		Vector2(out + under, low),
-		Vector2(out + 0.02, low + tall * (0.14 + 0.1 * h2)),
-		Vector2(out + 0.1, high - minf(0.12, tall * 0.25)),
-		Vector2(out + 0.26, high),
-		Vector2(back, high + 0.04)
-	]
-	var grid: PackedVector3Array = PackedVector3Array()
-	for step: int in ALONG.size():
-		var at: float = y + length * ALONG[step]
-		var ends: bool = step == 0 or step == ALONG.size() - 1
-		var inset: float = 0.3 if ends else 0.22 * RiverScenery.hash_of(dice + 11 + step)
-		# The beds run up and down a little along the river.
-		var dip: float = 0.35 * sin(at * 0.09 + side) * smoothstep(0.6, 2.5, low)
-		var water: float = RiverScenery.surface_height(_river, at)
-		var edge: float = _river.center_at(at) + side * _river.half_width_at(at)
-		for row: int in section.size():
-			var point: Vector2 = section[row]
-			var away: float = point.x + (inset if row < section.size() - 1 else 0.0)
-			grid.append(Vector3(edge + side * away, water + point.y + dip, -at))
-	var tone: Color = _tone(bed, hard, dice).darkened(shape.z)
-	_weave(tool, grid, section.size(), side, tone, low < 0.0)
-	if hard and high > 0.9:
-		_settle(side, y, length, Vector2(out + 0.3, back - 0.8), high, dice)
+	var a: int = at
+	var b: int = at + full
+	var c: int = at + full + 1
+	var d: int = at + 1
+	var order: PackedInt32Array = [a, b, c, a, c, d]
+	if absf(outs[a] - outs[c]) > absf(outs[b] - outs[d]):
+		order = [a, b, d, b, c, d]
+	for first: int in [0, 3]:
+		var one: Vector3 = points[order[first]]
+		var two: Vector3 = points[order[first + 1]]
+		var three: Vector3 = points[order[first + 2]]
+		var normal: Vector3 = (two - one).cross(three - one).normalized() * side
+		for corner: int in 3:
+			var index: int = order[first + (corner if side < 0.0 else 2 - corner)]
+			var shade: float = _depth(outs, index, full)
+			tool.set_color(Color(tones[index] * shade, 1.0))
+			tool.set_normal(normal)
+			tool.add_vertex(points[index])
 
 
-func _tone(bed: int, hard: bool, dice: int) -> Color:
+## Darker where the rock around a point stands out more than the point.
+static func _depth(outs: PackedFloat32Array, index: int, full: int) -> float:
+	var row: int = index % full
+	var low: int = index - mini(row, 2)
+	var high: int = index + mini(full - 1 - row, 2)
+	var left: int = index - full * 2
+	var right: int = index + full * 2
+	var around: float = outs[low] + outs[high]
+	around += outs[left] if left >= 0 else outs[index]
+	around += outs[right] if right < outs.size() else outs[index]
+	return clampf(1.0 - (outs[index] - around * 0.25) * 0.75, 0.5, 1.12)
+
+
+func _tone(rock: Vector4, y: float, height: float, rim: float) -> Color:
+	var bed: int = int(rock.z)
 	var tone: Color = _cliff
-	if hard:
-		# Pale, plain and rusty beds take turns up the wall.
-		var kind: int = (bed / 2 + _river.leg_index) % 3
-		if kind == 0:
-			tone = tone.lerp(Color("ecd2ac"), 0.38)
-		elif kind == 1:
-			tone = tone.lerp(Color("8c4a34"), 0.3 if _scenery.river_id() != "thunder" else 0.1)
+	if _beds[bed].w > 0.5:
+		# Pale, plain and rusty beds, never in a fixed order.
+		var kind: float = RiverScenery.hash_of(bed * 41 + _river.leg_index)
+		if kind < 0.36:
+			tone = tone.lerp(Color("ecd2ac"), 0.44)
+		elif kind > 0.68:
+			tone = tone.lerp(Color("8c4a34"), 0.4 if _scenery.river_id() != "thunder" else 0.08)
 	else:
-		tone = tone.darkened(0.34).lerp(Color("6b3a34"), 0.2)
-	return tone.darkened(0.14 * RiverScenery.hash_of(dice + 5))
+		tone = tone.darkened(0.32).lerp(Color("6b3a34"), 0.2)
+	tone = tone.darkened(0.15 * rock.w)
+	# Rain runs down from the rim in dark streaks.
+	var streak: float = smoothstep(0.15, 0.55, _noise.get_noise_2d(y * 0.9, height * 0.07 + 3.0))
+	tone = tone.darkened(streak * 0.24 * smoothstep(0.0, 2.5, height))
+	tone = tone.darkened((1.0 - rock.y) * 0.22)
+	if height < 0.5:
+		# Weed and wet stone at the water.
+		var wet: float = 1.0 - smoothstep(0.05, 0.5, height)
+		tone = tone.darkened(0.42 * wet).lerp(Color("3f5236"), 0.3 * wet)
+	return tone.lightened(0.07 * smoothstep(rim - 1.6, rim, height))
 
 
-## Joins the points of a block with rounded edges. rows: points per section.
-func _weave(
-	tool: SurfaceTool, grid: PackedVector3Array, rows: int, side: float, tone: Color, wet: bool
+## What stands on the ledges.
+func _settle(
+	side: float,
+	points: PackedVector3Array,
+	outs: PackedFloat32Array,
+	rims: PackedFloat32Array,
+	full: int
 ) -> void:
-	var columns: int = grid.size() / rows
-	for column: int in columns - 1:
-		for row: int in rows - 1:
-			# Between the round and the flat of the face: rock, not a cushion.
-			var a: Vector3 = grid[column * rows + row]
-			var face: Vector3 = (grid[(column + 1) * rows + row] - a).cross(
-				grid[column * rows + row + 1] - a
-			)
-			face = face.normalized() * side
-			var order: PackedInt32Array = [0, 1, 2, 0, 2, 3]
-			if side > 0.0:
-				order = [0, 2, 1, 0, 3, 2]
-			for corner: int in order:
-				var over: int = column + (1 if corner == 1 or corner == 2 else 0)
-				var up: int = row + (1 if corner >= 2 else 0)
-				var left: int = maxi(over - 1, 0) * rows
-				var right: int = mini(over + 1, columns - 1) * rows
-				var along: Vector3 = grid[right + up] - grid[left + up]
-				var rise: Vector3 = (
-					grid[over * rows + mini(up + 1, rows - 1)] - grid[over * rows + maxi(up - 1, 0)]
-				)
-				var normal: Vector3 = along.cross(rise).normalized() * side
-				normal = normal.lerp(face, 0.6).normalized()
-				var shade: float = 0.42 if up == 0 else (0.72 if up == 1 else 1.0)
-				if wet and up <= 2:
-					shade *= 0.6
-				tool.set_color(Color(tone * shade, 1.0))
-				tool.set_normal(normal)
-				tool.add_vertex(grid[over * rows + up])
-
-
-## What stands on a ledge. deep: from the front edge to the next bed.
-func _settle(side: float, y: float, length: float, deep: Vector2, high: float, dice: int) -> void:
 	var snowy: bool = _scenery.river_id() == "floes"
-	for spot: int in 3:
-		var roll: float = RiverScenery.hash_of(dice + 23 + spot * 13)
-		var pick: float = RiverScenery.hash_of(dice + 29 + spot * 17)
-		var at: float = y + length * (0.2 + 0.3 * float(spot))
-		var away: float = lerpf(deep.x, maxf(deep.y, deep.x + 0.1), pick * 0.6)
-		var lift: float = 0.35 * sin(at * 0.09 + side) * smoothstep(0.6, 2.5, high)
-		var place: Vector3 = RiverScenery.to_world(
-			_river,
-			Vector2(_river.center_at(at) + side * (_river.half_width_at(at) + away), at),
-			high + lift
-		)
-		var turn: Basis = Basis(Vector3.UP, pick * TAU)
-		if roll < (0.12 if snowy else 0.46):
-			_tufts.append(Transform3D(turn.scaled(Vector3.ONE * (0.8 + pick * 0.7)), place))
-		elif roll < 0.58 and high > 2.0 and not snowy:
-			_bushes.append(Transform3D(turn.scaled(Vector3.ONE * (0.45 + pick * 0.4)), place))
-		elif roll > 0.965 and high > 2.5:
-			_nests.append(Transform3D(turn, place))
-	if high < 2.4 and RiverScenery.hash_of(dice + 61) < 0.4:
-		# A fan of fallen stones leans on the foot of the wall.
-		for stone: int in 4:
-			var size: float = 0.16 + 0.5 * pow(RiverScenery.hash_of(dice + 67 + stone), 2.0)
-			var at: float = y + length * 0.25 * float(stone)
-			var away: float = -0.15 + 0.5 * RiverScenery.hash_of(dice + 71 + stone)
-			var tilt: float = float((dice + stone * 37) % 100)
+	for column: int in range(1, rims.size() - 1):
+		if rims[column] < LEAST:
+			continue
+		for row: int in range(3, full - 1):
+			var at: int = column * full + row
+			var deep: float = outs[at + 1] - outs[at]
+			if deep < 0.24:
+				continue
+			var point: Vector3 = points[at].lerp(points[at + 1], 0.55)
+			var dice: int = roundi(point.z * 77.0) * 3 + row * 911 + (0 if side < 0.0 else 5)
+			var roll: float = RiverScenery.hash_of(dice)
+			var pick: float = RiverScenery.hash_of(dice + 1)
+			var turn: Basis = Basis(Vector3.UP, pick * TAU)
+			point.y -= 0.05
+			if roll < (0.05 if snowy else 0.22):
+				_tufts.append(Transform3D(turn.scaled(Vector3.ONE * (0.6 + pick * 0.8)), point))
+			elif roll < 0.265 and deep > 0.4 and not snowy:
+				# Small ones low down, where the boat passes close by.
+				var size: float = 0.34 + pick * (0.6 if row > full / 2 else 0.25)
+				_bushes.append(Transform3D(turn.scaled(Vector3(size, size * 0.85, size)), point))
+			elif roll > 0.988 and deep > 0.5 and row > full / 2:
+				_nests.append(Transform3D(turn, point))
+
+
+## Heaps of blocks that broke off, biggest in the middle, below every other gully.
+func _drop_stones(side: float, from: float) -> void:
+	for heap: int in 3:
+		var dice: int = roundi(from) * 53 + heap * 1009 + (0 if side < 0.0 else 77)
+		var y: float = from + PART * (float(heap) + RiverScenery.hash_of(dice)) / 3.0
+		var rim: float = _rim(side, y)
+		if rim < LEAST or RiverScenery.hash_of(dice + 1) > 0.62:
+			continue
+		var big: float = lerpf(0.35, 1.0, pow(RiverScenery.hash_of(dice + 2), 1.4))
+		big *= clampf(rim / 4.0, 0.5, 1.0)
+		for stone: int in 3 + int(RiverScenery.hash_of(dice + 3) * 5.0):
+			var h1: float = RiverScenery.hash_of(dice + 11 + stone * 5)
+			var h2: float = RiverScenery.hash_of(dice + 13 + stone * 7)
+			var size: float = big * (1.0 if stone == 0 else 0.2 + 0.45 * h1 * h1)
+			var along: float = y + (h2 - 0.5) * (1.2 + float(stone) * 0.9)
+			var away: float = size * 0.62 - 0.12 + (0.0 if stone == 0 else 0.9 * h1)
+			var tilt: Vector3 = Vector3(h1 - 0.5, h2 * 6.0, h2 - 0.5)
+			var foot: float = _scenery.ground(side, away, along) + size * 0.28
+			var x: float = _river.center_at(along) + side * (_river.half_width_at(along) + away)
 			_stones.append(
 				Transform3D(
-					Basis.from_euler(Vector3(0.5 * sin(tilt), tilt, 0.45 * cos(tilt * 1.7))).scaled(
-						Vector3.ONE * size
-					),
-					RiverScenery.to_world(
-						_river,
-						Vector2(
-							_river.center_at(at) + side * (_river.half_width_at(at) + away), at
-						),
-						0.35 - size * 0.6
-					)
+					Basis.from_euler(tilt).scaled(Vector3.ONE * size), Vector3(x, foot, -along)
 				)
 			)
 
@@ -275,14 +403,21 @@ func _dress() -> void:
 	_crowd(LeafKit.mesh(LeafKit.Plant.BUSH), _bushes, leaves, colors[6].lerp(colors[4], 0.3))
 	if _nest_mesh == null:
 		_nest_mesh = _nest()
-		var tool: SurfaceTool = MeshKit.begin()
-		MeshKit.box(tool, Vector3.ZERO, Vector3(1.7, 1.1, 1.3), Color.WHITE)
-		_stone_mesh = MeshKit.commit(tool)
+		for shape: int in 3:
+			var tool: SurfaceTool = MeshKit.begin()
+			MeshKit.shard(tool, 61 + shape * 7, Color.WHITE)
+			_stone_meshes.append(MeshKit.commit(tool))
 	_crowd(_nest_mesh, _nests, MeshKit.solid(), Color.WHITE)
-	_crowd(_stone_mesh, _stones, _paint, _cliff.lightened(0.08))
+	for shape: int in _stone_meshes.size():
+		var own: Array[Transform3D] = []
+		for index: int in range(shape, _stones.size(), _stone_meshes.size()):
+			own.append(_stones[index])
+		_crowd(_stone_meshes[shape], own, _paint, _cliff.lightened(0.06), true)
 
 
-func _crowd(mesh: Mesh, places: Array[Transform3D], paint: Material, tint: Color) -> void:
+func _crowd(
+	mesh: Mesh, places: Array[Transform3D], paint: Material, tint: Color, shadow: bool = false
+) -> void:
 	if places.is_empty():
 		return
 	var crowd: MultiMesh = MultiMesh.new()
@@ -298,7 +433,8 @@ func _crowd(mesh: Mesh, places: Array[Transform3D], paint: Material, tint: Color
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = crowd
 	node.material_override = paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not shadow:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 

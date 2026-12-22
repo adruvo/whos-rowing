@@ -4,7 +4,8 @@ extends Node3D
 ## close the picture. One height for every thing that stands on it (height).
 
 const SHADER: Shader = preload("res://src/game/ground.gdshader")
-const PARTS: int = 5
+## Pieces along the river: what is behind the boat or far ahead is not drawn.
+const PARTS: int = 10
 ## Meters between two rows.
 const ROW: float = 2.0
 ## Distances from the water's edge (m), denser where the camera looks.
@@ -107,6 +108,7 @@ func _raise(side: int, part: int) -> void:
 	var way: float = -1.0 if side == 0 else 1.0
 	var top: float = HILL_TOPS[clampi(_river.river_index, 0, HILL_TOPS.size() - 1)]
 	var last: int = rows.y + (1 if part == PARTS - 1 else 0)
+	var soft: float = RiverScenery.softness(_river)
 	for row: int in range(rows.x, last):
 		var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
 		var water: float = RiverScenery.surface_height(_river, y)
@@ -114,10 +116,14 @@ func _raise(side: int, part: int) -> void:
 		var edge: float = _river.center_at(y) + way * _river.half_width_at(y)
 		for column: int in COLUMNS.size():
 			var offset: float = COLUMNS[column]
-			var lift: float = RiverScenery.bank_profile(offset, gorge)
+			var lift: float = RiverScenery.bank_profile(offset, gorge, soft)
 			# In a gorge the rock of GorgeWalls stands before the slope.
 			lift -= (
-				0.9 * gorge * smoothstep(0.4, 1.3, offset) * (1.0 - smoothstep(9.0, 12.0, offset))
+				0.9
+				* gorge
+				* (1.0 - soft)
+				* smoothstep(0.4, 1.3, offset)
+				* (1.0 - smoothstep(9.0, 12.0, offset))
 			)
 			if offset > 0.5:
 				var x: float = edge + way * offset
@@ -130,6 +136,14 @@ func _raise(side: int, part: int) -> void:
 			_heights[side][row * COLUMNS.size() + column] = water + lift
 
 
+## A gorge or a valley shades the river.
+func _has_walls(rows: Vector2i) -> bool:
+	for row: int in range(rows.x, rows.y + 1):
+		if RiverScenery.gorge(_river, -RiverScenery.LEAD_IN + float(row) * ROW) > 0.05:
+			return true
+	return false
+
+
 ## The bank line wanders a little, so it never looks cut with a ruler. Only away from the
 ## water: the edge itself is where the boat stops.
 func _wander(side: int, row: int, column: int) -> float:
@@ -137,7 +151,7 @@ func _wander(side: int, row: int, column: int) -> float:
 	var offset: float = COLUMNS[column]
 	if offset < 0.5 or offset > 12.0:
 		return 0.0
-	var amount: float = 0.7 * RiverScenery.gorge(_river, y)
+	var amount: float = 0.7 * RiverScenery.gorge(_river, y) * (1.0 - RiverScenery.softness(_river))
 	return amount * (0.5 + 0.5 * _noise.get_noise_2d(y * 0.35, float(column) * 3.1 + float(side)))
 
 
@@ -195,5 +209,9 @@ func _lay(side: int, part: int) -> void:
 	node.mesh = mesh
 	node.material_override = _material
 	# Gorge walls shade the river; the open land has nothing to throw a shadow with.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	node.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		if _has_walls(rows)
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
 	add_child(node)

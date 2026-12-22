@@ -304,7 +304,14 @@ static func blob(
 
 ## A weathered rock around the origin with radius about 1, shaped by a seed: a ball with
 ## flat cuts and lumps, standing well below the origin so clear water shows its foot.
-static func rock(tool: SurfaceTool, seed_value: int, color: Color, foot: float = -1.6) -> void:
+static func rock(
+	tool: SurfaceTool,
+	seed_value: int,
+	color: Color,
+	foot: float = -1.6,
+	sides: int = 20,
+	rings: int = 13
+) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var cuts: Array[Plane] = []
@@ -314,8 +321,6 @@ static func rock(tool: SurfaceTool, seed_value: int, color: Color, foot: float =
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 1.1
-	var sides: int = 20
-	var rings: int = 13
 	var points: PackedVector3Array = PackedVector3Array()
 	for ring: int in rings + 1:
 		for side: int in sides:
@@ -345,6 +350,53 @@ static func rock(tool: SurfaceTool, seed_value: int, color: Color, foot: float =
 				tool.set_color(color)
 				tool.set_normal(_rock_normal(points, corners[index], sides, rings))
 				tool.add_vertex(at)
+
+
+## A block that broke off a cliff: about 2 m long before scaling, flat faces, sharp edges.
+static func shard(tool: SurfaceTool, seed_value: int, color: Color) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	# Three pairs of cuts make a crooked box, the others take corners off.
+	var cuts: Array[Plane] = []
+	for axis: int in 3:
+		for way: float in [-1.0, 1.0]:
+			var normal: Vector3 = Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.13
+			normal[axis] += way
+			var far: float = [0.95, 0.62, 0.72][axis]
+			cuts.append(Plane(normal.normalized(), far * rng.randf_range(0.88, 1.1)))
+	for corner: int in 4:
+		var normal: Vector3 = Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+		cuts.append(Plane(normal, rng.randf_range(0.72, 0.9)))
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = Geometry3D.compute_convex_mesh_points(cuts)
+	for plane: Plane in cuts:
+		var face: PackedVector3Array = PackedVector3Array()
+		var middle: Vector3 = Vector3.ZERO
+		for point: Vector3 in hull.points:
+			if absf(plane.distance_to(point)) < 0.002:
+				face.append(point)
+				middle += point
+		if face.size() < 3:
+			continue
+		middle /= float(face.size())
+		var side: Vector3 = (face[0] - middle).normalized()
+		var up: Vector3 = plane.normal.cross(side)
+		var ring: Array = Array(face)
+		ring.sort_custom(
+			func(a: Vector3, b: Vector3) -> bool:
+				return (
+					atan2((a - middle).dot(up), (a - middle).dot(side))
+					< atan2((b - middle).dot(up), (b - middle).dot(side))
+				)
+		)
+		var tone: Color = color.darkened(rng.randf() * 0.14)
+		for index: int in ring.size():
+			var one: Vector3 = ring[index]
+			var two: Vector3 = ring[(index + 1) % ring.size()]
+			for point: Vector3 in [middle, two, one]:
+				tool.set_color(tone)
+				tool.set_normal(plane.normal)
+				tool.add_vertex(point)
 
 
 static func _rock_normal(points: PackedVector3Array, index: int, sides: int, rings: int) -> Vector3:

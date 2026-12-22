@@ -8,6 +8,10 @@ extends Node3D
 const BANK_OFFSETS: PackedFloat32Array = [-1.6, 0.4, 1.6, 3.5, 7.0, 12.0, 55.0, 150.0]
 const BANK_HEIGHTS: PackedFloat32Array = [-1.1, 0.3, 0.72, 1.1, 1.45, 1.7, 3.0, 12.0]
 const GORGE_HEIGHTS: PackedFloat32Array = [-1.1, 0.5, 4.4, 7.2, 8.4, 9.0, 10.0, 16.0]
+## The narrows of a river with soft banks: a valley of grass.
+const VALLEY_HEIGHTS: PackedFloat32Array = [-1.1, 0.34, 1.15, 2.6, 5.0, 6.8, 9.0, 15.0]
+## Meters of river per place where rock may stand out of such a valley.
+const OUTCROP: float = 19.0
 ## How deep the channel is at BED_OUT meters from the edge.
 const BED_DEPTH: float = 3.1
 const BED_OUT: float = 7.0
@@ -159,19 +163,38 @@ static func gorge(river: River, y: float) -> float:
 
 ## Height of the bank above the water at a distance from the edge, without the bumps.
 func bank_height(offset: float, y: float) -> float:
-	return RiverScenery.bank_profile(offset, gorge(_river, y))
+	return RiverScenery.bank_profile(offset, gorge(_river, y), softness(_river))
+
+
+## 1 for a river whose narrows are grass with a few rocks, 0 for one with walls of stone.
+static func softness(river: River) -> float:
+	return 1.0 if river.river_index == 0 else 0.0
+
+
+## 0 to 1: how much of the wall is rock at a place. On soft banks only some stretches.
+static func outcrop(river: River, side: float, y: float) -> float:
+	if softness(river) < 0.5:
+		return 1.0
+	var place: int = floori(y / OUTCROP)
+	var dice: int = place * 59 + river.leg_index * 7 + (0 if side < 0.0 else 401)
+	if hash_of(dice) > 0.62:
+		return 0.0
+	var half: float = OUTCROP * lerpf(0.24, 0.46, hash_of(dice + 1))
+	var middle: float = (float(place) + 0.5) * OUTCROP
+	return 1.0 - smoothstep(half * 0.45, half, absf(y - middle))
 
 
 ## The same for a given gorge, and the bed of the river at negative offsets.
-static func bank_profile(offset: float, walls: float) -> float:
+static func bank_profile(offset: float, walls: float, soft: float = 0.0) -> float:
 	if offset <= BANK_OFFSETS[0]:
 		var out: float = smoothstep(-BANK_OFFSETS[0], BED_OUT, -offset)
 		return lerpf(BANK_HEIGHTS[0], -BED_DEPTH, out)
 	for index: int in range(1, BANK_OFFSETS.size()):
 		if offset <= BANK_OFFSETS[index]:
 			var t: float = inverse_lerp(BANK_OFFSETS[index - 1], BANK_OFFSETS[index], offset)
-			var low: float = lerpf(BANK_HEIGHTS[index - 1], GORGE_HEIGHTS[index - 1], walls)
-			var high: float = lerpf(BANK_HEIGHTS[index], GORGE_HEIGHTS[index], walls)
+			var tops: PackedFloat32Array = VALLEY_HEIGHTS if soft > 0.5 else GORGE_HEIGHTS
+			var low: float = lerpf(BANK_HEIGHTS[index - 1], tops[index - 1], walls)
+			var high: float = lerpf(BANK_HEIGHTS[index], tops[index], walls)
 			return lerpf(low, high, clampf(t, 0.0, 1.0))
 	return BANK_HEIGHTS[BANK_HEIGHTS.size() - 1]
 
@@ -203,7 +226,7 @@ func _build_rocks() -> void:
 		if stones.is_empty():
 			continue
 		var tool: SurfaceTool = MeshKit.begin()
-		MeshKit.rock(tool, 11 + shape * 5, palette[5].lerp(Color("8d99a6"), 0.4))
+		MeshKit.rock(tool, 11 + shape * 5, palette[5].lerp(Color("8d99a6"), 0.4), -1.6, 16, 10)
 		var rocks: MultiMesh = MultiMesh.new()
 		rocks.transform_format = MultiMesh.TRANSFORM_3D
 		rocks.mesh = MeshKit.commit(tool)
