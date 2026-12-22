@@ -60,6 +60,8 @@ var connect_timeout_msec: int = 6000
 var rejoin_msec: int = 40000
 ## Simulated bad connection, for tests and tools. Null in real games.
 var conditions: NetConditions
+## Guest: the last send_still, empty until one came. The game scene may open after it.
+var still_bytes: PackedByteArray = PackedByteArray()
 ## Number of the last input this guest sent.
 var input_number: int = 0
 ## The voyage the captain picked as NetWire.plan bytes (read with NetWire.read_plan), empty
@@ -200,19 +202,17 @@ func poll() -> void:
 
 ## slot: only this guest, 0 for everybody.
 func send_voyage(state: Dictionary, slot: int = 0) -> void:
-	if role != Role.HOST:
-		return
-	var body: PackedByteArray = var_to_bytes(state)
-	if slot <= 0:
-		_send_all(NetWire.Message.VOYAGE, body)
-	elif slot < _crew.seats.size() and not _crew.is_away(slot):
-		var guest: int = _crew.seats[slot]["peer"]
-		_send(guest, NetWire.Message.VOYAGE, body)
+	_send_seat(NetWire.Message.VOYAGE, var_to_bytes(state), slot)
 
 
 func send_snapshot(bytes: PackedByteArray) -> void:
-	if role == Role.HOST:
-		_send_all(NetWire.Message.SNAPSHOT, bytes)
+	_send_seat(NetWire.Message.SNAPSHOT, bytes, 0)
+
+
+## A snapshot after which no other one follows (the end of a leg, a boatyard): it has to
+## arrive, so it is sent reliably.
+func send_still(bytes: PackedByteArray) -> void:
+	_send_seat(NetWire.Message.STILL, bytes, 0)
 
 
 func send_input(input: PlayerInput) -> void:
@@ -266,6 +266,7 @@ func close() -> void:
 	_pending_fail = ""
 	input_number = 0
 	plan_bytes = PackedByteArray()
+	still_bytes = PackedByteArray()
 
 
 func _own_id() -> String:
@@ -529,16 +530,13 @@ func _deliver(type: int, body: PackedByteArray) -> void:
 func _handle_as_client(type: int, body: PackedByteArray) -> void:
 	match type:
 		NetWire.Message.ROSTER:
-			var raw: Variant = bytes_to_var(body)
-			if raw is Array:
-				var list: Array = raw
-				_read_roster(list)
+			_read_roster(CrewRoster.read_list(body))
 		NetWire.Message.VOYAGE:
-			var raw: Variant = bytes_to_var(body)
-			if raw is Dictionary:
-				var state: Dictionary = raw
+			var state: Dictionary = VoyageState.read(body)
+			if not state.is_empty():
 				voyage_received.emit(state)
-		NetWire.Message.SNAPSHOT:
+		NetWire.Message.SNAPSHOT, NetWire.Message.STILL:
+			still_bytes = body if type == NetWire.Message.STILL else still_bytes
 			snapshot_received.emit(body)
 		NetWire.Message.PLAN:
 			plan_bytes = body
@@ -551,16 +549,11 @@ func _handle_as_client(type: int, body: PackedByteArray) -> void:
 			close_detail = goodbye[1]
 
 
-func _read_roster(list: Array) -> void:
-	var fresh: Array[Dictionary] = []
-	var own_peer: int = _peer.get_unique_id()
-	for raw: Variant in list:
-		if raw is Dictionary and fresh.size() < MAX_PLAYERS:
-			var entry: Dictionary = raw
-			if entry.get("peer", 0) == own_peer:
-				my_slot = fresh.size()
-			fresh.append(entry)
-	roster = fresh
+func _read_roster(list: Array[Dictionary]) -> void:
+	for slot: int in list.size():
+		if list[slot].get("peer", 0) == _peer.get_unique_id():
+			my_slot = slot
+	roster = list
 	var was_away: bool = is_rejoining()
 	_rejoin_until = 0
 	roster_changed.emit()
@@ -584,6 +577,14 @@ func _send_around(type: NetWire.Message, body: PackedByteArray) -> void:
 		_send_all(type, body)
 	elif role == Role.CLIENT and _said_hello:
 		_send(HOST_PEER, type, body)
+
+
+func _send_seat(type: NetWire.Message, body: PackedByteArray, slot: int) -> void:
+	if slot <= 0:
+		_send_all(type, body)
+	elif slot < _crew.seats.size() and not _crew.is_away(slot):
+		var guest: int = _crew.seats[slot]["peer"]
+		_send(guest, type, body)
 
 
 ## Host: to every guest with a seat. Strangers hear nothing.

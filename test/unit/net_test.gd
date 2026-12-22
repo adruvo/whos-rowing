@@ -291,6 +291,28 @@ func test_the_captains_pick_reaches_guests_now_and_later() -> void:
 	assert_bool(_guest.plan_bytes.is_empty()).is_true()
 
 
+func test_a_picture_that_is_the_last_one_arrives_on_a_line_that_loses_everything() -> void:
+	await _connect_pair()
+	var snapshots: Array[PackedByteArray] = []
+	_guest.snapshot_received.connect(func(bytes: PackedByteArray) -> void: snapshots.append(bytes))
+	_guest.conditions = NetConditions.new(20.0, 5.0, 1.0, 3)
+	var packed: PackedByteArray = SnapshotCodec.encode(_snapshot())
+	_host.send_snapshot(packed)
+	await _pump()
+	assert_int(snapshots.size()).is_equal(0)
+	assert_int(_guest.conditions.lost.size()).is_greater(0)
+	assert_bool(_guest.still_bytes.is_empty()).is_true()
+	_host.send_still(packed)
+	_guest.send_still(packed)
+	await _until(func() -> bool: return not snapshots.is_empty())
+	assert_int(snapshots.size()).is_equal(1)
+	assert_array(Array(snapshots[0])).is_equal(Array(packed))
+	# Kept for a game scene that opens later.
+	assert_array(Array(_guest.still_bytes)).is_equal(Array(packed))
+	_guest.close()
+	assert_bool(_guest.still_bytes.is_empty()).is_true()
+
+
 func test_voyage_snapshot_input_and_commands_travel() -> void:
 	await _connect_pair()
 	var states: Array[Dictionary] = []

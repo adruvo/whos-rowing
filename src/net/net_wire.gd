@@ -5,12 +5,12 @@ extends RefCounted
 
 ## First byte of every packet. New ones go to the end.
 enum Message {
-	HELLO = 1, ROSTER, VOYAGE, SNAPSHOT, INPUT, COMMAND, BYE, PING, PONG, CALL, VOICE, PLAN
+	HELLO = 1, ROSTER, VOYAGE, SNAPSHOT, INPUT, COMMAND, BYE, PING, PONG, CALL, VOICE, PLAN, STILL
 }
 
 ## Both sides must have the same number. Raise it with every change of a packet, of the
 ## SnapshotCodec or of the simulation that guests predict.
-const PROTOCOL: int = 7
+const PROTOCOL: int = 8
 ## "WR". Typed packed arrays in constants are unreliable, so two numbers.
 const MAGIC_A: int = 87
 const MAGIC_B: int = 82
@@ -28,7 +28,8 @@ const BYE_REASONS: PackedStringArray = [
 const MAX_HELLO: int = 512
 
 
-## Packets that may get lost without harm, because the next one says the same or more.
+## Packets that may get lost without harm, because the next one says the same or more. The
+## last snapshot of a leg has no next one: it travels as STILL, which always arrives.
 static func is_loose(type: int) -> bool:
 	return (
 		type == Message.SNAPSHOT

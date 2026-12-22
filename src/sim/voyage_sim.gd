@@ -149,6 +149,13 @@ func start_leg() -> void:
 	ready.fill(0)
 
 
+## The leg after the saved one, only to have something to draw behind the boatyard.
+func preview_leg() -> LegSim:
+	var river: River = RiverGen.generate(river_index, leg_index, seed_value)
+	var spec: BoatSpec = spec_for(player_count)
+	return LegSim.new(river, spec, player_count, PackedInt32Array(), SimRng.new(1))
+
+
 func step(inputs: Array[PlayerInput]) -> void:
 	if phase != Phase.LEG or leg == null:
 		return

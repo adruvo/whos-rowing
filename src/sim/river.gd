@@ -52,6 +52,19 @@ var whirls: PackedVector4Array = PackedVector4Array()
 var clock: float = 0.0
 
 
+## How far down the leg a place is, 0 at the dock and 1 at the finish.
+func share_at(y: float) -> float:
+	return (y - DOCK_Y) / maxf(finish_y() - DOCK_Y, 1.0)
+
+
+## Bridges and waterfalls as shares of the way, for the progress bar.
+func marks() -> PackedFloat32Array:
+	var found: PackedFloat32Array = PackedFloat32Array()
+	for y: float in bridges + falls:
+		found.append(share_at(y))
+	return found
+
+
 func finish_y() -> float:
 	return length - FINISH_MARGIN
 

@@ -10,6 +10,8 @@ var jitter_msec: float = 0.0
 ## Chance to lose a packet, 0..1.
 var loss: float = 0.0
 var dropped: int = 0
+## The unreliable packets that were lost, for reports. Reliable ones only come later.
+var lost: Array[PackedByteArray] = []
 
 var _rng: SimRng
 var _held: Array[Dictionary] = []
@@ -31,6 +33,7 @@ func hold(from: int, bytes: PackedByteArray, reliable: bool, now_msec: float) ->
 	if _rng.chance(loss):
 		dropped += 1
 		if not reliable:
+			lost.append(bytes)
 			return
 		due += round_trip_msec
 	if reliable:

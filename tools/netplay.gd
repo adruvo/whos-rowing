@@ -295,6 +295,7 @@ func _client() -> void:
 		)
 	)
 	_report_response(game)
+	_report_line(game, session)
 	print("NET %s: purchases heard: %s" % [argument, " / ".join(heard)])
 	if game.state_int("buys") > 0 and heard.is_empty():
 		_fail("the captain bought a part and the guest was not told")
@@ -374,6 +375,45 @@ func _guest_row(snapshot: LegSnapshot, slot: int) -> void:
 	_press_frame = Engine.get_process_frames()
 	_press_msec = Time.get_ticks_msec()
 	_press_leg = _game().state_int("leg")
+
+
+## What the bad line took from this guest, and whether the end of a leg was among it.
+func _report_line(game: Game, session: NetSession) -> void:
+	if session.conditions == null:
+		return
+	var snapshots: int = 0
+	var ends: PackedStringArray = PackedStringArray()
+	for bytes: PackedByteArray in session.conditions.lost:
+		if bytes[0] != NetWire.Message.SNAPSHOT:
+			continue
+		snapshots += 1
+		var snapshot: LegSnapshot = SnapshotCodec.decode(bytes.slice(1))
+		if snapshot != null and snapshot.phase == LegSim.Phase.DONE:
+			ends.append("leg %d tick %d" % [snapshot.leg + 1, snapshot.tick])
+	var newest: LegSnapshot = game.snapshot()
+	print(
+		(
+			"NET %s: lost %d loose packets, %d snapshots, ends of a leg among them: %s"
+			% [
+				argument,
+				session.conditions.lost.size(),
+				snapshots,
+				", ".join(ends) if not ends.is_empty() else "none"
+			]
+		)
+	)
+	print(
+		(
+			"NET %s: newest snapshot leg %d tick %d of %d, finished %s"
+			% [
+				argument,
+				newest.leg + 1,
+				newest.tick,
+				game.state_int("tick"),
+				newest.phase == LegSim.Phase.DONE
+			]
+		)
+	)
 
 
 func _open_track() -> void:

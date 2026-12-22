@@ -59,6 +59,35 @@ static func build(
 	}
 
 
+## A state as it came from the host, {} when the bytes are no dictionary.
+static func read(body: PackedByteArray) -> Dictionary:
+	var raw: Variant = bytes_to_var(body)
+	if raw is Dictionary:
+		var state: Dictionary = raw
+		return state
+	return {}
+
+
+## What tells one leg from another. A river rowed again from its start counts as a new one.
+static func leg_key(state: Dictionary) -> String:
+	var parts: Array[int] = []
+	for key: String in ["river", "leg", "seed", "start"]:
+		parts.append(number(state, key))
+	return str(parts)
+
+
+## The arguments of WorldView.setup_boat, checked.
+static func boat_parts(state: Dictionary) -> Array:
+	return [
+		clampi(number(state, "seats"), 0, BoatSpec.MAX_SEATS),
+		dictionary(state, "upgrades"),
+		strings(state, "hats"),
+		clampi(number(state, "boat"), 0, HullDefs.count() - 1),
+		CosmeticDefs.paint_or_default(text(state, "paint")),
+		CosmeticDefs.pennant_or_default(text(state, "pennant")),
+	]
+
+
 ## Between two legs, where a voyage can be saved and continued another day.
 static func is_yard(phase: int) -> bool:
 	return phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP

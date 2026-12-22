@@ -20,6 +20,19 @@ var sailing: bool = false
 var _banned: PackedStringArray = PackedStringArray()
 
 
+## The roster as it came from the host: only entries that are dictionaries, no more than seats.
+static func read_list(body: PackedByteArray) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var raw: Variant = bytes_to_var(body)
+	if raw is Array:
+		var entries: Array = raw
+		for entry: Variant in entries:
+			if entry is Dictionary and list.size() < MAX_SEATS:
+				var seat: Dictionary = entry
+				list.append(seat)
+	return list
+
+
 func clear() -> void:
 	seats = []
 	sailing = false

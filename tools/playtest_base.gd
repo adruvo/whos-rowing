@@ -108,8 +108,9 @@ func conditions() -> NetConditions:
 	var loss: float = DevTools.argument(arguments, "--loss").to_float()
 	if delay + jitter + loss <= 0.0:
 		return null
+	var dice: int = DevTools.argument(arguments, "--dice").to_int()
 	return NetConditions.new(
-		delay / _speed, jitter / _speed, loss / 100.0, argument.hash() & 0xFFFF
+		delay / _speed, jitter / _speed, loss / 100.0, (argument.hash() + dice * 7919) & 0xFFFF
 	)
 
 

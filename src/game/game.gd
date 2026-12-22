@@ -33,6 +33,8 @@ var _blend: float = 1.0
 var _sailed: float = 0.0
 var _river: River
 var _river_key: String = ""
+## Host: legs started so far. A river rowed again from its start is a new leg for everybody.
+var _starts: int = 0
 var _boat_key: String = ""
 var _recent: Array[SimEvent] = []
 var _event_seq: int = 0
@@ -131,15 +133,13 @@ func _process(delta: float) -> void:
 		_blend = _ticker.alpha()
 	if _guest != null:
 		if not _process_guest(delta):
+			_open_due_panel(delta, false)
 			return
 	elif _river == null or _to.oar_phase.is_empty():
 		return
 	else:
 		_shown.blend(_from, _to, _blend)
-	var seen: bool = _guest == null or _shown.phase == LegSim.Phase.DONE
-	var due: int = _arrival.due(delta, _arrival.is_holding() and _feedback.take_arrival(), seen)
-	if due >= 0:
-		_open_panel(due)
+	_open_due_panel(delta, _guest == null or _shown.phase == LegSim.Phase.DONE)
 	world.render(_shown, delta, my_slot())
 	if _shown.phase != LegSim.Phase.DONE:
 		_sailed = _sailed + delta if _shown.phase == LegSim.Phase.RIVER else 0.0
@@ -150,6 +150,14 @@ func _process(delta: float) -> void:
 	_update_hud()
 	if _voice != null:
 		_voice.place(world, _shown)
+
+
+## seen: the end of the leg is on screen. A guest without any picture gets the panel too, only
+## later: the crew waits for its answer.
+func _open_due_panel(delta: float, seen: bool) -> void:
+	var due: int = _arrival.due(delta, _arrival.is_holding() and _feedback.take_arrival(), seen)
+	if due >= 0:
+		_open_panel(due)
 
 
 ## A guest's frame: own input first, so it shows on this very frame, then the playback.
@@ -324,19 +332,14 @@ func _start_voyage() -> void:
 		_begin_leg()
 	else:
 		# A resumed voyage opens in the boatyard, with the next river as backdrop.
-		voyage.leg = _preview_leg()
+		voyage.leg = voyage.preview_leg()
+		_starts += 1
 		_capture_fresh()
 	publish()
 
 
-## The leg after the saved one, only to have something to draw behind the shop.
-func _preview_leg() -> LegSim:
-	var river: River = RiverGen.generate(voyage.river_index, voyage.leg_index, voyage.seed_value)
-	var spec: BoatSpec = voyage.spec_for(voyage.player_count)
-	return LegSim.new(river, spec, voyage.player_count, PackedInt32Array(), SimRng.new(1))
-
-
 func _begin_leg() -> void:
+	_starts += 1
 	_ticker.reset()
 	_recent.clear()
 	_event_seq = 0
@@ -372,12 +375,10 @@ func _tick() -> void:
 	_guests.acknowledge(_to)
 	for event: SimEvent in leg.events:
 		_feedback.handle(event, _to)
-	if _net != null and leg.tick % SNAPSHOT_EVERY == 0:
-		_net.send_snapshot(SnapshotCodec.encode(_to))
 	if voyage.phase != VoyageSim.Phase.LEG:
-		if _net != null:
-			_net.send_snapshot(SnapshotCodec.encode(_to))
 		publish()
+	elif _net != null and leg.tick % SNAPSHOT_EVERY == 0:
+		_net.send_snapshot(SnapshotCodec.encode(_to))
 
 
 ## Builds the state dictionary from the voyage, applies it here and sends it to guests.
@@ -392,7 +393,11 @@ func publish() -> void:
 	var fresh: Dictionary = VoyageState.build(
 		voyage, hats, names, SaveProfile.paint(Save.data), SaveProfile.pennant(Save.data)
 	)
+	fresh["start"] = _starts
 	if _net != null:
+		# While no leg runs no other snapshot follows, so this one must not get lost.
+		if voyage.phase != VoyageSim.Phase.LEG:
+			_net.send_still(SnapshotCodec.encode(_to))
 		_net.send_voyage(fresh)
 	_apply_state(fresh)
 
@@ -400,20 +405,15 @@ func publish() -> void:
 ## Shows a voyage state: rebuilds the river when the leg changed, opens the right panel.
 func _apply_state(fresh: Dictionary) -> void:
 	state = fresh
-	var key: String = "%d/%d/%d" % [state_int("river"), state_int("leg"), state_int("seed")]
+	var key: String = VoyageState.leg_key(state)
 	if key != _river_key:
 		_river_key = key
 		_build_world()
-	var hats: PackedStringArray = VoyageState.strings(state, "hats")
-	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
-	var seats: int = clampi(state_int("seats"), 0, BoatSpec.MAX_SEATS)
-	var hull: int = clampi(state_int("boat"), 0, HullDefs.count() - 1)
-	var paint: String = CosmeticDefs.paint_or_default(VoyageState.text(state, "paint"))
-	var pennant: String = CosmeticDefs.pennant_or_default(VoyageState.text(state, "pennant"))
-	var boat_key: String = str([key, upgrades, seats, hats, hull, paint, pennant])
+	var boat_parts: Array = VoyageState.boat_parts(state)
+	var boat_key: String = str([key, boat_parts])
 	if boat_key != _boat_key:
 		_boat_key = boat_key
-		world.setup_boat(seats, upgrades, hats, hull, paint, pennant)
+		world.setup_boat.callv(boat_parts)
 	world.arrows = state.get("arrows", true) != false
 	hud.set_coins(state_int("coins"))
 	hud.contract = VoyageState.text(state, "contract")
@@ -441,14 +441,12 @@ func _build_world() -> void:
 	_river = RiverGen.generate(state_int("river"), state_int("leg"), state_int("seed"))
 	world.setup_leg(_river)
 	hud.set_title(RiverDefs.name_key(state_int("river")), state_int("leg"), state_int("legs"))
-	var marks: PackedFloat32Array = PackedFloat32Array()
-	var span: float = maxf(_river.finish_y() - River.DOCK_Y, 1.0)
-	for y: float in _river.bridges + _river.falls:
-		marks.append((y - River.DOCK_Y) / span)
-	hud.set_marks(marks)
+	hud.set_marks(_river.marks())
 	if _guest != null:
 		_to = LegSnapshot.new()
 		_begin_guest_leg()
+		if state_int("phase") != VoyageSim.Phase.LEG:
+			_on_snapshot(_net.still_bytes)
 
 
 func _begin_guest_leg() -> void:
@@ -558,11 +556,10 @@ func _on_invite(id: String) -> void:
 func _update_hud() -> void:
 	if world.crate_count() != _shown.crate_type.size():
 		world.setup_crates(_shown.crate_type)
-	var span: float = maxf(_river.finish_y() - River.DOCK_Y, 1.0)
 	var me: int = my_slot()
 	var seated: bool = me < _shown.player_state.size() and _panel == null
 	seated = seated and _shown.player_state[me] == CrewMember.State.SEATED
-	hud.update_leg(_shown, (_shown.boat_position.y - River.DOCK_Y) / span, me if seated else -1)
+	hud.update_leg(_shown, _river.share_at(_shown.boat_position.y), me if seated else -1)
 	var names: PackedStringArray = VoyageState.strings(state, "names")
 	if seated and not world.camera.is_position_behind(world.oar_side(me)):
 		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))

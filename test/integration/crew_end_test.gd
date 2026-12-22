@@ -1,0 +1,135 @@
+extends GdUnitTestSuite
+## The end of a leg on the screen of a guest whose line loses every packet that may get lost:
+## the outcome, the panel and the next start must still be right. A host and a guest scene
+## over ENet in one process.
+
+const GAME: String = "res://src/game/game.tscn"
+
+static var _next_port: int = 24970
+
+var _dir: String
+var _host: NetSession
+var _guest: NetSession
+var _host_game: Game
+var _guest_game: Game
+
+
+func before() -> void:
+	_dir = create_temp_dir("crew_end")
+	DevTools.force_automated = true
+
+
+func before_test() -> void:
+	_next_port += 1
+	Settings.use_path(_dir.path_join("settings.cfg"))
+	Settings.set_language("en")
+	Settings.set_reduced_motion(true)
+	Save.use_path(_dir.path_join("save.json"))
+	Save.data = SaveMigrations.defaults()
+	GameSession.leave()
+	GameSession.seed_value = 4242
+
+
+func after_test() -> void:
+	_guest.close()
+	_host.close()
+	GameSession.leave()
+	GameSession.seed_value = 0
+
+
+func after() -> void:
+	DevTools.force_automated = false
+	Settings.set_reduced_motion(false)
+	Save.data = SaveMigrations.defaults()
+
+
+func _until(check: Callable, seconds: float = 20.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		var done: bool = check.call()
+		if done:
+			return true
+	return false
+
+
+func _is_shown(phase: LegSim.Phase) -> bool:
+	return _guest_game.shown().phase == phase and not _guest_game.shown().oar_phase.is_empty()
+
+
+## A crew of two on the river, the guest sees the boat move.
+func _sail() -> void:
+	_host = NetSession.new()
+	_guest = NetSession.new()
+	var transport: EnetTransport = EnetTransport.new("127.0.0.1", _next_port)
+	assert_int(_host.host(transport, "Host", 1)).is_equal(OK)
+	assert_int(_guest.join(transport, "Guest", 2)).is_equal(OK)
+	await _until(
+		func() -> bool:
+			_host.poll()
+			_guest.poll()
+			return _guest.is_joined()
+	)
+	var scene: PackedScene = load(GAME)
+	GameSession.start_host(_host, 0)
+	_host_game = auto_free(scene.instantiate())
+	add_child(_host_game)
+	GameSession.mode = GameSession.Mode.CLIENT
+	GameSession.net = _guest
+	_guest_game = auto_free(scene.instantiate())
+	add_child(_guest_game)
+	GameSession.mode = GameSession.Mode.HOST
+	GameSession.net = _host
+	await _until(func() -> bool: return _host_game.voyage != null and _guest_game.hud != null)
+	await _until(func() -> bool: return not _host_game.world.is_loading())
+	_host_game.publish()
+	_host_game.voyage.leg.dock_ticks_left = 1
+	await _until(func() -> bool: return _is_shown(LegSim.Phase.RIVER))
+	assert_bool(_is_shown(LegSim.Phase.RIVER)).is_true()
+
+
+func test_a_guest_sees_the_boat_sink_when_every_loose_packet_is_lost() -> void:
+	await _sail()
+	_guest.conditions = NetConditions.new(60.0, 10.0, 1.0, 5)
+	_host_game.voyage.leg.boat.hull = 0.0
+	var opened: bool = await _until(
+		func() -> bool: return _guest_game.current_panel() is EndPanel, 10.0
+	)
+	assert_bool(opened).is_true()
+	assert_int(_guest_game.shown().phase).is_equal(LegSim.Phase.DONE)
+	assert_int(_guest_game.shown().outcome).is_equal(LegResult.Outcome.SUNK)
+	assert_int(_guest_game.snapshot().tick).is_equal(_host_game.snapshot().tick)
+	assert_bool(_guest_game.state.get("won", true) == false).is_true()
+
+
+func test_the_same_river_from_its_start_moves_again_for_a_guest() -> void:
+	await _sail()
+	await _until(func() -> bool: return _guest_game.snapshot().tick > 40)
+	_host_game.voyage.leg.boat.hull = 0.0
+	await _until(func() -> bool: return _guest_game.current_panel() is EndPanel)
+	var ended: int = _guest_game.snapshot().tick
+	# Same river, leg and seed, like a daily river that was lost on its first leg.
+	_guest_game.command_ready()
+	_host_game.command_ready()
+	var fresh: bool = await _until(
+		func() -> bool:
+			var tick: int = _guest_game.snapshot().tick
+			return _guest_game.current_panel() == null and tick > 0 and tick < ended,
+		10.0
+	)
+	assert_bool(fresh).is_true()
+	assert_int(_guest_game.shown().phase).is_equal(LegSim.Phase.DOCK)
+
+
+func test_a_guest_that_comes_back_after_the_end_gets_the_panel_and_the_picture() -> void:
+	await _sail()
+	_guest.peer().close()
+	await _until(func() -> bool: return _guest.is_rejoining())
+	_host_game.voyage.leg.boat.hull = 0.0
+	await _until(func() -> bool: return _host_game.voyage.phase == VoyageSim.Phase.ENDED)
+	var opened: bool = await _until(
+		func() -> bool: return _guest_game.current_panel() is EndPanel, 15.0
+	)
+	assert_bool(opened).is_true()
+	assert_int(_guest_game.shown().phase).is_equal(LegSim.Phase.DONE)
+	assert_int(_guest_game.shown().outcome).is_equal(LegResult.Outcome.SUNK)
