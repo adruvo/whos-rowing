@@ -196,7 +196,9 @@ func _put_crew_in(
 	_ducks = _new_ducks.duplicate()
 	_new_people.clear()
 	_new_ducks.clear()
+	var frost: bool = _river != null and RiverDefs.is_frosty(_river.river_index)
 	for person: CharacterModel in _players:
+		person.cold = frost
 		add_child(person)
 	for duck: CharacterModel in _ducks:
 		boat_root.add_child(duck)
@@ -300,6 +302,22 @@ func blunder(seat: int, slip: int) -> void:
 		return
 	var sleepy: bool = slip == RowBot.Slip.LATE or slip == RowBot.Slip.MISSED
 	_ducks[seat].blunder(FaceModel.Mood.SLEEPY if sleepy else FaceModel.Mood.OOPS)
+	_glare_at(_ducks[seat])
+
+
+## Everybody else aboard gives the one who got it wrong an angry look.
+func _glare_at(guilty: CharacterModel) -> void:
+	for model: CharacterModel in _everyone():
+		if model != guilty and guilty != null:
+			model.glare(guilty.global_position + Vector3(0.0, 1.3, 0.0))
+
+
+## A player caught a crab.
+func fumble(slot: int) -> void:
+	var guilty: CharacterModel = _speaker(slot)
+	if guilty != null:
+		guilty.blunder(FaceModel.Mood.OOPS)
+		_glare_at(guilty)
 
 
 func _everyone() -> Array[CharacterModel]:
@@ -372,10 +390,6 @@ func _speaker(who: int) -> CharacterModel:
 func oar_side(seat: int) -> Vector3:
 	var at: Vector2 = BoatSpec.seat_position(seat)
 	return boat_root.to_global(Vector3(float(BoatSpec.seat_side(seat)) * 5.4, 0.3, 0.4 - at.y))
-
-
-func blade_position(seat: int) -> Vector3:
-	return boat.blade_position(seat)
 
 
 ## Draws one blended snapshot. slot: the player at this screen, -1 for nobody.
@@ -460,7 +474,7 @@ func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta:
 	duck.pose(
 		CrewMember.State.SEATED, CrewPose.stroke_lean(snapshot, seat), false, false, false, delta
 	)
-	duck.hold(boat.handle_position(seat))
+	duck.hold(boat.handle_position(seat), boat.handle_way(seat))
 	duck.bail(snapshot.oar_bail[seat] == 1, delta)
 	duck.finish_pose(delta)
 	if snapshot.air_ticks > 0:
@@ -566,7 +580,7 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 			delta
 		)
 		if state == CrewMember.State.SEATED and not _player_hops[slot].is_flying():
-			model.hold(boat.handle_position(slot))
+			model.hold(boat.handle_position(slot), boat.handle_way(slot))
 		model.bail(snapshot.player_scoop[slot] == 1, delta)
 		model.finish_pose(delta)
 		if snapshot.air_ticks > 0:

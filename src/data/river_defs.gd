@@ -195,6 +195,11 @@ static func index_of(id: String) -> int:
 	return IDS.find(id)
 
 
+## Frost in the air: whoever sits still shivers.
+static func is_frosty(river: int) -> bool:
+	return river == index_of("floes")
+
+
 ## True when a leg has a segment of this kind.
 static func has_segment(river: int, leg: int, kind: Seg) -> bool:
 	var plan: PackedInt32Array = leg_plan(river, leg)

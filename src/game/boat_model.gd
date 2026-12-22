@@ -6,8 +6,9 @@ extends Node3D
 const DECK_Y: float = 0.12
 const OAR_PIVOT_Y: float = 0.66
 const SWEEP: float = 0.62
+const SWEEP_NEAR: float = 0.3
 ## Rowers sit this far toward the bow of their seat's middle, facing the stern.
-const SEAT_BACK: float = 0.3
+const SEAT_BACK: float = 0.38
 const BLADE_AT: float = 2.55
 const HANDLE_AT: float = -0.72
 const DIP_IN: float = 0.3
@@ -204,19 +205,21 @@ func pose_oar(seat: int, phase: int, progress: float, direction: int, wobble: fl
 	if seat >= _oars.size():
 		return
 	var side: float = float(BoatSpec.seat_side(seat))
-	var sweep: float = SWEEP
+	# The handle goes from far in front of the rower to the belly, not through it.
+	var far: float = SWEEP if direction >= 0 else -SWEEP_NEAR
+	var near: float = -SWEEP_NEAR if direction >= 0 else SWEEP
+	var sweep: float = far
 	var dip: float = DIP_OUT
 	match phase:
 		OarSim.Phase.PULL:
-			sweep = lerpf(SWEEP, -SWEEP, progress)
+			sweep = lerpf(far, near, progress)
 			dip = DIP_IN * minf(minf(progress * 7.0, (1.0 - progress) * 9.0), 1.0)
 		OarSim.Phase.BRACE:
-			sweep = -SWEEP * 0.4
+			sweep = -SWEEP_NEAR * 0.6
 			dip = DIP_IN * 1.15
 		OarSim.Phase.RECOVER:
-			sweep = lerpf(-SWEEP, SWEEP, smoothstep(0.0, 1.0, progress))
+			sweep = lerpf(near, far, smoothstep(0.0, 1.0, progress))
 			dip = DIP_OUT - sin(progress * PI) * 0.12
-	sweep *= float(direction)
 	_oars[seat].rotation = Vector3(0.0, sweep * side, (-dip + wobble) * side)
 
 
@@ -234,6 +237,11 @@ func handle_position(seat: int) -> Vector3:
 		return global_position
 	var side: float = float(BoatSpec.seat_side(seat))
 	return _oars[seat].to_global(Vector3(side * HANDLE_AT, 0.0, 0.0))
+
+
+## The way the shaft runs at the grip, in the world.
+func handle_way(seat: int) -> Vector3:
+	return _oars[seat].global_transform.basis.x if seat < _oars.size() else Vector3.RIGHT
 
 
 func _hull(tool: SurfaceTool, plates: int) -> void:
@@ -359,10 +367,19 @@ func _deck(tool: SurfaceTool, seat_count: int) -> void:
 		var at: Vector2 = BoatSpec.seat_position(seat)
 		MeshKit.box(
 			tool,
-			Vector3(at.x, DECK_Y + 0.17, -at.y),
-			Vector3(0.7, 0.34, 0.6),
+			Vector3(at.x, DECK_Y + 0.17, -at.y - SEAT_BACK),
+			Vector3(0.72, 0.34, 0.44),
 			WOOD_DARK,
 			Basis.IDENTITY,
+			WOOD
+		)
+		# The board the feet push against.
+		MeshKit.box(
+			tool,
+			Vector3(at.x, DECK_Y + 0.11, -at.y + 0.33),
+			Vector3(0.62, 0.26, 0.05),
+			WOOD_DARK,
+			Basis(Vector3.RIGHT, -0.55),
 			WOOD
 		)
 		var side: float = float(BoatSpec.seat_side(seat))

@@ -6,6 +6,7 @@ extends "res://tools/playtest_base.gd"
 ##   --look=0,4             some rivers (RiverDefs index)
 ##   --look=seq             only the sequences
 ##   --look=panels          result, boatyard and end panel
+##   --look=crew            the crew up close: a stroke in six pictures, every mood, wet and cold
 ##   --quality=0            low graphics (builds that have the setting)
 ##
 ## Run: tools\look.cmd [WxH] [what] [--out=SUFFIX]
@@ -32,6 +33,9 @@ func _run() -> void:
 		Settings.call("set_graphics", quality.to_int() + 1)
 	if _what == "seq":
 		await _sequences()
+		return
+	if _what == "crew":
+		await _crew()
 		return
 	if _what == "panels":
 		await _panels()
@@ -78,6 +82,11 @@ func _river_moments(river: int) -> void:
 		stops["floe"] = data.floe_gates[0].x - 12.0
 	if not data.fogs.is_empty():
 		stops["fog"] = data.fogs[0].x + 25.0
+	var narrow: float = data.length * 0.15
+	while narrow < data.length and RiverScenery.gorge(data, narrow + 12.0) < 0.95:
+		narrow += 2.0
+	if narrow < data.length:
+		stops["gorge"] = narrow
 	var names: Array[String] = stops.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return stops[a] < stops[b])
 	for stop: String in names:
@@ -105,6 +114,14 @@ func _frames_of(label: String, count: int = SEQUENCE_FRAMES) -> void:
 		ticks += roundi(SEQUENCE_STEP * float(LegSim.TICKS_PER_SECOND))
 		var wanted: int = ticks
 		await _until(func() -> bool: return _leg().tick >= wanted, 20.0)
+
+
+func _crew() -> void:
+	var stage: Node3D = (load("res://tools/crew_stage.gd") as GDScript).new()
+	get_tree().root.add_child(stage)
+	get_tree().unload_current_scene()
+	await stage.call("walk", _wait, _shot)
+	stage.queue_free()
 
 
 func _panels() -> void:

@@ -11,6 +11,8 @@ uniform sampler2D grain_map : repeat_enable, filter_linear_mipmap;
 uniform float grain = 0.22;
 // Water that runs off somebody who swam.
 uniform float wet = 0.0;
+// Frost on somebody who is cold: blue skin, white on what looks up.
+uniform float chill = 0.0;
 // Snow or moss that lies on what looks up.
 uniform vec4 cover : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Metres above the origin up to which the stone is dark from the water.
@@ -42,6 +44,8 @@ void fragment() {
 	color = mix(color, cover.rgb * (0.85 + 0.3 * rough.r), lies);
 	float soaked = max(wet, 1.0 - smoothstep(tide, tide + 0.18, above + mottle * 0.1));
 	color *= 1.0 - 0.38 * soaked;
+	color = mix(color, vec3(0.42, 0.62, 0.95) * (0.3 + dot(color, vec3(0.33))), chill * 0.2);
+	color = mix(color, vec3(0.9, 0.95, 1.0), chill * smoothstep(0.55, 0.95, n.y + mottle * 0.6) * 0.7);
 	ALBEDO = color;
 	ROUGHNESS = mix(mix(0.85, 0.24, gloss), 0.18, soaked * 0.8);
 	SPECULAR = mix(mix(0.25, 0.6, gloss), 0.7, soaked);
