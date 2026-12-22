@@ -156,7 +156,8 @@ jobs:
       - name: Autoplay smoke at Steam Deck size
         run: >
           xvfb-run -a -s "-screen 0 1280x800x24"
-          godot --path . --rendering-driver opengl3 --audio-driver Dummy
+          godot --path . --rendering-method gl_compatibility --rendering-driver opengl3
+          --audio-driver Dummy
           --resolution 1280x800 -- --autoplay=smoke --demo --speed=6 --cheap
 
       - name: Upload screenshots

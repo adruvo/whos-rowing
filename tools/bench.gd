@@ -3,7 +3,8 @@ extends Node
 ## rocks and scenery) with a full boat, driven by the AutoPilot, vsync off. Prints frame
 ## times, Performance monitors and the cost of one sim tick.
 ##
-## Run: tools\bench.cmd [frames]          (or: godot --path . -- --bench=600)
+## Run: tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]
+## (or: godot --path . -- --bench=600)
 ## Works with --headless too (then only script time is measured, nothing is drawn).
 
 const WARMUP_FRAMES: int = 90
@@ -17,6 +18,7 @@ var _frames_wanted: int = 600
 var _frame: int = -1
 var _frame_usec: PackedInt64Array = PackedInt64Array()
 var _last_usec: int = 0
+var _label: String = ""
 
 
 func _ready() -> void:
@@ -27,7 +29,16 @@ func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	# A late voyage: every add-on bought, so the boat has the most seats and parts.
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var river_text: String = DevTools.argument(arguments, "--river")
 	var river: int = RiverDefs.count() - 1
+	if not river_text.is_empty():
+		river = clampi(river_text.to_int(), 0, RiverDefs.count() - 1)
+	# --quality=0 to 2: the graphics setting. Older builds do not have it.
+	var quality: String = DevTools.argument(arguments, "--quality")
+	if not quality.is_empty() and Settings.has_method("set_graphics"):
+		Settings.call("set_graphics", quality.to_int() + 1)
+	_label = "river %d quality %s" % [river, quality if not quality.is_empty() else "default"]
 	var voyage: VoyageSim = VoyageSim.new(river, 4, SEED)
 	voyage.leg_index = RiverDefs.leg_count(river) - 2
 	for id: String in ShopCatalog.IDS:
@@ -77,7 +88,18 @@ func _report() -> void:
 	var p95: int = sorted[int(float(sorted.size()) * 0.95)]
 	var worst: int = sorted[sorted.size() - 1]
 	var size: Vector2i = get_window().size
-	print("BENCH game frames=%d window=%dx%d vsync off" % [_frame_usec.size(), size.x, size.y])
+	print(
+		(
+			"BENCH %s %s frames=%d window=%dx%d vsync off"
+			% [
+				_label,
+				RenderingServer.get_current_rendering_method(),
+				_frame_usec.size(),
+				size.x,
+				size.y
+			]
+		)
+	)
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))
 	print(

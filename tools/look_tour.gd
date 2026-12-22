@@ -1,0 +1,160 @@
+extends "res://tools/playtest_base.gd"
+## The look of every river at fixed moments, so two builds can be compared picture by picture,
+## and frame sequences of strokes, splashes and water.
+##
+##   --look=all             every river
+##   --look=0,4             some rivers (RiverDefs index)
+##   --look=seq             only the sequences
+##   --look=panels          result, boatyard and end panel
+##   --quality=0            low graphics (builds that have the setting)
+##
+## Run: tools\look.cmd [WxH] [what] [--out=SUFFIX]
+## Pictures in out/look_<what><suffix>. Exit code 0 means every moment was reached.
+
+const SEED: int = 4242
+## Leg and meters before the thing itself, per kind of moment.
+const SEQUENCE_FRAMES: int = 10
+const SEQUENCE_STEP: float = 0.1
+
+var _what: String = ""
+
+
+func _ready() -> void:
+	_what = argument
+	argument = "look_" + argument.replace(",", "")
+	await super()
+
+
+func _run() -> void:
+	await _wait(1.5)
+	var quality: String = DevTools.argument(OS.get_cmdline_user_args(), "--quality")
+	if not quality.is_empty() and Settings.has_method("set_graphics"):
+		Settings.call("set_graphics", quality.to_int() + 1)
+	if _what == "seq":
+		await _sequences()
+		return
+	if _what == "panels":
+		await _panels()
+		return
+	var rivers: PackedInt32Array = PackedInt32Array()
+	if _what == "all":
+		rivers = PackedInt32Array(range(RiverDefs.count()))
+	else:
+		for part: String in _what.split(","):
+			rivers.append(part.to_int())
+	for river: int in rivers:
+		await _river_moments(river)
+		if _failed:
+			return
+
+
+## The dock, two moments of the second leg, then what the last leg is known for.
+func _river_moments(river: int) -> void:
+	await _open(river, 1)
+	if _failed:
+		return
+	await _wait(0.6)
+	await _shot("river%d_a_dock" % river)
+	for part: float in [0.12, 0.45]:
+		await _reach(_leg().river.length * part)
+		await _shot("river%d_b_%d" % [river, roundi(part * 100.0)])
+	await _open(river, 3)
+	if _failed:
+		return
+	var data: River = _leg().river
+	var stops: Dictionary[String, float] = {"mid": data.length * 0.3, "late": data.length * 0.72}
+	if ResourceLoader.exists("res://src/game/bank_life.gd"):
+		var life: GDScript = load("res://src/game/bank_life.gd")
+		var place: Vector2 = life.call("landmark_place", data)
+		stops["mark"] = place.y - 42.0
+	if not data.bridges.is_empty():
+		stops["bridge"] = data.bridges[0] - 16.0
+	if not data.falls.is_empty():
+		stops["fall"] = data.falls[0] - 13.0
+		stops["pool"] = data.falls[0] + 9.0
+	if not data.whirls.is_empty():
+		stops["whirl"] = data.whirls[0].y - 7.0
+	if not data.floe_gates.is_empty():
+		stops["floe"] = data.floe_gates[0].x - 12.0
+	if not data.fogs.is_empty():
+		stops["fog"] = data.fogs[0].x + 25.0
+	var names: Array[String] = stops.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return stops[a] < stops[b])
+	for stop: String in names:
+		await _reach(stops[stop])
+		await _shot("river%d_c_%s" % [river, stop])
+
+
+## Rowing in calm water and in rapids, a crate and a person in the water, the pool of a fall.
+func _sequences() -> void:
+	await _open(0, 1)
+	await _reach(40.0)
+	await _frames_of("row")
+	var game: Game = _game()
+	game.world.splash(_leg().boat.to_world(Vector2(2.6, 1.0)), 1.3)
+	await _frames_of("splash")
+	await _open(3, 3)
+	await _reach(_leg().river.falls[0] - 1.0)
+	await _frames_of("fall", 16)
+
+
+func _frames_of(label: String, count: int = SEQUENCE_FRAMES) -> void:
+	var ticks: int = _leg().tick
+	for frame: int in count:
+		await _shot("%s_%02d" % [label, frame])
+		ticks += roundi(SEQUENCE_STEP * float(LegSim.TICKS_PER_SECOND))
+		var wanted: int = ticks
+		await _until(func() -> bool: return _leg().tick >= wanted, 20.0)
+
+
+func _panels() -> void:
+	await _open(0, 1)
+	var game: Game = _game()
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return game.voyage.phase != VoyageSim.Phase.LEG, 300.0)
+	Engine.time_scale = 1.0
+	await _wait(4.0)
+	await _expect_node("ResultPanel")
+	await _shot("result")
+	await _key(KEY_ENTER)
+	await _wait(1.0)
+	await _expect_node("ShopPanel")
+	await _shot("yard")
+	await _focus("More")
+	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _shot("yard_all")
+	await _focus("Continue")
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return game.voyage.phase != VoyageSim.Phase.LEG, 300.0)
+	game.voyage.leg_index = game.voyage.leg_total - 1
+	Engine.time_scale = 1.0
+
+
+func _leg() -> LegSim:
+	return _game().voyage.leg
+
+
+func _open(river: int, leg_number: int) -> void:
+	GameSession.seed_value = SEED
+	GameSession.start_solo(river)
+	SceneRouter.go_to_game()
+	await _wait(1.5)
+	var game: Game = _game()
+	game.voyage.leg_index = leg_number
+	game.voyage.start_leg()
+	game.play_leg_again()
+	await _wait(0.5)
+	await _until(func() -> bool: return not game.world.is_loading(), 20.0)
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+
+
+## Fast to a little before a place on the river, then at normal speed up to it.
+func _reach(y: float) -> void:
+	var leg: LegSim = _leg()
+	Engine.time_scale = _speed
+	await _until(func() -> bool: return leg.boat.position.y > y - 6.0 or leg.is_done(), 200.0)
+	Engine.time_scale = 1.0
+	await _until(func() -> bool: return leg.boat.position.y >= y or leg.is_done(), 60.0)

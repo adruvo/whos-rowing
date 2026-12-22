@@ -1,10 +1,16 @@
 class_name MeshKit
 extends RefCounted
-## Helpers for building flat shaded, vertex colored low-poly meshes in code.
-## Every triangle gets its own normal and winding, turned to the side of a hint, so the
-## order of the corners never matters.
+## Helpers for building vertex colored meshes in code: soft edged boxes, round poles, blobs
+## and stones. Every triangle gets its own winding, turned to the side of a hint, so the order
+## of the corners never matters.
+
+const SOLID: Shader = preload("res://src/game/solid.gdshader")
+## The widest bevel of a box (m) and its share of the thinnest side.
+const BEVEL: float = 0.035
+const BEVEL_SHARE: float = 0.22
 
 static var _shared: StandardMaterial3D
+static var _solid: ShaderMaterial
 
 
 static func begin() -> SurfaceTool:
@@ -13,7 +19,22 @@ static func begin() -> SurfaceTool:
 	return tool
 
 
-## The one material all vertex colored meshes share.
+## The material of almost everything: grain, gloss, light along the edges (solid.gdshader).
+static func solid() -> ShaderMaterial:
+	if _solid == null:
+		_solid = ShaderMaterial.new()
+		_solid.shader = SOLID
+		_solid.set_shader_parameter("grain_map", Look.GRAIN)
+	return _solid
+
+
+## A color that shines: 0 matt like cloth, 1 like fresh varnish. Kept in the alpha.
+static func glossy(color: Color, amount: float) -> Color:
+	return Color(color, 1.0 - amount)
+
+
+## A plain material with the colors of the vertices, for things that are lit or
+## see-through in their own way.
 static func material() -> StandardMaterial3D:
 	if _shared == null:
 		_shared = StandardMaterial3D.new()
@@ -28,7 +49,7 @@ static func material() -> StandardMaterial3D:
 static func commit(tool: SurfaceTool) -> ArrayMesh:
 	var mesh: ArrayMesh = tool.commit()
 	if mesh.get_surface_count() > 0:
-		mesh.surface_set_material(0, material())
+		mesh.surface_set_material(0, solid())
 	return mesh
 
 
@@ -74,6 +95,7 @@ static func quad(
 	tri(tool, a, c, d, color, hint)
 
 
+## A box with bevelled edges that catch the light.
 static func box(
 	tool: SurfaceTool,
 	center: Vector3,
@@ -83,34 +105,75 @@ static func box(
 	top_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 ) -> void:
 	var half: Vector3 = size * 0.5
-	var corners: Array[Vector3] = []
+	var least: float = minf(half.x, minf(half.y, half.z)) * 2.0
+	var cut: float = minf(BEVEL, least * BEVEL_SHARE) if least >= 0.05 else 0.0
+	var lit: Color = Color(color.lightened(0.10), color.a)
+	for axis: int in 3:
+		for way: float in [-1.0, 1.0]:
+			var out: Vector3 = Vector3.ZERO
+			out[axis] = way
+			var u: Vector3 = Vector3.ZERO
+			u[(axis + 1) % 3] = half[(axis + 1) % 3] - cut
+			var v: Vector3 = Vector3.ZERO
+			v[(axis + 2) % 3] = half[(axis + 2) % 3] - cut
+			var middle: Vector3 = out * half[axis]
+			var tint: Color = color
+			if axis == 1 and way > 0.0 and top_color.a > 0.0:
+				tint = top_color
+			elif axis == 1 and way < 0.0:
+				# Cheap baked shading so boxes read even in flat light.
+				tint = Color(color.darkened(0.25), color.a)
+			quad(
+				tool,
+				center + basis * (middle - u - v),
+				center + basis * (middle + u - v),
+				center + basis * (middle + u + v),
+				center + basis * (middle - u + v),
+				tint,
+				basis * out
+			)
+	if cut <= 0.0:
+		return
+	# Twelve edges, then eight corners.
+	for axis: int in 3:
+		var one: int = (axis + 1) % 3
+		var two: int = (axis + 2) % 3
+		for a: float in [-1.0, 1.0]:
+			for b: float in [-1.0, 1.0]:
+				var corner_a: Vector3 = Vector3.ZERO
+				corner_a[one] = a * half[one]
+				corner_a[two] = b * (half[two] - cut)
+				var corner_b: Vector3 = Vector3.ZERO
+				corner_b[one] = a * (half[one] - cut)
+				corner_b[two] = b * half[two]
+				var run: Vector3 = Vector3.ZERO
+				run[axis] = half[axis] - cut
+				var out: Vector3 = Vector3.ZERO
+				out[one] = a
+				out[two] = b
+				quad(
+					tool,
+					center + basis * (corner_a - run),
+					center + basis * (corner_a + run),
+					center + basis * (corner_b + run),
+					center + basis * (corner_b - run),
+					lit,
+					basis * out
+				)
 	for index: int in 8:
-		var corner: Vector3 = Vector3(
-			-half.x if index & 1 == 0 else half.x,
-			-half.y if index & 2 == 0 else half.y,
-			-half.z if index & 4 == 0 else half.z
+		var way: Vector3 = Vector3(
+			-1.0 if index & 1 == 0 else 1.0,
+			-1.0 if index & 2 == 0 else 1.0,
+			-1.0 if index & 4 == 0 else 1.0
 		)
-		corners.append(center + basis * corner)
-	var faces: Array[PackedInt32Array] = [
-		[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]
-	]
-	var hints: Array[Vector3] = [
-		Vector3.FORWARD, Vector3.BACK, Vector3.DOWN, Vector3.UP, Vector3.LEFT, Vector3.RIGHT
-	]
-	for face: int in 6:
-		var ids: PackedInt32Array = faces[face]
-		var tint: Color = top_color if face == 3 and top_color.a > 0.0 else color
-		# Cheap baked shading so boxes read even in flat light.
-		if face == 2:
-			tint = tint.darkened(0.25)
-		quad(
+		var tip: Vector3 = way * (half - Vector3.ONE * cut)
+		tri(
 			tool,
-			corners[ids[0]],
-			corners[ids[1]],
-			corners[ids[2]],
-			corners[ids[3]],
-			tint,
-			basis * hints[face]
+			center + basis * (tip + Vector3(way.x * cut, 0.0, 0.0)),
+			center + basis * (tip + Vector3(0.0, way.y * cut, 0.0)),
+			center + basis * (tip + Vector3(0.0, 0.0, way.z * cut)),
+			lit,
+			basis * way
 		)
 
 
@@ -132,16 +195,19 @@ static func prism(
 		var dir_a: Vector3 = Vector3(cos(angle_a), 0.0, sin(angle_a))
 		var dir_b: Vector3 = Vector3(cos(angle_b), 0.0, sin(angle_b))
 		var out: Vector3 = (dir_a + dir_b).normalized()
-		var shade: Color = color.darkened(0.12 * (0.5 - 0.5 * out.x))
+		var shade: Color = Color(color.darkened(0.12 * (0.5 - 0.5 * out.x)), color.a)
 		if radius_top > 0.001:
-			quad(
+			_side(
 				tool,
-				base + dir_a * radius_bottom,
-				base + dir_b * radius_bottom,
-				top + dir_b * radius_top,
-				top + dir_a * radius_top,
+				[
+					base + dir_a * radius_bottom,
+					base + dir_b * radius_bottom,
+					top + dir_b * radius_top,
+					top + dir_a * radius_top
+				],
+				[dir_a, dir_b],
 				shade,
-				out
+				sides > 5
 			)
 			tri(tool, top, top + dir_a * radius_top, top + dir_b * radius_top, color, Vector3.UP)
 		else:
@@ -156,6 +222,25 @@ static func prism(
 		)
 
 
+## One side of a pole: its two edges have their own normals when it is round, so a pole with
+## few sides still looks turned on a lathe.
+static func _side(
+	tool: SurfaceTool, corners: Array[Vector3], ways: Array[Vector3], color: Color, smooth: bool
+) -> void:
+	if not smooth:
+		quad(tool, corners[0], corners[1], corners[2], corners[3], color, ways[0] + ways[1])
+		return
+	var normals: Array[Vector3] = [ways[0], ways[1], ways[1], ways[0]]
+	var turned: bool = (
+		(corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(ways[0] + ways[1]) > 0.0
+	)
+	var order: PackedInt32Array = [0, 2, 1, 0, 3, 2] if turned else [0, 1, 2, 0, 2, 3]
+	for index: int in order:
+		tool.set_color(color)
+		tool.set_normal(normals[index])
+		tool.add_vertex(corners[index])
+
+
 ## A round pole that starts at a point and runs along the Y axis of a basis.
 ## radii: at the start and at the end.
 static func prism_along(
@@ -168,14 +253,17 @@ static func prism_along(
 		var angle_b: float = TAU * float(side + 1) / float(sides)
 		var dir_a: Vector3 = basis.x * cos(angle_a) + basis.z * sin(angle_a)
 		var dir_b: Vector3 = basis.x * cos(angle_b) + basis.z * sin(angle_b)
-		quad(
+		_side(
 			tool,
-			start + dir_a * radii.x,
-			start + dir_b * radii.x,
-			end + dir_b * radii.y,
-			end + dir_a * radii.y,
+			[
+				start + dir_a * radii.x,
+				start + dir_b * radii.x,
+				end + dir_b * radii.y,
+				end + dir_a * radii.y
+			],
+			[dir_a, dir_b],
 			color,
-			dir_a + dir_b
+			true
 		)
 		tri(tool, end, end + dir_a * radii.y, end + dir_b * radii.y, color, basis.y)
 		tri(tool, start, start + dir_a * radii.x, start + dir_b * radii.x, color, -basis.y)
@@ -209,48 +297,64 @@ static func blob(
 					sin(down) * cos(around), cos(down), sin(down) * sin(around)
 				)
 				var normal: Vector3 = (basis * (unit / radii)).normalized()
-				tool.set_color(color.darkened(0.14 * clampf(-normal.y, 0.0, 1.0)))
+				tool.set_color(Color(color.darkened(0.14 * clampf(-normal.y, 0.0, 1.0)), color.a))
 				tool.set_normal(normal)
 				tool.add_vertex(center + basis * (unit * radii))
 
 
-## A lumpy rock around the origin with radius about 1, shaped by a seed. The lowest ring is
-## dark and wet; top: the color of moss or snow on the cap, transparent for bare stone.
-static func rock(
-	tool: SurfaceTool, seed_value: int, color: Color, top: Color = Color(0.0, 0.0, 0.0, 0.0)
-) -> void:
+## A weathered rock around the origin with radius about 1, shaped by a seed: a ball with
+## flat cuts and lumps, standing well below the origin so clear water shows its foot.
+static func rock(tool: SurfaceTool, seed_value: int, color: Color, foot: float = -1.6) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var rings: int = 3
-	var sides: int = 7
-	var points: Array[Vector3] = []
+	var cuts: Array[Plane] = []
+	for cut: int in 9:
+		var way: Vector3 = Vector3(rng.randfn(), rng.randfn() * 0.7 + 0.25, rng.randfn())
+		cuts.append(Plane(way.normalized(), rng.randf_range(0.70, 0.98)))
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 1.1
+	var sides: int = 20
+	var rings: int = 13
+	var points: PackedVector3Array = PackedVector3Array()
 	for ring: int in rings + 1:
-		var lift: float = float(ring) / float(rings)
-		var radius: float = lerpf(1.15, 0.35, lift * lift)
 		for side: int in sides:
-			var angle: float = TAU * float(side) / float(sides) + float(ring) * 0.4
-			var wobble: float = rng.randf_range(0.82, 1.15)
-			points.append(
-				Vector3(
-					cos(angle) * radius * wobble, lift * 1.25 - 0.3, sin(angle) * radius * wobble
-				)
-			)
+			var around: float = TAU * float(side) / float(sides)
+			var down: float = PI * float(ring) / float(rings)
+			var way: Vector3 = Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around))
+			var far: float = 1.12
+			for plane: Plane in cuts:
+				var facing: float = way.dot(plane.normal)
+				if facing > 0.05:
+					far = minf(far, plane.d / facing)
+			far *= 1.0 + noise.get_noise_3dv(way * 1.6) * 0.16
+			var point: Vector3 = way * far
+			point.y = point.y * 0.95 + 0.12 if way.y > -0.1 else point.y * absf(foot)
+			points.append(point)
 	for ring: int in rings:
 		for side: int in sides:
-			var a: Vector3 = points[ring * sides + side]
-			var b: Vector3 = points[ring * sides + (side + 1) % sides]
-			var c: Vector3 = points[(ring + 1) * sides + (side + 1) % sides]
-			var d: Vector3 = points[(ring + 1) * sides + side]
-			var shade: Color = color.lightened(0.1 * float(ring)).darkened(rng.randf() * 0.08)
-			if ring == 0:
-				shade = shade.darkened(0.28)
-			elif ring == rings - 1 and top.a > 0.0 and side % 3 != 1:
-				shade = shade.lerp(top, 0.55)
-			tri(tool, a, b, c, shade, a + b + c)
-			tri(tool, a, c, d, shade.darkened(0.05), a + c + d)
-	var cap: Vector3 = Vector3(0.0, 1.05, 0.0)
-	for side: int in sides:
-		var a: Vector3 = points[rings * sides + side]
-		var b: Vector3 = points[rings * sides + (side + 1) % sides]
-		var crown: Color = color.lightened(0.28) if top.a <= 0.0 else top
-		tri(tool, a, b, cap, crown, Vector3.UP)
+			var next: int = (side + 1) % sides
+			var corners: PackedInt32Array = [
+				ring * sides + side,
+				ring * sides + next,
+				(ring + 1) * sides + next,
+				(ring + 1) * sides + side
+			]
+			for index: int in [0, 2, 1, 0, 3, 2]:
+				var at: Vector3 = points[corners[index]]
+				tool.set_color(color)
+				tool.set_normal(_rock_normal(points, corners[index], sides, rings))
+				tool.add_vertex(at)
+
+
+static func _rock_normal(points: PackedVector3Array, index: int, sides: int, rings: int) -> Vector3:
+	var ring: int = index / sides
+	var side: int = index % sides
+	if ring == 0 or ring == rings:
+		return Vector3.UP if ring == 0 else Vector3.DOWN
+	var left: Vector3 = points[ring * sides + (side + sides - 1) % sides]
+	var right: Vector3 = points[ring * sides + (side + 1) % sides]
+	var above: Vector3 = points[(ring - 1) * sides + side]
+	var below: Vector3 = points[(ring + 1) * sides + side]
+	var normal: Vector3 = (right - left).cross(above - below).normalized()
+	return normal if normal.dot(points[index]) > 0.0 else -normal
