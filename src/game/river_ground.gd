@@ -115,6 +115,10 @@ func _raise(side: int, part: int) -> void:
 		for column: int in COLUMNS.size():
 			var offset: float = COLUMNS[column]
 			var lift: float = RiverScenery.bank_profile(offset, gorge)
+			# In a gorge the rock of GorgeWalls stands before the slope.
+			lift -= (
+				0.9 * gorge * smoothstep(0.4, 1.3, offset) * (1.0 - smoothstep(9.0, 12.0, offset))
+			)
 			if offset > 0.5:
 				var x: float = edge + way * offset
 				var rough: float = clampf(offset * 0.09, 0.05, 0.45)

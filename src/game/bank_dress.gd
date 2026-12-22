@@ -155,7 +155,8 @@ func _scatter(amounts: Dictionary, side: float, y: float, index: int) -> void:
 		if gorge > 0.35 and (kind == Kind.PEBBLE or kind == Kind.BOULDER):
 			# Between the walls the water's edge is lower down the cliff: stones lie there.
 			offset = lerpf(-1.25, -0.55, pick)
-		if gorge > 0.35 and kind != Kind.PEBBLE and kind != Kind.BOULDER and offset > 0.4:
+		if gorge > 0.1 and kind != Kind.PEBBLE and kind != Kind.BOULDER and offset < 7.5:
+			# Rock: what grows there stands on the ledges (GorgeWalls).
 			continue
 		if _is_kept_free(side, offset, y):
 			continue

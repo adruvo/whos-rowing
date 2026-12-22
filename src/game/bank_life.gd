@@ -318,6 +318,15 @@ func _birds() -> void:
 			var at: Vector3 = RiverScenery.to_world(_river, Vector2(x, y), lift)
 			flock.append(Transform3D(Basis().scaled(Vector3.ONE * 1.5), at))
 		y += 55.0
+	y = 0.0
+	while y < _river.length:
+		if RiverScenery.gorge(_river, y) > 0.8:
+			for bird: int in 3:
+				index += 1
+				var over: Vector2 = Vector2(_river.center_at(y), y)
+				var lift: float = 9.6 + 3.0 * RiverScenery.hash_of(index * 3)
+				flock.append(Transform3D(Basis(), RiverScenery.to_world(_river, over, lift)))
+		y += 18.0
 	var gulls: bool = _scenery.river_id() in ["floes", "thunder", "mellow"]
 	_crowd(
 		"bird", flock, Way.FLY, PackedColorArray([Color("f7f7f2") if gulls else Color("4a4350")])

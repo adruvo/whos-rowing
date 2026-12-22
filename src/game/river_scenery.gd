@@ -46,6 +46,8 @@ var land: RiverGround
 var woods: RiverWoods
 ## Grass, pebbles, flowers, snow and the like along the water (BankDress).
 var dress: BankDress
+## Ledges and overhangs of the gorges (GorgeWalls).
+var walls: GorgeWalls
 ## Landmarks, houses, birds, fish and people (BankLife).
 var life: BankLife
 
@@ -86,14 +88,16 @@ func steps(river: River) -> Array[Callable]:
 	water = RiverWater.new()
 	land = RiverGround.new()
 	woods = RiverWoods.new()
+	walls = GorgeWalls.new()
 	life = BankLife.new()
-	for part: Node in [water, land, woods, life]:
+	for part: Node in [water, land, walls, woods, life]:
 		add_child(part)
 	dress = null
 	fen = null
 	var list: Array[Callable] = land.steps(river, palette)
 	list.append_array(water.steps(river, palette))
 	list.append_array([_build_rocks, _build_props, _build_falls])
+	list.append_array(walls.steps(self, river))
 	list.append_array(woods.steps(self, river))
 	if _is_fen():
 		list.append(_build_fen)
