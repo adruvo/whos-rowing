@@ -285,18 +285,13 @@ func chips(point: Vector2, size: float = 1.0) -> void:
 ## The whole crew is happy (a run of strokes in sync, the finish).
 func cheer(seconds: float) -> void:
 	_joy = maxf(_joy, seconds)
-	for model: CharacterModel in _everyone():
+	for model: CharacterModel in everyone():
 		model.cheer(seconds)
-
-
-func squash_crew(amount: float) -> void:
-	for model: CharacterModel in _everyone():
-		model.squash(amount)
 
 
 ## Everybody aboard rocks from side to side, the crates on deck jump.
 func wobble_crew(amount: float) -> void:
-	for model: CharacterModel in _everyone():
+	for model: CharacterModel in everyone():
 		model.wobble(amount)
 	cargo.jolt(0.12 + amount * 0.25)
 
@@ -312,7 +307,7 @@ func blunder(seat: int, slip: int) -> void:
 
 ## Everybody else aboard gives the one who got it wrong an angry look.
 func _glare_at(guilty: CharacterModel) -> void:
-	for model: CharacterModel in _everyone():
+	for model: CharacterModel in everyone():
 		if model != guilty and guilty != null:
 			model.glare(guilty.global_position + Vector3(0.0, 1.3, 0.0))
 
@@ -325,7 +320,8 @@ func fumble(slot: int) -> void:
 		_glare_at(guilty)
 
 
-func _everyone() -> Array[CharacterModel]:
+## The people and ducks aboard.
+func everyone() -> Array[CharacterModel]:
 	var all: Array[CharacterModel] = _players.duplicate()
 	for duck: CharacterModel in _ducks:
 		if duck.visible:

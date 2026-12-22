@@ -5,6 +5,8 @@ extends RefCounted
 ##   --tour=progress    what a returning player sees, with screenshots (tools/tour.gd)
 ##   --deck=evening     a Steam Deck evening with the pad only (tools/deck_tour.gd)
 ##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
+##   --look=all         the same moments of every river, to compare builds (tools/look_tour.gd)
+##   --moments=0        the funny moments of a river as frame sequences (tools/moments.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
@@ -18,6 +20,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--first": "res://tools/first_minutes.gd",
 	"--deck": "res://tools/deck_tour.gd",
 	"--look": "res://tools/look_tour.gd",
+	"--moments": "res://tools/moments.gd",
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",
 	"--bench": "res://tools/bench.gd",

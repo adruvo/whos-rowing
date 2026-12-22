@@ -3,7 +3,13 @@ extends Node3D
 ## The crates of a leg, wherever they are: on the dock, on deck, in somebody's hands or
 ## bobbing in the river. Reads snapshots, like WorldView which owns it.
 
+## A crate came down in the river, at a place of the sim.
+signal splashed(at: Vector2)
+
 const CRATE_ARC: float = 1.6
+## A crate that leaves the boat flies high and slowly enough for everybody to watch it go.
+const FAREWELL_ARC: float = 3.2
+const FAREWELL_SLOW: float = 1.7
 
 var _crates: Array[CrateModel] = []
 var _height: PackedFloat32Array = PackedFloat32Array()
@@ -90,9 +96,20 @@ func render(
 					sin(_time * 1.7 + float(id)) * 0.2, float(id) * 1.3 + _time * 0.3, 0.25
 				)
 		var hop: Hop = _hops[id]
-		crate.position = hop.move(zone, last, crate.position, CRATE_ARC, delta)
-		if hop.is_flying() and zone == CrateState.Zone.WATER:
+		var leaving: bool = zone == CrateState.Zone.WATER
+		var was_flying: bool = hop.is_flying()
+		crate.position = hop.move(
+			zone,
+			last,
+			crate.position,
+			FAREWELL_ARC if leaving else CRATE_ARC,
+			delta,
+			FAREWELL_SLOW if leaving else 1.0
+		)
+		if leaving and hop.is_flying():
 			crate.rotation += Vector3(hop.left * 9.0, 0.0, hop.left * 7.0)
+		elif leaving and was_flying:
+			splashed.emit(Vector2(crate.position.x, -crate.position.z))
 
 
 func _on_deck(snapshot: LegSnapshot, id: int, boat: Node3D, delta: float) -> void:

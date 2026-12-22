@@ -147,6 +147,7 @@ func _process(delta: float) -> void:
 	Audio.set_river(wild, delta)
 	var rowing: bool = _shown.phase == LegSim.Phase.RIVER and _panel == null
 	Audio.music.set_levels(RiverMood.levels(rowing, _shown.sync_meter, wild))
+	_feedback.watch(_river, _shown, delta)
 	_update_hud()
 	if _voice != null:
 		_voice.place(world, _shown)

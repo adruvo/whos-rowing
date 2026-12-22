@@ -11,6 +11,7 @@ const SLIP_KEYS: Array[String] = [
 ## Words for the same mishap take turns, so the tenth knock is still worth reading.
 const OUCH_KEYS: Array[String] = ["POP_OUCH", "POP_OUCH_B", "POP_OUCH_C"]
 const SPLASH_KEYS: Array[String] = ["POP_SPLASH", "POP_SPLASH_B", "POP_SPLASH_C"]
+const CLOSE_KEYS: Array[String] = ["POP_CLOSE", "POP_CLOSE_B", "POP_CLOSE_C"]
 const OVERBOARD_KEYS: Array[String] = ["POP_OVERBOARD", "POP_OVERBOARD_B"]
 
 var world: WorldView
@@ -25,11 +26,39 @@ var arrived: bool = false
 var allow_hit_stop: bool = true
 
 var _turns: Dictionary[String, int] = {}
+var _gone: int = 0
+var _gone_at: int = -100000
+var _near: NearMiss = NearMiss.new()
 
 
 func _init(new_world: WorldView, new_hud: Hud) -> void:
 	world = new_world
 	hud = new_hud
+	if world != null:
+		world.cargo.splashed.connect(_on_crate_splashed)
+
+
+func _on_crate_splashed(at: Vector2) -> void:
+	Audio.play_sfx(&"splash_mid", 0.15)
+	world.splash(at, 1.1)
+
+
+## A rock missed by a hand: everybody ducks away from it, stares and laughs.
+func watch(river: River, snapshot: LegSnapshot, delta: float) -> void:
+	var rock: Vector2 = _near.watch(river, snapshot, delta)
+	if rock == Vector2.INF:
+		return
+	Audio.play_sfx(&"swish", 0.1)
+	var side: float = 6.0 * signf(rock.x - snapshot.boat_position.x)
+	var at: Vector3 = world.boat_root.global_position + Vector3(side, 0.0, 0.0)
+	for model: CharacterModel in world.everyone():
+		model.flinch(at)
+	hud.pop(hud.tr(next_key(CLOSE_KEYS)), world.project(rock, 1.6), Color("fff1d0"), "close")
+
+
+func _squash_crew(amount: float) -> void:
+	for model: CharacterModel in world.everyone():
+		model.squash(amount)
 
 
 func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
@@ -54,15 +83,15 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
 			world.fumble(event.who)
-			hud.pop(_blame(hud.tr("POP_CRAB"), _rower(snapshot, event.who)), at, Palette.CORAL)
+			hud.pop(
+				_blame(hud.tr("POP_CRAB"), _rower(snapshot, event.who)), at, Palette.CORAL, "slip"
+			)
 		SimEvent.Type.BUMP:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
-			Audio.play_sfx(&"splash_mid", 0.15)
-			Audio.play_sfx(&"plop", 0.2)
-			world.splash(event.position, 0.9)
-			var gone: String = _crate_text(snapshot, event.who, next_key(OVERBOARD_KEYS))
-			hud.pop(gone, at, Palette.CORAL)
+			Audio.play_sfx(&"boing", 0.2)
+			world.camera.punch()
+			hud.pop(_farewell(snapshot, event.who), at, Palette.CORAL, "gone")
 		SimEvent.Type.CRATE_LOST:
 			Audio.play_sfx(&"deny")
 			hud.pop(_crate_text(snapshot, event.who, "POP_LOST"), at, Palette.negative())
@@ -79,7 +108,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"splash_big", 0.1)
 			Audio.play_sfx(&"scream", 0.1)
 			world.add_shake(0.7)
-			world.squash_crew(0.8)
+			_squash_crew(0.8)
 			world.wobble_crew(1.0)
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
 		SimEvent.Type.FLOE:
@@ -101,7 +130,7 @@ func _special_crate(event: SimEvent, at: Vector2) -> bool:
 			Audio.play_sfx(&"whoosh")
 			world.add_shake(0.8)
 			world.splash(event.position, 1.5)
-			world.squash_crew(0.6)
+			_squash_crew(0.6)
 			hud.pop(hud.tr("POP_BLAST"), at, Palette.CORAL)
 		SimEvent.Type.CRATE_COLD:
 			Audio.play_sfx(&"deny")
@@ -161,6 +190,16 @@ func _slip(event: SimEvent) -> void:
 		hud.pop(hud.tr(SLIP_KEYS[slip]), at, Color("fff1d0"), "slip")
 
 
+## What to call after a crate that leaves. Several at once are counted: nobody reads four lines.
+func _farewell(snapshot: LegSnapshot, id: int) -> String:
+	var now: int = Time.get_ticks_msec()
+	_gone = _gone + 1 if now - _gone_at < PopBoard.LIFE_MSEC else 1
+	_gone_at = now
+	if _gone > 1:
+		return hud.tr("POP_OVERBOARD_MANY").format({"count": _gone})
+	return _crate_text(snapshot, id, next_key(OVERBOARD_KEYS))
+
+
 ## The next of a set of words for the same thing.
 func next_key(keys: Array[String]) -> String:
 	var turn: int = _turns.get(keys[0], -1) + 1
@@ -169,18 +208,24 @@ func next_key(keys: Array[String]) -> String:
 
 
 func _bump(event: SimEvent) -> void:
+	_near.bumped()
 	var power: float = clampf(event.value / 4.0, 0.15, 1.0)
 	Audio.play_sfx(&"thunk_big" if event.value > 2.4 else &"thunk", 0.15)
 	world.wobble_crew(power * 0.8)
 	if event.value > 1.2:
-		world.squash_crew(power * 0.5)
+		_squash_crew(power * 0.5)
 		Audio.play_sfx(&"boing_low" if event.value > 2.4 else &"boing", 0.12)
 	world.add_shake(power)
 	world.chips(event.position, power)
 	world.splash(event.position, power * 0.9)
 	Audio.play_sfx(&"splash_small", 0.2)
 	if event.value > 2.4:
-		hud.pop(hud.tr(next_key(OUCH_KEYS)), world.project(event.position), Palette.CORAL)
+		for model: CharacterModel in world.everyone():
+			model.toss(0.25 + 0.5 * power)
+		world.camera.punch()
+		# One word for a knock: a stroke that went wrong because of it says nothing.
+		var word: String = hud.tr(next_key(OUCH_KEYS))
+		hud.pop(word, world.project(event.position), Palette.CORAL, "slip")
 		if allow_hit_stop:
 			HitStop.trigger(hud.get_tree(), 0.05)
 
@@ -192,6 +237,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"glug", 0.15)
 			world.splash(event.position, 1.3)
 			world.wobble_crew(0.35)
+			world.camera.punch()
 			hud.pop(_blame(hud.tr(next_key(SPLASH_KEYS)), event.who), at, Palette.WATER)
 		SimEvent.Type.CLIMB:
 			Audio.play_sfx(&"place", 0.1)
@@ -228,7 +274,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"splash_huge")
 			Audio.play_sfx(&"thunk_big")
 			world.add_shake(1.0)
-			world.squash_crew(0.9)
+			_squash_crew(0.9)
 			world.wobble_crew(0.7)
 			world.effects.landing(snapshot)
 			var high: Vector2 = world.project(snapshot.boat_position, 5.6)

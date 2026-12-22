@@ -27,6 +27,9 @@ const SIZE: float = 1.18
 const STAND: float = 0.11
 ## A swimmer dries in this time, and shivers for a part of it.
 const DRY_SECONDS: float = 8.0
+## How long somebody leans away from a rock that was too close.
+const TOSS_SECONDS: float = 0.62
+const FLINCH_SECONDS: float = 0.75
 const SPRING: float = 190.0
 const DAMPING: float = 11.0
 ## Half the room between the two hands on an oar.
@@ -60,6 +63,11 @@ var _slip: float = 0.0
 var _slip_mood: FaceModel.Mood = FaceModel.Mood.OOPS
 var _glare: float = 0.0
 var _glare_at: Vector3 = Vector3.ZERO
+var _flinch: float = 0.0
+var _toss: float = 0.0
+var _toss_high: float = 0.0
+var _sunk_in: float = 0.0
+var _flinch_side: float = 1.0
 var _glance: float = 0.0
 var _bucket: Node3D
 var _scoop: float = 0.0
@@ -188,6 +196,21 @@ func glare(at: Vector3, seconds: float = 1.4) -> void:
 	_glare_at = at
 
 
+## Thrown off the bench: up in the air with both arms, let go of the oar, back down with a bump.
+func toss(amount: float) -> void:
+	if _toss <= 0.0:
+		_toss = TOSS_SECONDS
+		_toss_high = amount
+
+
+## Leans away from a place in the world with big eyes and looks after it.
+func flinch(at: Vector3) -> void:
+	_flinch = FLINCH_SECONDS
+	_flinch_side = signf((global_transform.affine_inverse() * at).x)
+	_glare_at = at
+	_stretch_speed += 3.4
+
+
 func set_mood(mood: FaceModel.Mood) -> void:
 	_mood = mood
 
@@ -210,6 +233,14 @@ func pose(
 	_cheer = maxf(_cheer - delta, 0.0)
 	_slip = maxf(_slip - delta, 0.0)
 	_glare = maxf(_glare - delta, 0.0)
+	if _toss > 0.0:
+		_toss -= delta
+		if _toss <= 0.0:
+			squash(0.55)
+	if _flinch > 0.0:
+		_flinch -= delta
+		if _flinch <= 0.0:
+			cheer(0.9)
 	_wobble = move_toward(_wobble, 0.0, delta * 1.6)
 	_wet = (
 		1.0 if state == CrewMember.State.SWIMMING else move_toward(_wet, 0.0, delta / DRY_SECONDS)
@@ -239,8 +270,8 @@ func _feeling(stunned: bool) -> FaceModel.Mood:
 		return FaceModel.Mood.DIZZY
 	if _slip > 0.0:
 		return _slip_mood
-	if _mood == FaceModel.Mood.PANIC:
-		return _mood
+	if _mood == FaceModel.Mood.PANIC or _flinch > 0.0 or _toss > 0.0:
+		return FaceModel.Mood.PANIC
 	if _glare > 0.0:
 		return FaceModel.Mood.ANGRY
 	if _cheer > 0.0:
@@ -284,12 +315,16 @@ func _pose_trunk(state: int, stroke: float, moving: bool, stunned: bool, delta: 
 	if _face.mood() == FaceModel.Mood.COLD:
 		shiver = sin(_time * 47.0) * 0.012
 		lean -= 0.12
-	_body.position.y = lerpf(_body.position.y, lift, minf(delta * 14.0, 1.0))
+	_sunk_in = lerpf(_sunk_in, lift, minf(delta * 14.0, 1.0))
+	var flight: float = sin(clampf(_toss / TOSS_SECONDS, 0.0, 1.0) * PI)
+	_body.position.y = _sunk_in + flight * _toss_high
 	_body.position.z = lerpf(_body.position.z, slide * SIZE, minf(delta * 14.0, 1.0))
 	_body.position.x = shiver
 	_body.rotation.x = lerp_angle(_body.rotation.x, tilt, minf(delta * 12.0, 1.0))
 	_body.rotation.z = wave * 0.07 if moving and state == CrewMember.State.STANDING else 0.0
 	_body.rotation.z += sin(_time * 19.0) * _wobble * 0.32
+	_body.rotation.z += flight * 0.35 * sin(_time * 7.0)
+	_body.rotation.z += _flinch_side * 0.5 * smoothstep(0.0, 0.25, _flinch)
 	_chest.rotation.x = lerp_angle(_chest.rotation.x, lean, minf(delta * 16.0, 1.0))
 	_chest.rotation.y = lerp_angle(_chest.rotation.y, 0.0, minf(delta * 10.0, 1.0))
 	_chest.rotation.z = -_body.rotation.z * 0.6
@@ -307,9 +342,9 @@ func _pose_head(feels: FaceModel.Mood, stroke: float, stunned: bool, delta: floa
 	var turn: float = sin(_time * 0.9) * 0.12
 	var look: Vector2 = Vector2.INF
 	_glance = maxf(_glance - delta, 0.0)
-	if feels == FaceModel.Mood.PANIC:
+	if _flinch <= 0.0 and feels == FaceModel.Mood.PANIC:
 		turn = sin(_time * 30.0) * 0.1
-	elif _glare > 0.0:
+	elif _glare > 0.0 or _flinch > 0.0:
 		var local: Vector3 = _chest.global_transform.affine_inverse() * _glare_at
 		turn = clampf(atan2(-local.x, -local.z), -1.15, 1.15)
 		look = Vector2(-signf(turn) * 0.8, -0.1)
@@ -331,6 +366,8 @@ func _hand_goal(
 	state: int, side: float, walking: bool, carrying: bool, stunned: bool, feels: FaceModel.Mood
 ) -> Vector3:
 	var beat: float = sin(_time * 12.0)
+	if _toss > 0.0:
+		return Vector3(side * (0.55 + 0.12 * beat), 0.95 + 0.1 * beat * side, -0.1)
 	if stunned:
 		return Vector3(side * 0.62, 0.5 + beat * side * 0.08, -0.05)
 	match state:
@@ -389,7 +426,7 @@ func _pose_leg(index: int, side: float, state: int, walking: bool, stunned: bool
 ## Puts both hands on a point in the world (the oar handle). along: the way the shaft runs, so
 ## the fingers close around it. Call after pose.
 func hold(point: Vector3, along: Vector3 = Vector3.ZERO) -> void:
-	if _arms.is_empty():
+	if _arms.is_empty() or _toss > 0.0:
 		return
 	var body: Vector3 = _body.global_transform.affine_inverse() * point
 	if along != Vector3.ZERO:

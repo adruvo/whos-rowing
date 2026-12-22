@@ -163,9 +163,10 @@ func _open(river: int, leg_number: int) -> void:
 	game.voyage.leg_index = leg_number
 	game.voyage.start_leg()
 	game.play_leg_again()
+	# At once: ice gates go by the tick, a leg that is built sooner would be another run.
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 	await _wait(0.5)
 	await _until(func() -> bool: return not game.world.is_loading(), 20.0)
-	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
 
 
 ## Fast to a little before a place on the river, then at normal speed up to it.

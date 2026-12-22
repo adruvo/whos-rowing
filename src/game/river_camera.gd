@@ -7,11 +7,20 @@ extends Camera3D
 const FALL_LEAD: float = 5.0
 const FALL_SWING: float = 1.8
 const FALL_LINGER: float = 0.55
+## The camera keeps this high (m) over the water at its place, and rises so far before a lip.
+const LIP_ROOM: float = 3.0
+const LIP_AHEAD: float = 3.0
 ## When a leg is over the camera rises and steps back for a look at the whole boat, above
 ## the finish line, and keeps that view behind the panels.
 const DONE_BACK: float = 3.5
 const DONE_UP: float = 5.0
 const DONE_SECONDS: float = 1.2
+
+## A mishap pulls the camera in for a moment, so the faces are seen: how much closer (part of
+## the distance), how long, and the quiet time until the next one.
+const CLOSER: float = 0.3
+const PUNCH_SECONDS: float = 1.5
+const PUNCH_REST: float = 5.0
 
 ## Extra pull back and side step, for the menu backdrop.
 var distance: float = 1.0
@@ -25,6 +34,8 @@ var _linger: float = 0.0
 var _swing_side: float = 1.0
 var _focus: Vector3 = Vector3.ZERO
 var _done: float = 0.0
+var _punch: float = 0.0
+var _punch_rest: float = 0.0
 
 
 func reset() -> void:
@@ -32,10 +43,25 @@ func reset() -> void:
 	_swing = 0.0
 	_linger = 0.0
 	_done = 0.0
+	_punch = 0.0
+	_punch_rest = 0.0
 
 
 func add_shake(amount: float) -> void:
 	_shake.add_trauma(amount)
+
+
+## Closer to the crew for a moment. Not with reduced motion.
+func punch() -> void:
+	if _punch_rest <= 0.0 and not Juice.reduced_motion:
+		_punch = PUNCH_SECONDS
+		_punch_rest = PUNCH_REST
+
+
+## How far the camera is pulled in, 0..1: fast in, slowly out.
+func closeness() -> float:
+	var age: float = PUNCH_SECONDS - _punch
+	return smoothstep(0.0, 0.18, age) * smoothstep(0.0, 0.7, _punch)
 
 
 ## 0 = behind the boat, 1 = the waterfall view.
@@ -55,6 +81,12 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	var back: float = lerpf(9.6 if docked else 12.2, 10.5, part) + DONE_BACK * rise
 	var up: float = lerpf(5.6 if docked else 6.2, 4.2, part) + DONE_UP * rise
 	var ahead: float = lerpf(2.0 if docked else 8.5, 0.0, part)
+	_punch = maxf(_punch - delta, 0.0)
+	_punch_rest = maxf(_punch_rest - delta, 0.0)
+	var near: float = closeness() * (1.0 - part) * (1.0 - rise)
+	back *= 1.0 - CLOSER * near
+	up *= 1.0 - CLOSER * 0.8 * near
+	ahead = lerpf(ahead, 4.0, near)
 	var sideways: float = lerpf((-2.2 if docked else 0.0) + side, 0.0, part)
 	if not _ready_once:
 		_yaw = yaw
@@ -72,8 +104,13 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	var room: float = (
 		river.half_width_at(-wanted.z) + lerpf(40.0, 0.5, RiverScenery.gorge(river, -wanted.z))
 	)
+	# At a fall it hangs over the edge of the water: from the bank a third of the picture was grass.
+	room = lerpf(room, minf(room, river.half_width_at(-wanted.z) + 2.5), part)
 	var middle: float = river.center_at(-wanted.z)
 	wanted.x = clampf(wanted.x, middle - room, middle + room)
+	# Swinging back behind a boat that is slow below a fall it passes the boulders of the lip.
+	var land: float = RiverScenery.surface_height(river, -wanted.z - LIP_AHEAD)
+	wanted.y = maxf(wanted.y, land + lerpf(LIP_ROOM, 2.2, part))
 	if _ready_once:
 		wanted = position.lerp(wanted, minf(delta * 9.0, 1.0))
 	position = wanted

@@ -290,6 +290,10 @@ CONTRACT_FAILED,Contract lost: {name},Zákazka padla: {name}
 RESULT_CONTRACT,Contract: {name},Zákazka: {name}
 RESULT_CONTRACT_FAILED,"Contract: {name}, not this time","Zákazka: {name}, tentoraz nie"
 POP_HOP,BAAA!,MÉÉÉ!
+POP_OVERBOARD_MANY,{count} CRATES OVERBOARD!,CEZ PALUBU: {count} DEBNY!
+POP_CLOSE,PHEW!,UFF!
+POP_CLOSE_B,THAT WAS CLOSE!,TO BOLO TESNE!
+POP_CLOSE_C,BREATHE IN!,VTIAHNI BRUCHO!
 POP_BLAST,FSSSHHH!,PŠŠŠŠ!
 POP_COLD,BRRR!,BRRR!
 POP_CALM,phew,uf
