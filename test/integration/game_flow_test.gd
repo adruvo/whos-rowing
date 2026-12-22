@@ -350,6 +350,12 @@ func test_host_and_guest_scenes_show_the_same_voyage() -> void:
 	host_game.voyage.phase = VoyageSim.Phase.RESULT
 	host_game.publish()
 	host_game.command_ready()
+	# Nobody can be done with a pay slip that has not arrived yet.
+	for frame: int in 120:
+		await get_tree().process_frame
+		if guest_game.state_int("phase") == VoyageSim.Phase.RESULT:
+			break
+	assert_int(guest_game.state_int("phase")).is_equal(VoyageSim.Phase.RESULT)
 	guest_game.command_ready()
 	for frame: int in 120:
 		await get_tree().process_frame

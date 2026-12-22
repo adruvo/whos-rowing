@@ -256,8 +256,12 @@ func hear(slot: int, call: int) -> void:
 
 ## A player is done with the result or the shop. When everyone is, the voyage moves on.
 ## After the end it means "one more": see is_everyone_ready().
-func set_ready(slot: int) -> void:
+## for_phase: the phase the player was looking at. A second click on the pay slip that is still on
+## its way when the boatyard opens must not leave the yard. -1: the phase of now.
+func set_ready(slot: int, for_phase: int = -1) -> void:
 	if slot < 0 or slot >= ready.size() or phase == Phase.LEG:
+		return
+	if for_phase >= 0 and for_phase != phase:
 		return
 	ready[slot] = 1
 	_move_on_if_ready()

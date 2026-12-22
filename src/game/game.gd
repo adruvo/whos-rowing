@@ -260,12 +260,13 @@ func open_pause() -> void:
 
 ## A player (this one or, on the host, a guest) is done with the result or the shop, or
 ## wants another voyage.
-func command_ready(slot: int = -1) -> void:
+## for_phase: what the player was looking at, -1 for the phase of now.
+func command_ready(slot: int = -1, for_phase: int = -1) -> void:
 	if voyage == null:
-		_net.send_command(NetSession.Command.READY)
+		_net.send_command(NetSession.Command.READY, str(state_int("phase")))
 		return
 	var old_leg: LegSim = voyage.leg
-	voyage.set_ready(my_slot() if slot < 0 else slot)
+	voyage.set_ready(my_slot() if slot < 0 else slot, for_phase)
 	_after_yard(old_leg)
 
 
@@ -465,7 +466,7 @@ func _on_remote_input(slot: int, number: int, input: PlayerInput) -> void:
 
 func _on_remote_command(slot: int, command: int, argument: String) -> void:
 	if command == NetSession.Command.READY:
-		command_ready(slot)
+		command_ready(slot, argument.to_int() if argument.is_valid_int() else -1)
 	elif command == NetSession.Command.BUY:
 		command_buy(argument, slot)
 	elif command == NetSession.Command.CONTRACT:

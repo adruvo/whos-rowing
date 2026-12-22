@@ -16,6 +16,20 @@ func test_after_the_end_the_crew_votes_for_another_voyage() -> void:
 	assert_bool(voyage.is_everyone_ready()).is_false()
 
 
+## A guest clicked twice on the pay slip. The second click used to count as "done" in the boatyard.
+func test_a_late_click_on_the_pay_slip_does_not_close_the_yard() -> void:
+	var voyage: VoyageSim = VoyageSim.new(0, 2, 11)
+	voyage.phase = VoyageSim.Phase.RESULT
+	voyage.set_ready(0, VoyageSim.Phase.RESULT)
+	voyage.set_ready(1, VoyageSim.Phase.RESULT)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+	voyage.set_ready(1, VoyageSim.Phase.RESULT)
+	voyage.set_ready(0, VoyageSim.Phase.SHOP)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+	voyage.set_ready(1, VoyageSim.Phase.SHOP)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
+
+
 func test_the_yard_patches_a_wreck_for_free_but_only_to_the_half() -> void:
 	for hull: float in [5.0, 90.0]:
 		var voyage: VoyageSim = VoyageSim.new(0, 1, 11)
