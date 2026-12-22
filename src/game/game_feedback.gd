@@ -41,17 +41,20 @@ func _on_crate_splashed(at: Vector2) -> void:
 	world.splash(at, 1.1)
 
 
-## A rock missed by a hand: everybody ducks away from it, stares and laughs.
-func watch(river: River, snapshot: LegSnapshot, delta: float) -> void:
+## A rock missed by a hand: everybody ducks away from it, stares and laughs. True when it happens.
+func watch(river: River, snapshot: LegSnapshot, delta: float) -> bool:
 	var rock: Vector2 = _near.watch(river, snapshot, delta)
 	if rock == Vector2.INF:
-		return
+		return false
 	Audio.play_sfx(&"swish", 0.1)
 	var side: float = 6.0 * signf(rock.x - snapshot.boat_position.x)
 	var at: Vector3 = world.boat_root.global_position + Vector3(side, 0.0, 0.0)
 	for model: CharacterModel in world.everyone():
 		model.flinch(at)
+	world.cargo.jolt(0.2)
+	world.splash(rock.lerp(snapshot.boat_position, 0.6), 0.7)
 	hud.pop(hud.tr(next_key(CLOSE_KEYS)), world.project(rock, 1.6), Color("fff1d0"), "close")
+	return true
 
 
 func _squash_crew(amount: float) -> void:

@@ -9,8 +9,9 @@ const SPEED: float = 2.4
 ## Quiet time after one, and after a bump (s): two in a row are not twice as funny.
 const REST: float = 7.0
 const AFTER_BUMP: float = 2.5
-## A rock is passed when it is this far behind the middle of the boat (m).
-const BEHIND: float = 2.6
+## A rock is passed when it is this far behind the middle of the boat (m). The crew has to
+## shrink while it slides by, not when it is gone.
+const BEHIND: float = 0.4
 
 ## Index of the rock -> least room so far.
 var _rooms: Dictionary[int, float] = {}
