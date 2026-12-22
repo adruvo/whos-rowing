@@ -143,6 +143,28 @@ func test_the_snapshot_buffer_orders_blends_and_guesses() -> void:
 	assert_bool(buffer.is_empty()).is_true()
 
 
+## A guest whose frames take too long loses time: the host runs 1.4 times as fast as its clock.
+## It used to fall up to a second behind although the snapshots were there.
+func test_a_guest_that_loses_time_keeps_up_with_what_arrived() -> void:
+	var buffer: SnapshotBuffer = SnapshotBuffer.new()
+	var host: float = 0.0
+	var sent: int = -2
+	var worst: float = 0.0
+	for frame: int in 400:
+		host += 1.4 if frame > 100 and frame < 300 else 1.0
+		while sent + 2 <= int(host):
+			sent += 2
+			var snapshot: LegSnapshot = LegSnapshot.new()
+			snapshot.tick = sent
+			buffer.push(snapshot)
+		var before: float = buffer.play_tick
+		buffer.advance(1.0 / 30.0)
+		assert_float(buffer.play_tick).is_greater_equal(before)
+		if frame > 20:
+			worst = maxf(worst, float(sent) - buffer.play_tick - buffer.delay())
+	assert_float(worst).is_less(8.0)
+
+
 func test_crew_motion_walks_swims_and_stays_on_the_dock() -> void:
 	var member: CrewMember = CrewMember.new()
 	for tick: int in 30:

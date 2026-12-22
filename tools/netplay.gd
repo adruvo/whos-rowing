@@ -25,6 +25,9 @@ const SHOT_SETTLE_MSEC: int = 600
 
 var _track: FileAccess
 var _track_wait: float = 0.0
+## Longest frame since the last row and the time of the last frame, real microseconds.
+var _slowest_usec: int = 0
+var _frame_usec: int = 0
 var _hold: int = 0
 var _rest: int = 0
 var _back: bool = false
@@ -40,6 +43,9 @@ var _clumsy: bool = false
 func _process(delta: float) -> void:
 	super(delta)
 	_watch_response()
+	var now: int = Time.get_ticks_usec()
+	_slowest_usec = maxi(_slowest_usec, now - _frame_usec) if _frame_usec > 0 else 0
+	_frame_usec = now
 	if _track == null or _game() == null:
 		return
 	_track_wait -= delta
@@ -56,9 +62,10 @@ func _process(delta: float) -> void:
 	if newest.oar_phase.is_empty():
 		return
 	_track_wait = HOST_TRACK_SECONDS if argument == "host" else TRACK_SECONDS
+	var view: GuestView = _game().guest_view()
 	_track.store_line(
 		(
-			"%d,%d,%d,%.3f,%.3f,%d,%.3f,%.3f"
+			"%d,%d,%d,%.3f,%.3f,%d,%.3f,%.3f,%.1f,%.2f,%.2f"
 			% [
 				int(Time.get_unix_time_from_system() * 1000.0) % 100000000,
 				newest.leg,
@@ -67,10 +74,14 @@ func _process(delta: float) -> void:
 				newest.boat_position.y,
 				newest.phase,
 				shown.boat_position.x,
-				shown.boat_position.y
+				shown.boat_position.y,
+				float(_slowest_usec) / 1000.0,
+				view.buffer.play_tick if view != null else float(newest.tick),
+				view.buffer.delay() if view != null else 0.0
 			]
 		)
 	)
+	_slowest_usec = 0
 
 
 func _run() -> void:

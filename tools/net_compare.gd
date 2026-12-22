@@ -3,7 +3,9 @@ extends SceneTree
 ## out/guestN/track.csv): a guest must have received the host's boat positions exactly,
 ## shown the boat close to where the host showed it at the same moment, and all must have
 ## reached the end of the voyage. Exit code 0 = the instances agree.
-## Arguments: guests, simulated round trip in ms, jitter in ms.
+## Arguments: guests, simulated round trip in ms, jitter in ms, ending of the out folders.
+## The worst moment is printed with the clocks of both sides and their longest frame in the
+## seconds before it, so a stalled process can be told from a real drift.
 
 ## The codec keeps the boat position as two floats, so a received snapshot matches the
 ## host's to the printed millimeter.
@@ -16,8 +18,11 @@ const MIN_COMMON_SAMPLES: int = 20
 ## The host writes a row every 30 ms. A longer hole is a screenshot that stopped it (netplay
 ## leaves those moments out): what it showed in between is unknown, so it is not compared.
 const HOST_HOLE_MSEC: float = 250.0
+## How far before the worst moment a long frame is looked for.
+const LOOK_BACK_MSEC: float = 1500.0
 
 var _failures: PackedStringArray = PackedStringArray()
+var _ending: String = ""
 
 
 func _init() -> void:
@@ -25,8 +30,9 @@ func _init() -> void:
 	var guests: int = maxi(arguments[0].to_int(), 1) if arguments.size() > 0 else 1
 	var round_trip: float = arguments[1].to_float() if arguments.size() > 1 else 0.0
 	var jitter: float = arguments[2].to_float() if arguments.size() > 2 else 0.0
+	_ending = arguments[3] if arguments.size() > 3 else ""
 	var behind: float = PLAYBACK_SECONDS + (round_trip * 0.5 + jitter * 3.0) / 1000.0
-	var host: Array[PackedFloat64Array] = _read("res://out/host/track.csv")
+	var host: Array[PackedFloat64Array] = _read("res://out/host%s/track.csv" % _ending)
 	for guest: int in range(1, guests + 1):
 		_compare(host, "guest%d" % guest, behind * FAST_BOAT)
 	if _failures.is_empty():
@@ -39,7 +45,7 @@ func _init() -> void:
 
 
 func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -> void:
-	var client: Array[PackedFloat64Array] = _read("res://out/%s/track.csv" % role)
+	var client: Array[PackedFloat64Array] = _read("res://out/%s%s/track.csv" % [role, _ending])
 	if host.is_empty() or client.is_empty():
 		_failures.append("%s: missing track files, run tools\\net_test.cmd" % role)
 		return
@@ -57,6 +63,9 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 	# What each instance had on screen at the same wall clock time.
 	var apart: PackedFloat32Array = PackedFloat32Array()
 	var cursor: int = 0
+	var worst_row: PackedFloat64Array = PackedFloat64Array()
+	var worst_host: PackedFloat64Array = PackedFloat64Array()
+	var record: float = -1.0
 	for row: PackedFloat64Array in client:
 		while cursor + 1 < host.size() and host[cursor + 1][0] <= row[0]:
 			cursor += 1
@@ -75,7 +84,12 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 		var host_shown: Vector2 = Vector2(before[6], before[7]).lerp(
 			Vector2(after[6], after[7]), weight
 		)
-		apart.append(host_shown.distance_to(Vector2(row[6], row[7])))
+		var distance: float = host_shown.distance_to(Vector2(row[6], row[7]))
+		apart.append(distance)
+		if distance > record:
+			record = distance
+			worst_row = row
+			worst_host = before
 	var total: float = 0.0
 	for distance: float in apart:
 		total += distance
@@ -96,6 +110,7 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 			% [role, total / maxf(float(apart.size()), 1.0), worst, tolerance]
 		)
 	)
+	_print_worst(role, host, client, worst_host, worst_row)
 	if common < MIN_COMMON_SAMPLES or apart.size() < MIN_COMMON_SAMPLES:
 		_failures.append("%s: too few moments to compare (%d, %d)" % [role, common, apart.size()])
 	if worst_received > RECEIVED_TOLERANCE:
@@ -106,6 +121,44 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 		_failures.append("%s: the instances ended on different legs" % role)
 	if int(host_last[5]) != LegSim.Phase.DONE or int(client_last[5]) != LegSim.Phase.DONE:
 		_failures.append("%s: the last leg did not finish on both instances" % role)
+
+
+func _print_worst(
+	role: String,
+	host: Array[PackedFloat64Array],
+	client: Array[PackedFloat64Array],
+	at_host: PackedFloat64Array,
+	at_client: PackedFloat64Array
+) -> void:
+	if at_client.size() < 11:
+		return
+	print(
+		(
+			(
+				"NET COMPARE %s: worst on leg %d, host tick %.0f, newest here %.0f, shown %.1f, "
+				+ "delay %.1f ticks, longest frame before it: host %.0f ms, here %.0f ms"
+			)
+			% [
+				role,
+				int(at_client[1]) + 1,
+				at_host[2],
+				at_client[2],
+				at_client[9],
+				at_client[10],
+				_longest_frame(host, at_client[0]),
+				_longest_frame(client, at_client[0])
+			]
+		)
+	)
+
+
+## The longest frame of a process in the time before a moment.
+func _longest_frame(rows: Array[PackedFloat64Array], until: float) -> float:
+	var longest: float = 0.0
+	for row: PackedFloat64Array in rows:
+		if row.size() > 8 and row[0] <= until and row[0] > until - LOOK_BACK_MSEC:
+			longest = maxf(longest, row[8])
+	return longest
 
 
 func _read(path: String) -> Array[PackedFloat64Array]:
