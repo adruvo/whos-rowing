@@ -58,6 +58,7 @@ tools\net_trouble.cmd             crash, late guest, cut line, kick with real pr
 tools\autoplay.cmd                scripted playtest, screenshots in out\smoke
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\bench.cmd                   frame time of the busiest leg and sim cost per tick
+tools\hitches.cmd                 load times and frames over 50 ms, menu to pay slip
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
 ```

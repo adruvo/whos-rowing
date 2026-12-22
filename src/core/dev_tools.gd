@@ -9,6 +9,7 @@ extends RefCounted
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
+##   --hitches=3        load times and frames over 50 ms (tools/hitches.gd)
 ## The tools folder is not exported, so release builds ignore these arguments.
 
 const TOOLS: Dictionary[String, String] = {
@@ -20,6 +21,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",
 	"--bench": "res://tools/bench.gd",
+	"--hitches": "res://tools/hitches.gd",
 }
 
 ## Tests set this so a window that loses focus does not open the pause menu mid-test.

@@ -19,6 +19,8 @@ var _frame: int = -1
 var _frame_usec: PackedInt64Array = PackedInt64Array()
 var _last_usec: int = 0
 var _label: String = ""
+var _gpu_msec: float = 0.0
+var _cpu_msec: float = 0.0
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _ready() -> void:
 	while game.voyage.leg.phase == LegSim.Phase.DOCK or game.voyage.leg.progress() < 0.25:
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_frame = 0
 	_last_usec = Time.get_ticks_usec()
 
@@ -71,6 +74,9 @@ func _process(_delta: float) -> void:
 	_frame += 1
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec)
+		var view: RID = get_viewport().get_viewport_rid()
+		_gpu_msec += RenderingServer.viewport_get_measured_render_time_gpu(view)
+		_cpu_msec += RenderingServer.viewport_get_measured_render_time_cpu(view)
 	_last_usec = now
 	if _frame >= WARMUP_FRAMES + _frames_wanted:
 		_frame = -1
@@ -101,6 +107,12 @@ func _report() -> void:
 		)
 	)
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
+	print(
+		(
+			"BENCH drawing: gpu_ms=%.3f cpu_ms=%.3f"
+			% [_gpu_msec / float(_frame_usec.size()), _cpu_msec / float(_frame_usec.size())]
+		)
+	)
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))
 	print(
 		(
@@ -110,6 +122,18 @@ func _report() -> void:
 				int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 				int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 				Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+			]
+		)
+	)
+	print(
+		(
+			"BENCH scene: triangles=%d objects=%d video_mb=%.0f textures_mb=%.0f buffers_mb=%.0f"
+			% [
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0
 			]
 		)
 	)
