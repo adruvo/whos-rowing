@@ -566,6 +566,7 @@ func _update_hud() -> void:
 	var names: PackedStringArray = VoyageState.strings(state, "names")
 	if seated and not world.camera.is_position_behind(world.oar_side(me)):
 		hud.place_ring(world.camera.unproject_position(world.oar_side(me)))
+	hud.keep_clear(world.crew_on_screen())
 	tags.update(_shown, me, names, _sailed)
 	GameHints.apply(
 		hud, _shown, me, names, _sailed, _river, _panel != null or _arrival.is_holding()

@@ -42,9 +42,11 @@ func test_the_banner_stands_on_a_dark_plate_in_the_middle() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		assert_float(hud.banner_rect().get_center().x).is_equal_approx(middle, 1.5)
-	var panel: StyleBoxFlat = ThemeBuilder.build().get_stylebox("panel", "HudPanel")
+	var panel: StyleBoxTexture = ThemeBuilder.build().get_stylebox("panel", "HudPanel")
+	var board: Image = panel.texture.get_image()
+	var wood: Color = board.get_pixel(board.get_width() / 2, board.get_height() / 2)
 	# The plate lets some of the fog through, so it counts as it looks on the lightest fog.
-	var plate: Color = FogBackdrop.MOON.lerp(Color(panel.bg_color, 1.0), panel.bg_color.a)
+	var plate: Color = FogBackdrop.MOON.lerp(Color(wood, 1.0), wood.a)
 	assert_float(_contrast(Palette.TEXT, plate)).is_greater(4.5)
 	assert_float(_contrast(Palette.TEXT, FogBackdrop.GLOW)).is_less(4.5)
 

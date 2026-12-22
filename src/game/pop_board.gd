@@ -4,7 +4,7 @@ extends RefCounted
 ## one with a counter, a new text takes the nearest free place above the spot it belongs
 ## to, and when the screen is busy the oldest one makes room.
 
-const MAX_SHOWN: int = 5
+const MAX_SHOWN: int = 3
 const GAP: float = 6.0
 const LIFE_MSEC: int = 1150
 
@@ -17,6 +17,8 @@ class Pop:
 
 
 var pops: Array[Pop] = []
+## Where the crew sits on the screen: no text covers it. Empty for no such place.
+var keep_clear: Rect2 = Rect2()
 
 
 ## Forgets texts that have faded out.
@@ -49,8 +51,11 @@ func add(key: String, at: Vector2, size: Vector2, area: Rect2, now_msec: int) ->
 	pop.born = now_msec
 	var start: Vector2 = _inside(at - size * 0.5, size, area)
 	pop.rect = Rect2(start, size)
+	if keep_clear.intersects(pop.rect):
+		start = _beside(pop.rect, area)
+		pop.rect.position = start
 	var step: float = size.y + GAP
-	for ring: int in 12:
+	for ring: int in 16:
 		# Up first, then down when there is no room above.
 		for way: float in [-1.0, 1.0]:
 			var tried: Rect2 = Rect2(start + Vector2(0.0, way * step * 0.5 * float(ring)), size)
@@ -63,7 +68,20 @@ func add(key: String, at: Vector2, size: Vector2, area: Rect2, now_msec: int) ->
 	return pop
 
 
+## The nearest place out of the crew's rectangle: above it, or to a side when the crew is
+## high on the screen.
+func _beside(rect: Rect2, area: Rect2) -> Vector2:
+	var above: float = keep_clear.position.y - rect.size.y - GAP
+	if above >= area.position.y:
+		return Vector2(rect.position.x, above)
+	var right: bool = rect.get_center().x >= keep_clear.get_center().x
+	var x: float = keep_clear.end.x + GAP if right else keep_clear.position.x - rect.size.x - GAP
+	return _inside(Vector2(x, rect.position.y), rect.size, area)
+
+
 func _is_taken(rect: Rect2) -> bool:
+	if keep_clear.intersects(rect):
+		return true
 	for pop: Pop in pops:
 		if pop.rect.grow(GAP * 0.5).intersects(rect):
 			return true

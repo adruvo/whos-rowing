@@ -5,6 +5,8 @@ extends RefCounted
 
 const FONT_PATH: String = "res://assets/fonts/Outfit-Variable.ttf"
 const DISPLAY_FONT_PATH: String = "res://assets/fonts/TitanOne-Regular.ttf"
+const PANEL_PATH: String = "res://assets/art/panel.png"
+const BOARD_PATH: String = "res://assets/art/board.png"
 const FONT_SIZE: int = 30
 const FONT_SIZE_SMALL: int = 26
 const FONT_SIZE_BUTTON: int = 32
@@ -48,7 +50,7 @@ static func _labels(theme: Theme, medium: Font, bold: Font) -> void:
 	_label_variation(theme, "AccentLabel", medium, 34, Palette.ACCENT)
 	_label_variation(theme, "KeycapLabel", medium, 24, Palette.TEXT)
 	_label_variation(theme, "ScoreLabel", bold, 64, Palette.TEXT)
-	_label_variation(theme, "PopLabel", bold, 44, Palette.ACCENT)
+	_label_variation(theme, "PopLabel", bold, 38, Palette.ACCENT)
 	_label_variation(theme, "BigLabel", bold, 40, Palette.TEXT)
 	for type: String in ["TitleLabel", "HeaderLabel", "ScoreLabel", "PopLabel", "BigLabel"]:
 		theme.set_color("font_outline_color", type, Palette.BACKGROUND_DEEP)
@@ -114,12 +116,9 @@ static func _buttons(theme: Theme, font: Font) -> void:
 
 
 static func _panels(theme: Theme) -> void:
-	var panel: StyleBoxFlat = _box(Palette.SURFACE, Palette.OUTLINE_BRIGHT, 4)
-	panel.set_corner_radius_all(28)
-	panel.set_content_margin_all(48.0)
-	panel.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	panel.shadow_size = 32
-	panel.shadow_offset = Vector2(0.0, 12.0)
+	# Painted planks in a frame of rope with brass corners (tools/bake_art.py).
+	var panel: StyleBoxTexture = _wood(PANEL_PATH, 64.0)
+	panel.set_content_margin_all(62.0)
 	theme.set_stylebox("panel", "PanelContainer", panel)
 
 	var row: StyleBoxFlat = _box(Color(Palette.SURFACE_RAISED, 0.55), Color.TRANSPARENT, 0)
@@ -152,8 +151,7 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("ToastPanel", "PanelContainer")
 	theme.set_stylebox("panel", "ToastPanel", toast)
 
-	var hud: StyleBoxFlat = _box(Color(Palette.BACKGROUND_DEEP, 0.72), Color.TRANSPARENT, 0)
-	hud.set_corner_radius_all(22)
+	var hud: StyleBoxTexture = _wood(BOARD_PATH, 26.0)
 	hud.content_margin_left = 24.0
 	hud.content_margin_right = 24.0
 	hud.content_margin_top = 10.0
@@ -190,6 +188,16 @@ static func _panels(theme: Theme) -> void:
 	theme.set_constant("separation", "HSeparator", 24)
 	theme.set_constant("separation", "VBoxContainer", 14)
 	theme.set_constant("separation", "HBoxContainer", 16)
+
+
+static func _wood(path: String, corner: float) -> StyleBoxTexture:
+	var box: StyleBoxTexture = StyleBoxTexture.new()
+	var picture: Texture2D = load(path)
+	box.texture = picture
+	box.set_texture_margin_all(corner)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	return box
 
 
 static func _sliders(theme: Theme) -> void:

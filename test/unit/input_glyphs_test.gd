@@ -163,3 +163,25 @@ func test_sideways_is_one_glyph() -> void:
 	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.GAMEPAD)).is_equal("D-pad")
 	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.KEYBOARD)).is_equal("Left Right")
 	assert_str(InputGlyphs.sideways_text(InputGlyphs.Device.TOUCH)).is_empty()
+
+
+func test_prompts_are_drawn_as_what_they_are() -> void:
+	assert_int(GlyphCap.shape_of("Space", false)).is_equal(GlyphCap.Shape.KEYS)
+	assert_int(GlyphCap.shape_of("A", false)).is_equal(GlyphCap.Shape.KEYS)
+	assert_int(GlyphCap.shape_of("A", true)).is_equal(GlyphCap.Shape.FACE)
+	assert_int(GlyphCap.shape_of("Triangle", true)).is_equal(GlyphCap.Shape.FACE)
+	assert_int(GlyphCap.shape_of("LB", true)).is_equal(GlyphCap.Shape.SHOULDER)
+	assert_int(GlyphCap.shape_of("R2", true)).is_equal(GlyphCap.Shape.TRIGGER)
+	assert_int(GlyphCap.shape_of("LS", true)).is_equal(GlyphCap.Shape.STICK)
+	assert_int(GlyphCap.shape_of("D-Left", true)).is_equal(GlyphCap.Shape.DPAD)
+	assert_int(GlyphCap.shape_of("Start", true)).is_equal(GlyphCap.Shape.SMALL)
+	assert_array(GlyphCap.keys_of("WASD")).has_size(4)
+	assert_array(GlyphCap.keys_of("Left Right")).has_size(2)
+	assert_array(GlyphCap.keys_of("Page Up")).has_size(1)
+
+
+func test_a_cap_makes_room_for_its_word() -> void:
+	var short: GlyphCap = auto_free(GlyphCap.new("E"))
+	var long: GlyphCap = auto_free(GlyphCap.new("Space"))
+	assert_float(short.custom_minimum_size.x).is_equal(short.tall)
+	assert_float(long.custom_minimum_size.x).is_greater(short.custom_minimum_size.x)

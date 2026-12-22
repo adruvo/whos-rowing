@@ -32,3 +32,15 @@ func test_repeats_count_up_and_old_texts_expire() -> void:
 	assert_int(board.pops.size()).is_equal(1)
 	board.expire(900 + PopBoard.LIFE_MSEC + 1)
 	assert_int(board.pops.size()).is_equal(0)
+
+
+func test_no_text_covers_the_crew() -> void:
+	var board: PopBoard = PopBoard.new()
+	var rng: SimRng = SimRng.new(9)
+	for crew: Rect2 in [Rect2(480.0, 330.0, 300.0, 260.0), Rect2(480.0, 140.0, 300.0, 260.0)]:
+		board.keep_clear = crew
+		for index: int in 100:
+			var at: Vector2 = Vector2(rng.range_float(400.0, 850.0), rng.range_float(150.0, 600.0))
+			var pop: PopBoard.Pop = board.add("text %d" % index, at, SIZE, AREA, index * 1600)
+			assert_bool(pop.rect.intersects(crew)).is_false()
+			assert_bool(AREA.encloses(pop.rect)).is_true()

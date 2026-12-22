@@ -49,15 +49,7 @@ func _rebuild() -> void:
 		var glyph: String = InputHints.glyph(_actions[index])
 		if glyph.is_empty():
 			continue
-		var cap: PanelContainer = PanelContainer.new()
-		cap.theme_type_variation = &"KeycapPanel"
-		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var cap_label: Label = Label.new()
-		cap_label.theme_type_variation = &"KeycapLabel"
-		cap_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		cap_label.text = glyph
-		cap.add_child(cap_label)
-		add_child(cap)
+		add_child(GlyphCap.new(glyph))
 		var text: Label = Label.new()
 		text.theme_type_variation = &"DimLabel"
 		text.text = _labels[index]

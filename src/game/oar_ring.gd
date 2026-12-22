@@ -23,20 +23,14 @@ var side: int = -1
 var _time: float = 0.0
 var _idle: float = 0.0
 var _strokes: int = 0
-var _cap: PanelContainer = PanelContainer.new()
-var _key: Label = Label.new()
+var _cap: GlyphCap = GlyphCap.new()
 
 
 func _init() -> void:
 	size = Vector2(120.0, 168.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cap.theme_type_variation = &"KeycapPanel"
-	_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_cap.position = Vector2(size.x * 0.5, 110.0)
-	_key.theme_type_variation = &"KeycapLabel"
-	_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_cap.add_child(_key)
+	_cap.tall = 50.0
+	_cap.position.y = 112.0
 	add_child(_cap)
 
 
@@ -45,10 +39,8 @@ func _process(delta: float) -> void:
 	_idle += delta
 	var glyph: String = InputHints.glyph(&"action_primary")
 	_cap.visible = is_teaching() and not glyph.is_empty()
-	if _key.text != glyph:
-		_key.text = glyph
-		_cap.reset_size()
-		_cap.position.x = (size.x - _cap.size.x) * 0.5
+	_cap.text = glyph
+	_cap.position.x = (size.x - _cap.size.x) * 0.5
 	queue_redraw()
 
 

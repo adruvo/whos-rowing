@@ -7,6 +7,10 @@ signal buy_pressed(id: String)
 signal contract_pressed(id: String)
 signal continue_pressed
 
+## Size of the picture on a tall and on a low card.
+const PICTURE: Vector2 = Vector2(150.0, 104.0)
+const PICTURE_LOW: Vector2 = Vector2(76.0, 56.0)
+
 var _coins: Label
 var _buttons: Dictionary[String, Button] = {}
 var _states: Dictionary[String, Label] = {}
@@ -29,7 +33,7 @@ var _news: Label
 
 func setup(state: Dictionary) -> void:
 	name = "ShopPanel"
-	panel.custom_minimum_size = Vector2(1240.0, 0.0)
+	panel.custom_minimum_size = Vector2(1360.0, 0.0)
 	var head: HBoxContainer = HBoxContainer.new()
 	column.add_child(head)
 	var title: Label = Label.new()
@@ -116,7 +120,7 @@ func news_text() -> String:
 func show_all() -> void:
 	_more.visible = false
 	_all.visible = true
-	panel.custom_minimum_size.x = 1370.0
+	panel.custom_minimum_size.x = 1580.0
 	_description.visible = true
 	_contract_box.visible = false
 	for id: String in _buttons:
@@ -223,12 +227,13 @@ static func _missing_hull(state: Dictionary) -> float:
 func _item(id: String, explained: bool) -> Control:
 	var button: Button = Button.new()
 	button.name = "Buy_" + id
-	button.custom_minimum_size = Vector2(590.0, 122.0) if explained else Vector2(392.0, 64.0)
+	button.custom_minimum_size = Vector2(640.0, 128.0) if explained else Vector2(450.0, 66.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not explained:
-		button.add_theme_font_size_override("font_size", 26)
+		button.add_theme_font_size_override("font_size", 24)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
+	_picture(button, id, explained)
 	if explained:
 		_explain(button, id)
 	button.pressed.connect(_on_buy.bind(id))
@@ -245,7 +250,9 @@ func _item(id: String, explained: bool) -> Control:
 	var owned: Label = Label.new()
 	owned.theme_type_variation = &"DimLabel"
 	owned.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_pin_right(owned, 110.0 if explained else 30.0, explained)
+	_pin_right(owned, 30.0, explained)
+	# Under the price of a tall card: a long name needs the first line.
+	owned.position.y += 44.0 if explained else 0.0
 	owned.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(owned)
 	_buttons[id] = button
@@ -259,19 +266,37 @@ static func _pin_right(label: Label, inset: float, tall: bool) -> void:
 	label.set_anchors_and_offsets_preset(
 		Control.PRESET_TOP_RIGHT if tall else Control.PRESET_CENTER_RIGHT
 	)
-	label.position += Vector2(-inset, 18.0 if tall else 0.0)
+	label.position += Vector2(-inset, 12.0 if tall else 0.0)
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+
+## What the part looks like on the boat, at the left end of its card.
+func _picture(button: Button, id: String, tall: bool) -> void:
+	var extent: Vector2 = PICTURE if tall else PICTURE_LOW
+	var stage: StagePicture = StagePicture.of_part(id, extent)
+	stage.name = "Picture"
+	stage.position = Vector2(12.0, (button.custom_minimum_size.y - extent.y) * 0.5)
+	button.add_child(stage)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = extent.x + 32.0
+		button.add_theme_stylebox_override(state, box)
 
 
 func _explain(button: Button, id: String) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
-		box.content_margin_bottom = 58.0
+		box.content_margin_bottom = 74.0
 		button.add_theme_stylebox_override(state, box)
 	var text: Label = Label.new()
 	text.theme_type_variation = &"DimLabel"
 	text.text = ShopCatalog.description_key(id)
-	text.position = Vector2(36.0, 68.0)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_constant_override("line_spacing", -4)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.offset_left = PICTURE.x + 32.0
+	text.offset_top = 58.0
+	text.offset_right = -86.0
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(text)
 

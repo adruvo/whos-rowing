@@ -4,6 +4,9 @@ extends GamePanel
 
 signal continue_pressed
 
+## Up to this many awards leave room for the portrait.
+const FEW: int = 2
+
 var _continue: Button
 var _rows: Array[Control] = []
 var _has_awards: bool = false
@@ -44,8 +47,34 @@ func setup(state: Dictionary) -> void:
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
 	# The awards stand from the start: a column with only its title looks broken.
-	_has_awards = not add_awards(state, "crew_leg", "RESULT_CREW").is_empty()
+	var awards: int = add_awards(state, "crew_leg", "RESULT_CREW").size()
+	_has_awards = awards > 0
+	if awards <= FEW:
+		_portrait(state, result)
 	refresh(state)
+
+
+## With few awards the own rower stands beside the pay slip, proud or sorry.
+func _portrait(state: Dictionary, result: LegResult) -> void:
+	var slot: int = maxi(GameSession.my_slot(), 0)
+	var hats: PackedStringArray = VoyageState.strings(state, "hats")
+	var hat: String = hats[slot] if slot < hats.size() else ""
+	var glad: bool = result.delivered * 2 >= maxi(result.loaded, 1)
+	var stage: StagePicture = StagePicture.of_rower(slot, hat, glad, Vector2(430.0, 470.0))
+	stage.name = "Portrait"
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _has_awards:
+		stage.custom_minimum_size.y = 260.0
+		side_column().add_child(stage)
+		return
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 34)
+	panel.remove_child(column)
+	panel.add_child(row)
+	row.add_child(stage)
+	column.custom_minimum_size.x = 700.0
+	row.add_child(column)
 
 
 ## The headline says how it went: every crate, most of them, or hardly any.

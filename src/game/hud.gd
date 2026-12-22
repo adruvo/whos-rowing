@@ -271,6 +271,11 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String =
 	_animate_pop(label, true)
 
 
+## The part of the screen with the crew, which the floating texts leave free.
+func keep_clear(crew: Rect2) -> void:
+	_board.keep_clear = crew
+
+
 ## Wipes all floating texts, for a moment that needs the whole picture.
 func clear_pops() -> void:
 	_board.pops.clear()
