@@ -52,9 +52,9 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	var over: bool = snapshot.phase == LegSim.Phase.DONE
 	_done = move_toward(_done, 1.0 if over else 0.0, delta / DONE_SECONDS)
 	var rise: float = smoothstep(0.0, 1.0, _done) * (1.0 - part)
-	var back: float = lerpf(8.2 if docked else 10.6, 10.5, part) + DONE_BACK * rise
-	var up: float = lerpf(7.4 if docked else 8.6, 4.2, part) + DONE_UP * rise
-	var ahead: float = lerpf(0.4 if docked else 4.0, 0.0, part)
+	var back: float = lerpf(9.6 if docked else 12.2, 10.5, part) + DONE_BACK * rise
+	var up: float = lerpf(5.6 if docked else 6.2, 4.2, part) + DONE_UP * rise
+	var ahead: float = lerpf(2.0 if docked else 8.5, 0.0, part)
 	var sideways: float = lerpf((-2.2 if docked else 0.0) + side, 0.0, part)
 	if not _ready_once:
 		_yaw = yaw
@@ -79,7 +79,7 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	position = wanted
 	var look: Vector3 = _focus + view * ahead + right * sideways * 0.8
 	look_at(look + Vector3.UP * part * 0.8, Vector3.UP)
-	fov = lerpf(50.0, 60.0, part)
+	fov = lerpf(52.0, 60.0, part)
 	_ready_once = true
 	_shake.strength = Settings.data.screen_shake
 	var offset: Vector2 = _shake.update(delta) * 0.012

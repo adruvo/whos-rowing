@@ -7,32 +7,125 @@ extends Node3D
 ## have to tell the others.
 
 ## Distances from the camera where the fog starts and where it is solid.
-const CLEAR: Vector2 = Vector2(55.0, 330.0)
+const CLEAR: Vector2 = Vector2(24.0, 300.0)
 const BLIND: Vector2 = Vector2(13.0, 22.5)
 const SIGHT: Vector2 = Vector2(17.0, 78.0)
-const CLEAR_DENSITY: float = 0.55
 ## The fog rolls in this many meters before the first stump can matter.
 const LEAD: float = 8.0
 const CLOSE_SPEED: float = 0.9
-## Per river: sun, sun strength, sun height, ambient light, its strength, fog, contrast.
+const SKY: Shader = preload("res://src/game/sky.gdshader")
+## Per river: the sun (color, strength, height, side), the sky (top, horizon, the far hills),
+## clouds, how sharp the hills are, light from the sky, haze (color, strength) and the light
+## that edges things from behind.
 const LIGHTS: Array[Dictionary] = [
-	{"sun": "ffedc4", "power": 0.72, "pitch": -48.0, "ambient": "dfe6f5", "fill": 0.4},
-	{"sun": "ffc7a0", "power": 0.42, "pitch": -34.0, "ambient": "a9b4e6", "fill": 0.5},
-	{"sun": "ffdcab", "power": 0.74, "pitch": -40.0, "ambient": "e6dcea", "fill": 0.4},
-	{"sun": "eef2f6", "power": 0.62, "pitch": -54.0, "ambient": "c6d6ea", "fill": 0.46},
-	{"sun": "f5f7ff", "power": 0.66, "pitch": -30.0, "ambient": "d6e3f4", "fill": 0.5},
-	{"sun": "ffcf8a", "power": 0.8, "pitch": -30.0, "ambient": "f0dcc6", "fill": 0.42},
+	{
+		"sun": "fff0cf",
+		"power": 1.55,
+		"pitch": -44.0,
+		"yaw": 58.0,
+		"top": "3f9be0",
+		"horizon": "d6f0f4",
+		"ridge": "5d9a86",
+		"clouds": 0.6,
+		"peaks": 0.15,
+		"fill": 0.85,
+		"haze": "c4e6ee",
+		"thick": 0.62,
+		"rim": "bfe6ff",
+		"stars": 0.0,
+	},
+	{
+		"sun": "ffb890",
+		"power": 1.7,
+		"pitch": -24.0,
+		"yaw": 66.0,
+		"top": "39406f",
+		"horizon": "eaa9a6",
+		"ridge": "5a4f7e",
+		"clouds": 0.55,
+		"peaks": 0.1,
+		"fill": 1.7,
+		"haze": "9c86b4",
+		"thick": 0.8,
+		"rim": "ffb9c4",
+		"stars": 0.6,
+	},
+	{
+		"sun": "ffd49a",
+		"power": 1.75,
+		"pitch": -36.0,
+		"yaw": -60.0,
+		"top": "4f93c4",
+		"horizon": "ffe2b8",
+		"ridge": "b8674a",
+		"clouds": 0.25,
+		"peaks": 0.6,
+		"fill": 0.8,
+		"haze": "f4cfa0",
+		"thick": 0.7,
+		"rim": "ffe0b0",
+		"stars": 0.0,
+	},
+	{
+		"sun": "f3f4f2",
+		"power": 1.15,
+		"pitch": -50.0,
+		"yaw": 52.0,
+		"top": "5f7f9c",
+		"horizon": "cbdbe4",
+		"ridge": "4a6470",
+		"clouds": 0.95,
+		"peaks": 1.0,
+		"fill": 1.0,
+		"haze": "b3c9d6",
+		"thick": 0.86,
+		"rim": "d8ecff",
+		"stars": 0.0,
+	},
+	{
+		"sun": "ffdcb0",
+		"power": 1.35,
+		"pitch": -23.0,
+		"yaw": 64.0,
+		"top": "4a83c4",
+		"horizon": "ffe6d0",
+		"ridge": "8ba6c8",
+		"clouds": 0.35,
+		"peaks": 0.95,
+		"fill": 0.78,
+		"haze": "cfdcec",
+		"thick": 0.72,
+		"rim": "ffe9d2",
+		"stars": 0.0,
+	},
+	{
+		"sun": "ffbf73",
+		"power": 1.8,
+		"pitch": -25.0,
+		"yaw": -56.0,
+		"top": "5e86b8",
+		"horizon": "ffd59c",
+		"ridge": "94684c",
+		"clouds": 0.5,
+		"peaks": 0.35,
+		"fill": 0.8,
+		"haze": "f3c48c",
+		"thick": 0.8,
+		"rim": "ffd9a0",
+		"stars": 0.0,
+	},
 ]
 
 var environment: Environment = Environment.new()
 var backdrop: FogBackdrop = FogBackdrop.new()
 
-var _sky: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+var _sky: ShaderMaterial = ShaderMaterial.new()
 var _sun: DirectionalLight3D = DirectionalLight3D.new()
 var _river: River
 var _fog: float = 0.0
 var _sight: float = 0.0
 var _level: float = 0.0
+var _haze: float = 0.7
 var _clear_color: Color = Color.WHITE
 var _fog_color: Color = Color.WHITE
 
@@ -40,41 +133,86 @@ var _fog_color: Color = Color.WHITE
 func _init() -> void:
 	var world: WorldEnvironment = WorldEnvironment.new()
 	var sky: Sky = Sky.new()
+	_sky.shader = SKY
+	_sky.set_shader_parameter("foam_map", Look.FOAM)
 	sky.sky_material = _sky
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	environment.sky = sky
 	environment.background_mode = Environment.BG_SKY
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.12
+	environment.tonemap_white = 6.0
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_depth_curve = 1.0
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.06
-	environment.adjustment_saturation = 1.05
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.22
+	environment.glow_intensity = 0.55
+	environment.glow_bloom = 0.04
+	environment.glow_hdr_threshold = 1.05
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	environment.ssao_radius = 1.1
+	environment.ssao_intensity = 2.2
+	environment.ssao_power = 1.4
+	environment.ssao_light_affect = 0.12
 	world.environment = environment
 	add_child(world)
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 60.0
+	_sun.shadow_blur = 1.4
+	_sun.shadow_bias = 0.05
+	_sun.shadow_normal_bias = 1.4
+	_sun.directional_shadow_fade_start = 0.75
 	add_child(_sun)
 	add_child(backdrop)
 
 
+## What a graphics level (Look.Level) switches here.
+func apply_quality() -> void:
+	var low: bool = Look.level == Look.Level.LOW
+	var high: bool = Look.level == Look.Level.HIGH
+	environment.ssao_enabled = high
+	environment.glow_enabled = not low
+	_sun.light_angular_distance = 0.0
+	_sun.directional_shadow_mode = (
+		DirectionalLight3D.SHADOW_ORTHOGONAL if low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	)
+	_sun.directional_shadow_max_distance = 34.0 if low else 85.0
+	_sun.directional_shadow_split_1 = 0.3
+
+
 func setup(river: River, palette: PackedColorArray) -> void:
 	_river = river
+	apply_quality()
 	var light: Dictionary = LIGHTS[clampi(river.river_index, 0, LIGHTS.size() - 1)]
 	var pitch: float = light["pitch"]
-	_sun.rotation_degrees = Vector3(pitch, 38.0, 0.0)
+	var yaw: float = light["yaw"]
+	var peaks: float = light["peaks"]
+	_sun.rotation_degrees = Vector3(pitch, yaw, 0.0)
 	_sun.light_energy = light["power"]
 	_sun.light_color = _color(light, "sun")
-	environment.ambient_light_color = _color(light, "ambient")
 	environment.ambient_light_energy = light["fill"]
-	var sky: Color = palette[8]
-	_clear_color = sky.lerp(Color.WHITE, 0.15)
+	_haze = light["thick"]
+	_clear_color = _color(light, "haze")
 	_fog_color = FogBackdrop.FOG
 	_level = 0.0
-	_sky.sky_top_color = sky.darkened(0.25)
-	_sky.sky_horizon_color = sky.lerp(Color.WHITE, 0.4)
-	_sky.ground_bottom_color = palette[0]
-	_sky.ground_horizon_color = sky.lerp(Color.WHITE, 0.3)
+	# The sun in the picture stands ahead of the boat, low over the water that glitters.
+	# What lights the crew comes from the side, or every face would be in the shade.
+	var side: float = -signf(yaw) * 0.42
+	var ahead: Vector3 = Vector3(side, -sin(deg_to_rad(pitch)) * 0.7 + 0.06, -1.0).normalized()
+	_sky.set_shader_parameter("top", _color(light, "top"))
+	_sky.set_shader_parameter("horizon", _color(light, "horizon"))
+	_sky.set_shader_parameter("ridge", _color(light, "ridge"))
+	_sky.set_shader_parameter("land", palette[3].lerp(palette[4], 0.4))
+	_sky.set_shader_parameter("sun_color", _color(light, "sun"))
+	_sky.set_shader_parameter("sun_way", ahead)
+	_sky.set_shader_parameter("clouds", light["clouds"])
+	_sky.set_shader_parameter("peaks", peaks)
+	_sky.set_shader_parameter("stars", light["stars"])
+	RenderingServer.global_shader_parameter_set("rim_tint", _color(light, "rim"))
+	RenderingServer.global_shader_parameter_set("glint_tint", _color(light, "sun"))
+	RenderingServer.global_shader_parameter_set("glint_way", Vector3(side, 0.52, -1.0).normalized())
 	_fog = 0.0
 	_sight = 0.0
 	_apply()
@@ -112,9 +250,10 @@ func _apply() -> void:
 	# Distances shrink evenly for the eye when their inverse is blended.
 	environment.fog_depth_begin = 1.0 / lerpf(1.0 / CLEAR.x, 1.0 / reach.x, thick)
 	environment.fog_depth_end = 1.0 / lerpf(1.0 / CLEAR.y, 1.0 / reach.y, thick)
-	environment.fog_density = lerpf(CLEAR_DENSITY, 1.0, thick)
+	environment.fog_density = lerpf(_haze, 1.0, thick)
 	environment.fog_light_color = _clear_color.lerp(_fog_color, thick)
 	environment.fog_sky_affect = thick
+	environment.fog_depth_curve = lerpf(0.8, 1.0, thick)
 	backdrop.update(thick, environment.fog_depth_end, _level)
 
 
