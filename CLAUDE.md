@@ -41,6 +41,9 @@ tools\coverage_report.cmd            every non-view class must be named in a tes
 tools\autoplay.cmd [WxH] [scenario]  scripted playtest (smoke, peek, falls, fog, rivers, wardrobe), PNGs in out\<scenario>
 tools\tour.cmd [WxH]                 menus of 0.3.0, both hulls, a daily river, PNGs in out\progress
 tools\first_minutes.cmd [WxH] [lang] [minutes]  a new player who rows badly, out\first
+godot --path . -- --voyage=N [--speed=3] [--album=8]   a whole voyage of river N alone, to the end panel
+godot --path . --fixed-fps 30 -- --film=N --leg=3      is the picture calm? pictures and camera.csv
+godot --headless --path . -s res://tools/pace_probe.gd   dock, pinned and quiet seconds
 tools\deck.cmd [WxH] [evening|menus|fresh] [--lang=sk]  pad only: focus, reach, text size, prompts
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick

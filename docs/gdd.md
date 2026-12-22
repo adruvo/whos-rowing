@@ -14,8 +14,10 @@ slams into rocks and the cargo flies overboard.
 ## The loop
 
 1. **Dock.** Crates stand on the pier. Carry them aboard (grab, walk, put down). They are
-   stacked on the deck and they slide. Sit at your oar to say you are ready; when every
-   human sits, a three second countdown casts off. Whatever is still on the pier stays.
+   stacked on the deck and they slide. Everybody hurries at the dock (40 percent faster), a crate
+   can be thrown aboard from the edge, and one press sits down from anywhere on it. A duck in the crew
+   throws a crate aboard every two seconds until eight are there. Sit at your oar to say you are
+   ready; when every human sits, a short countdown casts off. Whatever is still on the pier stays.
 2. **River.** Row down a river built from seeded segments: calm water, rock garden,
    rapids, narrow gorge, low bridge, waterfall. Hits damage the hull and throw cargo
    overboard. Crates float for a while and can be fished out by a swimmer.
@@ -48,13 +50,29 @@ slams into rocks and the cargo flies overboard.
   for the way this oar turns the boat.
 - The sync bonus of a leg (up to 90 coins) pays for the **share** of strokes in sync, from
   30 percent to 95 percent, not for rowing long.
-- A boat pinned on rocks for six seconds is lifted over them by the river. Nobody has to
-  restart because the boat got stuck.
+- **Pushing off.** A boat that leans on a bank or a rock for half a second is pushed free by the
+  next stroke anybody starts, with no button of its own. It comes off whirling, not tidy. Another push
+  in the same corner makes the rocks smaller for the boat, so nobody hangs there for long.
+- A boat pinned on rocks for six seconds is still lifted over them by the river.
 - Arrows on the water show where the boat goes if nobody touches an oar, red from the spot
   where it hits something. In the fog they know no more than the rower.
 - The current swings a boat that lies across the river or points back up it around again, and
   hard rowing up the river hardly holds it. Hammering the button is a bad way to row, but it
   still gets down the river.
+
+## Quiet water
+
+Between the obstacles there is something every 15 seconds or so, and none of it changes how rowing works:
+
+- **Lost ducklings** sit beside the lane, away from rocks, falls, fog and ice. Row close and one swims
+  behind the boat; each that arrives pays 8 coins (at most 12 per leg). A hard knock scares the last one
+  of the row away. The first leg explains it in one line.
+- **Scenes on the bank** begin when the boat comes: an angler who catches a boot and falls in, a goose
+  that chases a villager, a diver, a cow, a bear, penguins, frogs (`BankActs`). Only to be looked at, the
+  same for everybody, every 33 m of open river.
+- **The first leg forgives**: one knock throws half of the crates on board overboard at most, so the first
+  pay does not hang on the first rock.
+- **A gull** lands on somebody's head in calm water and leaves at the first knock.
 
 ## Boats
 

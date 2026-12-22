@@ -44,6 +44,90 @@ Milestones:
    0.10.0 is the look: a new renderer, water, light, banks, splashes, crew, crates and panels.
    0.11.0 is the crew with real arms and faces, falls, gorges, and an end of a leg that always arrives.
    0.12.0 is broken rock, weak hardware, a fast start, an own icon and mishaps worth watching.
+   0.13.0 is a calm picture, quiet water with something in it, a way off the bank and a menu in half the time.
+
+## Done in the fourth look round (0.13.0)
+
+Protocol 10 (snapshot version 5), no save change. The rules of rowing did not change.
+
+1. **Quiet water** (`Ducklings`, `BankActs`, `GullGuest`). `tools/pace_probe.gd` measured one player with a
+   duck on Mellow Creek, first two legs, eight voyages of a careful rower; four people on all rivers:
+
+   | | 0.12.1 | 0.13.0 |
+   | --- | --- | --- |
+   | Dock, alone | 14.1 s | 7.0 s |
+   | Dock, four people | 7.4 s | 5.9 s |
+   | Time in gaps of over 15 s with nothing to look at, alone | 52 % (longest 55 s) | 2 % (longest 19 s) |
+   | Pinned to a bank, chaotic rower on all rivers, longest | 14.4 s | 2.9 s |
+   | Pinned to a bank, button hammered, longest | 14.2 s | 3.8 s |
+
+   What is left over 15 s is mostly fog and narrow gorges, where the crew has enough to do.
+2. **Pushing off** (`BankPush`): the next stroke of a boat that leans on the land pushes it free. The first
+   version set the boat straight again; the balance test noticed that a chaotic crew then no longer spun and a
+   careless one lost nothing. So the boat comes off whirling, and a duckling leaves after a hard knock.
+   The careless crew is now compared over ten voyages instead of four: over four, one lucky river weighed
+   more than the crew (5 % between them over fourteen voyages, 7 % before).
+3. **Near misses** were filmed for the first time (`--moments --close`): the crew leaned a little when the rock was
+   already gone. Now they shrink while it slides by: belly in, thin and tall, off the bench with both hands in
+   the air, then all the air goes out, then a cheer.
+4. **Calm picture**, filmed at a fixed 30 frames a second on the last leg of Thunder Falls rowed badly
+   (`tools/film.gd`), at 1080 lines. The bobbing with the waves was never the trouble; the pull-in at every knock and the
+   whip at a fall were. Both are gone. The horizon away from falls:
+
+   | | 0.12.1 | 0.13.0 |
+   | --- | --- | --- |
+   | Most in one frame | 49 px | 1.4 px |
+   | Most in one second | 177 px | 13 px |
+   | Turn at a fall | up to 149 degrees, 12.7 in one frame | up to 27 degrees and back, 0.8 in one frame |
+   | Horizon at a fall, most in one frame | 181 px | 13 px |
+
+   Not counted: the slow pan from the dock to the river in the first two seconds of a leg.
+
+5. **Compatibility**: trees have a lit shade side and core, less burned green; leaves use alpha to coverage and the low
+   level keeps two samples. The first version made trunks and cores half transparent on High; the before and after
+   pictures showed it (every part of such a mesh has to set its alpha).
+6. **Menu**: it no longer loads the whole game with it (see The start in `architecture.md`).
+   Medians, 1920x1080, a busy PC: release build drawn and awake after 1.8 s instead of 2.8 s, from the project folder
+   2.4 s instead of 4.9 s. The live river comes when it came before (3.5 s and 5.4 s).
+7. **Whole voyages by bots**: `tools/voyage_tour.gd` alone on all six rivers and a host with three guests over the net
+   (`NET_FULL=1`), with contracts and purchases in every yard.
+   Mellow Creek, Thunder Falls and Corkscrew Run over the net passed. The first two tries at Thunder Falls did not: guests saw the boat
+   2.5 to 3.1 m from where the host had it, 2.4 m are allowed. It was the PC, not the river: in those runs a frame
+   took 124 to 643 ms, so `SnapshotBuffer` played 10 to 12 ticks behind (12 is its limit, 0.4 s, 3 m at
+   full speed) to stay smooth. Snapshots arrived exactly. Repeated with 9 ms frames: 3.5 ticks, 1.75 m. The last leg
+   with 40 busy processes beside it on purpose: 1.1 m became 2.1 m here and 1.1 m became 1.7 m in 0.12.1, whose
+   buffer is the same. No limit was changed. A guest on a PC that stutters does see the boat late.
+8. **From an evening as a buyer**, next to Overcooked 2, PlateUp! and Moving Out, the ten worst things:
+
+   | | What was wrong | Now |
+   | --- | --- | --- |
+   | 1 | The picture lurches at every knock and whips round at a fall; none of the three does that | Calm, one soft swing at a fall |
+   | 2 | Minutes of water with nothing in it, alone; in Moving Out something is always about to break | A scene, a duckling or a gull every 15 seconds or so |
+   | 3 | A boat pressed to the bank ends the fun for up to 15 seconds and nobody knows why | One stroke pushes it off, with a line that says so |
+   | 4 | The first rock of the first leg throws four of five crates away and the first pay is 97 coins | On the first leg one knock takes half of the load at most |
+   | 5 | Loading alone is a minute of walking; PlateUp! gives such work to a machine | Ducks throw crates, crates fly from the edge, one press sits down |
+   | 6 | The same award after every leg alone | One about the leg: duck parent, travels light, safe hands, scenic route |
+   | 7 | "Not needed" is printed over the text of a part in the boatyard | Room for it |
+   | 8 | No stars or medal for a leg; Overcooked 2 makes people row it again for the third star | open |
+   | 9 | The legs of one river look much the same; levels in Overcooked 2 change the kitchen | open |
+   | 10 | Many short orange words at once, all with the same weight | open |
+
+Measured on the RTX 3070 Ti at 1920x1080 High, the last leg of each river with everything bought, old and new by
+turns, three rounds. The PC was busy the whole time (other games beside it, CPU 60 to 100 %, GPU mostly 80 to
+98 %), so single numbers jump; the average of the six rivers:
+
+| 1920x1080 High | 0.12.1 | 0.13.0 |
+| --- | --- | --- |
+| Average frame, median of the rounds | 6.2 ms | 6.6 ms |
+| p95 | 7.3 ms | 8.2 ms |
+| Worst frame | 10.0 ms | 10.4 ms |
+| GPU time, median of the rounds | 3.9 ms | 4.1 ms |
+| GPU time, the quietest run of each river | 2.9 ms | 2.9 ms |
+| Triangles, million | 0.74 | 0.73 |
+| Draw calls | 499 | 560 |
+
+At Low the same six legs, two rounds: average 3.5 and 3.8 ms, p95 4.8 and 4.9 ms, worst 7.3 and 10.0 ms (one 47 ms
+frame in one run pulls it up), GPU 0.80 and 0.82 ms, 0.41 million triangles both.
 
 ## Done in the third look round (0.12.0)
 

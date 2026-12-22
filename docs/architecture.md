@@ -57,6 +57,9 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
                      soak, shout, flap, stick
     Bilge            water in the boat: mass, grip, damage, buckets
     RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
+    BankPush         notices a boat that leans on the land; the next stroke pushes it off
+    DockHand         ducks throw crates aboard at the dock
+    Ducklings        where the lost ducklings sit, who joins, a bit per duckling in LegSim
   LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
                      what the lookout and stern first contracts watch
   LegScoring         LegResult: cargo pay and bonuses, the tally for the logbook
@@ -115,6 +118,10 @@ number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, 
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**A push off the bank and ducklings** (protocol 10): `SnapshotCodec` version 5 carries 12 bits of
+ducklings and one bit "leaning" in two more bytes per snapshot. `SHOVE`, `DUCKLING`, `DUCKLING_LOST` and
+`DUCK_LOAD` are new events.
 
 **READY says which panel it was for** (protocol 9): a second click on the pay slip that is still on its
 way when the boatyard opens does not count there (`VoyageSim.set_ready`).
@@ -185,6 +192,7 @@ log of the last leg and `voyage_crew` the sum of the voyage. Both travel in the 
 `crew_leg` and `crew_voyage` (protocol 6), not in the save: a voyage continued another day
 counts from there. `CrewLog.from_dict` cuts and clamps what comes from the network, and every
 machine picks the same awards from the same log (`CrewAwards.pick`, ties to the lower slot).
+Somebody alone gets `CrewAwards.pick_alone` on the pay slip: one award about the leg itself first.
 
 ## The view
 
@@ -216,8 +224,12 @@ itself (`assets/art/start.webp`) until its first river is built and a few frames
 is built behind a dark `LoadCurtain`: `WorldView` is in the `world_loading` group meanwhile,
 `SceneRouter` keeps the screen dark until the group is empty, `Game` starts its HUD, music and
 the river sounds (`Audio.prepare_river`, one per frame) on separate frames and does not tick
-the voyage until the river is built. `RiverCamera` follows and swings to the side at
-waterfalls, `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
+the voyage until the river is built. `RiverCamera` keeps the horizon still: it follows
+the calm surface of the water and not the waves, never comes closer for a mishap, turns at most
+`TURN_MOST` and tilts at most `TILT_MOST`, and makes one soft swing to the side with more water at a
+waterfall (`mishap_show_test` measures it on a rough leg). `RiverGuests` groups what is only there to be looked at:
+`BankActs` (scenes on the bank, planned from the river and so the same for everybody, figures in
+`ActFigures`), `DucklingRow` (reads the bits in the snapshot) and `GullGuest`. `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
 one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader) and draws the
 V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
 the hair and beards, `LimbRig` bends arms and legs of two bones so that hands hold the oar and feet
@@ -290,7 +302,9 @@ light burns out and shade goes black there, and the energy of light from the sky
 `RiverAir` gives it less sun and an even light in the colors of the sky (`PLAIN_SUN`, `PLAIN_SKY`).
 `calm()` in `look.gdshaderinc` holds pale colors down, or snow and foam run out into one flat white:
 every shader of the world writes `ALBEDO = calm(...)`. Contrast and saturation are lower there too.
-Look at the shaded wall of Gravel Gorge and at the snow after a change.
+Leaves have a part of their own there (`leaves.gdshader`): the core and the side in the shade are
+lifted, or trees go black. Look at the shaded wall of Gravel Gorge, the pines of Mellow Creek and the snow
+after a change.
 
 ### Materials and the graphics level
 
@@ -300,7 +314,8 @@ Look at the shaded wall of Gravel Gorge and at the snow after a change.
   `//QUALITY` gets a second version with `LOW` defined (no depth or screen texture in the water).
   `Settings` picks the level from the graphics card (`Look.level_for`: own card HIGH,
   everything else LOW, because a wrong LOW still looks good and a wrong HIGH stutters) or from "Graphics" in the settings, and applies it at once. LOW also
-  turns off SSAO, glow and antialiasing, draws the 3D picture at 75 percent (a Steam Deck
+  turns off SSAO, glow and antialiasing (Compatibility keeps two samples, it has nothing else
+  against jagged edges), draws the 3D picture at 75 percent (a Steam Deck
   at 100: `Look.is_deck`, its screen is small and a soft picture shows) and halves leaves and spray.
 - `MeshKit.solid` is the material of nearly everything: vertex color, grain, gloss
   (`MeshKit.glossy` keeps it in the alpha), wetness, a waterline and a cover of moss or snow.
@@ -312,7 +327,12 @@ Look at the shaded wall of Gravel Gorge and at the snow after a change.
 ### The start
 
 The engine shows `assets/icon/splash.png`, then the menu opens over the same picture without words,
-and the live river fades in when it is built. The menu works before that. `Audio` makes its sounds on
+and the live river fades in when it is built. The menu works before that, because it does not load
+the game with it: a GDScript pulls in every class it names, and compiling all of them with their shaders
+took over two seconds. `MenuBackdrop` knows the river only as `MenuLive` and lets a thread load
+`MenuRiver`; the buttons go through `MenuDoors`, which loads `MenuRooms` (the screens, the rules, the
+net) after the river, or at the first press. `test/unit/menu_start_test.gd` fails when the menu names a
+class that needs the game. `Audio` makes its sounds on
 a worker thread; one that is asked for before its turn is made at once (`Audio._stream_of`). While
 nobody sees the world, `WorldView` builds for 24 ms of every frame instead of one piece. `BootClock`
 notes the steps: `tools\hitches.cmd 0 1920x1080 --start`, or a release build with `-- --boot-clock`.

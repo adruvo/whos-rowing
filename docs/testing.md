@@ -139,6 +139,23 @@ frame by frame (`tools/moments.gd`):
 
 ```
 godot --path . --resolution 1280x720 -- --moments=3 --leg=3
+godot --path . --resolution 1280x720 -- --moments=0 --leg=2 --close    only rocks missed by a hand
+```
+
+Is the picture calm? `tools/film.gd` films a leg rowed badly at a fixed 30 frames a second and writes
+`camera.csv` beside the pictures: where the horizon is on the screen, how the camera turned and what
+happened in every frame. Away from falls the horizon should not move more than a few pixels in a second:
+
+```
+godot --path . --fixed-fps 30 --resolution 960x540 -- --film=3 --leg=3 --every=3
+```
+
+A whole voyage alone, from the first press to the end panel, with a contract and purchases in every
+boatyard (`tools/voyage_tour.gd`); with `--album=8` it reads like a comic. The same for a crew: set
+`NET_FULL=1` before `tools\net_test.cmd`, then the captain takes all four legs.
+
+```
+godot --path . --resolution 1280x800 -- --voyage=2 --speed=3 --album=8
 ```
 
 The late game and the demo, as a veteran and as a demo player see them:
@@ -271,6 +288,13 @@ godot --headless --path . -s res://tools/sim_probe.gd -- [voyages] [river] [slop
 
 The styles are NORMAL, TOGETHER, CHAOS (rows when it likes) and MASH (hammers the button and
 never steers). "stuck" lists the places where the boat made less than 4 m in 20 seconds.
+
+How the time passes: seconds at the dock, seconds pinned to a bank and how long nothing worth looking at
+happens, for four kinds of crews:
+
+```
+godot --headless --path . -s res://tools/pace_probe.gd -- [runs] [river|all] [players] [legs]
+```
 
 Cargo and hull per leg of one river on one difficulty, to compare a last leg with the legs
 before it (each leg alone from a bare boat, and inside whole voyages with the boatyard):
