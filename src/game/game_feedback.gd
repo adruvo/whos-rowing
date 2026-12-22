@@ -53,6 +53,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			_slip(event)
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
+			world.fumble(event.who)
 			hud.pop(_blame(hud.tr("POP_CRAB"), _rower(snapshot, event.who)), at, Palette.CORAL)
 		SimEvent.Type.BUMP:
 			_bump(event)
@@ -229,7 +230,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			world.add_shake(1.0)
 			world.squash_crew(0.9)
 			world.wobble_crew(0.7)
-			_landing(snapshot)
+			world.effects.landing(snapshot)
 			var high: Vector2 = world.project(snapshot.boat_position, 5.6)
 			hud.pop(hud.tr("POP_LANDING"), high, Palette.ACCENT, "falls")
 		SimEvent.Type.CAST_OFF:
@@ -278,14 +279,6 @@ static func _rower(snapshot: LegSnapshot, seat: int) -> int:
 	if seat < 0 or seat >= snapshot.oar_owner.size():
 		return -1
 	return snapshot.oar_owner[seat]
-
-
-## The boat comes down: a crown of water all around the hull.
-func _landing(snapshot: LegSnapshot) -> void:
-	for drop: int in 8:
-		var angle: float = TAU * float(drop) / 8.0
-		var local: Vector2 = Vector2(sin(angle) * 2.0, cos(angle) * 4.2)
-		world.splash(snapshot.local_to_world(local), 1.9 if drop % 2 == 0 else 1.3)
 
 
 func _crate_text(snapshot: LegSnapshot, id: int, key: String) -> String:

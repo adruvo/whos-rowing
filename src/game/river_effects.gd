@@ -13,8 +13,15 @@ const STRIPS: int = 3
 ## White water at rocks this far around the boat (m), in a current faster than this (m/s).
 const ROCK_REACH: float = 34.0
 const ROCK_CURRENT: float = 2.3
+## Frames in which everything is drawn once behind the curtain of the first river.
+const REHEARSAL_FRAMES: int = 6
+
+## The graphics level everything was drawn at once, so its pipelines exist.
+static var _rehearsed: int = -1
 
 var _river: River
+var _rehearsal: int = 0
+var _sample: MeshInstance3D
 var _drops: SprayField
 var _skims: SprayField
 var _crowns: SprayField
@@ -65,6 +72,41 @@ func setup(river: River) -> void:
 		field.clear()
 	for strip: int in STRIPS:
 		_wake_age[strip].fill(WAKE_LIFE + 1.0)
+	if _rehearsed != int(Look.level):
+		_rehearsed = int(Look.level)
+		_rehearsal = REHEARSAL_FRAMES
+
+
+## The first drop, wake or cloud of steam would stop the game while the graphics card builds
+## its pipeline (122 ms on a machine that never ran it). So all of it is drawn, too small to
+## see, while the river is still covered.
+func _rehearse(at: Vector3) -> void:
+	_rehearsal -= 1
+	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+		field.visible = _rehearsal > 0
+	if _sample == null:
+		_sample = MeshInstance3D.new()
+		_sample.mesh = BoxMesh.new()
+		_sample.material_override = CrewExtras.mist()
+		_sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_sample.scale = Vector3.ONE * 0.001
+		add_child(_sample)
+		chips(at + Vector3(0.0, -4.0, 0.0), 0.1)
+	_sample.position = at
+	_wake.clear_surfaces()
+	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_paint)
+	for corner: int in 4:
+		_wake.surface_set_color(Color(1.0, 1.0, 1.0, 0.0))
+		_wake.surface_set_uv(Vector2.ZERO)
+		_wake.surface_set_uv2(Vector2.ZERO)
+		_wake.surface_add_vertex(
+			at + Vector3(0.001 * float(corner % 2), 0.0, 0.001 * float(corner))
+		)
+	_wake.surface_end()
+	if _rehearsal <= 0:
+		_wake.clear_surfaces()
+		_sample.queue_free()
+		_sample = null
 
 
 ## Water thrown up. size 1 is a person falling in, 0.4 an oar. way: where it is thrown to.
@@ -124,6 +166,56 @@ func splash(world: Vector3, size: float, way: Vector3 = Vector3.ZERO) -> void:
 		)
 
 
+## The boat drops into the pool of a fall: walls of water stand up on both sides, rain comes
+## down and mist rolls off. Everything starts outside the hull, so the boat stays in sight.
+func landing(snapshot: LegSnapshot) -> void:
+	if _river == null:
+		return
+	var few: float = 0.5 if Look.is_low() else 1.0
+	var middle: Vector2 = snapshot.boat_position
+	var level: float = _still_at(Vector3(middle.x, 0.0, -middle.y))
+	for side: float in [-1.0, 1.0]:
+		var right: Vector2 = snapshot.boat_right() * side
+		var way: Vector3 = Vector3(right.x, 0.0, -right.y)
+		for step: int in 6:
+			var along: float = lerpf(-3.6, 3.8, float(step) / 5.0)
+			var from: Vector2 = snapshot.local_to_world(Vector2(side * 1.75, along))
+			var at: Vector3 = Vector3(from.x, level, -from.y)
+			var strong: float = 1.0 - absf(along) * 0.12
+			_crowns.emit(
+				at, way * 2.4, 0.95 + 0.25 * randf(), 1.45 * strong, Vector3(0.0, randf(), 0.0)
+			)
+			for drop: int in int(44.0 * few):
+				var speed: Vector3 = way * randf_range(0.8, 4.6)
+				speed += Vector3(
+					randf_range(-1.2, 1.2), randf_range(2.4, 7.2) * strong, randf_range(-1.2, 1.2)
+				)
+				_drops.emit(
+					at,
+					speed,
+					randf_range(0.9, 1.6),
+					0.035 + 0.1 * pow(randf(), 2.2),
+					Vector3(level, randf(), 0.0)
+				)
+			if step % 2 == 0:
+				_puffs.emit(
+					at + way * 0.9 + Vector3(0.0, 0.3, 0.0),
+					way * randf_range(1.4, 2.6) + Vector3(0.0, randf_range(0.6, 1.4), 0.0),
+					1.5,
+					1.0,
+					Vector3(0.0, randf(), 0.0)
+				)
+			_foam(at + way * 0.8, way * randf_range(0.8, 2.2), randf_range(0.5, 0.95), 2.4)
+	for ring: int in 2:
+		_skims.emit(
+			Vector3(middle.x, level, -middle.y),
+			Vector3.ZERO,
+			1.5 + 0.4 * float(ring),
+			3.4 - 0.7 * float(ring),
+			Vector3(1.0, 0.0, randf())
+		)
+
+
 func chips(world: Vector3, size: float) -> void:
 	var burst: CPUParticles3D = _chips[_next_chip]
 	_next_chip = (_next_chip + 1) % _chips.size()
@@ -167,6 +259,8 @@ func follow(
 	_follow_wake(snapshot, speed, floating, delta)
 	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
 		field.rest()
+	if _rehearsal > 0:
+		_rehearse(Vector3(snapshot.boat_position.x, 0.5, -snapshot.boat_position.y))
 
 
 ## Foam and drops that the bow pushes aside.

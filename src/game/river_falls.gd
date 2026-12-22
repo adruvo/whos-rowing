@@ -4,7 +4,7 @@ extends Node3D
 ## mist that stands over the pool. The white water of the pool is part of the river surface.
 
 const SHEET: Shader = preload("res://src/game/waterfall.gdshader")
-const MIST: Shader = preload("res://src/game/mist.gdshader")
+const SPUME: Shader = preload("res://src/game/spume.gdshader")
 const COLUMNS: int = 26
 const ROWS: int = 12
 
@@ -22,8 +22,7 @@ func build(river: River, palette: PackedColorArray) -> void:
 	for fall_y: float in river.falls:
 		_sheet(fall_y, sheet)
 		_stones(fall_y, stones)
-		add_child(_mist(fall_y, 1.3, 30, Vector3(2.6, 0.0, 0.0)))
-		add_child(_mist(fall_y, 2.4, 6, Vector3(1.8, 0.0, 0.0)))
+		add_child(_spume(fall_y))
 	var tool: SurfaceTool = MeshKit.begin()
 	MeshKit.rock(tool, 71, palette[5].darkened(0.12))
 	var paint: ShaderMaterial = MeshKit.solid().duplicate()
@@ -50,7 +49,9 @@ func _stones(y: float, stones: Array[Transform3D]) -> void:
 			var size: float = 1.1 + RiverScenery.hash_of(seed_value) * 1.0
 			var height: float = top - 0.5 - (3.2 if rock >= 6 else 0.0)
 			if along > 1.0:
-				height -= 1.9
+				# Below the fall the camera swings past: low stones only.
+				size *= 0.6
+				height = top - River.FALL_DROP - 0.1
 			var out: float = half + 1.1 + RiverScenery.hash_of(seed_value + 1) * 1.5
 			stones.append(
 				Transform3D(
@@ -101,38 +102,42 @@ func _sheet(y: float, material: ShaderMaterial) -> void:
 	add_child(node)
 
 
-## A cloud of spray over the pool. size: of one puff in meters.
-func _mist(y: float, size: float, amount: int, ahead: Vector3) -> CPUParticles3D:
-	var mist: CPUParticles3D = CPUParticles3D.new()
+## Clumps of foam and clouds of mist along the foot of the sheet.
+func _spume(y: float) -> MultiMeshInstance3D:
+	var few: int = 2 if Look.is_low() else 1
+	var clumps: int = 110 / few
+	var clouds: int = 34 / few
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(1.0, 1.0)
-	var paint: ShaderMaterial = Look.paint(MIST)
+	quad.size = Vector2.ONE * 2.0
+	var crowd: MultiMesh = MultiMesh.new()
+	crowd.transform_format = MultiMesh.TRANSFORM_3D
+	crowd.use_custom_data = true
+	crowd.mesh = quad
+	crowd.instance_count = clumps + clouds
+	var pool: float = RiverScenery.surface_height(_river, y + 3.0)
+	var half: float = _river.half_width_at(y + 2.0) + 0.4
+	for index: int in clumps + clouds:
+		var h1: float = RiverScenery.hash_of(index * 13 + 1)
+		var h2: float = RiverScenery.hash_of(index * 29 + 5)
+		var h3: float = RiverScenery.hash_of(index * 43 + 9)
+		var cloud: bool = index >= clumps
+		var x: float = _river.center_at(y + 2.0) + (h1 * 2.0 - 1.0) * half
+		var ahead: float = 1.7 + h2 * (1.6 if cloud else 0.9)
+		crowd.set_instance_transform(
+			index, Transform3D(Basis(), Vector3(x, pool - (0.0 if cloud else 0.15), -y - ahead))
+		)
+		var size: float = lerpf(1.1, 2.3, h3) if cloud else lerpf(0.22, 0.62, h3 * h3)
+		var seconds: float = lerpf(2.6, 4.2, h2) if cloud else lerpf(0.75, 1.15, h2)
+		crowd.set_instance_custom_data(
+			index, Color(RiverScenery.hash_of(index * 7), 1.0 if cloud else 0.0, size, seconds)
+		)
+	var paint: ShaderMaterial = Look.paint(SPUME)
+	paint.render_priority = 2
 	paint.set_shader_parameter("foam_map", Look.FOAM)
-	quad.material = paint
-	mist.mesh = quad
-	mist.amount = amount if not Look.is_low() else amount / 2
-	mist.lifetime = 2.6
-	mist.preprocess = 2.0
-	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	mist.emission_box_extents = Vector3(_river.half_width_at(y), 0.2, 0.9)
-	mist.direction = Vector3(0.0, 1.0, -0.5)
-	mist.spread = 25.0
-	mist.initial_velocity_min = 0.5
-	mist.initial_velocity_max = 1.7
-	mist.gravity = Vector3(0.0, -0.35, 0.0)
-	mist.scale_amount_min = size * 0.8
-	mist.scale_amount_max = size * 1.7
-	var swell: Curve = Curve.new()
-	swell.add_point(Vector2(0.0, 0.45))
-	swell.add_point(Vector2(1.0, 1.0))
-	mist.scale_amount_curve = swell
-	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	fade.add_point(0.2, Color(1.0, 1.0, 1.0, 0.45))
-	mist.color_ramp = fade
-	mist.position = RiverScenery.to_world(
-		_river, Vector2(_river.center_at(y + 4.0), y + ahead.x), 0.3
-	)
-	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mist
+	paint.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = crowd
+	node.material_override = paint
+	node.extra_cull_margin = 5.0
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node

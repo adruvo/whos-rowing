@@ -109,6 +109,16 @@ void fragment() {
 	vec2 slope = (big * (0.36 + rough * 0.5) + small * (0.22 + rough * 0.3)) * liveliness;
 	slope.y = -slope.y;
 	slope = slope + tilt;
+	// The pool of a fall boils: domes of water that come up and drift off.
+	float boil = 0.0;
+	if (wild.y > 0.01) {
+		vec2 drift = p * 0.13 - vec2(0.0, t * 0.22);
+		float other = texture(foam_map, p * 0.09 + vec2(0.31, -t * 0.12)).g;
+		boil = texture(foam_map, drift).g * 0.6 + other * 0.4;
+		float beside = texture(foam_map, drift + vec2(0.035, 0.0)).g * 0.6 + other * 0.4;
+		float ahead = texture(foam_map, drift + vec2(0.0, 0.035)).g * 0.6 + other * 0.4;
+		slope += vec2(boil - beside, ahead - boil) * 3.4 * wild.y;
+	}
 	vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	vec3 look = normalize(at - CAMERA_POSITION_WORLD);
@@ -161,7 +171,7 @@ void fragment() {
 	// White caps on the crests of rapids.
 	foam += smoothstep(0.62, 1.05, rough * 0.56 + crest * 3.0 * rough + cloud * 0.46 - 0.12)
 			* smoothstep(0.16, 0.6, froth + rough * 0.12);
-	foam += wild.y * smoothstep(0.22, 0.6, froth + wild.y * 0.42);
+	foam += wild.y * smoothstep(0.34, 0.74, froth * 0.72 + boil * 0.5 + wild.y * 0.16);
 	// Two soft lines that breathe along everything that stands in the water.
 #ifdef LOW
 	float rim_deep = max(shore, 0.0) * 0.5;
@@ -185,7 +195,9 @@ void fragment() {
 	}
 	foam = clamp(foam, 0.0, 1.0);
 
-	ALBEDO = mix(color * (1.0 - clear * 0.85), foam_color * (0.72 + 0.34 * froth), foam);
+	vec3 white = foam_color * (0.72 + 0.34 * froth);
+	white = mix(white, foam_color * mix(vec3(0.46, 0.66, 0.74), vec3(1.05), smoothstep(0.28, 0.78, froth * 0.55 + boil * 0.6)), wild.y);
+	ALBEDO = mix(color * (1.0 - clear * 0.85), white, foam);
 	EMISSION = under * clear * shallow_color * 1.25 * (1.0 - foam);
 	float pit = swirl * smoothstep(1.0, 0.7, r);
 	ROUGHNESS = mix(0.09 + rough * 0.05 + pit * 0.3, 0.7, foam);

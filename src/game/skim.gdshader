@@ -6,6 +6,9 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 #include "res://src/game/look.gdshaderinc"
 
+global uniform vec4 hull_place;
+global uniform vec4 hull_size;
+
 uniform sampler2D foam_map : repeat_enable, filter_linear_mipmap_anisotropic;
 
 varying float part;
@@ -48,6 +51,11 @@ void fragment() {
 		float gone = 0.22 + part * 0.5;
 		amount = mask * smoothstep(gone, gone + 0.2, lace * 0.75 + mask * 0.35 * (1.0 - part));
 	}
-	ALBEDO = vec3(1.35, 1.42, 1.5) * (0.8 + 0.3 * lace);
+	// Foam lies on the water, never on the deck.
+	vec2 off = at_water - hull_place.xy;
+	vec2 own = vec2(off.x * hull_place.w - off.y * hull_place.z,
+			off.x * hull_place.z + off.y * hull_place.w) / hull_size.xy;
+	amount *= mix(1.0, smoothstep(0.7, 1.0, dot(own, own)), hull_size.w);
+	ALBEDO = mix(vec3(0.62, 0.80, 0.90), vec3(1.38, 1.44, 1.5), smoothstep(0.25, 0.8, lace));
 	ALPHA = clamp(amount, 0.0, 1.0) * smoothstep(0.0, 0.06, part) * 0.92;
 }
