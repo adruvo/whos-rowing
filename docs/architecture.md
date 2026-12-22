@@ -268,7 +268,10 @@ glow in HDR and softer sun shadows. Mobile is a little faster and lacks SSAO. A 
 falls back to Compatibility by itself (Godot's `fallback_to_opengl3`), and CI draws on the
 processor with `--rendering-method gl_compatibility --rendering-driver opengl3`; the driver
 argument alone aborts a Forward+ project. So every shader has to work in both: test a changed
-one with `--rendering-method gl_compatibility` too.
+one with `--rendering-method gl_compatibility` too. Compatibility adds the sun in display colors, so
+light burns out and shade goes black there, and the energy of light from the sky has no effect.
+`RiverAir` gives it less sun and an even light in the colors of the sky (`PLAIN_SUN`, `PLAIN_SKY`).
+It stays harsher than Forward+. Look at the shaded wall of Gravel Gorge and at the snow after a change.
 
 ### Materials and the graphics level
 

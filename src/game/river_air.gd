@@ -13,6 +13,11 @@ const SIGHT: Vector2 = Vector2(17.0, 78.0)
 ## The fog rolls in this many meters before the first stump can matter.
 const LEAD: float = 8.0
 const CLOSE_SPEED: float = 0.9
+## Compatibility adds the sun in display colors on top of the light of the sky: what is lit burns
+## out and what is in the shade goes black, and the strength of the sky does nothing there. Less
+## sun and an even light in the colors of the sky bring it near Forward+.
+const PLAIN_SUN: float = 0.45
+const PLAIN_SKY: float = 2.1
 const SKY: Shader = preload("res://src/game/sky.gdshader")
 ## Per river: the sun (color, strength, height, side), the sky (top, horizon, the far hills),
 ## clouds, how sharp the hills are, light from the sky, haze (color, strength) and the light
@@ -190,9 +195,17 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	var yaw: float = light["yaw"]
 	var peaks: float = light["peaks"]
 	_sun.rotation_degrees = Vector3(pitch, yaw, 0.0)
-	_sun.light_energy = light["power"]
+	var plain: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var power: float = light["power"]
+	var fill: float = light["fill"]
+	_sun.light_energy = power * (PLAIN_SUN if plain else 1.0)
 	_sun.light_color = _color(light, "sun")
-	environment.ambient_light_energy = light["fill"]
+	environment.ambient_light_energy = fill * (PLAIN_SKY if plain else 1.0)
+	if plain:
+		var top: String = light["top"]
+		var horizon: String = light["horizon"]
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = Color(top).lerp(Color(horizon), 0.7)
 	_haze = light["thick"]
 	_clear_color = _color(light, "haze")
 	_fog_color = FogBackdrop.FOG
