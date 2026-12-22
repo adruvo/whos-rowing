@@ -1,119 +1,126 @@
 class_name RiverEffects
 extends Node3D
-## Everything that splashes: droplet bursts that streak along their flight and fade, wood
-## chips, foam rings, the foam around the hull, the V of the wake that spreads behind the
-## bow, and foam puffs behind the boat and the oar blades.
+## Everything that splashes: drops, sheets of water that stand up, rings, foam that drifts
+## off, fine spray, the wake behind the boat, wood chips and the white water at rocks.
 
-const SPLASH_POOL: int = 14
 const CHIP_POOL: int = 6
-const RING_POOL: int = 12
-const PUFFS: int = 110
-const PUFF_LIFE: float = 1.5
-const RING_LIFE: float = 0.85
-## Points per arm of the wake and how long one lives.
-const WAKE_POINTS: int = 36
-const WAKE_LIFE: float = 3.0
+## Points per strip of the wake and how long one lives.
+const WAKE_POINTS: int = 56
+const WAKE_LIFE: float = 4.2
+const WAKE_STEP: float = 0.075
+## Strips: left arm, right arm, the churned water behind the stern.
+const STRIPS: int = 3
+## White water at rocks this far around the boat (m), in a current faster than this (m/s).
+const ROCK_REACH: float = 34.0
+const ROCK_CURRENT: float = 2.3
 
 var _river: River
-var _splashes: Array[CPUParticles3D] = []
+var _drops: SprayField
+var _skims: SprayField
+var _crowns: SprayField
+var _puffs: SprayField
 var _chips: Array[CPUParticles3D] = []
-var _rings: Array[MeshInstance3D] = []
-var _ring_age: PackedFloat32Array = PackedFloat32Array()
-var _ring_size: PackedFloat32Array = PackedFloat32Array()
-var _next_splash: int = 0
 var _next_chip: int = 0
-var _next_ring: int = 0
-var _next_puff: int = 0
-var _hull_foam: MeshInstance3D
-var _puffs: MultiMesh = MultiMesh.new()
-var _puff_at: PackedVector3Array = PackedVector3Array()
-var _puff_drift: PackedVector3Array = PackedVector3Array()
-var _puff_age: PackedFloat32Array = PackedFloat32Array()
-var _puff_size: PackedFloat32Array = PackedFloat32Array()
 var _trail: float = 0.0
+var _rock_wait: float = 0.0
+var _drip_wait: float = 0.0
 var _wake: ImmediateMesh = ImmediateMesh.new()
-var _wake_material: StandardMaterial3D
-## Per arm (left, right): positions, outward drift, age and strength, a ring buffer.
+var _wake_paint: ShaderMaterial = ShaderMaterial.new()
+## Per strip: positions, outward drift, age, strength and way rowed, a ring buffer.
 var _wake_at: Array[PackedVector3Array] = []
 var _wake_drift: Array[PackedVector3Array] = []
 var _wake_age: Array[PackedFloat32Array] = []
 var _wake_power: Array[PackedFloat32Array] = []
+var _wake_way: PackedFloat32Array = PackedFloat32Array()
 var _wake_next: int = 0
 var _wake_clock: float = 0.0
+var _rowed: float = 0.0
 
 
 func _ready() -> void:
-	var drop: Mesh = _drop_mesh()
-	for index: int in SPLASH_POOL:
-		var burst: CPUParticles3D = _make_burst(drop, 40, 0.9)
-		# Drops stretch along their flight, so a splash reads as water, not as cotton.
-		burst.particle_flag_align_y = true
-		burst.angular_velocity_min = 0.0
-		burst.angular_velocity_max = 0.0
-		burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
-		var fade: Gradient = Gradient.new()
-		fade.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-		fade.set_color(1, Color(0.85, 0.95, 1.0, 0.0))
-		fade.add_point(0.6, Color(1.0, 1.0, 1.0, 0.9))
-		burst.color_ramp = fade
-		_splashes.append(burst)
+	var few: float = 0.5 if Look.is_low() else 1.0
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * 2.0
+	var flat: PlaneMesh = PlaneMesh.new()
+	flat.size = Vector2.ONE * 2.0
+	_skims = SprayField.new(flat, preload("res://src/game/skim.gdshader"), int(260.0 * few), 1)
+	_crowns = SprayField.new(_tube(), preload("res://src/game/crown.gdshader"), 26, 3)
+	_puffs = SprayField.new(quad, preload("res://src/game/puff.gdshader"), int(70.0 * few), 4)
+	_drops = SprayField.new(quad, preload("res://src/game/drops.gdshader"), int(900.0 * few), 5)
+	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+		add_child(field)
 	for index: int in CHIP_POOL:
 		var chip: BoxMesh = BoxMesh.new()
 		chip.size = Vector3(0.3, 0.07, 0.12)
-		chip.material = _flat(Color("d39a55"))
+		var wood: StandardMaterial3D = StandardMaterial3D.new()
+		wood.albedo_color = Color("c98d4a")
+		chip.material = wood
 		_chips.append(_make_burst(chip, 12, 0.8))
-	_make_puffs()
 	_make_wake()
 
 
-## Prepares the foam with the water material settings of a leg.
-func setup(river: River, foam: ShaderMaterial) -> void:
+func setup(river: River) -> void:
 	_river = river
-	if _hull_foam == null:
-		_hull_foam = _quad(Vector2(5.0, 10.4))
-		_ring_age.resize(RING_POOL)
-		_ring_age.fill(9.0)
-		_ring_size.resize(RING_POOL)
-		for index: int in RING_POOL:
-			var ring: MeshInstance3D = _quad(Vector2.ONE)
-			ring.visible = false
-			_rings.append(ring)
-	var hull: ShaderMaterial = foam.duplicate()
-	hull.set_shader_parameter("inner", 0.6)
-	hull.set_shader_parameter("outer", 0.95)
-	hull.set_shader_parameter("boxy", 2.6)
-	hull.set_shader_parameter("lumps", 13.0)
-	_hull_foam.material_override = hull
-	for ring: MeshInstance3D in _rings:
-		var material: ShaderMaterial = foam.duplicate()
-		material.set_shader_parameter("inner", 0.5)
-		ring.material_override = material
-	_puff_age.fill(9.0)
+	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+		field.clear()
+	for strip: int in STRIPS:
+		_wake_age[strip].fill(WAKE_LIFE + 1.0)
 
 
-## White water burst with a foam ring. size 1 is a person falling in.
-func splash(world: Vector3, size: float) -> void:
-	var burst: CPUParticles3D = _splashes[_next_splash]
-	_next_splash = (_next_splash + 1) % _splashes.size()
-	burst.initial_velocity_min = 1.8 + 2.2 * size
-	burst.initial_velocity_max = 3.4 + 4.4 * size
-	burst.scale_amount_min = 0.45 + 0.25 * size
-	burst.scale_amount_max = 0.8 + 0.6 * size
-	# A big splash throws a crown from a ring, a small one a jet from a point.
-	burst.emission_sphere_radius = 0.05 + 0.3 * size
-	burst.spread = 22.0 + 18.0 * minf(size, 1.0)
-	_burst(burst, world)
+## Water thrown up. size 1 is a person falling in, 0.4 an oar. way: where it is thrown to.
+func splash(world: Vector3, size: float, way: Vector3 = Vector3.ZERO) -> void:
 	if _river == null:
 		return
-	var water: float = RiverScenery.surface_height(_river, -world.z) + 0.08
-	_ring(Vector3(world.x, water, world.z), size)
-	for puff: int in int(3.0 + size * 5.0):
-		var angle: float = randf() * TAU
-		var way: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
-		_puff(
-			Vector3(world.x, water - 0.05, world.z) + way * size * 0.3,
-			way * (0.5 + size) * randf_range(0.6, 1.3),
-			(0.35 + 0.35 * size) * randf_range(0.7, 1.2)
+	var water: float = _water_at(world)
+	var rough: float = WaterShape.rough_at(_river, -world.z)
+	var at: Vector3 = Vector3(world.x, water, world.z)
+	var still: Vector3 = Vector3(world.x, _still_at(world), world.z)
+	var drops: int = int((10.0 + 34.0 * size) * (0.5 if Look.is_low() else 1.0))
+	for drop: int in drops:
+		var turn: float = randf() * TAU
+		var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
+		# Most of it goes low and wide, a few drops fly high.
+		var high: float = pow(randf(), 1.8)
+		var speed: Vector3 = out * randf_range(0.5, 1.7) * (0.6 + size)
+		speed += way * randf_range(0.6, 2.2)
+		speed.y = (1.6 + 3.6 * high) * (0.62 + 0.62 * size)
+		_drops.emit(
+			at + out * 0.22 * size + Vector3(0.0, 0.04, 0.0),
+			speed,
+			randf_range(0.6, 1.1) + 0.25 * size,
+			(0.022 + 0.042 * pow(randf(), 3.0)) * (0.85 + 0.3 * size),
+			Vector3(water, randf(), 0.0)
+		)
+	_crowns.emit(at, way * 0.9, 0.42 + 0.2 * size, 0.42 + 0.72 * size, Vector3(0.0, randf(), 0.0))
+	if size > 0.8:
+		_crowns.emit(at, way * 0.4, 0.75, 0.55 * size, Vector3(0.0, randf(), 0.0))
+	for ring: int in 1 if size < 0.7 else 2:
+		_skims.emit(
+			still,
+			Vector3.ZERO,
+			1.0 + 0.5 * float(ring) + 0.35 * size,
+			0.75 + 1.15 * size - 0.3 * float(ring),
+			Vector3(1.0, rough, randf())
+		)
+	for patch: int in int(2.0 + size * 2.5):
+		var turn: float = randf() * TAU
+		var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
+		_foam(
+			still + out * size * 0.45, out * (0.3 + 0.7 * size) + way * 0.4, 0.4 + 0.32 * size, 1.5
+		)
+	for puff: int in int(1.0 + minf(size, 1.0) * 1.3):
+		_puffs.emit(
+			at + Vector3(randf_range(-0.4, 0.4) * size, 0.25 * size, randf_range(-0.4, 0.4) * size),
+			(
+				way * 0.6
+				+ (
+					Vector3(randf_range(-0.6, 0.6), randf_range(0.5, 1.5), randf_range(-0.6, 0.6))
+					* size
+				)
+			),
+			0.55 + 0.35 * size,
+			0.35 + 0.5 * minf(size, 1.0),
+			Vector3(0.0, randf(), 0.0)
 		)
 
 
@@ -122,161 +129,140 @@ func chips(world: Vector3, size: float) -> void:
 	_next_chip = (_next_chip + 1) % _chips.size()
 	burst.initial_velocity_max = 3.0 + 3.5 * size
 	burst.scale_amount_max = 0.8 + size
-	_burst(burst, world)
+	burst.position = world
+	burst.restart()
+	burst.emitting = true
 
 
-## Follows the boat and lets foam puffs trail behind it. blades: positions of the oar
-## blades that are in the water right now.
-func follow(snapshot: LegSnapshot, hull: Vector3, blades: PackedVector3Array, delta: float) -> void:
-	var water: float = RiverScenery.surface_height(_river, snapshot.boat_position.y)
+## Follows the boat. blades: the oar blades that are in the water right now, wet: those that
+## just came out and drip.
+func follow(
+	snapshot: LegSnapshot, blades: PackedVector3Array, wet: PackedVector3Array, delta: float
+) -> void:
 	var speed: float = snapshot.boat_velocity.length()
 	var floating: bool = snapshot.air_ticks == 0
-	_hull_foam.visible = floating
-	_hull_foam.position = Vector3(hull.x, water + 0.06, hull.z)
-	_hull_foam.rotation.y = -snapshot.boat_heading
-	_fade(_hull_foam, clampf(0.42 + speed * 0.09 + absf(snapshot.boat_turn) * 0.25, 0.0, 1.0))
 	if floating and snapshot.phase != LegSim.Phase.DOCK:
-		_trail += delta * (2.0 + speed * 2.2)
+		_trail += delta * (1.2 + speed * 2.0)
 		while _trail > 1.0:
 			_trail -= 1.0
-			_trail_puff(snapshot, water)
+			_bow_wave(snapshot, speed)
 		for blade: Vector3 in blades:
-			if randf() < delta * 16.0:
-				_puff(
-					Vector3(blade.x, water, blade.z),
-					Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)),
-					randf_range(0.28, 0.45)
-				)
-	_follow_wake(snapshot, water, speed, floating, delta)
-	_age_rings(delta)
-	_age_puffs(delta)
+			if randf() < delta * 15.0:
+				var still: Vector3 = Vector3(blade.x, _still_at(blade), blade.z)
+				var side: Vector3 = Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
+				_foam(still + side, side * 0.6, randf_range(0.34, 0.6), 1.5)
+	_drip_wait -= delta
+	if _drip_wait <= 0.0:
+		_drip_wait = 0.035
+		for blade: Vector3 in wet:
+			var off: Vector3 = Vector3(randf_range(-0.35, 0.35), -0.06, randf_range(-0.12, 0.12))
+			_drops.emit(
+				blade + off,
+				Vector3(0.0, -0.2, 0.0),
+				0.8,
+				randf_range(0.025, 0.045),
+				Vector3(_still_at(blade), randf(), 0.0)
+			)
+	_white_water(snapshot, delta)
+	_follow_wake(snapshot, speed, floating, delta)
+	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+		field.rest()
 
 
-func _trail_puff(snapshot: LegSnapshot, water: float) -> void:
+## Foam and drops that the bow pushes aside.
+func _bow_wave(snapshot: LegSnapshot, speed: float) -> void:
 	var side: float = -1.0 if randf() < 0.5 else 1.0
-	var bow: bool = randf() < 0.45
-	var local: Vector2 = Vector2(side * 0.75, 3.5) if bow else Vector2(side * randf() * 0.9, -3.9)
-	var at: Vector2 = snapshot.local_to_world(local)
-	var out: Vector2 = snapshot.boat_right() * side * (1.3 if bow else 0.35)
-	out += snapshot.boat_velocity * 0.45
-	_puff(
-		Vector3(at.x, water, -at.y),
-		Vector3(out.x, 0.0, -out.y),
-		randf_range(0.3, 0.5) if bow else randf_range(0.4, 0.75)
+	var at: Vector2 = snapshot.local_to_world(Vector2(side * randf_range(0.5, 0.9), 3.1))
+	var out: Vector2 = snapshot.boat_right() * side * (0.7 + speed * 0.16)
+	out += snapshot.boat_velocity * 0.25
+	var world: Vector3 = Vector3(at.x, 0.0, -at.y)
+	world.y = _still_at(world)
+	var way: Vector3 = Vector3(out.x, 0.0, -out.y)
+	_foam(world, way, randf_range(0.28, 0.5), 1.4)
+	if speed > 2.6:
+		for drop: int in 2:
+			_drops.emit(
+				world + Vector3(0.0, 0.15, 0.0),
+				(
+					way * randf_range(0.6, 1.3)
+					+ Vector3(0.0, randf_range(0.8, 0.9 + speed * 0.28), 0.0)
+				),
+				0.7,
+				randf_range(0.03, 0.06),
+				Vector3(world.y, randf(), 0.0)
+			)
+
+
+## Spray where the current runs into a rock, and at the crests of rapids.
+func _white_water(snapshot: LegSnapshot, delta: float) -> void:
+	_rock_wait -= delta
+	if _rock_wait > 0.0 or Look.is_low() or Juice.reduced_motion:
+		return
+	_rock_wait = 0.11
+	var y: float = snapshot.boat_position.y
+	var first: int = _river.first_rock_at(y - 6.0)
+	var last: int = _river.first_rock_at(y + ROCK_REACH)
+	if last <= first:
+		return
+	var rock: Vector3 = _river.rocks[randi_range(first, last - 1)]
+	var current: float = _river.current_at(rock.y)
+	if current < ROCK_CURRENT or _river.fog_at(rock.y) >= 0:
+		return
+	var turn: float = randf_range(-0.9, 0.9)
+	var at: Vector2 = Vector2(rock.x + sin(turn) * rock.z, rock.y - cos(turn) * rock.z)
+	var world: Vector3 = Vector3(at.x, 0.0, -at.y)
+	world.y = _still_at(world)
+	var way: Vector3 = Vector3(sin(turn), 0.0, 0.45)
+	for drop: int in 7:
+		_drops.emit(
+			world,
+			way * randf_range(0.2, 1.0) + Vector3(0.0, randf_range(1.2, 1.0 + current * 0.75), 0.0),
+			0.9,
+			randf_range(0.03, 0.075),
+			Vector3(world.y, randf(), 0.0)
+		)
+	_foam(world, Vector3(sin(turn) * 0.8, 0.0, -current * 0.7), 0.7, 1.8)
+
+
+func _foam(at: Vector3, drift: Vector3, size: float, life: float) -> void:
+	_skims.emit(
+		at,
+		drift,
+		life * randf_range(0.8, 1.25),
+		size * randf_range(0.8, 1.25),
+		Vector3(0.0, WaterShape.rough_at(_river, -at.z), randf())
 	)
 
 
-func _puff(at: Vector3, drift: Vector3, size: float) -> void:
-	_puff_at[_next_puff] = at
-	_puff_drift[_next_puff] = drift
-	_puff_size[_next_puff] = size
-	_puff_age[_next_puff] = 0.0
-	_next_puff = (_next_puff + 1) % PUFFS
+## The surface under a point of the world: with the waves, and without them for what the
+## shaders lift themselves.
+func _water_at(world: Vector3) -> float:
+	var point: Vector2 = Vector2(world.x, -world.z)
+	return RiverScenery.surface_height(_river, point.y) + WaterShape.height(_river, point)
 
 
-func _age_puffs(delta: float) -> void:
-	for index: int in PUFFS:
-		var age: float = _puff_age[index]
-		if age > PUFF_LIFE:
-			continue
-		age += delta
-		_puff_age[index] = age
-		_puff_at[index] += _puff_drift[index] * delta
-		_puff_drift[index] *= maxf(1.0 - delta * 1.6, 0.0)
-		var part: float = age / PUFF_LIFE
-		var size: float = 0.0
-		if part < 1.0:
-			size = _puff_size[index] * minf(part * 7.0, 1.0) * (1.0 - part * part)
-		var basis: Basis = Basis.from_scale(Vector3(size, size * 0.32, size))
-		_puffs.set_instance_transform(index, Transform3D(basis, _puff_at[index]))
-
-
-func _age_rings(delta: float) -> void:
-	for index: int in _rings.size():
-		_ring_age[index] += delta
-		var age: float = _ring_age[index] / RING_LIFE
-		_rings[index].visible = age < 1.0
-		if age < 1.0:
-			var size: float = _ring_size[index] * (0.9 + sqrt(age) * 3.6)
-			_rings[index].scale = Vector3(size, 1.0, size)
-			_fade(_rings[index], 1.0 - age)
-
-
-func _ring(world: Vector3, size: float) -> void:
-	if _rings.is_empty():
-		return
-	_rings[_next_ring].position = world
-	_ring_size[_next_ring] = size
-	_ring_age[_next_ring] = 0.0
-	_next_ring = (_next_ring + 1) % _rings.size()
-
-
-func _make_puffs() -> void:
-	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.blob(tool, Vector3.ZERO, Vector3.ONE, Color.WHITE, Basis.IDENTITY, 10, 7)
-	var mesh: ArrayMesh = tool.commit()
-	mesh.surface_set_material(0, _flat(Color.WHITE))
-	_puffs.transform_format = MultiMesh.TRANSFORM_3D
-	_puffs.mesh = mesh
-	_puffs.instance_count = PUFFS
-	_puff_at.resize(PUFFS)
-	_puff_drift.resize(PUFFS)
-	_puff_size.resize(PUFFS)
-	_puff_age.resize(PUFFS)
-	_puff_age.fill(9.0)
-	var hidden: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3.ZERO)
-	for index: int in PUFFS:
-		_puffs.set_instance_transform(index, hidden)
-	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.multimesh = _puffs
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The puffs move every frame: never cull them by a stale box.
-	node.custom_aabb = AABB(Vector3(-500.0, -60.0, -2000.0), Vector3(1000.0, 120.0, 4000.0))
-	add_child(node)
-
-
-func _quad(size: Vector2) -> MeshInstance3D:
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = size
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.mesh = plane
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	return node
-
-
-func _drop_mesh() -> Mesh:
-	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.055, 0.17, 0.055), Color.WHITE, Basis.IDENTITY, 6, 4)
-	var mesh: ArrayMesh = tool.commit()
-	var material: StandardMaterial3D = _flat(Color.WHITE)
-	material.vertex_color_use_as_albedo = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.surface_set_material(0, material)
-	return mesh
+func _still_at(world: Vector3) -> float:
+	var point: Vector2 = Vector2(world.x, -world.z)
+	var level: float = RiverScenery.surface_height(_river, point.y)
+	# In a waterfall flat foam would hang in the air: it belongs to the pool below.
+	var below: float = RiverScenery.surface_height(_river, point.y + 2.5)
+	return (below if level - below > 0.4 else level) - WaterShape.dip(_river, point)
 
 
 func _make_wake() -> void:
-	for arm: int in 2:
+	for strip: int in STRIPS:
 		var at: PackedVector3Array = PackedVector3Array()
 		at.resize(WAKE_POINTS)
 		_wake_at.append(at)
-		var drift: PackedVector3Array = PackedVector3Array()
-		drift.resize(WAKE_POINTS)
-		_wake_drift.append(drift)
+		_wake_drift.append(at.duplicate())
 		var age: PackedFloat32Array = PackedFloat32Array()
 		age.resize(WAKE_POINTS)
 		age.fill(WAKE_LIFE + 1.0)
 		_wake_age.append(age)
-		var power: PackedFloat32Array = PackedFloat32Array()
-		power.resize(WAKE_POINTS)
-		_wake_power.append(power)
-	_wake_material = StandardMaterial3D.new()
-	_wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_wake_material.vertex_color_use_as_albedo = true
-	_wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wake_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_wake_material.no_depth_test = false
+		_wake_power.append(age.duplicate())
+	_wake_way.resize(WAKE_POINTS)
+	_wake_paint.shader = preload("res://src/game/wake.gdshader")
+	_wake_paint.set_shader_parameter("foam_map", Look.FOAM)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = _wake
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -284,68 +270,93 @@ func _make_wake() -> void:
 	add_child(node)
 
 
-## Two arms of foam that leave the bow and spread out behind the boat as it moves.
-func _follow_wake(
-	snapshot: LegSnapshot, water: float, speed: float, floating: bool, delta: float
-) -> void:
-	if _wake_at.is_empty():
-		return
+## Two arms of foam that leave the bow and spread out, and the churn behind the stern.
+func _follow_wake(snapshot: LegSnapshot, speed: float, floating: bool, delta: float) -> void:
 	_wake_clock += delta
-	var moving: bool = floating and speed > 0.6 and snapshot.phase != LegSim.Phase.DOCK
-	if moving and _wake_clock > 0.07:
+	_rowed += speed * delta
+	var moving: bool = floating and speed > 0.5 and snapshot.phase != LegSim.Phase.DOCK
+	if moving and _wake_clock > WAKE_STEP:
 		_wake_clock = 0.0
-		for arm: int in 2:
-			var side: float = -1.0 if arm == 0 else 1.0
-			var bow: Vector2 = snapshot.local_to_world(Vector2(side * 0.55, 2.6))
-			var out: Vector2 = snapshot.boat_right() * side * (0.5 + speed * 0.18)
-			_wake_at[arm][_wake_next] = Vector3(bow.x, water + 0.05, -bow.y)
-			_wake_drift[arm][_wake_next] = Vector3(out.x, 0.0, -out.y)
-			_wake_age[arm][_wake_next] = 0.0
-			_wake_power[arm][_wake_next] = clampf(speed / 4.0, 0.25, 1.0)
+		for strip: int in STRIPS:
+			var side: float = [-1.0, 1.0, 0.0][strip]
+			var local: Vector2 = Vector2(side * 1.0, 2.2) if strip < 2 else Vector2(0.0, -3.5)
+			var from: Vector2 = snapshot.local_to_world(local)
+			var out: Vector2 = snapshot.boat_right() * side * (0.55 + speed * 0.17)
+			var world: Vector3 = Vector3(from.x, 0.0, -from.y)
+			world.y = _still_at(world) + 0.04
+			_wake_at[strip][_wake_next] = world
+			_wake_drift[strip][_wake_next] = Vector3(out.x, 0.0, -out.y)
+			_wake_age[strip][_wake_next] = 0.0
+			_wake_power[strip][_wake_next] = clampf(speed / 3.6, 0.3, 1.0)
+		_wake_way[_wake_next] = _rowed
 		_wake_next = (_wake_next + 1) % WAKE_POINTS
 	_wake.clear_surfaces()
-	for arm: int in 2:
-		var at: PackedVector3Array = _wake_at[arm]
-		var age: PackedFloat32Array = _wake_age[arm]
+	_wake_paint.set_shader_parameter(
+		"rough", WaterShape.rough_at(_river, snapshot.boat_position.y - 4.0)
+	)
+	for strip: int in STRIPS:
+		var at: PackedVector3Array = _wake_at[strip]
+		var age: PackedFloat32Array = _wake_age[strip]
 		for index: int in WAKE_POINTS:
 			if age[index] <= WAKE_LIFE:
 				age[index] += delta
-				at[index] += _wake_drift[arm][index] * delta
-		_wake_at[arm] = at
-		_wake_age[arm] = age
-		_draw_arm(arm)
+				at[index] += _wake_drift[strip][index] * delta
+		_wake_at[strip] = at
+		_wake_age[strip] = age
+		_draw_strip(strip)
 
 
 ## One strip from the newest point to the oldest, wider and fainter as it gets older.
-func _draw_arm(arm: int) -> void:
-	var at: PackedVector3Array = _wake_at[arm]
-	var age: PackedFloat32Array = _wake_age[arm]
-	var points: PackedVector3Array = PackedVector3Array()
-	var widths: PackedFloat32Array = PackedFloat32Array()
-	var alphas: PackedFloat32Array = PackedFloat32Array()
+func _draw_strip(strip: int) -> void:
+	var at: PackedVector3Array = _wake_at[strip]
+	var age: PackedFloat32Array = _wake_age[strip]
+	var shown: PackedInt32Array = PackedInt32Array()
 	for step: int in WAKE_POINTS:
 		var index: int = posmod(_wake_next - 1 - step, WAKE_POINTS)
 		if age[index] > WAKE_LIFE:
 			break
-		var part: float = age[index] / WAKE_LIFE
-		points.append(at[index])
-		widths.append(0.16 + part * 0.75)
-		alphas.append(_wake_power[arm][index] * (1.0 - part) * minf(part * 8.0, 1.0) * 0.9)
-	if points.size() < 2:
+		shown.append(index)
+	if shown.size() < 2:
 		return
-	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_material)
-	for index: int in points.size():
-		var ahead: Vector3 = points[maxi(index - 1, 0)]
-		var behind: Vector3 = points[mini(index + 1, points.size() - 1)]
-		var along: Vector3 = behind - ahead
+	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_paint)
+	for place: int in shown.size():
+		var index: int = shown[place]
+		var part: float = age[index] / WAKE_LIFE
+		var along: Vector3 = at[shown[mini(place + 1, shown.size() - 1)]]
+		along -= at[shown[maxi(place - 1, 0)]]
 		along.y = 0.0
-		var across: Vector3 = Vector3(-along.z, 0.0, along.x).normalized() * widths[index]
-		var color: Color = Color(1.0, 1.0, 1.0, alphas[index])
-		_wake.surface_set_color(color)
-		_wake.surface_add_vertex(points[index] - across)
-		_wake.surface_set_color(color)
-		_wake.surface_add_vertex(points[index] + across)
+		var wide: float = 0.24 + part * 0.75 if strip < 2 else 0.95 + part * 1.1
+		var across: Vector3 = Vector3(-along.z, 0.0, along.x).normalized() * wide
+		var fresh: float = _wake_power[strip][index] * pow(1.0 - part, 1.3) * minf(part * 12.0, 1.0)
+		for side: float in [-1.0, 1.0]:
+			_wake.surface_set_color(Color(1.0, 1.0, 1.0, fresh))
+			_wake.surface_set_uv(Vector2(side * 0.5 + 0.5, _wake_way[index]))
+			_wake.surface_set_uv2(Vector2(float(strip) * 0.37, 0.0))
+			_wake.surface_add_vertex(at[index] + across * side)
 	_wake.surface_end()
+
+
+## An open tube of one meter for the sheets of water.
+static func _tube() -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides: int = 24
+	var rows: int = 4
+	for row: int in rows:
+		for side: int in sides:
+			for corner: Vector2i in [
+				Vector2i(0, 0),
+				Vector2i(1, 0),
+				Vector2i(1, 1),
+				Vector2i(0, 0),
+				Vector2i(1, 1),
+				Vector2i(0, 1)
+			]:
+				var around: float = float(side + corner.x) / float(sides)
+				var up: float = float(row + corner.y) / float(rows)
+				tool.set_uv(Vector2(around, up))
+				tool.add_vertex(Vector3(cos(around * TAU), up, sin(around * TAU)))
+	return tool.commit()
 
 
 func _make_burst(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:
@@ -369,24 +380,3 @@ func _make_burst(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(burst)
 	return burst
-
-
-static func _burst(burst: CPUParticles3D, world: Vector3) -> void:
-	burst.position = world
-	burst.restart()
-	burst.emitting = true
-
-
-static func _flat(color: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	# Half lit: white foam keeps some shape without turning grey.
-	material.emission_enabled = true
-	material.emission = color * 0.6
-	return material
-
-
-static func _fade(node: MeshInstance3D, fade: float) -> void:
-	var material: ShaderMaterial = node.material_override
-	material.set_shader_parameter("fade", fade)
