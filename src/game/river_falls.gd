@@ -1,0 +1,138 @@
+class_name RiverFalls
+extends Node3D
+## The waterfalls of a leg: the sheet of water over the lip, boulders on both sides and the
+## mist that stands over the pool. The white water of the pool is part of the river surface.
+
+const SHEET: Shader = preload("res://src/game/waterfall.gdshader")
+const MIST: Shader = preload("res://src/game/mist.gdshader")
+const COLUMNS: int = 26
+const ROWS: int = 12
+
+var _river: River
+
+
+func build(river: River, palette: PackedColorArray) -> void:
+	_river = river
+	var sheet: ShaderMaterial = Look.paint(SHEET)
+	sheet.set_shader_parameter("deep_color", palette[0])
+	sheet.set_shader_parameter("shallow_color", palette[1])
+	sheet.set_shader_parameter("foam_map", Look.FOAM)
+	sheet.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
+	var stones: Array[Transform3D] = []
+	for fall_y: float in river.falls:
+		_sheet(fall_y, sheet)
+		_stones(fall_y, stones)
+		add_child(_mist(fall_y, 1.3, 30, Vector3(2.6, 0.0, 0.0)))
+		add_child(_mist(fall_y, 2.4, 6, Vector3(1.8, 0.0, 0.0)))
+	var tool: SurfaceTool = MeshKit.begin()
+	MeshKit.rock(tool, 71, palette[5].darkened(0.12))
+	var paint: ShaderMaterial = MeshKit.solid().duplicate()
+	paint.set_shader_parameter("grain", 0.95)
+	var cover: Color = RiverScenery.STONE_COVER.get(
+		RiverDefs.IDS[river.river_index], Color(0.0, 0.0, 0.0, 0.0)
+	)
+	paint.set_shader_parameter("cover", cover)
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = FenScenery.crowd_of(MeshKit.commit(tool), stones)
+	node.material_override = paint
+	add_child(node)
+
+
+## Cliffs and boulders on both sides of a waterfall.
+func _stones(y: float, stones: Array[Transform3D]) -> void:
+	var top: float = RiverScenery.surface_height(_river, y - 1.0)
+	for side: float in [-1.0, 1.0]:
+		for rock: int in 13:
+			var along: float = -3.0 + float(rock % 6) * 1.5
+			var seed_value: int = rock * 31 + int(side) * 7 + roundi(y)
+			var half: float = _river.half_width_at(y + along)
+			var center: float = _river.center_at(y + along)
+			var size: float = 1.1 + RiverScenery.hash_of(seed_value) * 1.0
+			var height: float = top - 0.5 - (3.2 if rock >= 6 else 0.0)
+			if along > 1.0:
+				height -= 1.9
+			var out: float = half + 1.1 + RiverScenery.hash_of(seed_value + 1) * 1.5
+			stones.append(
+				Transform3D(
+					Basis(Vector3.UP, RiverScenery.hash_of(seed_value + 4) * TAU).scaled(
+						Vector3(size, size * 1.25, size)
+					),
+					Vector3(center + side * out, height, -y - along)
+				)
+			)
+
+
+## The sheet of falling water, a little in front of the step in the river bed.
+func _sheet(y: float, material: ShaderMaterial) -> void:
+	var points: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	var top: float = RiverScenery.surface_height(_river, y - 1.0) + 0.06
+	var half: float = _river.half_width_at(y) + 0.9
+	for row: int in ROWS + 1:
+		for column: int in COLUMNS + 1:
+			var across: float = float(column) / float(COLUMNS)
+			var down: float = float(row) / float(ROWS)
+			var bulge: float = 0.26 * sin(across * 23.0) + 0.16 * sin(across * 41.0 + 2.0)
+			var out: float = y - 0.9 + sqrt(down) * (3.0 + bulge)
+			var x: float = _river.center_at(y) + (across * 2.0 - 1.0) * half
+			points.append(Vector3(x, top - (River.FALL_DROP + 0.1) * pow(down, 1.7), -out))
+			var lean: float = lerpf(1.0, 0.25, down)
+			normals.append(Vector3(0.0, lean, -(1.0 - lean * 0.6)).normalized())
+			uvs.append(Vector2((across * 2.0 - 1.0) * half, down))
+	for row: int in ROWS:
+		for column: int in COLUMNS:
+			var a: int = row * (COLUMNS + 1) + column
+			var b: int = a + COLUMNS + 1
+			indices.append_array([a, b, a + 1, a + 1, b, b + 1])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## A cloud of spray over the pool. size: of one puff in meters.
+func _mist(y: float, size: float, amount: int, ahead: Vector3) -> CPUParticles3D:
+	var mist: CPUParticles3D = CPUParticles3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	var paint: ShaderMaterial = Look.paint(MIST)
+	paint.set_shader_parameter("foam_map", Look.FOAM)
+	quad.material = paint
+	mist.mesh = quad
+	mist.amount = amount if not Look.is_low() else amount / 2
+	mist.lifetime = 2.6
+	mist.preprocess = 2.0
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(_river.half_width_at(y), 0.2, 0.9)
+	mist.direction = Vector3(0.0, 1.0, -0.5)
+	mist.spread = 25.0
+	mist.initial_velocity_min = 0.5
+	mist.initial_velocity_max = 1.7
+	mist.gravity = Vector3(0.0, -0.35, 0.0)
+	mist.scale_amount_min = size * 0.8
+	mist.scale_amount_max = size * 1.7
+	var swell: Curve = Curve.new()
+	swell.add_point(Vector2(0.0, 0.45))
+	swell.add_point(Vector2(1.0, 1.0))
+	mist.scale_amount_curve = swell
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	fade.add_point(0.2, Color(1.0, 1.0, 1.0, 0.45))
+	mist.color_ramp = fade
+	mist.position = RiverScenery.to_world(
+		_river, Vector2(_river.center_at(y + 4.0), y + ahead.x), 0.3
+	)
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mist

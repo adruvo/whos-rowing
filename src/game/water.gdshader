@@ -1,51 +1,198 @@
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
-// Bright stylized river: scrolling bands of light, white streaks in rapids and a foam
-// line along the banks. COLOR.r of the mesh says how wild the water is.
+render_mode blend_mix, cull_disabled, depth_draw_always, diffuse_burley;
+// The river. The picture behind the surface is bent and swallowed by depth, so the bank runs
+// down into clear shallows and the channel is dark. Everything that moves runs along the
+// river: UV is metres across and along, UV2 metres to the bank and the current in m/s.
+// COLOR.r says how wild the water is, COLOR.g how close a waterfall. The disc of a whirlpool
+// uses the same shader with an eye, the ribbon leaves a hole for it.
+//QUALITY
 
-uniform vec3 deep_color : source_color = vec3(0.07, 0.55, 0.72);
-uniform vec3 shallow_color : source_color = vec3(0.30, 0.83, 0.82);
-uniform vec3 foam_color : source_color = vec3(1.0, 1.0, 1.0);
+#include "res://src/game/look.gdshaderinc"
+
+const float CYCLE = 2.4;
+
+global uniform vec4 hull_place;
+global uniform vec4 hull_size;
+global uniform vec3 glint_way;
+global uniform vec4 glint_tint : source_color;
+
+uniform vec3 deep_color : source_color = vec3(0.02, 0.3, 0.4);
+uniform vec3 shallow_color : source_color = vec3(0.2, 0.75, 0.7);
+uniform vec3 bed_color : source_color = vec3(0.7, 0.6, 0.45);
+uniform vec3 foam_color : source_color = vec3(0.95, 0.98, 1.0);
+uniform float murk = 0.5;
+uniform float glints = 1.0;
+uniform float liveliness = 1.0;
 uniform float motion = 1.0;
+// A whirlpool: x, z, radius, spin. Radius 0 is the ribbon of the river.
+uniform vec4 eye = vec4(0.0);
+uniform vec4 holes[8];
+uniform float dip = 0.9;
+uniform sampler2D wave_map : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D foam_map : repeat_enable, filter_linear_mipmap_anisotropic;
+#ifndef LOW
+uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D screen_map : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+#endif
 
-varying vec2 world_xz;
-varying float wild;
+varying vec3 at;
+varying vec2 tilt;
+varying vec2 wild;
+varying float crest;
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+float funnel(float r) {
+	float x = clamp(1.0 - r / eye.z, 0.0, 1.0);
+	return dip * (0.35 * x + 0.65 * x * x * x);
 }
 
 void vertex() {
-	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	wild = COLOR.r;
-	float wave = sin(TIME * 1.7 * motion + world_xz.y * 0.55 + world_xz.x * 0.4);
-	VERTEX.y += wave * 0.05 * (1.0 + wild * 2.5) * (1.0 - COLOR.g);
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wild = COLOR.rg;
+	float t = flow_time * motion;
+	float calm = 1.0 - COLOR.g;
+	float h = wave(at.xz, wild.x, t) * calm;
+	tilt = vec2(wave(at.xz + vec2(0.4, 0.0), wild.x, t), wave(at.xz + vec2(0.0, 0.4), wild.x, t));
+	tilt = (tilt * calm - h) / 0.4;
+	crest = h;
+	if (eye.z > 0.0) {
+		vec2 away = at.xz - eye.xy;
+		float r = length(away);
+		h -= funnel(r);
+		tilt += away / max(r, 0.05) * (funnel(r) - funnel(r + 0.2)) / 0.2;
+	}
+	// Under the boat the water stays below the deck.
+	vec2 off = at.xz - hull_place.xy;
+	vec2 own = vec2(off.x * hull_place.w - off.y * hull_place.z,
+			off.x * hull_place.z + off.y * hull_place.w) / hull_size.xy;
+	float inside = (1.0 - smoothstep(0.45, 1.05, dot(own, own))) * hull_size.w;
+	h = mix(h, clamp(hull_size.z - 0.22, -0.5, 0.3), inside);
+	VERTEX.y += h;
+	at.y += h;
+}
+
+// Two copies of the pattern run with the water and take turns, so it never tears where the
+// current changes.
+vec4 run(sampler2D map, vec2 p, vec2 way, float scale, float phase) {
+	vec4 one = texture(map, (p - way * (phase - 0.5) * CYCLE) * scale);
+	float other = fract(phase + 0.5);
+	vec4 two = texture(map, (p + vec2(3.7, 1.9) - way * (other - 0.5) * CYCLE) * scale);
+	return mix(one, two, abs(phase - 0.5) * 2.0);
 }
 
 void fragment() {
-	float edge = abs(UV.x - 0.5) * 2.0;
-	float speed = (0.5 + wild * 0.9) * motion;
-	vec2 flow = world_xz * vec2(0.22, 0.1) + vec2(0.0, TIME * speed * 0.22);
-	float n1 = noise(flow * 2.0);
-	float n2 = noise(flow * 4.7 + vec2(7.3, TIME * 0.05 * motion));
-	float bands = smoothstep(0.60, 0.64, n1 * 0.62 + n2 * 0.38);
-	vec3 color = mix(deep_color, shallow_color, smoothstep(0.35, 1.0, edge) * 0.8);
-	color = mix(color, shallow_color * 1.12, bands * 0.4);
-	// The sun adds a lot on a flat surface, so keep the paint itself darker.
-	color *= 0.66;
-	float shore = smoothstep(0.90, 0.95, edge + (n2 - 0.5) * 0.07);
-	float streak_noise = noise(world_xz * vec2(1.1, 0.16) + vec2(3.0, TIME * speed * 0.9));
-	float streaks = wild * smoothstep(0.58, 0.64, streak_noise);
-	float fall = COLOR.g * smoothstep(0.25, 0.6, noise(world_xz * vec2(2.0, 0.3) + vec2(0.0, TIME * 3.0 * motion)));
-	color = mix(color, foam_color * 0.93, clamp(shore + streaks * 0.7 + fall + COLOR.g * 0.35, 0.0, 1.0));
-	ALBEDO = color;
-	ROUGHNESS = 0.55;
+	float t = flow_time * motion;
+	vec2 p = UV;
+	vec2 way = vec2(0.0, UV2.y);
+	float shore = UV2.x;
+	float swirl = 0.0;
+	float r = 0.0;
+	if (eye.z > 0.0) {
+		vec2 away = at.xz - eye.xy;
+		r = length(away) / eye.z;
+		// Around the eye and a little inward. World z runs up the river.
+		vec2 around = vec2(-away.y, away.x) / max(length(away), 0.05) * eye.w;
+		swirl = 1.0 - smoothstep(0.8, 1.05, r);
+		way = mix(way, vec2(around.x, -around.y) * (2.2 + 2.6 * (1.0 - r)), swirl);
+	} else {
+		for (int i = 0; i < 8 && holes[i].z > 0.0; i++) {
+			if (distance(at.xz, holes[i].xy) < holes[i].z) {
+				discard;
+			}
+		}
+	}
+	float rough = wild.x;
+	float speed = length(way);
+	float phase = fract(t / CYCLE + texture(foam_map, p * 0.013).g * 0.6);
+	vec2 big = run(wave_map, p, way, 0.075, phase).rg - 0.5;
+	vec2 small = run(wave_map, p.yx * vec2(1.0, -1.0), way.yx * vec2(1.0, -1.0), 0.21, phase).rg - 0.5;
+	small = vec2(-small.y, small.x);
+	vec2 slope = (big * (0.36 + rough * 0.5) + small * (0.22 + rough * 0.3)) * liveliness;
+	slope.y = -slope.y;
+	slope = slope + tilt;
+	vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	vec3 look = normalize(at - CAMERA_POSITION_WORLD);
+
+	// What lies under the surface.
+	float deep;
+	vec3 under;
+	float away_m = -VERTEX.z;
+#ifdef LOW
+	deep = max(shore, 0.0) * 0.55 + 0.02;
+	under = bed_color * 0.5;
+#else
+	vec2 bent = SCREEN_UV + up.xz * vec2(1.0, -1.0) * 0.45 / max(away_m, 4.0);
+	float behind = eye_distance(texture(depth_map, bent).r, bent, INV_PROJECTION_MATRIX);
+	if (behind < away_m) {
+		bent = SCREEN_UV;
+	}
+	float straight = eye_distance(texture(depth_map, SCREEN_UV).r, SCREEN_UV, INV_PROJECTION_MATRIX);
+	behind = eye_distance(texture(depth_map, bent).r, bent, INV_PROJECTION_MATRIX);
+	float steep = -look.y / max(dot(look, normalize(-INV_VIEW_MATRIX[2].xyz)), 0.2);
+	deep = max(behind - away_m, 0.0) * steep;
+	under = texture(screen_map, bent).rgb;
+	// Light that the waves gather on the bed.
+	vec2 bed = p + vec2(look.x, -look.z) * deep;
+	float web = texture(foam_map, bed * 0.17 + t * 0.018).r * texture(foam_map, bed * 0.13 - t * 0.021 + 0.4).r;
+	under *= 1.0 + web * 5.0 * exp(-deep * 1.1) * smoothstep(0.05, 0.4, deep);
+#endif
+	float path = deep * (1.0 + 0.6 * (1.0 + look.y));
+	vec3 clear = exp(-path * murk * (vec3(1.35) - shallow_color));
+	float body = 1.0 - exp(-path * murk * 1.05);
+	vec3 color = mix(shallow_color, deep_color, smoothstep(0.15, 0.95, body));
+	color *= 0.86 + 0.28 * texture(foam_map, p * 0.021 - vec2(0.0, t * 0.006)).g;
+	color = mix(color, deep_color * 0.45, swirl * smoothstep(0.75, 0.05, r) * 0.9);
+	clear *= 1.0 - swirl * smoothstep(0.9, 0.3, r);
+
+	// Foam.
+	float lace = run(foam_map, p, way, 0.19, phase).r;
+	float fine = run(foam_map, p + 7.0, way, 0.43, phase).r;
+	float froth = lace * 0.65 + fine * 0.5;
+	float cloud = texture(foam_map, p * 0.045 - vec2(0.0, t * speed * 0.045)).g;
+	// Long threads on the water show where it runs, faster water has more of them.
+	float thread = texture(foam_map, vec2(p.x * 0.085 + sin(p.y * 0.07) * 0.02,
+			p.y * 0.011 - t * speed * 0.011)).b;
+	float thread_near = texture(foam_map, vec2(p.x * 0.052 + 0.5, p.y * 0.017 - t * speed * 0.017)).b;
+	float pace = smoothstep(0.8, 3.6, speed);
+	float line = smoothstep(0.70 - pace * 0.10, 0.90 - pace * 0.1, thread * 0.6 + thread_near * 0.4 + cloud * 0.16);
+	line *= (1.0 - swirl) * smoothstep(0.4, 2.0, shore);
+	color = mix(color, shallow_color * 1.12, line * (0.20 + 0.30 * pace));
+	float foam = line * rough * smoothstep(0.25, 0.65, froth) * 0.9;
+	// White caps on the crests of rapids.
+	foam += smoothstep(0.62, 1.05, rough * 0.56 + crest * 3.0 * rough + cloud * 0.46 - 0.12)
+			* smoothstep(0.16, 0.6, froth + rough * 0.12);
+	foam += wild.y * smoothstep(0.22, 0.6, froth + wild.y * 0.42);
+	// Two soft lines that breathe along everything that stands in the water.
+#ifdef LOW
+	float rim_deep = max(shore, 0.0) * 0.5;
+#else
+	float rim_deep = max(straight - away_m, 0.0) * steep;
+#endif
+	float breath = sin(t * 0.9 + p.y * 0.35 + cloud * 5.0) * 0.05;
+	float edge = 1.0 - smoothstep(0.02, 0.12 + breath * 0.6 + 0.12 * rough, rim_deep);
+	float second = smoothstep(0.26 + breath, 0.33 + breath, rim_deep) * (1.0 - smoothstep(0.38 + breath, 0.5 + breath, rim_deep));
+	foam += edge * smoothstep(0.12, 0.5, froth + edge * 0.18) * 0.9 + second * smoothstep(0.35, 0.65, froth) * 0.45;
+	if (eye.z > 0.0) {
+		// Arms of foam that wind down into the eye, and a broken ring where the pull begins.
+		vec2 away = at.xz - eye.xy;
+		float turn = atan(away.y, away.x) * eye.w;
+		float arm = sin(turn * 3.0 - log(max(r, 0.03)) * 5.5 - t * 2.6);
+		float wide = smoothstep(0.25, 0.95, arm) * smoothstep(1.0, 0.72, r) * smoothstep(0.05, 0.2, r);
+		foam += wide * smoothstep(0.1, 0.42, froth) * 1.5;
+		float ring = smoothstep(0.045, 0.02, abs(r - 0.97)) * smoothstep(-0.2, 0.3, sin(turn * 16.0 - t * 1.6));
+		foam += ring * 0.85;
+		foam += smoothstep(0.12, 0.05, abs(r - 0.1)) * 0.45 * smoothstep(0.1, 0.5, froth);
+	}
+	foam = clamp(foam, 0.0, 1.0);
+
+	ALBEDO = mix(color * (1.0 - clear * 0.85), foam_color * (0.72 + 0.34 * froth), foam);
+	EMISSION = under * clear * shallow_color * 1.25 * (1.0 - foam);
+	float pit = swirl * smoothstep(1.0, 0.7, r);
+	ROUGHNESS = mix(0.09 + rough * 0.05 + pit * 0.3, 0.7, foam);
+	SPECULAR = 0.42 * (1.0 - foam);
+	// The sun on the water: always ahead of the boat, whatever side lights the crew.
+	vec3 bounce = reflect(look, normalize(vec3(-slope.x * 1.5, 1.0, -slope.y * 1.5)));
+	float hit = max(dot(bounce, normalize(glint_way)), 0.0);
+	float sparkle = pow(hit, 420.0) * 5.0 + pow(hit, 26.0) * 0.10;
+	EMISSION += glint_tint.rgb * sparkle * glints * (1.0 - foam) * (1.0 - pit * 0.85) * smoothstep(0.02, 0.3, deep);
 }
