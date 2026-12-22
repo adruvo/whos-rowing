@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		_leg.step(_inputs)
 		for event: SimEvent in _leg.events:
 			if event.type == SimEvent.Type.STROKE:
-				_world.splash_at(_world.blade_position(event.who), 0.3)
+				_world.stroke(event.who, event.value > 0.0)
 			elif event.type == SimEvent.Type.BUMP:
 				_world.splash(event.position, 0.6)
 		var swap: LegSnapshot = _from

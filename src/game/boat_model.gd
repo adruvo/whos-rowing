@@ -124,8 +124,8 @@ func build(
 	var colors: PackedColorArray = CosmeticDefs.paint_colors(
 		paint, HULL_PAINTS[_kind * 2], HULL_PAINTS[_kind * 2 + 1]
 	)
-	_paint = colors[0]
-	_trim = colors[1]
+	_paint = MeshKit.glossy(colors[0], 0.5)
+	_trim = MeshKit.glossy(colors[1], 0.35)
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -142,7 +142,13 @@ func build(
 	BoatTrim.add(tool, _kind, _sections, _paint, _trim, seat_count)
 	BoatLivery.add(tool, _kind, _sections, CosmeticDefs.paint_pattern(paint), _paint, _trim)
 	_pennant(tool, CosmeticDefs.PENNANTS.find(pennant))
-	add_child(MeshKit.instance(tool))
+	# Dark and shiny up to where the river reaches.
+	var body: MeshInstance3D = MeshKit.instance(tool)
+	var wood: ShaderMaterial = MeshKit.solid().duplicate()
+	wood.set_shader_parameter("tide", 0.0)
+	wood.set_shader_parameter("grain", 0.34)
+	body.material_override = wood
+	add_child(body)
 	for seat: int in seat_count:
 		var oar: Node3D = _make_oar(
 			BoatSpec.seat_side(seat),
@@ -486,7 +492,9 @@ func _make_oar(side: int, blades: int, paint: Color) -> Node3D:
 	MeshKit.prism_along(tool, collar, along, Vector2(0.12, 0.12), 0.2, Color("4a4a4a"))
 	var width: float = 0.3 + 0.06 * float(blades)
 	var blade: Vector3 = Vector3(BLADE_AT * out, 0.0, 0.0)
-	MeshKit.blob(tool, blade, Vector3(0.62, 0.07, width), paint)
+	MeshKit.blob(
+		tool, blade, Vector3(0.62, 0.07, width), MeshKit.glossy(paint, 0.6), Basis(), 18, 10
+	)
 	MeshKit.blob(
 		tool,
 		blade + Vector3(0.3 * out, 0.0, 0.0),

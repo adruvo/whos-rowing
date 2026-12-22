@@ -133,7 +133,9 @@ func _build_eye(side: float, skin: Color) -> void:
 	add_child(eye)
 	var white: SurfaceTool = MeshKit.begin()
 	var size: float = _radii.x * 0.33
-	MeshKit.blob(white, Vector3.ZERO, Vector3(size, size * 1.12, 0.07), Color.WHITE)
+	MeshKit.blob(
+		white, Vector3.ZERO, Vector3(size, size * 1.12, 0.07), MeshKit.glossy(Color.WHITE, 0.8)
+	)
 	eye.add_child(MeshKit.instance(white, false))
 	var pupil: Node3D = Node3D.new()
 	var dark: SurfaceTool = MeshKit.begin()
@@ -141,7 +143,7 @@ func _build_eye(side: float, skin: Color) -> void:
 		dark,
 		Vector3(0.0, 0.0, -0.06),
 		Vector3(size * 0.58, size * 0.66, 0.035),
-		DARK,
+		MeshKit.glossy(DARK, 0.9),
 		Basis.IDENTITY,
 		10,
 		6

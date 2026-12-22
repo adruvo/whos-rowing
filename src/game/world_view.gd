@@ -4,7 +4,6 @@ extends Node3D
 ## the chase camera. It only reads; rules live in src/sim.
 
 const DOCK_TOP: float = 0.42
-const CRATE_ARC: float = 1.6
 const PLAYER_ARC: float = 0.9
 ## Upward speed at the lip of a waterfall, in meters per flight.
 const LIP_KICK: float = 4.6
@@ -13,6 +12,8 @@ const LOADING_GROUP: StringName = &"world_loading"
 ## A sunk boat goes this deep (m) over SINK_SECONDS, bow up, the crew still aboard.
 const SINK_DEPTH: float = 0.95
 const SINK_SECONDS: float = 1.6
+## An oar drips this long after a stroke.
+const DRIP_SECONDS: float = 0.9
 
 var scenery: RiverScenery = RiverScenery.new()
 var camera: RiverCamera = RiverCamera.new()
@@ -23,6 +24,7 @@ var air: RiverAir = RiverAir.new()
 var marks: LookMarks = LookMarks.new()
 var course: CourseLine = CourseLine.new()
 var hazards: RiverHazards = RiverHazards.new()
+var cargo: CargoView = CargoView.new()
 ## True when the boat has a lookout perch: standing at the bow sees through the fog.
 var perch: bool = false
 ## False on a wild river and the blind daily: no arrows on the water.
@@ -31,19 +33,20 @@ var arrows: bool = true
 var _river: River
 var _players: Array[CharacterModel] = []
 var _ducks: Array[CharacterModel] = []
-var _crates: Array[CrateModel] = []
 var _wisp: WispLight = WispLight.new()
 var _time: float = 0.0
 var _jolt: float = 0.0
 var _pitch: float = 0.0
 var _joy: float = 0.0
+## The bow lifts a little on every stroke.
+var _surge: float = 0.0
 ## 0 afloat, 1 sunk (only after a leg that ended with the boat sinking).
 var _sink: float = 0.0
-var _crate_height: PackedFloat32Array = PackedFloat32Array()
-var _crate_hops: Array[Hop] = []
 var _player_hops: Array[Hop] = []
 var _blades: PackedVector3Array = PackedVector3Array()
-var _shown_zones: PackedByteArray = PackedByteArray()
+var _wet: PackedVector3Array = PackedVector3Array()
+## Seconds since a seat's blade left the water, for the drops that run off it.
+var _blade_wet: PackedFloat32Array = PackedFloat32Array()
 ## The next leg and a new crew, built a piece per frame.
 var _loader: LegLoader = LegLoader.new()
 ## A leg nobody built ahead (the first one of a voyage) is built while the game holds a
@@ -65,10 +68,12 @@ func _ready() -> void:
 	camera.make_current()
 	add_child(boat_root)
 	boat_root.add_child(boat)
+	add_child(cargo)
 	add_child(effects)
 	add_child(marks)
 	add_child(course)
 	add_child(_wisp)
+	Events.setting_changed.connect(_on_setting_changed)
 
 
 ## Puts in the scenery built ahead of time for a leg. Without one the leg is built a piece
@@ -89,11 +94,11 @@ func setup_leg(river: River) -> void:
 	scenery.queue_free()
 	scenery = _loader.take()
 	scenery.visible = true
-	hazards.build(river, scenery.palette)
+	hazards.build(river)
 	air.setup(river, scenery.palette)
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
-	effects.setup(river, scenery.foam_material())
+	effects.setup(river)
 	camera.reset()
 
 
@@ -115,6 +120,11 @@ func is_loading() -> bool:
 func begin_loading() -> void:
 	_loading = true
 	add_to_group(LOADING_GROUP)
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == &"graphics" or key == &"":
+		air.apply_quality()
 
 
 func _exit_tree() -> void:
@@ -196,19 +206,7 @@ func _put_crew_in(
 
 
 func setup_crates(types: PackedByteArray) -> void:
-	for crate: CrateModel in _crates:
-		crate.queue_free()
-	_crates.clear()
-	_crate_height.resize(types.size())
-	_crate_height.fill(0.0)
-	for type: int in types:
-		var crate: CrateModel = CrateModel.new()
-		add_child(crate)
-		crate.build(type)
-		_crates.append(crate)
-	_crate_hops.clear()
-	for id: int in _crates.size():
-		_crate_hops.append(Hop.new())
+	cargo.setup(types)
 
 
 ## How loud the water is at the boat: 0 in calm water, 1 at a waterfall.
@@ -221,7 +219,7 @@ func wildness(snapshot: LegSnapshot) -> float:
 
 
 func crate_count() -> int:
-	return _crates.size()
+	return cargo.count()
 
 
 func sim_to_world(point: Vector2, lift: float = 0.0) -> Vector3:
@@ -231,6 +229,21 @@ func sim_to_world(point: Vector2, lift: float = 0.0) -> Vector3:
 ## Screen position of a sim point, for popups.
 func project(point: Vector2, lift: float = 1.5) -> Vector2:
 	return camera.unproject_position(sim_to_world(point, lift))
+
+
+## The part of the screen that boat and crew take.
+func crew_on_screen() -> Rect2:
+	var box: Rect2 = Rect2()
+	for corner: int in 8:
+		var local: Vector3 = Vector3(
+			-1.5 if corner & 1 else 1.5, 0.0 if corner & 2 else 2.2, -2.2 if corner & 4 else 3.3
+		)
+		var world: Vector3 = boat_root.to_global(local)
+		if camera.is_position_behind(world):
+			return Rect2()
+		var at: Vector2 = camera.unproject_position(world)
+		box = Rect2(at, Vector2.ZERO) if corner == 0 else box.expand(at)
+	return box
 
 
 func is_visible_point(point: Vector2) -> bool:
@@ -247,8 +260,15 @@ func splash(point: Vector2, size: float = 1.0) -> void:
 	effects.splash(sim_to_world(point, 0.1), size)
 
 
-func splash_at(world: Vector3, size: float) -> void:
-	effects.splash(world, size)
+## A blade digs in: the water flies the way the blade goes and the boat answers.
+func stroke(seat: int, forward: bool) -> void:
+	var way: Vector3 = boat_root.global_transform.basis.z * (1.0 if forward else -1.0)
+	effects.splash(boat.blade_position(seat), 0.5, way)
+	_surge = 1.0 if forward else -0.6
+	if seat < _ducks.size() and _ducks[seat].visible:
+		_ducks[seat].squash(0.2)
+	else:
+		squash_player(seat, 0.2)
 
 
 func chips(point: Vector2, size: float = 1.0) -> void:
@@ -271,11 +291,7 @@ func squash_crew(amount: float) -> void:
 func wobble_crew(amount: float) -> void:
 	for model: CharacterModel in _everyone():
 		model.wobble(amount)
-	if _shown_zones.is_empty():
-		return
-	for id: int in mini(_crates.size(), _shown_zones.size()):
-		if _shown_zones[id] == CrateState.Zone.DECK:
-			_crates[id].kick(0.12 + amount * 0.25)
+	cargo.jolt(0.12 + amount * 0.25)
 
 
 ## A duck got its stroke wrong.
@@ -294,14 +310,13 @@ func _everyone() -> Array[CharacterModel]:
 	return all
 
 
-func squash_player(slot: int) -> void:
+func squash_player(slot: int, amount: float = 0.35) -> void:
 	if slot >= 0 and slot < _players.size():
-		_players[slot].squash()
+		_players[slot].squash(amount)
 
 
 func squash_crate(id: int) -> void:
-	if id >= 0 and id < _crates.size():
-		_crates[id].kick()
+	cargo.kick(id)
 
 
 ## Somebody emptied a bucket: a splash beside the boat. who is a slot or seat + DUCK.
@@ -368,6 +383,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	if _river == null or _loading:
 		return
 	_time += delta
+	WaterShape.advance(delta)
 	_jolt = move_toward(_jolt, 0.0, delta * 2.5)
 	_prepare_next(snapshot)
 	_joy = maxf(_joy - delta, 0.0)
@@ -375,6 +391,8 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	_pose_boat(snapshot, calm, delta)
 	var mood: FaceModel.Mood = _crew_mood(snapshot)
 	_blades.clear()
+	_wet.clear()
+	_blade_wet.resize(snapshot.oar_phase.size())
 	for seat: int in snapshot.oar_phase.size():
 		var phase: int = snapshot.oar_phase[seat]
 		boat.pose_oar(
@@ -386,12 +404,16 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		)
 		if phase == OarSim.Phase.PULL or phase == OarSim.Phase.BRACE:
 			_blades.append(boat.blade_position(seat))
+			_blade_wet[seat] = 0.0
+		elif _blade_wet[seat] < DRIP_SECONDS:
+			_blade_wet[seat] += delta
+			_wet.append(boat.blade_position(seat))
 		if seat < _ducks.size():
 			_ducks[seat].visible = snapshot.oar_owner[seat] < 0
 			if _ducks[seat].visible:
 				_render_duck(snapshot, seat, CrewPose.seat_mood(mood, phase), delta)
 	_render_players(snapshot, mood, delta)
-	_render_crates(snapshot, delta)
+	cargo.render(_river, snapshot, boat_root, _players, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
 	hazards.update(snapshot.tick, delta, snapshot.boat_position.y)
@@ -405,7 +427,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		course.follow(_river, snapshot, LegSim.FOG_SIGHT if blind else INF, delta)
 	else:
 		course.hide()
-	effects.follow(snapshot, boat_root.position, _blades, delta)
+	effects.follow(snapshot, _blades, _wet, delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
 
 
@@ -446,9 +468,16 @@ func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta:
 
 
 func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
-	var bob: float = 0.0 if calm else sin(_time * 1.9) * 0.05
-	var at: Vector3 = sim_to_world(snapshot.boat_position, bob)
-	var pitch: float = 0.0 if calm else sin(_time * 1.1) * 0.012
+	# The hull rides the drawn waves: bow, stern and both sides feel the water under them.
+	var bow: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(0.0, 2.6)))
+	var stern: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(0.0, -2.6)))
+	var left: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(-1.2, 0.0)))
+	var right: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(1.2, 0.0)))
+	var at: Vector3 = sim_to_world(snapshot.boat_position, (bow + stern + left + right) * 0.25)
+	_surge = move_toward(_surge, 0.0, delta * 2.6)
+	var pitch: float = (bow - stern) / 5.2 * 0.8
+	if not calm:
+		pitch += sin(_surge * PI) * 0.028
 	if snapshot.air_ticks > 0:
 		var part: float = CrewPose.flight(snapshot)
 		var lip: float = RiverScenery.surface_height(_river, _lip_of(snapshot) - 2.0)
@@ -459,7 +488,7 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	# A racing shell rocks toward the side that pulled alone.
 	roll -= snapshot.roll * 0.3
 	if not calm:
-		roll += sin(_time * 1.3) * 0.025 + sin(_time * 31.0) * _jolt * 0.08
+		roll += (right - left) / 2.4 * 0.7 + sin(_time * 31.0) * _jolt * 0.08
 	var sinking: bool = (
 		snapshot.phase == LegSim.Phase.DONE and snapshot.outcome == LegResult.Outcome.SUNK
 	)
@@ -468,6 +497,8 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	at.y -= SINK_DEPTH * down
 	boat_root.position = at
 	boat_root.rotation = Vector3(_pitch + 0.2 * down, -snapshot.boat_heading, roll + 0.22 * down)
+	var hull: float = 0.0 if snapshot.air_ticks > 0 else 1.0 - down
+	WaterShape.tell(at, snapshot.boat_heading, hull)
 
 
 ## The waterfall the boat is flying off.
@@ -499,7 +530,8 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 		var target: Vector3
 		var yaw: float = -snapshot.boat_heading - snapshot.player_facing[slot]
 		if state == CrewMember.State.SWIMMING:
-			target = sim_to_world(snapshot.boat_position + local, 0.0)
+			var afloat: Vector2 = snapshot.boat_position + local
+			target = sim_to_world(afloat, WaterShape.height(_river, afloat))
 		else:
 			var height: float = BoatModel.DECK_Y
 			if local.x < -BoatSpec.HALF_WIDTH - 0.1 and snapshot.phase == LegSim.Phase.DOCK:
@@ -539,60 +571,3 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 		model.finish_pose(delta)
 		if snapshot.air_ticks > 0:
 			model.look_toward(camera.global_position)
-
-
-func _render_crates(snapshot: LegSnapshot, delta: float) -> void:
-	_shown_zones = snapshot.crate_zone
-	for id: int in mini(_crates.size(), snapshot.crate_zone.size()):
-		var crate: CrateModel = _crates[id]
-		var zone: int = snapshot.crate_zone[id]
-		crate.visible = zone != CrateState.Zone.LOST
-		if not crate.visible:
-			continue
-		crate.animate(delta, snapshot.crate_stress[id], snapshot.crate_condition[id])
-		var last: Vector3 = crate.position
-		var local: Vector2 = snapshot.crate_position[id]
-		match zone:
-			CrateState.Zone.DOCK:
-				# Crates left behind stay on the dock, they do not sail along.
-				var moored: Vector2 = LegSim.dock_position(_river) + local
-				crate.position = Vector3(moored.x, DOCK_TOP, -moored.y)
-				crate.rotation = Vector3.ZERO
-				_crate_height[id] = 0.0
-			CrateState.Zone.DECK:
-				var level: float = float(snapshot.crate_level[id]) * CrateModel.SIZE
-				_crate_height[id] = move_toward(_crate_height[id], level, delta * 5.0)
-				var height: float = BoatModel.DECK_Y + 0.04 + _crate_height[id]
-				height += CrewPose.float_up(snapshot, id, 1.1 + level * 0.6)
-				crate.position = boat_root.to_global(Vector3(local.x, height, -local.y))
-				crate.rotation = boat_root.rotation
-				if snapshot.air_ticks > 0:
-					var tumble: float = CrewPose.float_up(snapshot, id + 3, 0.5)
-					crate.rotation += Vector3(tumble, 0.0, -tumble * sin(float(id) * 2.0))
-			CrateState.Zone.HELD:
-				var holder: int = _holder_of(snapshot, id)
-				if holder >= 0 and holder < _players.size():
-					var lift: float = 2.02
-					if snapshot.player_state[holder] == CrewMember.State.SWIMMING:
-						lift = 0.5
-					crate.position = _players[holder].position + Vector3(0.0, lift, 0.0)
-					crate.rotation = Vector3(
-						0.0, _players[holder].rotation.y, sin(_time * 9.0) * 0.06
-					)
-			CrateState.Zone.WATER:
-				var bob: float = sin(_time * 2.4 + float(id)) * 0.08 - 0.42
-				crate.position = sim_to_world(snapshot.boat_position + local, bob)
-				crate.rotation = Vector3(
-					sin(_time * 1.7 + float(id)) * 0.2, float(id) * 1.3 + _time * 0.3, 0.25
-				)
-		var hop: Hop = _crate_hops[id]
-		crate.position = hop.move(zone, last, crate.position, CRATE_ARC, delta)
-		if hop.is_flying() and zone == CrateState.Zone.WATER:
-			crate.rotation += Vector3(hop.left * 9.0, 0.0, hop.left * 7.0)
-
-
-func _holder_of(snapshot: LegSnapshot, id: int) -> int:
-	for slot: int in snapshot.player_held.size():
-		if snapshot.player_held[slot] == id:
-			return slot
-	return -1

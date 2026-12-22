@@ -13,6 +13,7 @@ const FLOUR: Color = Color("f4ecd8")
 const FLOUR_WET: Color = Color("a89a7c")
 const HEN: Color = Color("f7f1e8")
 const COMB: Color = Color("e4372e")
+const PAPERS: PackedColorArray = [Color("e4372e"), Color("3d8fd1"), Color("ffd23f")]
 const BEAK: Color = Color("ffb02e")
 
 var _nature: int = CrateDefs.Nature.PLAIN
@@ -84,6 +85,203 @@ func animate(stress: float, delta: float) -> void:
 			var flap: float = stress * stress
 			_part.position.y = absf(sin(_time * 18.0)) * flap * 0.18
 			_part.rotation.y = sin(_time * 5.0) * (0.15 + flap * 0.6)
+
+
+## What sticks out of an ordinary crate, so the load is told apart without reading.
+func _goods(tool: SurfaceTool, id: String) -> bool:
+	match id:
+		"ducks":
+			for duck: int in 3:
+				var at: Vector3 = Vector3(
+					-0.2 + 0.2 * float(duck), TOP + 0.08, 0.12 * float(duck % 2) - 0.04
+				)
+				var yellow: Color = MeshKit.glossy(Color("ffcf24"), 0.7)
+				MeshKit.blob(tool, at, Vector3(0.11, 0.1, 0.14), yellow, Basis(), 12, 8)
+				MeshKit.blob(
+					tool, at + Vector3(0.0, 0.15, 0.06), Vector3.ONE * 0.085, yellow, Basis(), 12, 8
+				)
+				MeshKit.blob(
+					tool, at + Vector3(0.0, 0.14, 0.15), Vector3(0.05, 0.02, 0.05), Color("ff8a2b")
+				)
+				for side: float in [-1.0, 1.0]:
+					MeshKit.blob(
+						tool,
+						at + Vector3(side * 0.04, 0.18, 0.13),
+						Vector3.ONE * 0.015,
+						Color("20222e")
+					)
+		"china":
+			var white: Color = MeshKit.glossy(Color("f7f7fb"), 0.85)
+			var blue: Color = MeshKit.glossy(Color("3b6fc4"), 0.85)
+			for plate: int in 4:
+				MeshKit.prism(
+					tool,
+					Vector3(-0.15, TOP + 0.035 * float(plate), 0.1),
+					0.12,
+					0.17,
+					0.03,
+					16,
+					white if plate % 2 == 0 else blue
+				)
+			MeshKit.blob(
+				tool,
+				Vector3(0.14, TOP + 0.13, -0.06),
+				Vector3(0.16, 0.14, 0.16),
+				white,
+				Basis(),
+				16,
+				10
+			)
+			MeshKit.prism(tool, Vector3(0.14, TOP + 0.1, -0.06), 0.163, 0.163, 0.04, 16, blue)
+			MeshKit.blob(tool, Vector3(0.14, TOP + 0.29, -0.06), Vector3.ONE * 0.035, blue)
+			MeshKit.prism_along(
+				tool,
+				Vector3(0.24, TOP + 0.1, 0.02),
+				Basis(Vector3.BACK, -0.9),
+				Vector2(0.04, 0.025),
+				0.17,
+				white
+			)
+		"anvils":
+			var iron: Color = MeshKit.glossy(Color("4a525c"), 0.6)
+			MeshKit.box(tool, Vector3(0.0, TOP + 0.05, 0.0), Vector3(0.36, 0.1, 0.24), iron)
+			MeshKit.box(tool, Vector3(0.0, TOP + 0.15, 0.0), Vector3(0.18, 0.12, 0.16), iron)
+			MeshKit.box(tool, Vector3(-0.03, TOP + 0.26, 0.0), Vector3(0.42, 0.13, 0.22), iron)
+			MeshKit.prism_along(
+				tool,
+				Vector3(0.17, TOP + 0.27, 0.0),
+				Basis(Vector3.BACK, -PI * 0.5),
+				Vector2(0.09, 0.015),
+				0.24,
+				iron
+			)
+		"socks":
+			var knit: PackedColorArray = [
+				Color("e4572e"), Color("4cc9f0"), Color("ffd23f"), Color("9b6bf2")
+			]
+			for sock: int in 4:
+				var at: Vector3 = Vector3(
+					-0.27 + 0.18 * float(sock), TOP, 0.24 if sock % 2 == 0 else 0.3
+				)
+				MeshKit.blob(
+					tool,
+					at + Vector3(0.0, -0.08, 0.1),
+					Vector3(0.07, 0.15, 0.05),
+					knit[sock],
+					Basis(),
+					9,
+					6
+				)
+				MeshKit.blob(
+					tool,
+					at + Vector3(0.0, -0.2, 0.15),
+					Vector3(0.065, 0.06, 0.1),
+					knit[sock].darkened(0.1),
+					Basis(),
+					9,
+					6
+				)
+				MeshKit.blob(
+					tool,
+					Vector3(at.x * 0.8, TOP + 0.03, -0.08 * float(sock % 3)),
+					Vector3(0.16, 0.09, 0.15),
+					knit[(sock + 1) % 4],
+					Basis(),
+					9,
+					6
+				)
+		"pickles":
+			for jar: int in 3:
+				var at: Vector3 = Vector3(
+					-0.2 + 0.2 * float(jar), TOP, 0.13 * float(jar % 2) - 0.06
+				)
+				MeshKit.prism(tool, at, 0.1, 0.1, 0.2, 14, MeshKit.glossy(Color("8fbf4a"), 0.85))
+				MeshKit.prism(
+					tool,
+					at + Vector3(0.0, 0.2, 0.0),
+					0.11,
+					0.105,
+					0.05,
+					14,
+					MeshKit.glossy(Color("d8463a"), 0.4)
+				)
+				MeshKit.blob(
+					tool, at + Vector3(0.0, 0.1, 0.085), Vector3(0.03, 0.08, 0.03), Color("4f7f2a")
+				)
+		"fireworks":
+			for rocket: int in 5:
+				var turn: float = float(rocket) * 2.4
+				var at: Vector3 = Vector3(cos(turn) * 0.17, TOP - 0.04, sin(turn) * 0.17)
+				var tilt: Basis = (
+					Basis(Vector3.BACK, -at.x * 0.9) * Basis(Vector3.RIGHT, at.z * 0.9)
+				)
+				var paper: Color = PAPERS[rocket % 3]
+				MeshKit.prism_along(tool, at, tilt, Vector2(0.055, 0.055), 0.28, paper)
+				MeshKit.prism_along(
+					tool,
+					at + tilt * Vector3(0.0, 0.28, 0.0),
+					tilt,
+					Vector2(0.08, 0.005),
+					0.13,
+					Color("fff6e0")
+				)
+		"bees":
+			for ring: int in 4:
+				var wide: float = 0.13 + 0.12 * sin(1.0 + float(ring) * 0.72)
+				MeshKit.blob(
+					tool,
+					Vector3(0.0, TOP + 0.07 + 0.1 * float(ring), 0.0),
+					Vector3(wide, 0.075, wide),
+					Color("e3b04b").darkened(0.08 * float(ring % 2)),
+					Basis(),
+					14,
+					7
+				)
+			MeshKit.blob(
+				tool, Vector3(0.0, TOP + 0.13, 0.235), Vector3(0.05, 0.05, 0.02), Color("2b2118")
+			)
+			for bee: int in 3:
+				var turn: float = float(bee) * 2.1 + 0.6
+				var at: Vector3 = Vector3(
+					cos(turn) * 0.33, TOP + 0.24 + 0.09 * float(bee), sin(turn) * 0.33
+				)
+				MeshKit.blob(tool, at, Vector3(0.05, 0.035, 0.035), Color("ffc93c"), Basis(), 8, 5)
+				MeshKit.blob(
+					tool,
+					at + Vector3(0.0, 0.035, 0.0),
+					Vector3(0.02, 0.02, 0.055),
+					Color("eef6fb"),
+					Basis(),
+					6,
+					4
+				)
+		"soup":
+			var steel: Color = MeshKit.glossy(Color("aeb8c2"), 0.8)
+			MeshKit.prism(tool, Vector3(0.0, TOP, 0.0), 0.25, 0.26, 0.2, 18, steel)
+			MeshKit.prism(
+				tool,
+				Vector3(0.0, TOP + 0.185, 0.0),
+				0.235,
+				0.235,
+				0.02,
+				18,
+				MeshKit.glossy(Color("e8803a"), 0.8)
+			)
+			MeshKit.prism_along(
+				tool,
+				Vector3(0.06, TOP + 0.12, 0.0),
+				Basis(Vector3.BACK, -0.6),
+				Vector2(0.022, 0.022),
+				0.42,
+				Color("8a5a34")
+			)
+			for side: float in [-1.0, 1.0]:
+				MeshKit.box(
+					tool, Vector3(side * 0.3, TOP + 0.13, 0.0), Vector3(0.1, 0.03, 0.12), steel
+				)
+		_:
+			return false
+	return true
 
 
 func _goat(tool: SurfaceTool) -> void:

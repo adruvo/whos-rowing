@@ -39,7 +39,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
 			Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
 			Audio.stroke(event.who % 2)
-			world.splash_at(world.blade_position(event.who), 0.42)
+			world.stroke(event.who, event.value > 0.0)
 		SimEvent.Type.SYNC:
 			Audio.play_sfx(&"sync", 0.04)
 			var text: String = hud.tr("POP_SYNC")

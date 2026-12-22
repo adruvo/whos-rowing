@@ -24,6 +24,8 @@ const DUCK_HEAD_Y: float = 0.98
 const SHOULDER: Vector3 = Vector3(0.3, 0.72, 0.0)
 const ARM: float = 0.44
 const SIZE: float = 1.18
+## A swimmer dries in this time.
+const DRY_SECONDS: float = 8.0
 const SPRING: float = 190.0
 const DAMPING: float = 11.0
 
@@ -47,6 +49,9 @@ var _signal: float = 0.0
 var _signal_way: Vector3 = Vector3.UP
 ## Side to side rocking after a knock, dies away by itself.
 var _wobble: float = 0.0
+## 1 dripping, 0 dry.
+var _wet: float = 0.0
+var _wet_paint: ShaderMaterial
 ## Little stars that circle the head of somebody who was knocked out.
 var _stars: Node3D
 
@@ -79,7 +84,9 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 	var skull: SurfaceTool = MeshKit.begin()
 	if duck:
 		_duck_body(torso)
-		MeshKit.blob(skull, Vector3.ZERO, DUCK_HEAD, DUCK_COLOR)
+		MeshKit.blob(
+			skull, Vector3.ZERO, DUCK_HEAD, MeshKit.glossy(DUCK_COLOR, 0.55), Basis(), 22, 14
+		)
 		HatModel.add_mood(skull, mood, Vector3(0.0, DUCK_HEAD.y, 0.0))
 	else:
 		_person_body(torso, shirt)
@@ -149,6 +156,7 @@ func pose(
 	_spring(delta)
 	_wobble = move_toward(_wobble, 0.0, delta * 1.6)
 	_show_stars(stunned, delta)
+	_soak(state == CrewMember.State.SWIMMING, delta)
 	var wave: float = sin(_time * 12.0)
 	var lean: float = 0.0
 	var arms: float = -0.25
@@ -158,7 +166,7 @@ func pose(
 	var panic: bool = feels == FaceModel.Mood.PANIC
 	match state:
 		CrewMember.State.SEATED:
-			lean = stroke * 0.34
+			lean = stroke * 0.42
 			lift = -0.26
 		CrewMember.State.STANDING:
 			lift = absf(wave) * 0.1 if moving else 0.0
@@ -271,6 +279,21 @@ func finish_pose(delta: float) -> void:
 	)
 
 
+## Out of the water a swimmer stays dark and shiny for a while and then dries.
+func _soak(swims: bool, delta: float) -> void:
+	var before: float = _wet
+	_wet = 1.0 if swims else move_toward(_wet, 0.0, delta / DRY_SECONDS)
+	if _wet == before:
+		return
+	if _wet_paint == null:
+		_wet_paint = MeshKit.solid().duplicate()
+	_wet_paint.set_shader_parameter("wet", _wet)
+	if (before > 0.0) == (_wet > 0.0):
+		return
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_override = _wet_paint if _wet > 0.0 else null
+
+
 func _show_stars(stunned: bool, delta: float) -> void:
 	if not stunned:
 		if _stars != null:
@@ -356,7 +379,7 @@ func _person_body(tool: SurfaceTool, shirt: Color) -> void:
 
 
 func _person_head(tool: SurfaceTool, skin: Color, hat: String) -> void:
-	MeshKit.blob(tool, Vector3.ZERO, HEAD, skin)
+	MeshKit.blob(tool, Vector3.ZERO, HEAD, MeshKit.glossy(skin, 0.18), Basis(), 22, 14)
 	for side: float in [-1.0, 1.0]:
 		MeshKit.blob(
 			tool, Vector3(side * 0.42, -0.02, 0.03), Vector3(0.08, 0.11, 0.07), skin.darkened(0.08)
@@ -383,7 +406,15 @@ func _person_head(tool: SurfaceTool, skin: Color, hat: String) -> void:
 
 
 func _duck_body(tool: SurfaceTool) -> void:
-	MeshKit.blob(tool, Vector3(0.0, 0.4, 0.08), Vector3(0.46, 0.36, 0.5), DUCK_COLOR)
+	MeshKit.blob(
+		tool,
+		Vector3(0.0, 0.4, 0.08),
+		Vector3(0.46, 0.36, 0.5),
+		MeshKit.glossy(DUCK_COLOR, 0.55),
+		Basis(),
+		22,
+		14
+	)
 	MeshKit.blob(
 		tool,
 		Vector3(0.0, 0.62, 0.55),
