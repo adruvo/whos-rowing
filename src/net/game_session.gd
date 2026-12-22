@@ -19,8 +19,6 @@ static var difficulty: int = DifficultyDefs.Level.NORMAL
 static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
 static var pending_state: Dictionary = {}
-## A platform lobby to join as soon as the main menu opens (invite accepted in a game).
-static var pending_invite: String = ""
 ## Names of crew members whose calls and voice are not played here, until the crew parts.
 static var muted: Dictionary[String, bool] = {}
 

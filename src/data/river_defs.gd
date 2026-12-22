@@ -195,6 +195,12 @@ static func index_of(id: String) -> int:
 	return IDS.find(id)
 
 
+## River index of a saved voyage, -1 when this build does not know the river.
+static func saved_in(voyage: Dictionary) -> int:
+	var raw: Variant = voyage.get("river", "")
+	return index_of(str(raw)) if raw is String else -1
+
+
 ## Frost in the air: whoever sits still shivers.
 static func is_frosty(river: int) -> bool:
 	return river == index_of("floes")

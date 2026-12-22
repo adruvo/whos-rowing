@@ -398,11 +398,7 @@ static func can_resume(data: Dictionary, full_game: bool) -> bool:
 
 ## River index of a saved voyage, -1 when this build does not know the river.
 static func saved_river(data: Dictionary) -> int:
-	var raw: Variant = data.get("river", "")
-	if raw is String:
-		var id: String = raw
-		return RiverDefs.index_of(id)
-	return -1
+	return RiverDefs.saved_in(data)
 
 
 ## Adds counters to the tally. Keys in AchievementDefs.MAX_STATS keep the highest value.

@@ -550,7 +550,7 @@ func _on_net_closed(reason: String) -> void:
 
 ## A friend's invite was accepted while this game runs: leave it and go there.
 func _on_invite(id: String) -> void:
-	GameSession.pending_invite = id
+	PlatformLobby.pending_invite = id
 	leave_to_menu()
 
 

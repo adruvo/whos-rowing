@@ -2,8 +2,6 @@ extends Control
 ## Main menu over the live river: row solo, continue a voyage, play with friends, pick a
 ## hat and a river, settings, quit. Works with keyboard, gamepad, mouse and touch.
 
-const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
-
 ## The invite the game was started with is followed once, not after every voyage.
 static var _launch_invite_used: bool = false
 
@@ -11,6 +9,7 @@ var _hat_ids: PackedStringArray = PackedStringArray()
 var _river: int = 0
 var _daily: Button
 var _logbook: Button
+var _rooms: MenuDoors
 
 @onready var _content: MarginContainer = %Content
 @onready var _continue: Button = %Continue
@@ -42,9 +41,12 @@ func _ready() -> void:
 	_build_extra_buttons()
 	_build_rejoin()
 	_refresh_best_score()
-	_continue.visible = VoyageSim.can_resume(
-		SaveProfile.voyage(Save.data), Platform.entitlements.is_full_game()
-	)
+	# The rules take long to load, so a broken save is found when they are there (_check_save).
+	var saved: int = RiverDefs.saved_in(SaveProfile.voyage(Save.data))
+	var full: bool = Platform.entitlements.is_full_game()
+	_continue.visible = saved >= 0 and (full or RiverDefs.is_in_demo(saved))
+	if _continue.visible:
+		_backdrop.rooms_ready.connect(_check_save)
 	# One yellow button: the thing the player most likely wants.
 	_play.theme_type_variation = &"" if _continue.visible else &"PrimaryButton"
 	UiOverlay.focus(_continue if _continue.visible else _play)
@@ -52,8 +54,8 @@ func _ready() -> void:
 	Audio.music.play(MusicBook.MENU)
 	var lobby: PlatformLobby = Platform.backend.lobby()
 	lobby.invite_accepted.connect(_on_invite)
-	var from_launch: String = GameSession.pending_invite
-	GameSession.pending_invite = ""
+	var from_launch: String = PlatformLobby.pending_invite
+	PlatformLobby.pending_invite = ""
 	if from_launch.is_empty() and not _launch_invite_used:
 		_launch_invite_used = true
 		from_launch = lobby.launch_lobby_id()
@@ -85,12 +87,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Opens the crew screen. invite: a platform lobby id to join right away.
-func open_lobby(invite: String = "") -> LobbyScreen:
-	var screen: LobbyScreen = LobbyScreen.new()
-	screen.river = _river
-	screen.invite = invite
-	UiOverlay.open(_content, screen, self)
-	return screen
+func open_lobby(invite: String = "") -> void:
+	UiOverlay.open(_content, _doors().lobby_screen(_river, invite, {}), self)
+
+
+func _doors() -> MenuDoors:
+	if _rooms == null:
+		_rooms = MenuDoors.open()
+	return _rooms
 
 
 func _is_blocked() -> bool:
@@ -181,7 +185,7 @@ func _on_credits() -> void:
 ## After a crash or a lost connection the way back to the crew is one press.
 func _build_rejoin() -> void:
 	var crew: Dictionary = SaveProfile.last_crew(Save.data)
-	if VoyageState.text(crew, "kind").is_empty():
+	if str(crew.get("kind", "")).is_empty():
 		return
 	var button: Button = Button.new()
 	button.name = "Rejoin"
@@ -192,10 +196,7 @@ func _build_rejoin() -> void:
 
 
 func _on_rejoin(crew: Dictionary) -> void:
-	var screen: LobbyScreen = LobbyScreen.new()
-	screen.river = _river
-	screen.rejoin = crew
-	UiOverlay.open(_content, screen, self)
+	UiOverlay.open(_content, _doors().lobby_screen(_river, "", crew), self)
 
 
 func _option(title: String, names: PackedStringArray, current: int) -> OptionCycle:
@@ -229,50 +230,54 @@ func _on_hat(index: int) -> void:
 	_backdrop.set_hat(_hat_ids[index])
 
 
+## Takes the button away when the saved voyage cannot be read.
+func _check_save() -> void:
+	if _continue.visible and not _doors().can_continue():
+		_play.theme_type_variation = &"PrimaryButton"
+		if _continue.has_focus():
+			UiOverlay.focus(_play)
+		_continue.visible = false
+
+
 func _on_continue() -> void:
+	_check_save()
+	if not _continue.visible:
+		return
 	Audio.play_ui(&"ui_confirm")
-	var saved: Dictionary = SaveProfile.voyage(Save.data)
-	GameSession.start_solo(maxi(VoyageSim.saved_river(saved), 0), saved)
-	SceneRouter.go_to_game()
+	_doors().continue_voyage()
 
 
 func _on_play() -> void:
 	# The very first voyage starts at once: nothing to choose yet, and the river teaches.
 	if SaveProfile.runs(Save.data) == 0:
 		Audio.play_ui(&"ui_confirm")
-		GameSession.start_solo(_river)
-		GameSession.choose(0, DifficultyDefs.Level.NORMAL)
-		SceneRouter.go_to_game()
+		_doors().first_voyage(_river)
 		return
-	var screen: VoyageScreen = VoyageScreen.new()
-	screen.river = _river
-	UiOverlay.open(_content, screen, self)
+	UiOverlay.open(_content, _doors().voyage_screen(_river), self)
 
 
 func _on_daily() -> void:
-	UiOverlay.open(_content, DailyScreen.new(), self)
+	UiOverlay.open(_content, _doors().daily_screen(), self)
 
 
 func _on_logbook() -> void:
-	UiOverlay.open(_content, LogbookScreen.new(), self)
+	UiOverlay.open(_content, _doors().logbook_screen(), self)
 
 
 ## An invite counts wherever the player is: on the crew screen, in the settings, anywhere.
 func _on_invite(id: String) -> void:
 	var screen: Node = find_child("LobbyScreen", false, false)
-	if screen is LobbyScreen:
-		var lobby: LobbyScreen = screen
-		lobby.follow_invite(id)
+	if screen != null:
+		_doors().follow_invite(screen, id)
 	elif _is_blocked():
-		GameSession.pending_invite = id
+		PlatformLobby.pending_invite = id
 		SceneRouter.go_to_menu()
 	else:
 		open_lobby(id)
 
 
 func _on_settings() -> void:
-	var screen: Control = SETTINGS_SCENE.instantiate()
-	UiOverlay.open(_content, screen, self)
+	UiOverlay.open(_content, _doors().settings_screen(), self)
 
 
 func _on_quit() -> void:

@@ -32,6 +32,9 @@ const ACCESS_NAMES: PackedStringArray = ["invite", "friends", "public"]
 ## Launch argument Steam adds when the game is started from an invite.
 const LAUNCH_ARGUMENT: String = "+connect_lobby"
 
+## A lobby to join as soon as the main menu opens (invite accepted in a game).
+static var pending_invite: String = ""
+
 
 func is_available() -> bool:
 	return false
