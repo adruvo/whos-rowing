@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, alpha_to_coverage;
 // Trees, bushes, grass and reeds: cards with leaves from an atlas around a dark core. The
 // normals point out of the crown, so many cards are lit like one round, soft shape.
 // UV2.x: 0 bark, 0.5 the core, 1 a card. UV2.y: how far it swings in the wind, for bark how
@@ -13,6 +13,12 @@ uniform sampler2D grain_map : repeat_enable, filter_linear_mipmap;
 uniform vec3 bark : source_color = vec3(0.33, 0.22, 0.15);
 uniform float snow = 0.0;
 uniform float wind = 1.0;
+
+// Compatibility only: the core against its paint, the darkest a leaf gets, and how much of its
+// own color it gives back in the shade.
+const float CORE_LIFT = 4.5;
+const float LEAF_FLOOR = 0.7;
+const float SHADE_LIFT = 0.85;
 
 varying vec3 out_way;
 varying vec3 place;
@@ -34,6 +40,12 @@ void fragment() {
 	vec3 n = normalize(out_way);
 	vec3 tint = to_linear(COLOR.rgb);
 	vec3 color;
+	// Bark and core are solid. It has to be said: with alpha to coverage a part of the mesh that
+	// sets no alpha comes out half transparent.
+	ALPHA = 1.0;
+	ALPHA_SCISSOR_THRESHOLD = 0.0;
+	ALPHA_ANTIALIASING_EDGE = 0.0;
+	ALPHA_TEXTURE_COORDINATE = UV;
 	if (UV2.x < 0.25) {
 		float rough = texture(grain_map, vec2(UV.x * 0.6, UV.y * 0.12).yx).b;
 		color = mix(bark, vec3(0.78, 0.76, 0.70), UV2.y);
@@ -47,6 +59,9 @@ void fragment() {
 		// Far away the mipmaps eat the leaves: the edge moves with the distance.
 		ALPHA = leaf.a;
 		ALPHA_SCISSOR_THRESHOLD = mix(0.45, 0.22, smoothstep(12.0, 60.0, -VERTEX.z));
+		// On top of the threshold, not instead of it.
+		ALPHA_ANTIALIASING_EDGE = 0.12;
+		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(leaf_map, 0));
 		color = tint * leaf.r * leaf.r * 3.3;
 	}
 	if (snow > 0.0) {
@@ -60,4 +75,17 @@ void fragment() {
 	BACKLIGHT = UV2.x > 0.25 ? color * 0.35 : vec3(0.0);
 	float brim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = rim_tint.rgb * color * brim * 0.35 * smoothstep(-0.3, 0.6, n.y);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// No backlight and no soft toe of the tone curve here: the side in the shade and the core
+	// went black and the greens burned. The darkest paint is lifted, some light comes from the
+	// leaf itself, and there is a little less color in it.
+	if (UV2.x > 0.25 && snow <= 0.0) {
+		color = UV2.x < 0.75 ? tint * CORE_LIFT : max(color, tint * LEAF_FLOOR);
+	}
+	if (UV2.x > 0.25) {
+		color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))), 0.22);
+		ALBEDO = calm(color);
+		EMISSION += color * SHADE_LIFT + vec3(0.004, 0.010, 0.010);
+	}
+#endif
 }

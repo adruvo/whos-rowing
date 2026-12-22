@@ -266,7 +266,9 @@ func _apply_graphics() -> void:
 	Look.set_level(Look.level_for(data.graphics, RenderingServer.get_video_adapter_type()))
 	var root: Window = get_tree().root
 	root.msaa_3d = Viewport.MSAA_DISABLED if Look.is_low() else Viewport.MSAA_4X
-	if Look.level == Look.Level.MEDIUM:
+	var plain: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	# Compatibility has nothing else against jagged edges, and there it is cheap.
+	if Look.level == Look.Level.MEDIUM or (plain and Look.is_low()):
 		root.msaa_3d = Viewport.MSAA_2X
 	var deck: bool = Look.is_deck(
 		OS.get_environment("SteamDeck"), RenderingServer.get_video_adapter_name()
