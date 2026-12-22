@@ -43,7 +43,9 @@ tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]  
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\look.cmd [WxH] [0,1,5|seq|panels]  same moments on each river for before and after
-tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]  frame time of the busiest leg, sim cost per tick
+tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0] [--census]  frame time of the busiest leg, triangles by kind, sim cost
+tools\build_icon.cmd                 app icon from tools\icon_art.gd
+tools\build_splash.cmd               pictures of the start, taken from the menu river
 tools\music_export.cmd [theme]       WAV files, spectrograms and numbers in out\music
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
@@ -109,6 +111,9 @@ tools\export.cmd [demo]              release builds in build\
 - The renderer is Forward+ with a fallback to Compatibility. Check a changed shader in both
   (`--rendering-method gl_compatibility`). A uniform must not share its name with a local of an include.
 - `WaterShape.wave` and `wave()` in `look.gdshaderinc` are one formula in two places.
+- A world shader writes `ALBEDO = calm(...)`: Compatibility burns pale colors out otherwise.
+- The engine logo must never be seen: keep `config/icon`, `boot_splash/image` and `modify_resources` in
+  every Windows preset (`test/unit/app_icon_test.gd`).
 - `MeshKit` needs `vertex_color_is_srgb` and correct winding: without the first the
   palette looks washed out, with the wrong winding faces are lit from behind.
 - `Array.sort_custom` is not stable: give equal elements a tie breaker.

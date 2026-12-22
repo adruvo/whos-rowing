@@ -134,6 +134,13 @@ tools\look.cmd 1920x1080 crew                    faces, strokes, falls, wet and 
 
 Add `--quality=0` for the low graphics level.
 
+The funny moments: a bad crew rows the last leg, and every fall, knock, lost crate or landing is taken
+frame by frame (`tools/moments.gd`):
+
+```
+godot --path . --resolution 1280x720 -- --moments=3 --leg=3
+```
+
 The late game and the demo, as a veteran and as a demo player see them:
 
 ```
@@ -218,6 +225,10 @@ what it receives (`NetConditions`). Each writes `out/<role>/track.csv`;
 - the boat on a guest's screen is within a tolerance of the host's at the same wall clock
   moment. The tolerance grows with the round trip and with the speed of the run.
 
+When a limit is close, `net_compare.gd` prints where the worst moment was and the longest frame of both
+processes before it. At `--speed=4` a frame of 65 ms is a quarter of a second of game time, so a busy
+PC can break the limit of the boat by itself: repeat the seed at speed 1 before looking for a drift.
+
 The dice of the bad line are seeded: `--dice=N` after the other arguments of a process gives the same
 kind of losses again, and every log ends with the snapshots its line lost. That is how the lost end
 of a leg was found (dice 6 at 2 % loss); `test/integration/crew_end_test.gd` loses every loose packet
@@ -273,12 +284,13 @@ Numbers of 0.9.6 are in `docs/plan.md`.
 ## Performance bench
 
 ```
-tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]
+tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0] [--census]
 ```
 
 `tools/bench.gd` opens the last leg of the hardest river with every add-on bought, rows
 it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame time,
-the renderer, `Performance` monitors, triangles, video memory and the cost of one sim tick. Measured numbers are kept in
+the renderer, `Performance` monitors, triangles, video memory and the cost of one sim tick. `--census` lists
+the triangles in front of the camera by kind of thing. Measured numbers are kept in
 [plan.md](plan.md).
 
 ```

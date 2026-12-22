@@ -43,6 +43,80 @@ Milestones:
    0.9.7 is a pad-only evening at Steam Deck size, a Slovak pass and the first launch of a new player.
    0.10.0 is the look: a new renderer, water, light, banks, splashes, crew, crates and panels.
    0.11.0 is the crew with real arms and faces, falls, gorges, and an end of a leg that always arrives.
+   0.12.0 is broken rock, weak hardware, a fast start, an own icon and mishaps worth watching.
+
+## Done in the third look round (0.12.0)
+
+Protocol 9 (see 1), no save change, no change of rules or balance: a bot rows the same course as in 0.11.0 to
+the centimeter. Compared with 0.11.0 at the same moments on every river, at 1920x1080 and 1280x800.
+
+1. **Is the boat of a guest drifting? No, but the playback could trail.** Seed 16 (120 ms, 20 ms, 2 %)
+   with 14 burning threads beside it: at speed 4 the boat was 2.7 to 3.2 m off (2.40 m allowed), in real
+   time with the same load and frames of 120 to 280 ms it stayed within 1.91 m. A frame of 70 ms is 8
+   ticks at speed 4, and snapshots of the same tick were always equal, so the first failures were the busy
+   PC. Seed 18 showed something else under load, 6.1 m: the snapshots were there and the guest showed a
+   moment 19 ticks older than it should. A machine that loses time in long frames sees the host run
+   faster than its own clock, and the average that places the playback followed too slowly.
+   `SnapshotBuffer` now follows an early packet at once and plays off what has piled up. No limit was
+   changed. Under the same load seed 18 is 2.9 m off at speed 4 now
+   instead of 6.1 m; speed 4 on a busy PC still fails the check now and then, real time does not.
+   **Twenty seeds in a row at 2 % loss in real time: 20 of 20, 1.35 m at worst**, with frames of up to
+   425 ms on the way, because pictures were taken on the same PC.
+   The run of 20 seeds found a real one on the way (seed 8): the second click of a guest on the pay slip
+   arrived when the boatyard was open and counted as "done" there, so the yard closed before a guest had
+   seen it. READY now says which panel it was for, that is protocol 9.
+2. **Gorges** are broken rock instead of masonry: beds of uneven thickness, faults, gullies, worn soft
+   layers, blocks that fell. The gorge of Mellow Creek is a grass valley with a few outcrops.
+3. **Weak hardware**: "Automatic" takes low for everything that is not a card of its own, a Steam Deck gets
+   low at full resolution. Things come in pieces that are culled, trees change to a light mesh, small
+   round things lost corners nobody saw. Triangles on low per river, 1280x800, before and after:
+   
+   | River | Triangles, thousand | GPU time, ms |
+   | --- | --- | --- |
+   | Mellow Creek | 841 to 428 | 0.85 to 0.58 |
+   | Murmur Marsh | 796 to 385 | 0.89 to 0.70 |
+   | Gravel Gorge | 838 to 430 | 0.84 to 0.59 |
+   | Thunder Falls | 823 to 414 | 0.86 to 0.63 |
+   | Icebell Inlet | 660 to 386 | 0.74 to 0.56 |
+   | Corkscrew Run | 690 to 387 | 0.75 to 0.56 |
+
+   An estimate for a real integrated chip is still an estimate: nobody has run this on one.
+4. **Compatibility** no longer burns out snow and foam (`calm()` in `look.gdshaderinc`).
+5. **Start**: in the release build the first drawn picture is there after about 1.8 s (before: a flat colour until
+   2.9 s), the menu takes input after 3.1 s, its river is alive after 3.5 s, on this PC at half load. Most of
+   it is the engine itself. The buttons no longer wait for the river, the sounds are made on a thread. Started
+   from the project folder the engine alone needs over 4 s: the menu is there after 5.1 to 5.3 s, its river
+   after 5.7 to 5.9 s instead of 6.3 to 6.7 s. `-- --boot-clock` prints the steps in any build.
+6. **Icon and first picture** of our own: captain and duck in one boat (`tools/icon_art.gd`), the menu river
+   with the title while the engine starts. The logo of the engine is shown nowhere.
+7. **Mishaps that are fun to watch.** From an evening as a buyer (solo from the first start, a crew of four
+   clumsy bots, frame sequences of the last legs), the ten worst things:
+
+   | | What was wrong | Now |
+   | --- | --- | --- |
+   | 1 | A hard knock and nobody leaves the bench | Everybody flies up, lets go of the oar and lands with a bump |
+   | 2 | The best faces of the game are 40 pixels tall when it matters | The camera comes closer for a second and a half |
+   | 3 | A lost crate is gone before anybody looks | It flies high and slowly, splashes where it lands, several are counted |
+   | 4 | Up to four red lines at once, all the same size | One line per kind, a knock hides the "too fast" it caused |
+   | 5 | A rock missed by a hand is not worth a word | Everybody leans away, stares, then grins (`NearMiss`) |
+   | 6 | At a fall a third of the picture is grass | The camera hangs over the edge of the water |
+   | 7 | Calm water between obstacles is long for one player with a duck | open |
+   | 8 | A boat pressed to the bank turns for many seconds before it is free | open (rules) |
+   | 9 | Loading takes a minute of the first five, alone | open (balance) |
+   | 10 | The same award for the same mistake after every leg, alone | open |
+
+Bench of the last leg, 600 frames without vsync, RTX 3070 Ti, high at 1920x1080, mean / p95 in ms. Other
+work used the same graphics card, so each river was run until it had a quiet moment and the calmest run
+counts. A disturbed run takes 6 to 8 ms in both versions.
+
+| River | 0.11.0 | 0.12.0 |
+| --- | --- | --- |
+| Mellow Creek | 3.65 / 4.63 | 3.29 / 4.05 |
+| Murmur Marsh | 3.87 / 4.50 | 3.58 / 4.08 |
+| Gravel Gorge | 4.22 / 4.93 | 3.21 / 3.59 |
+| Thunder Falls | no quiet run (3.62 / 3.97 before) | 3.23 / 4.14 |
+| Icebell Inlet | no quiet run (3.85 / 4.29 before) | 3.20 / 3.94 |
+| Corkscrew Run | 3.48 / 4.34 | 3.27 / 4.18 |
 
 ## Done in the crew, falls and gorges round (0.11.0)
 

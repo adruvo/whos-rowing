@@ -116,6 +116,9 @@ CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew scre
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
 
+**READY says which panel it was for** (protocol 9): a second click on the pay slip that is still on its
+way when the boatyard opens does not count there (`VoyageSim.set_ready`).
+
 **The end of a leg is sent reliably** (protocol 8). A lost SNAPSHOT is replaced by the next one 67 ms
 later, but nothing follows the last one of a leg. So the host sends the picture of the end (and of
 a sunk boat) as STILL, before the VOYAGE that opens the panel. Until 0.10.0 it was one loose packet:
@@ -160,7 +163,8 @@ written to disk, and `DevTools.is_automated` keeps the microphone shut in every 
 
 ```
 host   InputQueue        one input per tick and guest: sorts out repeats, bridges gaps
-guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the measured jitter
+guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the measured jitter; a guest
+                         that lost time in long frames catches up with what has arrived
        GuestPredictor    own oar and character: runs the sim classes ahead of the host
        GuestView         buffer + predictor + events at the moment they come on screen
 ```
@@ -186,16 +190,29 @@ machine picks the same awards from the same log (`CrewAwards.pick`, ties to the 
 
 `WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river and the
 banks (`ground` gives the real height of the bank mesh): `RiverGround` the land, `RiverWater`
-the surface, `RiverFalls` the waterfalls with their mist (`spume.gdshader`), `GorgeWalls` the layers of rock, ledges, nests and shafts of light between gorge walls, `RiverProps` docks, houses and bridges, `RiverWoods` the
+the surface, `RiverFalls` the waterfalls with their mist (`spume.gdshader`), `GorgeWalls` the broken rock,
+ledges, fallen blocks, nests and shafts of light between gorge walls, `RiverProps` docks, houses and bridges, `RiverWoods` the
 trees of each river (`LeafKit` shapes the plants from cards), `BankDress` the small things along
 the water per river (pebbles, grass, flowers, reeds, ferns, logs, boulders, snow, ice slabs) as
 MultiMeshes in 32 m pieces, `BankLife` the hamlet, farms, fences, villagers, sheep, ducks, fish,
-birds and one landmark per leg (`Landmarks`). Small things are drawn only near the camera. `RiverScenery.steps` gives the same build
+birds and one landmark per leg (`Landmarks`). Small things are drawn only near the camera.
+
+The rock of a gorge is one surface per side and 16 m of river: beds of uneven thickness (hard ones
+stand out, soft ones are worn back), cut into pieces of uneven length, shifted by faults and opened by
+gullies, with the blocks that broke off in heaps at the foot (`MeshKit.shard`). `RiverScenery.softness`
+is 1 on a river of meadows (Mellow Creek): its gorge is a grass valley and rock shows only where
+`RiverScenery.outcrop` says so. Everything that stands on a bank asks both.
+
+To save triangles, things come in pieces of river that are culled on their own, trees change to a
+light mesh (`LeafKit.mesh(plant, true)`) after `RiverWoods.CLOSE`, and small things and animals end
+at a distance, sooner on LOW. `tools\bench.cmd 200 1280x800 --quality=0 --census` lists what is left.
+
+`RiverScenery.steps` gives the same build
 in pieces of a few milliseconds; `LegLoader` holds a build in progress and runs one piece per
 frame, the scenery first, then the crew (one rower or duck per frame, then they board). When a
 leg is done `WorldView` builds the next leg hidden behind the result panel and `setup_leg` swaps
-it in; the main menu backdrop prepares its next river the same way and hides behind a plain cover until
-its first river is built and a few frames passed without a new shader. The first leg of a voyage
+it in; the main menu backdrop prepares its next river the same way and hides behind a picture of
+itself (`assets/art/start.webp`) until its first river is built and a few frames passed without a new shader. The first leg of a voyage
 is built behind a dark `LoadCurtain`: `WorldView` is in the `world_loading` group meanwhile,
 `SceneRouter` keeps the screen dark until the group is empty, `Game` starts its HUD, music and
 the river sounds (`Audio.prepare_river`, one per frame) on separate frames and does not tick
@@ -271,7 +288,9 @@ argument alone aborts a Forward+ project. So every shader has to work in both: t
 one with `--rendering-method gl_compatibility` too. Compatibility adds the sun in display colors, so
 light burns out and shade goes black there, and the energy of light from the sky has no effect.
 `RiverAir` gives it less sun and an even light in the colors of the sky (`PLAIN_SUN`, `PLAIN_SKY`).
-It stays harsher than Forward+. Look at the shaded wall of Gravel Gorge and at the snow after a change.
+`calm()` in `look.gdshaderinc` holds pale colors down, or snow and foam run out into one flat white:
+every shader of the world writes `ALBEDO = calm(...)`. Contrast and saturation are lower there too.
+Look at the shaded wall of Gravel Gorge and at the snow after a change.
 
 ### Materials and the graphics level
 
@@ -279,16 +298,28 @@ It stays harsher than Forward+. Look at the shaded wall of Gravel Gorge and at t
   same formula as `WaterShape.wave`: change both), light along edges, depth.
 - `Look` makes the materials and knows the level LOW, MEDIUM or HIGH. A shader with the line
   `//QUALITY` gets a second version with `LOW` defined (no depth or screen texture in the water).
-  `Settings` picks the level from the graphics card (`Look.level_for`: own card HIGH, built in
-  MEDIUM, software LOW) or from "Graphics" in the settings, and applies it at once. LOW also
-  turns off SSAO, glow and antialiasing, draws the 3D picture at 75 percent and halves leaves and
-  spray.
+  `Settings` picks the level from the graphics card (`Look.level_for`: own card HIGH,
+  everything else LOW, because a wrong LOW still looks good and a wrong HIGH stutters) or from "Graphics" in the settings, and applies it at once. LOW also
+  turns off SSAO, glow and antialiasing, draws the 3D picture at 75 percent (a Steam Deck
+  at 100: `Look.is_deck`, its screen is small and a soft picture shows) and halves leaves and spray.
 - `MeshKit.solid` is the material of nearly everything: vertex color, grain, gloss
   (`MeshKit.glossy` keeps it in the alpha), wetness, a waterline and a cover of moss or snow.
 - `WaterShape` tells the shaders where the hull is, so no water stands in the boat, and gives the
   view the height of the waves. The waves are view only: the sim knows a flat river.
 - The pictures in `assets/art/` are made by `tools/bake_art.py` (numpy, scipy, Pillow), nothing is
   downloaded.
+
+### The start
+
+The engine shows `assets/icon/splash.png`, then the menu opens over the same picture without words,
+and the live river fades in when it is built. The menu works before that. `Audio` makes its sounds on
+a worker thread; one that is asked for before its turn is made at once (`Audio._stream_of`). While
+nobody sees the world, `WorldView` builds for 24 ms of every frame instead of one piece. `BootClock`
+notes the steps: `tools\hitches.cmd 0 1920x1080 --start`, or a release build with `-- --boot-clock`.
+
+The icon is drawn in code (`tools/icon_art.gd`, `tools\build_icon.cmd`), the two start pictures are
+taken from the game (`tools\build_splash.cmd`). The logo of the engine is shown nowhere:
+`test/unit/app_icon_test.gd` guards the project and the export presets.
 
 ## Autoloads
 
