@@ -4,10 +4,11 @@ extends Node3D
 ## funnel for every whirlpool. The look is in water.gdshader, the waves also in WaterShape.
 
 const SHADER: Shader = preload("res://src/game/water.gdshader")
-const PARTS: int = 4
+const PARTS: int = 10
 ## Meters between two rows and the columns from bank to bank.
 const ROW: float = 1.0
 const COLUMNS: int = 18
+const COLUMNS_LOW: int = 12
 ## The ribbon runs this far under the banks.
 const OVERLAP: float = 1.5
 ## The disc of a whirlpool is this much wider than the hole in the ribbon.
@@ -71,15 +72,16 @@ func _ribbon(part: int) -> void:
 	var total: int = int((_river.length + RiverScenery.LEAD_IN + RiverScenery.LEAD_OUT) / ROW)
 	var from: int = total * part / PARTS
 	var to: int = total * (part + 1) / PARTS
+	var columns: int = COLUMNS_LOW if Look.is_low() else COLUMNS
 	var grid: WaterGrid = WaterGrid.new(_river)
 	for row: int in range(from, to + 1):
 		var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
 		var center: float = _river.center_at(y)
 		var half: float = _river.half_width_at(y) + OVERLAP
-		for column: int in COLUMNS + 1:
-			var side: float = float(column) / float(COLUMNS) * 2.0 - 1.0
+		for column: int in columns + 1:
+			var side: float = float(column) / float(columns) * 2.0 - 1.0
 			grid.add(Vector2(center + side * half, y))
-	grid.weave(COLUMNS + 1)
+	grid.weave(columns + 1)
 	_add(grid.mesh(), material)
 
 

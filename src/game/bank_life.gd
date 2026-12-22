@@ -25,6 +25,10 @@ const WATCHERS: PackedVector2Array = [
 	Vector2(6.0, 2.0), Vector2(9.4, 1.6), Vector2(12.0, 6.5), Vector2(24.0, 9.0), Vector2(-3.0, 8.0)
 ]
 const HAMLET_ROOM: float = 5.5
+## A crowd is cut into pieces of river, and a piece this far from the camera is not drawn.
+const PIECE: float = 48.0
+const SIGHT: float = 125.0
+const SIGHT_LOW: float = 80.0
 
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 static var _plots: Array[Vector4] = []
@@ -336,28 +340,49 @@ func _birds() -> void:
 func _crowd(id: String, places: Array[Transform3D], way: Way, tints: PackedColorArray) -> void:
 	if places.is_empty():
 		return
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = SHADER
+	paint.set_shader_parameter("way", way)
+	paint.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
+	var pieces: Dictionary[int, PackedInt32Array] = {}
+	for index: int in places.size():
+		var piece: int = floori(-places[index].origin.z / PIECE)
+		var members: PackedInt32Array = pieces.get(piece, PackedInt32Array())
+		members.append(index)
+		pieces[piece] = members
+	for piece: int in pieces:
+		_piece(id, places, pieces[piece], paint, tints)
+
+
+## The members of a crowd that stand on one piece of river.
+func _piece(
+	id: String,
+	places: Array[Transform3D],
+	members: PackedInt32Array,
+	paint: ShaderMaterial,
+	tints: PackedColorArray
+) -> void:
 	var crowd: MultiMesh = MultiMesh.new()
 	crowd.transform_format = MultiMesh.TRANSFORM_3D
 	crowd.use_colors = true
 	crowd.use_custom_data = true
 	crowd.mesh = _mesh(id)
-	crowd.instance_count = places.size()
-	for index: int in places.size():
-		crowd.set_instance_transform(index, places[index])
-		crowd.set_instance_color(index, tints[index % tints.size()])
+	crowd.instance_count = members.size()
+	for at: int in members.size():
+		var index: int = members[at]
+		crowd.set_instance_transform(at, places[index])
+		crowd.set_instance_color(at, tints[index % tints.size()])
 		crowd.set_instance_custom_data(
-			index, Color(RiverScenery.hash_of(index * 37 + id.length()), 0.0, 0.0)
+			at, Color(RiverScenery.hash_of(index * 37 + id.length()), 0.0, 0.0)
 		)
-	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = SHADER
-	paint.set_shader_parameter("way", way)
-	paint.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.name = id.capitalize()
 	node.multimesh = crowd
 	node.material_override = paint
-	node.extra_cull_margin = 24.0 if way == Way.FLY else 3.0
-	if way == Way.FLY or way == Way.FLUTTER or way == Way.JUMP:
+	node.extra_cull_margin = 24.0 if id == "bird" else 3.0
+	if id != "bird":
+		node.visibility_range_end = SIGHT_LOW if Look.is_low() else SIGHT
+	if id in ["bird", "butterfly", "fish"]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -461,8 +486,8 @@ static func _sheep(tool: SurfaceTool) -> void:
 			Vector3(0.27, 0.25, 0.27),
 			Color.WHITE.darkened(0.05 * float(tuft % 3)),
 			Basis(),
-			8,
-			6
+			7,
+			4
 		)
 	MeshKit.blob(
 		tool, Vector3(0.0, 0.62, -0.6), Vector3(0.13, 0.15, 0.2), Color("3d3438"), Basis(), 8, 6

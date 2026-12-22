@@ -6,25 +6,39 @@ extends RefCounted
 enum Card { LEAVES, NEEDLES, WILLOW, GRASS }
 enum Plant { PINE, OAK, BIRCH, POPLAR, WILLOW, DEAD, BUSH, GRASS, REED, FERN, FAR_PINE, FAR_OAK }
 
+## How fine a plant is built: up close, the same on the low level, and the light ones that
+## take over at a distance.
+enum Detail { FULL, THIN, FAR, FAR_THIN }
+
 const SHADER: Shader = preload("res://src/game/leaves.gdshader")
 const BARK: float = 0.0
 const CORE: float = 0.5
 const LEAF: float = 1.0
+## Per Detail: part of the cards that is drawn, and how much bigger they are to close the gaps.
+const SHARES: PackedFloat32Array = [1.0, 0.5, 0.34, 0.2]
+const GROWTH: PackedFloat32Array = [1.0, 1.3, 1.5, 1.75]
+## Per Detail: part of the sides of trunks and cores.
+const SIDES: PackedFloat32Array = [1.0, 0.72, 0.6, 0.5]
 
-## Plant times 2 plus 1 for the thin version of the low level.
+## Plant times 4 plus the Detail.
 static var _meshes: Dictionary[int, ArrayMesh] = {}
 
 var _tool: SurfaceTool = SurfaceTool.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-## Part of the cards that is drawn, the others are left out and the rest is bigger.
+var _detail: Detail = Detail.FULL
 var _share: float = 1.0
 
 
-static func mesh(plant: Plant) -> ArrayMesh:
-	var key: int = plant * 2 + (1 if Look.is_low() else 0)
+## far: the light version for things some way off.
+static func mesh(plant: Plant, far: bool = false) -> ArrayMesh:
+	var detail: Detail = Detail.THIN if Look.is_low() else Detail.FULL
+	if far:
+		detail = Detail.FAR_THIN if Look.is_low() else Detail.FAR
+	var key: int = plant * 4 + detail
 	if not _meshes.has(key):
 		var kit: LeafKit = LeafKit.new()
-		kit._share = 0.5 if Look.is_low() else 1.0
+		kit._detail = detail
+		kit._share = SHARES[detail]
 		_meshes[key] = kit._build(plant)
 	return _meshes[key]
 
@@ -79,17 +93,18 @@ func _pine() -> void:
 	_trunk(
 		PackedVector3Array([Vector3.ZERO, Vector3(0.05, 2.4, 0.0), Vector3(0.0, 5.2, 0.0)]), 0.26
 	)
-	var tiers: int = 8
+	var tiers: int = 8 if _share > 0.4 else 5
+	var wider: float = 1.0 if _share > 0.4 else 1.6
 	for tier: int in tiers:
 		var part: float = float(tier) / float(tiers - 1)
 		var y: float = lerpf(1.3, 5.3, part)
 		var wide: float = lerpf(1.85, 0.38, pow(part, 0.85))
-		var count: int = roundi(lerpf(9.0, 5.0, part))
+		var count: int = roundi(lerpf(9.0, 5.0, part) / (1.0 if _share > 0.6 else 1.35 * wider))
 		for branch: int in count:
 			var turn: float = TAU * (float(branch) + 0.5 * float(tier % 2)) / float(count)
 			turn += _rng.randf_range(-0.16, 0.16)
 			var long: float = wide * _rng.randf_range(0.86, 1.12)
-			_branch(Vector3(0.0, y, 0.0), turn, long, -0.42 * long, long * 1.0, 0.72 + 0.3 * part)
+			_branch(Vector3(0.0, y, 0.0), turn, long, -0.42 * long, long * wider, 0.72 + 0.3 * part)
 	_cone(Vector3(0.0, 1.05, 0.0), 1.15, 4.3, 0.42)
 	# The top shoot.
 	_card(Vector3(0.0, 5.45, 0.0), Basis(Vector3.RIGHT, PI), 0.6, Card.NEEDLES, Vector3.UP, 1.05)
@@ -196,6 +211,7 @@ func _reed() -> void:
 
 ## Crossed cards of grass that stand on the ground.
 func _blades(count: int, tall: float, wide: float, spread: float) -> void:
+	count = maxi(roundi(float(count) * lerpf(0.5, 1.0, _share)), 2)
 	for blade: int in count:
 		var turn: float = PI * float(blade) / float(count) + _rng.randf() * 0.4
 		var size: float = tall * _rng.randf_range(0.8, 1.15)
@@ -218,7 +234,7 @@ func _blades(count: int, tall: float, wide: float, spread: float) -> void:
 func _crown(center: Vector3, radii: Vector3, cards: int, size: float) -> void:
 	_core(center, radii * 0.74, 0.42, 9, 6)
 	var count: int = roundi(float(cards) * _share)
-	var grow: float = 1.0 if _share >= 1.0 else 1.3
+	var grow: float = GROWTH[_detail]
 	for index: int in count:
 		# Even points on a ball (a golden spiral).
 		var up: float = 1.0 - 2.0 * (float(index) + 0.5) / float(count)
@@ -307,6 +323,8 @@ func _card(
 
 ## The dark inside of a crown.
 func _core(center: Vector3, radii: Vector3, shade: float, sides: int, rings: int) -> void:
+	sides = maxi(roundi(float(sides) * SIDES[_detail]), 4)
+	rings = maxi(roundi(float(rings) * SIDES[_detail]), 3)
 	for ring: int in rings:
 		for side: int in sides:
 			for corner: Vector2i in [
@@ -347,7 +365,8 @@ func _cone(base: Vector3, radius: float, tall: float, shade: float, sides: int =
 
 ## A stem through points that gets thinner toward its end. pale: 1 for birch.
 func _trunk(points: PackedVector3Array, radius: float, pale: float = 0.0) -> void:
-	var sides: int = 7
+	var sides: int = 7 if radius > 0.1 else 5
+	sides = maxi(roundi(float(sides) * SIDES[_detail]), 3)
 	var last: int = points.size() - 1
 	var along: float = 0.0
 	for part: int in last:

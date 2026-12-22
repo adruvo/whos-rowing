@@ -5,6 +5,7 @@ extends Node
 ##
 ## Run: tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]
 ## (or: godot --path . -- --bench=600)
+## --census lists what the triangles are spent on, by kind of thing in front of the camera.
 ## Works with --headless too (then only script time is measured, nothing is drawn).
 
 const WARMUP_FRAMES: int = 90
@@ -137,7 +138,77 @@ func _report() -> void:
 			]
 		)
 	)
+	var view: RID = get_viewport().get_viewport_rid()
+	var kind: RenderingServer.ViewportRenderInfo = (
+		RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME
+	)
+	print(
+		(
+			"BENCH triangles: picture %d, shadows %d"
+			% [
+				RenderingServer.viewport_get_render_info(
+					view, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, kind
+				),
+				RenderingServer.viewport_get_render_info(
+					view, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, kind
+				)
+			]
+		)
+	)
+	if OS.get_cmdline_user_args().has("--census"):
+		_census()
 	print("BENCH sim: %.1f us per tick (4 seats, 30 ticks per second)" % _sim_cost())
+
+
+## Triangles by kind: everything that stands at least partly in front of the camera, near
+## enough to be drawn.
+func _census() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var walls: Array[Plane] = camera.get_frustum()
+	var sums: Dictionary[String, int] = {}
+	var counts: Dictionary[String, int] = {}
+	for found: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var node: GeometryInstance3D = found
+		if not node.is_visible_in_tree():
+			continue
+		var box: AABB = node.global_transform * node.get_aabb()
+		var away: float = camera.global_position.distance_to(box.get_center())
+		if node.visibility_range_end > 0.0 and away > node.visibility_range_end:
+			continue
+		if away < node.visibility_range_begin:
+			continue
+		if walls.any(
+			func(wall: Plane) -> bool: return wall.is_point_over(box.get_support(-wall.normal))
+		):
+			continue
+		var triangles: int = 0
+		if node is MultiMeshInstance3D:
+			var crowd: MultiMesh = (node as MultiMeshInstance3D).multimesh
+			if crowd != null and crowd.mesh != null:
+				triangles = _triangles(crowd.mesh) * crowd.instance_count
+		elif node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+			triangles = _triangles((node as MeshInstance3D).mesh)
+		var script: Script = node.get_parent().get_script()
+		var home: String = script.resource_path.get_file() if script != null else "-"
+		var label: String = "%s %s" % [home, String(node.name).rstrip("0123456789 ")]
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			label += ", throws a shadow"
+		sums[label] = sums.get(label, 0) + triangles
+		counts[label] = counts.get(label, 0) + 1
+	var labels: Array[String] = sums.keys()
+	labels.sort_custom(func(a: String, b: String) -> bool: return sums[a] > sums[b])
+	for label: String in labels.slice(0, 24):
+		print("BENCH census: %7d in %3d  %s" % [sums[label], counts[label], label])
+
+
+func _triangles(mesh: Mesh) -> int:
+	var sum: int = 0
+	for surface: int in mesh.get_surface_count():
+		if mesh is ArrayMesh:
+			var made: ArrayMesh = mesh
+			var corners: int = made.surface_get_array_index_len(surface)
+			sum += (corners if corners > 0 else made.surface_get_array_len(surface)) / 3
+	return sum
 
 
 ## Average cost of one VoyageSim step, measured outside the scene.

@@ -10,6 +10,9 @@ const FOAM: Texture2D = preload("res://assets/art/foam.png")
 const GRAIN: Texture2D = preload("res://assets/art/grain.png")
 const LEAVES: Texture2D = preload("res://assets/art/leaves.png")
 
+const LOW_SCALE: float = 0.75
+const DECK_SCALE: float = 1.0
+
 static var level: Level = Level.HIGH
 
 static var _low_shaders: Dictionary[Shader, Shader] = {}
@@ -40,14 +43,26 @@ static func shared(shader: Shader) -> ShaderMaterial:
 	return _paints[shader]
 
 
-## The level for the setting on this graphics card. Built in graphics get the middle one,
-## and what draws without a real card the low one.
+## The level for the setting on this graphics card. Only a card of its own gets the high one:
+## built in graphics and what draws without a real card (or without Vulkan) are drawn plain.
 static func level_for(wanted: SettingsData.Graphics, card: RenderingDevice.DeviceType) -> Level:
 	if wanted != SettingsData.Graphics.AUTO:
 		return (int(wanted) - 1) as Level
-	if card == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
-		return Level.HIGH
-	return Level.MEDIUM if card == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else Level.LOW
+	return Level.HIGH if card == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else Level.LOW
+
+
+## How big the 3D picture is drawn, against the window. The Steam Deck is stronger than other
+## built in graphics and its screen is small: LOW stays sharp there.
+static func scale_for(new_level: Level, deck: bool) -> float:
+	if new_level != Level.LOW:
+		return 1.0
+	return DECK_SCALE if deck else LOW_SCALE
+
+
+## A Steam Deck, from the variable Steam sets there or the name of its graphics chip.
+static func is_deck(variable: String, card_name: String) -> bool:
+	var chip: String = card_name.to_lower()
+	return variable == "1" or chip.contains("vangogh") or chip.contains("amd custom gpu 04")
 
 
 ## Every material changes at once. How dense the woods are is read when a leg is built.

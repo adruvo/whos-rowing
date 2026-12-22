@@ -24,7 +24,7 @@ func build(river: River, palette: PackedColorArray) -> void:
 		_stones(fall_y, stones)
 		add_child(_spume(fall_y))
 	var tool: SurfaceTool = MeshKit.begin()
-	MeshKit.rock(tool, 71, palette[5].darkened(0.12))
+	MeshKit.rock(tool, 71, palette[5].darkened(0.12), -1.6, 14, 9)
 	var paint: ShaderMaterial = MeshKit.solid().duplicate()
 	paint.set_shader_parameter("grain", 0.95)
 	var cover: Color = RiverScenery.STONE_COVER.get(

@@ -13,6 +13,9 @@ const FOG: Color = Color("8f89b9")
 const GLOW: Color = Color("cfc3dc")
 const HIGH: Color = Color("6d78b3")
 const MOON: Color = Color("ffe8cc")
+## Trees further away than this are not drawn, in pieces of river this long.
+const SIGHT: float = 85.0
+const PIECE: float = 32.0
 const MIST_STEP: float = 3.6
 ## Half the height of a sheet of mist.
 const MIST_HEIGHT: float = 1.0
@@ -42,12 +45,30 @@ func dress(river: River, trees: MultiMesh, poles: MultiMesh, lamps: Array[Transf
 		_materials.resize(1)
 	_places = Node3D.new()
 	add_child(_places)
-	for shape: MultiMesh in [trees, poles]:
-		_add(shape, _paint(SHAPE, 2))
+	_add(poles, _paint(SHAPE, 2))
+	_add_pieces(trees, _paint(SHAPE, 2))
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
 	_add(FenScenery.crowd_of(quad, lamps), _paint(HALO, 3))
 	_add(FenScenery.crowd_of(quad, mist_places(river)), _paint(MIST, 4))
+
+
+## The trees of the leg cut into pieces of river: the fog hides all but the nearest.
+func _add_pieces(trees: MultiMesh, paint: ShaderMaterial) -> void:
+	var pieces: Dictionary[int, Array] = {}
+	for index: int in trees.instance_count:
+		var place: Transform3D = trees.get_instance_transform(index)
+		var piece: int = floori(-place.origin.z / PIECE)
+		if not pieces.has(piece):
+			var fresh: Array[Transform3D] = []
+			pieces[piece] = fresh
+		pieces[piece].append(place)
+	for piece: int in pieces:
+		var members: Array[Transform3D] = []
+		members.assign(pieces[piece])
+		var node: MultiMeshInstance3D = _add(FenScenery.crowd_of(trees.mesh, members), paint)
+		node.custom_aabb = AABB()
+		node.visibility_range_end = SIGHT
 
 
 ## Sheets of mist on the water, only where there is fog. Their lower edge, where they are
@@ -86,12 +107,13 @@ func update(thick: float, reach: float, water_level: float) -> void:
 		paint.set_shader_parameter("water_level", water_level)
 
 
-func _add(crowd: MultiMesh, paint: ShaderMaterial) -> void:
+func _add(crowd: MultiMesh, paint: ShaderMaterial) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = crowd
 	node.material_override = paint
 	_everywhere(node)
 	_places.add_child(node)
+	return node
 
 
 func _paint(shader: Shader, order: int) -> ShaderMaterial:

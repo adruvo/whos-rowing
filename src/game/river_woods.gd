@@ -5,6 +5,14 @@ extends Node3D
 ## plants themselves are built in LeafKit.
 
 const CHUNK: float = 64.0
+## The near trees stand in shorter pieces, so what is behind the camera or far off is told
+## apart better.
+## Meters behind a fog bank where a tree still shows through it.
+const FOG_AHEAD: float = 45.0
+const NEAR_CHUNK: float = 32.0
+## Beyond this distance to the middle of their piece they are drawn from their light meshes.
+const CLOSE: float = 52.0
+const CLOSE_LOW: float = 44.0
 ## Where the near trees and the simple far ones stand, meters from the edge.
 const NEAR: Vector2 = Vector2(4.8, 34.0)
 const FAR: Vector2 = Vector2(30.0, 128.0)
@@ -58,9 +66,11 @@ func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	var list: Array[Callable] = []
 	for kind: int in _mix:
 		list.append(LeafKit.mesh.bind(kind))
+		list.append(LeafKit.mesh.bind(kind, true))
 	var y: float = -RiverScenery.LEAD_IN
 	while y < river.length + RiverScenery.LEAD_OUT:
-		list.append(_plant_near.bind(y))
+		for half: int in 2:
+			list.append(_plant_near.bind(y + NEAR_CHUNK * float(half)))
 		list.append(_plant_far.bind(y))
 		y += CHUNK
 	list.append(_outline)
@@ -73,7 +83,8 @@ func _plant_near(from: float) -> void:
 	var first: int = roundi((from + RiverScenery.LEAD_IN) / NEAR_STEP)
 	var y: float = -RiverScenery.LEAD_IN + float(first) * NEAR_STEP
 	var row: int = first
-	while y < minf(from + CHUNK, _river.length + RiverScenery.LEAD_OUT):
+	var end: float = minf(from + NEAR_CHUNK, _river.length + RiverScenery.LEAD_OUT)
+	while y < end:
 		for side: float in [-1.0, 1.0]:
 			var index: int = row * 2 + (1 if side > 0.0 else 0)
 			var offset: float = lerpf(NEAR.x, NEAR.y, pow(RiverScenery.hash_of(index * 17), 1.3))
@@ -94,7 +105,7 @@ func _plant_near(from: float) -> void:
 		row += 1
 		y += NEAR_STEP
 	for kind: int in places:
-		var crowd: MultiMesh = _crowd(LeafKit.mesh(kind), places[kind], colors[kind], true)
+		var crowd: MultiMesh = _crowd(kind, places[kind], colors[kind], true)
 		if kind == LeafKit.Plant.OAK and broadleaf == null:
 			broadleaf = crowd
 
@@ -124,7 +135,7 @@ func _plant_far(from: float) -> void:
 		y += FAR_STEP
 	for kind: int in places:
 		if not places[kind].is_empty():
-			_crowd(LeafKit.mesh(kind), places[kind], colors[kind], false)
+			_crowd(kind, places[kind], colors[kind], false)
 
 
 func _pick(dice: float) -> int:
@@ -159,7 +170,9 @@ func _place(side: float, offset: float, y: float, size: float, index: int) -> Tr
 
 ## Clear of gorge walls, docks, landmarks and the falls where the camera swings past.
 func _is_free(side: float, offset: float, y: float) -> bool:
-	if RiverScenery.gorge(_river, y) > 0.3 and offset < 13.0:
+	# In a gorge they stand behind the rim, on the slopes of a valley half way up.
+	var rim: float = 7.0 if RiverScenery.softness(_river) > 0.5 else 9.5
+	if RiverScenery.gorge(_river, y) > 0.3 and offset < rim:
 		return false
 	if side < 0.0 and offset < 13.0:
 		var delivery: float = _river.finish_y() + FinishLine.DELIVERY_AHEAD
@@ -172,7 +185,28 @@ func _is_free(side: float, offset: float, y: float) -> bool:
 	return not BankLife.is_built_on(_river, side, offset, y)
 
 
-func _crowd(mesh: Mesh, places: Array, colors: PackedColorArray, near: bool) -> MultiMesh:
+## Trees of a kind. Near ones change to their light mesh at a distance.
+func _crowd(kind: int, places: Array, colors: PackedColorArray, near: bool) -> MultiMesh:
+	var crowd: MultiMesh = _fill(LeafKit.mesh(kind), places, colors)
+	var node: MultiMeshInstance3D = _show(crowd, "Near" if near else "Far")
+	if not near:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return crowd
+	var close: float = CLOSE_LOW if Look.is_low() else CLOSE
+	node.visibility_range_end = close
+	var light: MultiMeshInstance3D = _show(_fill(LeafKit.mesh(kind, true), places, colors), "Mid")
+	light.visibility_range_begin = close
+	light.visibility_range_end = SIGHT
+	if Look.is_low():
+		# The light mesh throws the shadow: from the boat nobody can tell.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade: MultiMeshInstance3D = _show(light.multimesh, "Shade")
+		shade.visibility_range_end = close
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return crowd
+
+
+func _fill(mesh: Mesh, places: Array, colors: PackedColorArray) -> MultiMesh:
 	var crowd: MultiMesh = MultiMesh.new()
 	crowd.transform_format = MultiMesh.TRANSFORM_3D
 	crowd.use_colors = true
@@ -182,18 +216,26 @@ func _crowd(mesh: Mesh, places: Array, colors: PackedColorArray, near: bool) -> 
 		var place: Transform3D = places[at]
 		crowd.set_instance_transform(at, place)
 		crowd.set_instance_color(at, colors[at])
+	return crowd
+
+
+func _show(crowd: MultiMesh, title: String) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = crowd
+	node.name = title
 	node.material_override = _paint
-	node.visibility_range_end = SIGHT if near else 0.0
-	if not near:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	return crowd
+	return node
 
 
 ## The fog paints its trees as flat shapes: leaves on cards would be squares there.
 func _outline() -> void:
+	var near_fog: Array[Transform3D] = []
+	for place: Transform3D in _outlines:
+		for bank: Vector2 in _river.fogs:
+			if -place.origin.z > bank.x - 30.0 and -place.origin.z < bank.y + FOG_AHEAD:
+				near_fog.append(place)
+				break
 	var tool: SurfaceTool = MeshKit.begin()
 	FenScenery.willow(tool)
-	trees = FenScenery.crowd_of(tool.commit(), _outlines)
+	trees = FenScenery.crowd_of(tool.commit(), near_fog)

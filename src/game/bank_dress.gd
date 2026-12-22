@@ -26,6 +26,8 @@ const DOCK_FREE: float = 9.0
 ## not drawn, measured to the middle of the piece.
 const FAR_SMALL: float = 85.0
 const FAR_BIG: float = 150.0
+## The low level looks less far.
+const LOW_SIGHT: float = 0.62
 
 ## Per river: how much of each kind, from 0 (none) to 1. Missing kinds are 0.
 const AMOUNTS: Dictionary[String, Dictionary] = {
@@ -144,7 +146,8 @@ func count(kind: Kind) -> int:
 
 
 func _scatter(amounts: Dictionary, side: float, y: float, index: int) -> void:
-	var gorge: float = RiverScenery.gorge(_river, y)
+	# How much rock stands here: soft banks are dressed like open country.
+	var gorge: float = RiverScenery.gorge(_river, y) * RiverScenery.outcrop(_river, side, y)
 	for kind: int in amounts:
 		var amount: float = amounts[kind]
 		var roll: float = RiverScenery.hash_of(index * 7919 + kind * 104729)
@@ -319,6 +322,7 @@ func _commit(before: int) -> void:
 				crowd.set_instance_color(at, colors[at])
 			var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 			node.multimesh = crowd
+			node.name = "%s %d" % [str(Kind.find_key(kind)).capitalize(), chunk]
 			if PLANTS.has(kind):
 				node.material_override = _paint
 			elif kind == Kind.BOULDER or kind == Kind.LOG:
@@ -327,13 +331,15 @@ func _commit(before: int) -> void:
 			if not big:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Grass and pebbles are a pixel far away: those pieces are not drawn at all.
-			node.visibility_range_end = FAR_BIG if big else FAR_SMALL
+			node.visibility_range_end = (
+				(FAR_BIG if big else FAR_SMALL) * (LOW_SIGHT if Look.is_low() else 1.0)
+			)
 			add_child(node)
 
 
 static func _mesh(kind: int) -> ArrayMesh:
 	if PLANTS.has(kind):
-		return LeafKit.mesh(PLANTS[kind])
+		return LeafKit.mesh(PLANTS[kind], Look.is_low() and kind != Kind.BUSH)
 	if not _meshes.has(kind):
 		_meshes[kind] = _build_mesh(kind)
 	return _meshes[kind]
@@ -342,8 +348,11 @@ static func _mesh(kind: int) -> ArrayMesh:
 static func _build_mesh(kind: int) -> ArrayMesh:
 	var tool: SurfaceTool = MeshKit.begin()
 	match kind:
-		Kind.PEBBLE, Kind.BOULDER:
-			MeshKit.rock(tool, 23 if kind == Kind.PEBBLE else 37, Color.WHITE)
+		Kind.PEBBLE:
+			# As big as a hand: more corners than this nobody has ever seen on one.
+			MeshKit.rock(tool, 23, Color.WHITE, -1.6, 9, 5)
+		Kind.BOULDER:
+			MeshKit.rock(tool, 37, Color.WHITE, -1.6, 14, 9)
 		Kind.FLOWER:
 			_flower(tool)
 		Kind.LOG:
@@ -361,9 +370,9 @@ static func _build_mesh(kind: int) -> ArrayMesh:
 					3
 				)
 		Kind.SNOW:
-			MeshKit.blob(tool, Vector3.ZERO, Vector3(1.1, 0.3, 0.8), Color.WHITE, Basis(), 14, 8)
+			MeshKit.blob(tool, Vector3.ZERO, Vector3(1.1, 0.3, 0.8), Color.WHITE, Basis(), 10, 5)
 			MeshKit.blob(
-				tool, Vector3(0.5, 0.0, 0.3), Vector3(0.7, 0.22, 0.55), Color.WHITE, Basis(), 12, 7
+				tool, Vector3(0.5, 0.0, 0.3), Vector3(0.7, 0.22, 0.55), Color.WHITE, Basis(), 8, 4
 			)
 		Kind.SLAB:
 			MeshKit.prism(tool, Vector3(0.0, -0.06, 0.0), 0.8, 0.72, 0.14, 7, Color.WHITE, 0.3)
@@ -405,8 +414,8 @@ static func _flower(tool: SurfaceTool) -> void:
 			Vector3(0.045, 0.018, 0.045),
 			Color.WHITE,
 			Basis(),
-			6,
-			3
+			5,
+			2
 		)
 	MeshKit.blob(
 		tool, Vector3(0.0, 0.35, 0.0), Vector3(0.03, 0.025, 0.03), Color("ffd23f"), Basis(), 6, 3

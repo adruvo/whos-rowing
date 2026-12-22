@@ -28,12 +28,12 @@ var _glow_material: StandardMaterial3D
 static func willow(tool: SurfaceTool) -> void:
 	var bark: Color = Color("e0b9a0")
 	MeshKit.prism(tool, Vector3(0.0, -0.3, 0.0), 0.42, 0.2, 2.6, 7, bark)
-	MeshKit.blob(tool, Vector3(0.0, 2.9, 0.0), Vector3(1.15, 0.7, 1.15), Color.WHITE, Basis(), 9, 5)
+	MeshKit.blob(tool, Vector3(0.0, 2.9, 0.0), Vector3(1.15, 0.7, 1.15), Color.WHITE, Basis(), 8, 4)
 	MeshKit.blob(
-		tool, Vector3(0.5, 2.6, 0.35), Vector3(0.85, 0.55, 0.85), Color.WHITE, Basis(), 8, 4
+		tool, Vector3(0.5, 2.6, 0.35), Vector3(0.85, 0.55, 0.85), Color.WHITE, Basis(), 7, 3
 	)
 	MeshKit.blob(
-		tool, Vector3(-0.55, 2.55, -0.2), Vector3(0.8, 0.5, 0.8), Color.WHITE, Basis(), 8, 4
+		tool, Vector3(-0.55, 2.55, -0.2), Vector3(0.8, 0.5, 0.8), Color.WHITE, Basis(), 7, 3
 	)
 	# Thin curtains of leaves in two rings, the outer ones hang lower.
 	for strand: int in 22:
@@ -145,7 +145,7 @@ func _reeds() -> void:
 				)
 			)
 		y += REED_STEP
-	add_child(_crowd(MeshKit.commit(tool), places, false))
+	_strew(MeshKit.commit(tool), places)
 
 
 func _pads() -> void:
@@ -174,7 +174,7 @@ func _pads() -> void:
 				)
 			)
 		y += PAD_STEP * 0.5
-	add_child(_crowd(MeshKit.commit(tool), places, false))
+	_strew(MeshKit.commit(tool), places)
 
 
 func _lamps() -> void:
@@ -260,6 +260,23 @@ static func crowd_of(mesh: Mesh, places: Array[Transform3D]) -> MultiMesh:
 	for index: int in places.size():
 		crowd.set_instance_transform(index, places[index])
 	return crowd
+
+
+## Small things along the whole river, cut into pieces: only those near the boat are drawn.
+func _strew(mesh: Mesh, places: Array[Transform3D]) -> void:
+	var pieces: Dictionary[int, Array] = {}
+	for place: Transform3D in places:
+		var piece: int = floori(-place.origin.z / BankLife.PIECE)
+		if not pieces.has(piece):
+			var fresh: Array[Transform3D] = []
+			pieces[piece] = fresh
+		pieces[piece].append(place)
+	for piece: int in pieces:
+		var members: Array[Transform3D] = []
+		members.assign(pieces[piece])
+		var node: MultiMeshInstance3D = _crowd(mesh, members, false)
+		node.visibility_range_end = BankLife.SIGHT_LOW if Look.is_low() else BankLife.SIGHT
+		add_child(node)
 
 
 static func _crowd(mesh: Mesh, places: Array[Transform3D], shadows: bool) -> MultiMeshInstance3D:

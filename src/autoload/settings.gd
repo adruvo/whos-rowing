@@ -3,8 +3,6 @@ extends Node
 ## pushes them into the engine. Applied once at boot, then on every change.
 
 const DEFAULT_PATH: String = "user://settings.cfg"
-## Part of the window size the low graphics level draws in 3D.
-const LOW_SCALE: float = 0.75
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
@@ -269,7 +267,10 @@ func _apply_graphics() -> void:
 	root.msaa_3d = Viewport.MSAA_DISABLED if Look.is_low() else Viewport.MSAA_4X
 	if Look.level == Look.Level.MEDIUM:
 		root.msaa_3d = Viewport.MSAA_2X
-	root.scaling_3d_scale = LOW_SCALE if Look.is_low() else 1.0
+	var deck: bool = Look.is_deck(
+		OS.get_environment("SteamDeck"), RenderingServer.get_video_adapter_name()
+	)
+	root.scaling_3d_scale = Look.scale_for(Look.level, deck)
 
 
 func _window_is_embedded() -> bool:
