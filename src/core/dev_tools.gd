@@ -18,6 +18,7 @@ extends RefCounted
 const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--tour": "res://tools/tour.gd",
+	"--voyage": "res://tools/voyage_tour.gd",
 	"--first": "res://tools/first_minutes.gd",
 	"--deck": "res://tools/deck_tour.gd",
 	"--look": "res://tools/look_tour.gd",

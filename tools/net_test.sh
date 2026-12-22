@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Network test on localhost, headless (what CI runs on Linux).
 #   tools/net_test.sh [speed] [guests] [round trip ms] [jitter ms] [loss percent]
+#                      [river] [leg]
+# NET_FULL=1: all four legs of the river instead of the two of the demo.
 # Needs GODOT_BIN or "godot" on the PATH. Exit code 0 = host and guests agree.
 set -u
 cd "$(dirname "$0")/.."
@@ -11,7 +13,11 @@ DELAY="${3:-0}"
 JITTER="${4:-0}"
 LOSS="${5:-0}"
 PORT=24699
-LINE="--demo --speed=$SPEED --port=$PORT --crew=$((GUESTS + 1)) --delay=$DELAY --jitter=$JITTER --loss=$LOSS"
+SHORT="--demo"
+if [ -n "${NET_FULL:-}" ]; then SHORT=""; fi
+LINE="$SHORT --speed=$SPEED --port=$PORT --crew=$((GUESTS + 1)) --delay=$DELAY --jitter=$JITTER --loss=$LOSS"
+if [ -n "${6:-}" ]; then LINE="$LINE --river=$6"; fi
+if [ -n "${7:-}" ]; then LINE="$LINE --leg=$7"; fi
 mkdir -p out
 rm -f out/host.log out/guest*.log out/host/track.csv out/guest*/track.csv
 PIDS=""

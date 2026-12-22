@@ -7,6 +7,7 @@ extends "res://tools/playtest_base.gd"
 ## voyage), --crew=N (players to wait for), and a simulated connection: --delay=N (round
 ## trip in ms), --jitter=N (ms), --loss=N (percent). The connection is scaled with the
 ## speed, so the game feels it the same at any speed.
+## Without --demo the crew rows all four legs of the river (NET_FULL=1 for tools\net_test.cmd).
 ## --clumsy: everybody rows badly and losing is fine, to see a first evening with friends
 ## (with --album=N --lang=sk --out=NAME, see playtest_base.gd).
 ## --river=N --leg=N (host, from 0): the crew rows only that leg of that river.
@@ -15,6 +16,8 @@ extends "res://tools/playtest_base.gd"
 ## Run: tools\net_test.cmd
 
 const SEED: int = 4242
+## What the captain buys in each boatyard, comma separated.
+const PURCHASES: PackedStringArray = ["high_rails", "repair,hull_plates", "horn,grippy_deck"]
 const TRACK_SECONDS: float = 0.25
 ## The host writes down every tick, so a guest's row always finds its partner.
 const HOST_TRACK_SECONDS: float = 0.03
@@ -164,7 +167,12 @@ func _host() -> void:
 		game.command_ready()
 		await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.SHOP, 30.0)
 		await _wait(0.5)
-		game.command_buy("high_rails")
+		# Another contract and other parts in every yard of a whole voyage.
+		var offers: PackedStringArray = game.voyage.offers
+		if not offers.is_empty():
+			game.command_contract(offers[leg_index % offers.size()])
+		for id: String in PURCHASES[leg_index % PURCHASES.size()].split(","):
+			game.command_buy(id)
 		await _wait(0.5)
 		await _shot("leg%d_shop" % (leg_index + 1))
 		game.command_ready()

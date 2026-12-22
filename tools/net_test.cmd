@@ -26,8 +26,12 @@ set "RIVER=%~7"
 set "LEG=%~8"
 set "PORT=24699"
 set /a CREW=GUESTS+1
-set "LINE=--demo --speed=%SPEED% --port=%PORT% --crew=%CREW% --delay=%DELAY% --jitter=%JITTER% --loss=%LOSS%"
-if not "%RIVER%"=="" set "LINE=%LINE% --river=%RIVER% --leg=%LEG%"
+rem NET_FULL=1: all four legs of the river instead of the two of the demo.
+set "SHORT=--demo"
+if not "%NET_FULL%"=="" set "SHORT="
+set "LINE=%SHORT% --speed=%SPEED% --port=%PORT% --crew=%CREW% --delay=%DELAY% --jitter=%JITTER% --loss=%LOSS%"
+if not "%RIVER%"=="" set "LINE=%LINE% --river=%RIVER%"
+if not "%LEG%"=="" set "LINE=%LINE% --leg=%LEG%"
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
 if not exist out mkdir out
 del /q out\host.log out\guest*.log out\host\track.csv out\guest1\track.csv out\guest2\track.csv out\guest3\track.csv >nul 2>&1
