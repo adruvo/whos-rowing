@@ -129,6 +129,7 @@ Before and after pictures of the look (`tools/look_tour.gd`), the same moments e
 tools\look.cmd 1920x1080 "0,1,2,3,4,5" --speed=6   dock, open water, landmark, bridge, gorge, fall, pool
 tools\look.cmd 1920x1080 seq                     frame by frame: a stroke, a splash, a waterfall
 tools\look.cmd 1920x1080 panels                  pay slip and boatyard
+tools\look.cmd 1920x1080 crew                    faces, strokes, falls, wet and cold crew from close by
 ```
 
 Add `--quality=0` for the low graphics level.
@@ -210,12 +211,17 @@ boatyard between). With a round trip, jitter or loss every process holds back an
 what it receives (`NetConditions`). Each writes `out/<role>/track.csv`;
 `tools/net_compare.gd` then requires that
 
-- every process reached the end of the last leg,
+- every process reached the end of the last leg and saw its last picture,
 - snapshots with the same leg and tick hold the same boat position on all sides,
 - the own stroke of a guest was on its screen within 2 frames of the button,
 - the own character stays close to where the host has it,
 - the boat on a guest's screen is within a tolerance of the host's at the same wall clock
   moment. The tolerance grows with the round trip and with the speed of the run.
+
+The dice of the bad line are seeded: `--dice=N` after the other arguments of a process gives the same
+kind of losses again, and every log ends with the snapshots its line lost. That is how the lost end
+of a leg was found (dice 6 at 2 % loss); `test/integration/crew_end_test.gd` loses every loose packet
+at the end of a leg and still wants the finish on the guest's screen.
 
 It prints bytes sent and received and frame times. The same parts are covered in one
 process by `test/unit/guest_prediction_test.gd` (a host and a guest with 120 ms between
@@ -272,8 +278,16 @@ tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]
 
 `tools/bench.gd` opens the last leg of the hardest river with every add-on bought, rows
 it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame time,
-the renderer, `Performance` monitors and the cost of one sim tick. Measured numbers are kept in
+the renderer, `Performance` monitors, triangles, video memory and the cost of one sim tick. Measured numbers are kept in
 [plan.md](plan.md).
+
+```
+tools\hitches.cmd [river] [WxH] [--quality=0]
+```
+
+`tools/hitches.gd` prints the load times and every frame over 50 ms from the menu to the pay slip,
+with the pipelines compiled in it. Start it with `APPDATA` set to an empty folder to be a machine
+that never saw the game.
 
 ## Music
 

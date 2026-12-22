@@ -110,11 +110,18 @@ adds to it on an unanswered stroke, at 1 the boat tips. Add-ons are flags on `Bo
 
 Messages (`NetSession`, formats in `NetWire`, one byte type first): HELLO, ROSTER and BYE (who is
 in, why somebody is out), PING and PONG, VOYAGE (state dictionary, reliable, on every phase
-change or purchase), SNAPSHOT (binary, unreliable, every second tick), INPUT (a running
+change or purchase), SNAPSHOT (binary, unreliable, every second tick), STILL (a snapshot sent reliably, see below), INPUT (a running
 number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, contract),
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**The end of a leg is sent reliably** (protocol 8). A lost SNAPSHOT is replaced by the next one 67 ms
+later, but nothing follows the last one of a leg. So the host sends the picture of the end (and of
+a sunk boat) as STILL, before the VOYAGE that opens the panel. Until 0.10.0 it was one loose packet:
+with loss a guest saw the boat stop short of the line, without the cheer or the sinking, for about
+2.5 s until the panel came. The numbers in the panel were always right, they travel in VOYAGE.
+The voyage state also counts the starts, so a guest knows the same leg rowed again from a new one.
 
 ### Seats, not connections
 
@@ -179,7 +186,7 @@ machine picks the same awards from the same log (`CrewAwards.pick`, ties to the 
 
 `WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river and the
 banks (`ground` gives the real height of the bank mesh): `RiverGround` the land, `RiverWater`
-the surface, `RiverFalls` the waterfalls, `RiverProps` docks, houses and bridges, `RiverWoods` the
+the surface, `RiverFalls` the waterfalls with their mist (`spume.gdshader`), `GorgeWalls` the layers of rock, ledges, nests and shafts of light between gorge walls, `RiverProps` docks, houses and bridges, `RiverWoods` the
 trees of each river (`LeafKit` shapes the plants from cards), `BankDress` the small things along
 the water per river (pebbles, grass, flowers, reeds, ferns, logs, boulders, snow, ice slabs) as
 MultiMeshes in 32 m pieces, `BankLife` the hamlet, farms, fences, villagers, sheep, ducks, fish,
@@ -195,7 +202,10 @@ the river sounds (`Audio.prepare_river`, one per frame) on separate frames and d
 the voyage until the river is built. `RiverCamera` follows and swings to the side at
 waterfalls, `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
 one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader) and draws the
-V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew (poses in `CrewPose`; the
+V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
+the hair and beards, `LimbRig` bends arms and legs of two bones so that hands hold the oar and feet
+stand on the stretcher, `FaceModel` blinks, looks and changes between moods, `CrewExtras` adds stars,
+steam, breath, drips and the wet or frosted clothes (poses in `CrewPose`; the
 hats are modelled in `HatModel` and `RiverHats` with the shapes of `HatKit`), `Hop`
 carries crates and people in an arc when their state changes, `CargoView` the crates, `PopBoard` places floating
 texts and keeps them off the crew (`WorldView.crew_on_screen`). `RiverAir` sets light and fog per river,
@@ -237,7 +247,10 @@ page of `GameConfig.STEAM_APP_ID` unless that is the test app.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
 who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
 `StagePicture` renders a small stage into a panel: the rower on a short pay slip, every part on
-the boat in the boatyard (drawn once).
+the boat in the boatyard (drawn once), the river, boat, paint and pennant picked on the New voyage
+screen. `MedalBadge` draws the medal of a logbook card.
+`RiverEffects` draws every kind of spray, the wake and the steam once behind the curtain of the first
+river (`_rehearse`): the first drop used to stop the game while its pipeline was built.
 
 ### Renderer
 

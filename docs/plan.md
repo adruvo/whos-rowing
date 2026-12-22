@@ -42,6 +42,59 @@ Milestones:
    0.9.6 closes the three things that audit left open: the wild last legs, the demo logbook, settings.
    0.9.7 is a pad-only evening at Steam Deck size, a Slovak pass and the first launch of a new player.
    0.10.0 is the look: a new renderer, water, light, banks, splashes, crew, crates and panels.
+   0.11.0 is the crew with real arms and faces, falls, gorges, and an end of a leg that always arrives.
+
+## Done in the crew, falls and gorges round (0.11.0)
+
+Protocol 8, no save change, no change of rules or balance. Compared with 0.10.0 at the same moments at
+1920x1080 and 1280x800.
+
+1. **The end of a leg could get lost on the way to a guest.** Its picture was one loose packet with
+   nothing after it. Seeded loss found it (dice 6 at 120 ms, 20 ms, 2 %: the log of guest 1 lists the
+   very tick that ended the leg). The guest saw the boat stop short of the line without the cheer or the
+   sinking until the panel came about 2.5 s later; the numbers were right. The end is sent reliably now
+   (STILL, see `docs/architecture.md`). A leg rowed again after a loss also starts for a guest that lost
+   everything loose. Fifteen seeds in a row passed at 2 %, three at 5 % with 40 ms jitter, three at 20 %.
+   Seed 16 failed on another check: the boat on all three guests was 2.46 to 2.62 m from the host's for a
+   moment, 2.40 m is allowed. The same PC was drawing pictures then; seed 16 passed twice when repeated.
+   That it was the load is likely, not proven.
+2. **Crew**: four builds with hair, beards and clothes, shoulders, elbows, hands on the oar and feet on
+   the stretcher, a lean with weight in the stroke, blinking, looking and glaring at whoever got it
+   wrong, faces for joy, effort, panic, anger, cold and sleep, steam, breath, drips, wet and frosted.
+3. **Falls**: strands and lumps in the falling water, mist, foam with gaps of water in it, a crown of
+   spray around the hull that never covers it. The camera no longer sits inside a boulder.
+4. **Gorges**: layers of hard and soft rock, ledges, overhangs, tufts, bushes, gull nests, fallen
+   stones, birds and shafts of light instead of a bare slope.
+5. **Menus**: New voyage shows the boat with its paint and pennant on the chosen river, a logbook card
+   has a medal.
+6. **First use**: the first splash stopped the game for 122 ms on a machine without a shader cache. All
+   of it is drawn once behind the curtain now, and no frame over 50 ms is left while rowing.
+
+Bench of the last leg, 600 frames without vsync, RTX 3070 Ti, mean / p95 in ms. The PC was busy with other
+work, so each river was run four times and the calmest run counts (the cost of a sim tick, the same
+code in both, shows a disturbed run: about 120 us calm, 200 us disturbed, where the mean went up to 9 ms):
+
+| River | 0.11.0 high, 1920x1080 |
+| --- | --- |
+| Mellow Creek | 3.58 / 4.02 |
+| Murmur Marsh | 3.76 / 4.41 |
+| Gravel Gorge | 3.46 / 3.71 |
+| Thunder Falls | 3.62 / 3.97 |
+| Icebell Inlet | 3.85 / 4.29 |
+| Corkscrew Run | 3.41 / 4.03 |
+
+Weak hardware at 1280x800, on the same PC:
+
+| Graphics | GPU time | Draw calls | Triangles | Video memory |
+| --- | --- | --- | --- | --- |
+| low | 0.75 to 0.86 ms | 360 to 404 | 0.69 to 0.92 million | 174 MB |
+| medium | 1.6 to 1.8 ms | 431 to 517 | 0.99 to 1.28 million | 238 MB |
+| high | 1.9 to 2.3 ms | 431 to 512 | 1.10 to 1.30 million | 294 MB |
+
+**Estimate, not a measurement**: by raw shading speed a Steam Deck or Iris Xe is 10 to 14 times slower, so
+low should take about 10 to 13 ms (60 fps possible) and medium about 20 to 25 ms (40 fps). An old
+UHD 620 is some 50 times slower: about 20 fps on low. Too many triangles for it, mostly leaves.
+"Automatic" gives a built in chip medium; whether that should be low needs a real one.
 
 ## Done in the look round (0.10.0)
 
