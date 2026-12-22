@@ -615,6 +615,14 @@ POP_ARRIVED,WE MADE IT!,SME TU!
 POP_SUNK,BLUB BLUB...,BUBLI BUBLI...
 LOBBY_OAR_LEFT,left oar,ľavé veslo
 LOBBY_OAR_RIGHT,right oar,pravé veslo
+AWARD_DUCK_PARENT,Duck parent,Kačací rodič
+AWARD_DUCK_PARENT_TEXT,{count} ducklings think it is you,{count}x káčatko za tebou
+AWARD_LIGHT_LOAD,Travels light,Cestuje naľahko
+AWARD_LIGHT_LOAD_TEXT,crates that made it: {count},debny v cieli: {count}
+AWARD_SAFE_HANDS,Safe hands,Isté ruky
+AWARD_SAFE_HANDS_TEXT,all {count} crates still dry,všetkých {count} debien v suchu
+AWARD_SLOW_BOAT,Scenic route,Vyhliadková plavba
+AWARD_SLOW_BOAT_TEXT,{count} seconds and no hurry,{count} sekúnd a žiadny zhon
 AWARD_YOU,You,Ty
 LOBBY_PLAN_TITLE,The captain's pick,Kapitánov výber
 LOBBY_PLAN_WAITING,The captain is still choosing the river.,Kapitán ešte vyberá rieku.

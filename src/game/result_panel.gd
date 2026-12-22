@@ -49,7 +49,7 @@ func setup(state: Dictionary) -> void:
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
 	# The awards stand from the start: a column with only its title looks broken.
-	var awards: int = add_awards(state, "crew_leg", "RESULT_CREW").size()
+	var awards: int = add_awards(state, "crew_leg", "RESULT_CREW", result).size()
 	_has_awards = awards > 0
 	if awards <= FEW:
 		_portrait(state, result)

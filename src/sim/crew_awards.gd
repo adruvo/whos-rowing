@@ -2,9 +2,23 @@ class_name CrewAwards
 extends RefCounted
 ## The awards after a leg and a voyage: who swam most, who rowed too fast, who kept the beat.
 ## Mishaps come first, they are what a crew laughs about. Each award goes to one player;
-## a player gets a second one only when nobody else is left to get it.
+## a player gets a second one only when nobody else is left to get it. The last four are for
+## somebody alone and tell what kind of a leg it was, or the metronome would win every time.
 
-enum Award { SWIMMER, HASTY, BRIDGE, LIFEGUARD, METRONOME, ENGINE, PORTER, TOURIST }
+enum Award {
+	SWIMMER,
+	HASTY,
+	BRIDGE,
+	LIFEGUARD,
+	METRONOME,
+	ENGINE,
+	PORTER,
+	TOURIST,
+	DUCK_PARENT,
+	LIGHT_LOAD,
+	SAFE_HANDS,
+	SLOW_BOAT,
+}
 
 const TITLE_KEYS: Array[String] = [
 	"AWARD_SWIMMER",
@@ -15,6 +29,10 @@ const TITLE_KEYS: Array[String] = [
 	"AWARD_ENGINE",
 	"AWARD_PORTER",
 	"AWARD_TOURIST",
+	"AWARD_DUCK_PARENT",
+	"AWARD_LIGHT_LOAD",
+	"AWARD_SAFE_HANDS",
+	"AWARD_SLOW_BOAT",
 ]
 const DETAIL_KEYS: Array[String] = [
 	"AWARD_SWIMMER_TEXT",
@@ -25,6 +43,10 @@ const DETAIL_KEYS: Array[String] = [
 	"AWARD_ENGINE_TEXT",
 	"AWARD_PORTER_TEXT",
 	"AWARD_TOURIST_TEXT",
+	"AWARD_DUCK_PARENT_TEXT",
+	"AWARD_LIGHT_LOAD_TEXT",
+	"AWARD_SAFE_HANDS_TEXT",
+	"AWARD_SLOW_BOAT_TEXT",
 ]
 const LIMIT: int = 3
 ## The beat award needs this many own strokes, else two lucky strokes win it.
@@ -33,6 +55,14 @@ const BEAT_STROKES: int = 8
 const BEAT_SHARE: float = 0.5
 ## A tourist rowed less than this share of the busiest rower.
 const TOURIST_SHARE: float = 0.5
+## What a leg alone must have had: ducklings, crates left of a full boat, crates all kept, seconds
+## (and no early bird bonus).
+const PARENT_DUCKLINGS: int = 2
+const LIGHT_CRATES: int = 2
+const SAFE_CRATES: int = 5
+const SLOW_SECONDS: float = 140.0
+## Awards on the pay slip of somebody alone: the picture of the rower needs the rest of the room.
+const LIMIT_ALONE: int = 2
 
 
 ## Up to LIMIT awards: dictionaries with "award" (Award), "slot" and "count" (a number for
@@ -56,6 +86,27 @@ static func pick(log: CrewLog, present: PackedInt32Array, limit: int = LIMIT) ->
 		if picked.size() < limit and not picked.has(found):
 			picked.append(found)
 	picked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) < _rank(b))
+	return picked
+
+
+## The awards of somebody alone after a leg: one about the leg first, another one each time as
+## far as there is a choice, then the best of the usual ones.
+static func pick_alone(log: CrewLog, slot: int, leg: LegResult) -> Array[Dictionary]:
+	var about: Array[Dictionary] = []
+	if leg.ducklings >= PARENT_DUCKLINGS:
+		about.append({"award": Award.DUCK_PARENT, "slot": slot, "count": leg.ducklings})
+	if leg.loaded > LIGHT_CRATES * 2 and leg.delivered <= LIGHT_CRATES:
+		about.append({"award": Award.LIGHT_LOAD, "slot": slot, "count": leg.delivered})
+	if leg.delivered >= SAFE_CRATES and leg.delivered == leg.loaded:
+		about.append({"award": Award.SAFE_HANDS, "slot": slot, "count": leg.delivered})
+	if leg.time_bonus <= 0 and leg.seconds > SLOW_SECONDS:
+		about.append({"award": Award.SLOW_BOAT, "slot": slot, "count": roundi(leg.seconds)})
+	var picked: Array[Dictionary] = []
+	if not about.is_empty():
+		picked.append(about[roundi(leg.seconds) % about.size()])
+	for found: Dictionary in pick(log, PackedInt32Array([slot])):
+		if picked.size() < LIMIT_ALONE:
+			picked.append(found)
 	return picked
 
 

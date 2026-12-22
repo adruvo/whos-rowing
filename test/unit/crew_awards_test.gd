@@ -222,3 +222,33 @@ func test_the_result_panel_has_no_award_column_without_awards() -> void:
 	var row: Control = named.find_child("Award0", true, false)
 	assert_object(row).is_not_null()
 	assert_float(row.modulate.a).is_equal(1.0)
+
+
+## Alone the metronome used to win after every leg.
+func test_somebody_alone_gets_an_award_about_the_leg() -> void:
+	var log: CrewLog = CrewLog.new(1)
+	var leg: LegResult = LegResult.new()
+	assert_array(CrewAwards.pick_alone(log, 0, leg)).is_empty()
+	leg.loaded = 6
+	leg.delivered = 6
+	leg.ducklings = 3
+	leg.seconds = 90.0
+	var first: Dictionary = CrewAwards.pick_alone(log, 0, leg)[0]
+	leg.seconds = 91.0
+	var second: Dictionary = CrewAwards.pick_alone(log, 0, leg)[0]
+	assert_int(first["award"]).is_equal(CrewAwards.Award.DUCK_PARENT)
+	assert_int(first["count"]).is_equal(3)
+	assert_int(second["award"]).is_equal(CrewAwards.Award.SAFE_HANDS)
+	leg.delivered = 1
+	leg.ducklings = 0
+	leg.seconds = 200.0
+	leg.time_bonus = 5
+	assert_int(CrewAwards.pick_alone(log, 0, leg).size()).is_equal(1)
+	leg.time_bonus = 0
+	var seen: Array[int] = []
+	for more: int in 2:
+		leg.seconds += 1.0
+		seen.append(CrewAwards.pick_alone(log, 0, leg)[0]["award"])
+	assert_array(seen).contains([CrewAwards.Award.LIGHT_LOAD, CrewAwards.Award.SLOW_BOAT])
+	assert_int(CrewAwards.TITLE_KEYS.size()).is_equal(CrewAwards.Award.size())
+	assert_int(CrewAwards.DETAIL_KEYS.size()).is_equal(CrewAwards.Award.size())

@@ -296,7 +296,8 @@ func _explain(button: Button, id: String) -> void:
 	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	text.offset_left = PICTURE.x + 32.0
 	text.offset_top = 58.0
-	text.offset_right = -86.0
+	# Room for the price and for the longest word under it ("Not needed").
+	text.offset_right = -150.0
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(text)
 

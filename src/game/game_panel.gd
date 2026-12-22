@@ -109,8 +109,11 @@ func side_column(width: float = 520.0) -> VBoxContainer:
 
 
 ## The crew awards of a log in the state ("crew_leg" or "crew_voyage") under a title, in a
-## column beside the panel. Returns the rows, empty when nobody earned anything.
-func add_awards(state: Dictionary, key: String, title: String) -> Array[Control]:
+## column beside the panel. leg: the leg they are for, it counts for somebody alone.
+## Returns the rows, empty when nobody earned anything.
+func add_awards(
+	state: Dictionary, key: String, title: String, leg: LegResult = null
+) -> Array[Control]:
 	var rows: Array[Control] = []
 	var names: PackedStringArray = VoyageState.strings(state, "names")
 	var log: CrewLog = CrewLog.from_dict(VoyageState.dictionary(state, key))
@@ -119,6 +122,8 @@ func add_awards(state: Dictionary, key: String, title: String) -> Array[Control]
 		if not VoyageState.is_set(state, "away", slot):
 			present.append(slot)
 	var found: Array[Dictionary] = CrewAwards.pick(log, present)
+	if leg != null and present.size() == 1:
+		found = CrewAwards.pick_alone(log, present[0], leg)
 	if found.is_empty():
 		return rows
 	var side: VBoxContainer = side_column()
