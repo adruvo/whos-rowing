@@ -13,7 +13,7 @@ const FADE: Vector2 = Vector2(6.0, 12.0)
 
 
 ## Puts the buoys and the delivery dock into tool and returns the posts and pennants.
-static func build(river: River, tool: SurfaceTool) -> MeshInstance3D:
+static func build(river: River, tool: SurfaceTool, snowy: bool = false) -> MeshInstance3D:
 	var y: float = river.finish_y()
 	var center: float = river.center_at(y)
 	var half: float = river.half_width_at(y)
@@ -27,18 +27,27 @@ static func build(river: River, tool: SurfaceTool) -> MeshInstance3D:
 	var at: float = y + DELIVERY_AHEAD
 	var bank: float = river.center_at(at) - river.half_width_at(at)
 	var deck_water: float = RiverScenery.surface_height(river, at)
-	var hut: Vector3 = Vector3(bank - 5.0, deck_water + 1.0, -at)
 	MeshKit.box(
-		tool, Vector3(bank - 1.0, deck_water + 0.35, -at), Vector3(7.0, 0.2, 8.0), Color("c58a4b")
+		tool, Vector3(bank - 1.0, deck_water + 0.35, -at), Vector3(7.0, 0.2, 8.0), RiverProps.WOOD
 	)
-	MeshKit.box(tool, hut + Vector3(0.0, 1.4, 0.0), Vector3(5.0, 2.8, 6.0), Color("fff1d0"))
-	MeshKit.box(
+	for post: Vector2 in [Vector2(2.2, -3.6), Vector2(2.2, 3.6), Vector2(-1.5, 3.6)]:
+		MeshKit.prism(
+			tool,
+			Vector3(bank - 1.0 + post.x, deck_water - 3.0, -at + post.y),
+			0.2,
+			0.18,
+			4.1,
+			10,
+			RiverProps.WOOD_DARK
+		)
+	RiverProps.house(
 		tool,
-		hut + Vector3(0.0, 3.2, 0.0),
-		Vector3(5.8, 0.9, 6.8),
-		Color("3d8fd1"),
-		Basis.IDENTITY,
-		Color("5fb0ee")
+		Vector3(bank - 6.4, deck_water + 1.0, -at),
+		0.0,
+		RiverProps.WALLS[0],
+		RiverProps.ROOFS[3],
+		snowy,
+		1.1
 	)
 	return _line(center, half, water, -y)
 

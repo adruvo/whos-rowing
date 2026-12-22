@@ -1,165 +1,199 @@
 class_name RiverWoods
 extends Node3D
-## The trees of a river: pines with a lighter fringe under every tier and roots, round leafy
-## trees where there is a meadow (most of them in the autumn wood of Corkscrew Run), snow on
-## the pines of Icebell Inlet, willows in the marsh. MultiMeshes placed from the river and
-## standing on the real ground of RiverScenery.
+## The trees of a river in three layers: loose trees and bushes near the water, a closed
+## forest behind them and simple crowns on the hills. Every river mixes its own kinds. The
+## plants themselves are built in LeafKit.
 
+const CHUNK: float = 64.0
+## Where the near trees and the simple far ones stand, meters from the edge.
+const NEAR: Vector2 = Vector2(4.8, 34.0)
+const FAR: Vector2 = Vector2(30.0, 128.0)
+## Part of the round of dice per kind and river; what is missing is not there.
+const MIX: Dictionary[String, Dictionary] = {
+	"mellow":
+	{
+		LeafKit.Plant.OAK: 0.46,
+		LeafKit.Plant.BIRCH: 0.2,
+		LeafKit.Plant.PINE: 0.2,
+		LeafKit.Plant.POPLAR: 0.14
+	},
+	"murmur": {LeafKit.Plant.WILLOW: 0.82, LeafKit.Plant.DEAD: 0.18},
+	"gravel":
+	{
+		LeafKit.Plant.POPLAR: 0.34,
+		LeafKit.Plant.OAK: 0.4,
+		LeafKit.Plant.PINE: 0.12,
+		LeafKit.Plant.DEAD: 0.14
+	},
+	"thunder": {LeafKit.Plant.PINE: 0.78, LeafKit.Plant.BIRCH: 0.14, LeafKit.Plant.OAK: 0.08},
+	"floes": {LeafKit.Plant.PINE: 0.88, LeafKit.Plant.DEAD: 0.12},
+	"whirls": {LeafKit.Plant.OAK: 0.52, LeafKit.Plant.BIRCH: 0.3, LeafKit.Plant.PINE: 0.18},
+}
+## Meters of river per pair of near and of far trees.
+const NEAR_STEP: float = 2.2
+const FAR_STEP: float = 1.15
+## Trees are not drawn beyond this distance to the middle of their piece.
+const SIGHT: float = 230.0
+
+## Outlines of the trees for the fog of the marsh, not drawn here.
 var trees: MultiMesh
-## Round leafy trees between the pines, on rivers with a meadow.
+## Round leafy trees, on rivers with a meadow.
 var broadleaf: MultiMesh
 
+var _scenery: RiverScenery
 var _river: River
+var _paint: ShaderMaterial
+var _mix: Dictionary = {}
+var _outlines: Array[Transform3D] = []
 
 
-func build(scenery: RiverScenery, river: River) -> void:
+func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
+	_scenery = scenery
 	_river = river
-	var palette: PackedColorArray = scenery.palette
-	var tool: SurfaceTool = MeshKit.begin()
-	if scenery.river_id() == "murmur":
-		FenScenery.willow(tool)
-	else:
-		_pine(tool)
-	var id: String = scenery.river_id()
-	# Share of round leafy trees: none in the snow, most in the autumn wood of Corkscrew.
-	var leafy: float = {"mellow": 0.35, "gravel": 0.55, "thunder": 0.12, "whirls": 0.6}.get(id, 0.0)
-	var places: Array[Transform3D] = []
-	var colors: PackedColorArray = PackedColorArray()
-	var round_places: Array[Transform3D] = []
-	var round_colors: PackedColorArray = PackedColorArray()
+	_paint = LeafKit.material(1.0 if scenery.river_id() == "floes" else 0.0)
+	_mix = MIX.get(scenery.river_id(), {})
+	_outlines.clear()
+	trees = null
+	broadleaf = null
+	var list: Array[Callable] = []
+	for kind: int in _mix:
+		list.append(LeafKit.mesh.bind(kind))
 	var y: float = -RiverScenery.LEAD_IN
-	var index: int = 0
-	while y < _river.length + RiverScenery.LEAD_OUT:
+	while y < river.length + RiverScenery.LEAD_OUT:
+		list.append(_plant_near.bind(y))
+		list.append(_plant_far.bind(y))
+		y += CHUNK
+	list.append(_outline)
+	return list
+
+
+func _plant_near(from: float) -> void:
+	var places: Dictionary[int, Array] = {}
+	var colors: Dictionary[int, PackedColorArray] = {}
+	var first: int = roundi((from + RiverScenery.LEAD_IN) / NEAR_STEP)
+	var y: float = -RiverScenery.LEAD_IN + float(first) * NEAR_STEP
+	var row: int = first
+	while y < minf(from + CHUNK, _river.length + RiverScenery.LEAD_OUT):
 		for side: float in [-1.0, 1.0]:
-			index += 1
-			var offset: float = 4.5 + pow(RiverScenery.hash_of(index * 17), 1.6) * 50.0
-			if RiverScenery.gorge(_river, y) > 0.3 and offset < 13.0:
+			var index: int = row * 2 + (1 if side > 0.0 else 0)
+			var offset: float = lerpf(NEAR.x, NEAR.y, pow(RiverScenery.hash_of(index * 17), 1.3))
+			var kind: int = _pick(RiverScenery.hash_of(index * 61 + 7))
+			var along: float = y + (RiverScenery.hash_of(index * 71) - 0.5) * NEAR_STEP
+			if not _is_free(side, offset, along):
 				continue
-			if y > River.DOCK_Y - 9.0 and y < River.DOCK_Y + 9.0 and side < 0.0 and offset < 10.0:
-				continue
-			var delivery: float = _river.finish_y() + FinishLine.DELIVERY_AHEAD
-			if absf(y - delivery) < 7.0 and side < 0.0 and offset < 11.0:
-				continue
-			if offset < RiverScenery.FALL_CLEARING and _is_near_fall(y):
-				continue
-			var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
-			var foot: float = scenery.ground(side, offset, y) - 0.2
-			var size: float = 0.9 + RiverScenery.hash_of(index * 29 + 5) * 1.1
-			var basis: Basis = Basis(Vector3.UP, RiverScenery.hash_of(index) * TAU).scaled(
-				Vector3(size, size * (0.9 + RiverScenery.hash_of(index * 3) * 0.4), size)
-			)
-			var leaf: Color = palette[6] if RiverScenery.hash_of(index * 41) > 0.22 else palette[7]
-			leaf = leaf.darkened(RiverScenery.hash_of(index * 53) * 0.18)
-			if RiverScenery.hash_of(index * 61 + 7) < leafy:
-				round_places.append(Transform3D(basis, Vector3(x, foot, -y)))
-				round_colors.append(leaf.lightened(0.06))
-			else:
-				places.append(Transform3D(basis, Vector3(x, foot, -y)))
-				colors.append(leaf)
-		y += 2.6
-	trees = _forest(MeshKit.commit(tool), places, colors)
-	if not round_places.is_empty():
-		var crown: SurfaceTool = MeshKit.begin()
-		_leafy_tree(crown)
-		broadleaf = _forest(MeshKit.commit(crown), round_places, round_colors)
-	if id == "floes":
-		# Snow on every tier of the pines, the same places as the trees.
-		var snow: SurfaceTool = MeshKit.begin()
-		_pine_snow(snow)
-		var white: PackedColorArray = PackedColorArray()
-		white.resize(places.size())
-		white.fill(Color("f7fbff"))
-		_forest(MeshKit.commit(snow), places, white)
+			var size: float = 0.95 + RiverScenery.hash_of(index * 29 + 5) * 0.75
+			# Small ones at the water, so nothing hangs in front of the camera.
+			size *= lerpf(0.78, 1.45, smoothstep(5.0, 20.0, offset))
+			var at: Transform3D = _place(side, offset, along, size, index)
+			if not places.has(kind):
+				places[kind] = []
+				colors[kind] = PackedColorArray()
+			places[kind].append(at)
+			colors[kind].append(_leaf_color(index))
+			_outlines.append(at)
+		row += 1
+		y += NEAR_STEP
+	for kind: int in places:
+		var crowd: MultiMesh = _crowd(LeafKit.mesh(kind), places[kind], colors[kind], true)
+		if kind == LeafKit.Plant.OAK and broadleaf == null:
+			broadleaf = crowd
 
 
-func _forest(mesh: Mesh, places: Array[Transform3D], colors: PackedColorArray) -> MultiMesh:
+func _plant_far(from: float) -> void:
+	var places: Dictionary[int, Array] = {LeafKit.Plant.FAR_PINE: [], LeafKit.Plant.FAR_OAK: []}
+	var colors: Dictionary[int, PackedColorArray] = {
+		LeafKit.Plant.FAR_PINE: PackedColorArray(), LeafKit.Plant.FAR_OAK: PackedColorArray()
+	}
+	var steep: float = _mix.get(LeafKit.Plant.PINE, 0.0)
+	var first: int = roundi((from + RiverScenery.LEAD_IN) / FAR_STEP)
+	var row: int = first
+	var y: float = -RiverScenery.LEAD_IN + float(first) * FAR_STEP
+	while y < minf(from + CHUNK, _river.length + RiverScenery.LEAD_OUT):
+		for side: float in [-1.0, 1.0]:
+			var index: int = row * 2 + (1 if side > 0.0 else 0) + 5000
+			if Look.is_low() and index % 2 == 0:
+				continue
+			var offset: float = lerpf(FAR.x, FAR.y, pow(RiverScenery.hash_of(index * 17), 1.15))
+			var kind: int = LeafKit.Plant.FAR_OAK
+			if RiverScenery.hash_of(index * 61 + 7) < steep:
+				kind = LeafKit.Plant.FAR_PINE
+			var size: float = 1.5 + RiverScenery.hash_of(index * 29 + 5) * 1.5
+			places[kind].append(_place(side, offset, y, size, index))
+			colors[kind].append(_leaf_color(index).darkened(0.12))
+		row += 1
+		y += FAR_STEP
+	for kind: int in places:
+		if not places[kind].is_empty():
+			_crowd(LeafKit.mesh(kind), places[kind], colors[kind], false)
+
+
+func _pick(dice: float) -> int:
+	var sum: float = 0.0
+	var last: int = LeafKit.Plant.PINE
+	for kind: int in _mix:
+		var share: float = _mix[kind]
+		sum += share
+		last = kind
+		if dice < sum:
+			return kind
+	return last
+
+
+func _leaf_color(index: int) -> Color:
+	var palette: PackedColorArray = _scenery.palette
+	var other: float = 0.5 if _scenery.river_id() in ["gravel", "whirls"] else 0.16
+	var leaf: Color = palette[6]
+	if RiverScenery.hash_of(index * 41) < other:
+		leaf = palette[7]
+	leaf = leaf.lerp(palette[4], RiverScenery.hash_of(index * 43) * 0.35)
+	return leaf.darkened(RiverScenery.hash_of(index * 53) * 0.2)
+
+
+func _place(side: float, offset: float, y: float, size: float, index: int) -> Transform3D:
+	var x: float = _river.center_at(y) + side * (_river.half_width_at(y) + offset)
+	var foot: float = _scenery.ground(side, offset, y) - 0.15
+	var tall: float = size * (0.9 + RiverScenery.hash_of(index * 3) * 0.35)
+	var turn: Basis = Basis(Vector3.UP, RiverScenery.hash_of(index) * TAU)
+	return Transform3D(turn.scaled(Vector3(size, tall, size)), Vector3(x, foot, -y))
+
+
+## Clear of gorge walls, docks, landmarks and the falls where the camera swings past.
+func _is_free(side: float, offset: float, y: float) -> bool:
+	if RiverScenery.gorge(_river, y) > 0.3 and offset < 13.0:
+		return false
+	if side < 0.0 and offset < 13.0:
+		var delivery: float = _river.finish_y() + FinishLine.DELIVERY_AHEAD
+		if absf(y - River.DOCK_Y) < 9.0 or absf(y - delivery) < 8.0:
+			return false
+	if offset < RiverScenery.FALL_CLEARING:
+		for fall_y: float in _river.falls:
+			if y > fall_y - 14.0 and y < fall_y + 18.0:
+				return false
+	return not BankLife.is_built_on(_river, side, offset, y)
+
+
+func _crowd(mesh: Mesh, places: Array, colors: PackedColorArray, near: bool) -> MultiMesh:
 	var crowd: MultiMesh = MultiMesh.new()
 	crowd.transform_format = MultiMesh.TRANSFORM_3D
 	crowd.use_colors = true
 	crowd.mesh = mesh
 	crowd.instance_count = places.size()
 	for at: int in places.size():
-		crowd.set_instance_transform(at, places[at])
+		var place: Transform3D = places[at]
+		crowd.set_instance_transform(at, place)
 		crowd.set_instance_color(at, colors[at])
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = crowd
+	node.material_override = _paint
+	node.visibility_range_end = SIGHT if near else 0.0
+	if not near:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return crowd
 
 
-func _pine(tool: SurfaceTool) -> void:
-	MeshKit.prism(tool, Vector3.ZERO, 0.22, 0.16, 1.2, 5, Color("7a5230"))
-	# Roots that spread into the ground.
-	for root: int in 3:
-		var turn: float = TAU * float(root) / 3.0 + 0.4
-		MeshKit.prism_along(
-			tool,
-			Vector3(0.0, 0.18, 0.0),
-			Basis(Vector3.UP, turn) * Basis(Vector3.BACK, 1.9),
-			Vector2(0.09, 0.03),
-			0.5,
-			Color("6a4626")
-		)
-	MeshKit.prism(tool, Vector3(0.0, 0.9, 0.0), 1.3, 0.0, 1.9, 6, Color.WHITE)
-	# A lighter fringe under every tier: the light catches the tips of the needles.
-	MeshKit.prism(tool, Vector3(0.0, 0.84, 0.0), 1.36, 1.26, 0.12, 6, Color.WHITE.darkened(0.2))
-	MeshKit.prism(tool, Vector3(0.0, 1.9, 0.0), 1.0, 0.0, 1.7, 6, Color.WHITE.darkened(0.06), 0.5)
-	MeshKit.prism(
-		tool, Vector3(0.0, 1.84, 0.0), 1.05, 0.97, 0.1, 6, Color.WHITE.darkened(0.24), 0.5
-	)
-	MeshKit.prism(tool, Vector3(0.0, 2.9, 0.0), 0.65, 0.0, 1.3, 6, Color.WHITE, 1.0)
-
-
-## Caps of snow on the upper half of every visible tier of _pine.
-func _pine_snow(tool: SurfaceTool) -> void:
-	var snow: Color = Color.WHITE
-	MeshKit.prism(tool, Vector3(0.0, 1.42, 0.0), 0.98, 0.66, 0.48, 6, snow)
-	MeshKit.prism(tool, Vector3(0.0, 2.42, 0.0), 0.74, 0.44, 0.48, 6, snow, 0.5)
-	MeshKit.prism(tool, Vector3(0.0, 3.4, 0.0), 0.44, 0.0, 0.84, 6, snow, 1.0)
-
-
-## A round crowned tree: a trunk with a fork and three lumps of leaves.
-func _leafy_tree(tool: SurfaceTool) -> void:
-	var bark: Color = Color("8a6040")
-	MeshKit.prism(tool, Vector3.ZERO, 0.2, 0.13, 1.6, 6, bark)
-	MeshKit.prism_along(
-		tool, Vector3(0.0, 1.2, 0.0), Basis(Vector3.BACK, 0.6), Vector2(0.09, 0.05), 0.8, bark
-	)
-	MeshKit.blob(
-		tool, Vector3(0.0, 2.35, 0.0), Vector3(1.15, 0.95, 1.1), Color.WHITE, Basis(), 9, 6
-	)
-	MeshKit.blob(
-		tool,
-		Vector3(-0.62, 1.95, 0.3),
-		Vector3(0.7, 0.6, 0.7),
-		Color.WHITE.darkened(0.08),
-		Basis(),
-		8,
-		5
-	)
-	MeshKit.blob(
-		tool,
-		Vector3(0.55, 2.05, -0.35),
-		Vector3(0.75, 0.62, 0.7),
-		Color.WHITE.darkened(0.04),
-		Basis(),
-		8,
-		5
-	)
-	MeshKit.blob(
-		tool,
-		Vector3(0.1, 3.05, 0.1),
-		Vector3(0.62, 0.5, 0.6),
-		Color.WHITE.lightened(0.0),
-		Basis(),
-		8,
-		5
-	)
-
-
-## Where the waterfall camera swings past, trees would stand in the picture.
-func _is_near_fall(y: float) -> bool:
-	for fall_y: float in _river.falls:
-		if y > fall_y - 14.0 and y < fall_y + 18.0:
-			return true
-	return false
+## The fog paints its trees as flat shapes: leaves on cards would be squares there.
+func _outline() -> void:
+	var tool: SurfaceTool = MeshKit.begin()
+	FenScenery.willow(tool)
+	trees = FenScenery.crowd_of(tool.commit(), _outlines)

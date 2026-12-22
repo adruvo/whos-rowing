@@ -6,7 +6,15 @@ extends Node3D
 ## gorge). Built in code from the river and the bank of RiverScenery. Instances are grouped
 ## in pieces of river, so only the pieces in front of the camera are drawn.
 
-enum Kind { PEBBLE, TUFT, FLOWER, BUSH, BOULDER, LEAF, SNOW, SLAB }
+enum Kind { PEBBLE, TUFT, FLOWER, BUSH, BOULDER, LEAF, SNOW, SLAB, REED, FERN, LOG }
+
+## Drawn from cards of leaves (LeafKit), the others are solid.
+const PLANTS: Dictionary[int, LeafKit.Plant] = {
+	Kind.TUFT: LeafKit.Plant.GRASS,
+	Kind.BUSH: LeafKit.Plant.BUSH,
+	Kind.REED: LeafKit.Plant.REED,
+	Kind.FERN: LeafKit.Plant.FERN,
+}
 
 const CHUNK: float = 32.0
 ## Meters of river dressed per step, a whole number of chunks; rows of dressing per meter.
@@ -21,12 +29,56 @@ const FAR_BIG: float = 150.0
 
 ## Per river: how much of each kind, from 0 (none) to 1. Missing kinds are 0.
 const AMOUNTS: Dictionary[String, Dictionary] = {
-	"mellow": {Kind.PEBBLE: 0.8, Kind.TUFT: 1.0, Kind.FLOWER: 1.0, Kind.BUSH: 0.5},
-	"gravel": {Kind.PEBBLE: 1.0, Kind.TUFT: 0.45, Kind.BUSH: 0.35, Kind.BOULDER: 1.0},
+	"mellow":
+	{
+		Kind.PEBBLE: 0.8,
+		Kind.TUFT: 1.0,
+		Kind.FLOWER: 1.0,
+		Kind.BUSH: 0.6,
+		Kind.REED: 0.7,
+		Kind.FERN: 0.3,
+		Kind.LOG: 0.4,
+		Kind.BOULDER: 0.4,
+	},
+	"gravel":
+	{
+		Kind.PEBBLE: 1.0,
+		Kind.TUFT: 0.6,
+		Kind.BUSH: 0.4,
+		Kind.BOULDER: 1.0,
+		Kind.LOG: 0.7,
+		Kind.REED: 0.15,
+	},
 	"thunder":
-	{Kind.PEBBLE: 0.9, Kind.TUFT: 0.9, Kind.FLOWER: 0.25, Kind.BUSH: 0.6, Kind.BOULDER: 0.5},
-	"floes": {Kind.PEBBLE: 0.3, Kind.TUFT: 0.15, Kind.SNOW: 1.0, Kind.SLAB: 1.0},
-	"whirls": {Kind.PEBBLE: 0.8, Kind.TUFT: 0.8, Kind.FLOWER: 0.3, Kind.BUSH: 0.6, Kind.LEAF: 1.0},
+	{
+		Kind.PEBBLE: 0.9,
+		Kind.TUFT: 0.9,
+		Kind.FLOWER: 0.25,
+		Kind.BUSH: 0.6,
+		Kind.BOULDER: 0.8,
+		Kind.FERN: 1.0,
+		Kind.LOG: 0.8,
+	},
+	"floes":
+	{
+		Kind.PEBBLE: 0.3,
+		Kind.TUFT: 0.2,
+		Kind.SNOW: 1.0,
+		Kind.SLAB: 1.0,
+		Kind.BOULDER: 0.6,
+		Kind.LOG: 0.5
+	},
+	"whirls":
+	{
+		Kind.PEBBLE: 0.8,
+		Kind.TUFT: 0.9,
+		Kind.FLOWER: 0.3,
+		Kind.BUSH: 0.6,
+		Kind.LEAF: 1.0,
+		Kind.FERN: 0.7,
+		Kind.REED: 0.4,
+		Kind.LOG: 0.6,
+	},
 }
 const FLOWERS: PackedColorArray = [
 	Color("fff6e0"), Color("ffd23f"), Color("ff8fab"), Color("b48cf2"), Color("ff6b4a")
@@ -43,6 +95,8 @@ var _river: River
 ## Kind -> chunk index -> transforms and colors.
 var _places: Dictionary[int, Dictionary] = {}
 var _counts: Dictionary[int, int] = {}
+var _paint: ShaderMaterial
+var _hard: ShaderMaterial
 
 
 func build(scenery: RiverScenery, river: River) -> void:
@@ -56,6 +110,11 @@ func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	_river = river
 	_places.clear()
 	_counts.clear()
+	_paint = LeafKit.material(0.35 if scenery.river_id() == "floes" else 0.0)
+	_hard = MeshKit.solid().duplicate()
+	_hard.set_shader_parameter("grain", 0.8)
+	var cover: Color = RiverScenery.STONE_COVER.get(scenery.river_id(), Color.TRANSPARENT)
+	_hard.set_shader_parameter("cover", cover)
 	var list: Array[Callable] = []
 	var y: float = -RiverScenery.LEAD_IN
 	while y < _river.length + RiverScenery.LEAD_OUT:
@@ -117,6 +176,12 @@ static func _density(kind: int) -> float:
 			return 0.4
 		Kind.BUSH:
 			return 0.16
+		Kind.REED:
+			return 0.5
+		Kind.FERN:
+			return 0.4
+		Kind.LOG:
+			return 0.05
 	return 0.12
 
 
@@ -139,6 +204,12 @@ static func _offset(kind: int, pick: float) -> float:
 			return lerpf(0.6, 10.0, pick)
 		Kind.SNOW:
 			return lerpf(0.5, 10.0, pick)
+		Kind.REED:
+			return lerpf(-0.5, 0.7, pick)
+		Kind.FERN:
+			return lerpf(2.0, 12.0, pick)
+		Kind.LOG:
+			return lerpf(0.4, 3.4, pick)
 	return 1.0
 
 
@@ -187,12 +258,22 @@ func _place(kind: int, side: float, offset: float, y: float, index: int) -> void
 			sink = -0.02
 		Kind.SNOW:
 			size = lerpf(0.5, 1.4, h1)
-			tint = Color("f4f8fc").darkened(h2 * 0.05)
+			tint = Color("dde8f6").darkened(h2 * 0.05)
 			sink = size * 0.15
 		Kind.SLAB:
 			size = lerpf(0.6, 1.4, h1)
 			tint = Color("e8f4fb").lerp(palette[1], h2 * 0.3)
 			foot = maxf(foot, RiverScenery.surface_height(_river, y) - 0.05)
+		Kind.REED:
+			size = lerpf(0.75, 1.3, h1)
+			tint = palette[3].lerp(palette[4], 0.4 + h2 * 0.4)
+			foot = maxf(foot, RiverScenery.surface_height(_river, y) - 0.5)
+		Kind.FERN:
+			size = lerpf(0.8, 1.5, h1)
+			tint = palette[4].lerp(palette[3], h2 * 0.5)
+		Kind.LOG:
+			size = lerpf(0.8, 1.3, h1)
+			tint = Color.WHITE.darkened(h2 * 0.2)
 	var turn: Basis = Basis(Vector3.UP, h2 * TAU)
 	if kind == Kind.SLAB or kind == Kind.LEAF:
 		turn = turn * Basis(Vector3.RIGHT, (h1 - 0.5) * 0.2)
@@ -237,7 +318,11 @@ func _commit(before: int) -> void:
 				crowd.set_instance_color(at, colors[at])
 			var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 			node.multimesh = crowd
-			var big: bool = kind == Kind.BUSH or kind == Kind.BOULDER or kind == Kind.SNOW
+			if PLANTS.has(kind):
+				node.material_override = _paint
+			elif kind == Kind.BOULDER or kind == Kind.LOG:
+				node.material_override = _hard
+			var big: bool = kind in [Kind.BUSH, Kind.BOULDER, Kind.SNOW, Kind.LOG]
 			if not big:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Grass and pebbles are a pixel far away: those pieces are not drawn at all.
@@ -246,6 +331,8 @@ func _commit(before: int) -> void:
 
 
 static func _mesh(kind: int) -> ArrayMesh:
+	if PLANTS.has(kind):
+		return LeafKit.mesh(PLANTS[kind])
 	if not _meshes.has(kind):
 		_meshes[kind] = _build_mesh(kind)
 	return _meshes[kind]
@@ -256,12 +343,10 @@ static func _build_mesh(kind: int) -> ArrayMesh:
 	match kind:
 		Kind.PEBBLE, Kind.BOULDER:
 			MeshKit.rock(tool, 23 if kind == Kind.PEBBLE else 37, Color.WHITE)
-		Kind.TUFT:
-			_tuft(tool)
 		Kind.FLOWER:
 			_flower(tool)
-		Kind.BUSH:
-			_bush(tool)
+		Kind.LOG:
+			_log(tool)
 		Kind.LEAF:
 			for leaf: int in 3:
 				var at: Vector3 = Vector3(float(leaf - 1) * 0.16, 0.0, float(leaf % 2) * 0.12)
@@ -275,30 +360,35 @@ static func _build_mesh(kind: int) -> ArrayMesh:
 					3
 				)
 		Kind.SNOW:
-			MeshKit.blob(tool, Vector3.ZERO, Vector3(0.9, 0.32, 0.7), Color.WHITE, Basis(), 8, 4)
+			MeshKit.blob(tool, Vector3.ZERO, Vector3(1.1, 0.3, 0.8), Color.WHITE, Basis(), 14, 8)
 			MeshKit.blob(
-				tool, Vector3(0.5, 0.0, 0.3), Vector3(0.5, 0.22, 0.45), Color.WHITE, Basis(), 7, 4
+				tool, Vector3(0.5, 0.0, 0.3), Vector3(0.7, 0.22, 0.55), Color.WHITE, Basis(), 12, 7
 			)
 		Kind.SLAB:
 			MeshKit.prism(tool, Vector3(0.0, -0.06, 0.0), 0.8, 0.72, 0.14, 7, Color.WHITE, 0.3)
 	return MeshKit.commit(tool)
 
 
-## Six blades of grass that lean out from the middle, a shade darker at the foot.
-static func _tuft(tool: SurfaceTool) -> void:
-	for blade: int in 6:
-		var angle: float = TAU * float(blade) / 6.0 + float(blade % 2) * 0.4
-		var way: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
-		var tall: float = 0.32 + 0.12 * float((blade * 5) % 3)
-		var foot: Vector3 = way * 0.05
-		var side: Vector3 = Vector3(-way.z, 0.0, way.x) * 0.045
-		MeshKit.tri(
+## A fallen trunk with cut ends and a stump of a branch.
+static func _log(tool: SurfaceTool) -> void:
+	var lying: Basis = Basis(Vector3.BACK, PI * 0.5 - 0.06)
+	var bark: Color = Color("6b4a34")
+	MeshKit.prism_along(tool, Vector3(1.5, 0.16, 0.0), lying, Vector2(0.27, 0.21), 3.0, bark)
+	MeshKit.prism_along(
+		tool, Vector3(1.53, 0.16, 0.0), lying, Vector2(0.22, 0.22), 0.05, Color("d8b07a")
+	)
+	MeshKit.prism_along(
+		tool, Vector3(-0.3, 0.25, 0.0), Basis(Vector3.BACK, 0.5), Vector2(0.1, 0.06), 0.7, bark
+	)
+	for moss: int in 4:
+		MeshKit.blob(
 			tool,
-			foot - side,
-			foot + side,
-			foot + way * 0.2 + Vector3(0.0, tall, 0.0),
-			Color.WHITE.darkened(0.1 * float(blade % 3)),
-			way + Vector3(0.0, 0.6, 0.0)
+			Vector3(-1.0 + 0.6 * float(moss), 0.38, 0.05 * float(moss % 2)),
+			Vector3(0.28, 0.07, 0.17),
+			Color("6f9a3f"),
+			Basis(),
+			8,
+			4
 		)
 
 
@@ -320,39 +410,3 @@ static func _flower(tool: SurfaceTool) -> void:
 	MeshKit.blob(
 		tool, Vector3(0.0, 0.35, 0.0), Vector3(0.03, 0.025, 0.03), Color("ffd23f"), Basis(), 6, 3
 	)
-
-
-static func _bush(tool: SurfaceTool) -> void:
-	MeshKit.blob(
-		tool, Vector3(0.0, 0.32, 0.0), Vector3(0.6, 0.45, 0.55), Color.WHITE, Basis(), 9, 5
-	)
-	MeshKit.blob(
-		tool,
-		Vector3(0.42, 0.24, 0.18),
-		Vector3(0.4, 0.32, 0.38),
-		Color.WHITE.darkened(0.08),
-		Basis(),
-		8,
-		5
-	)
-	MeshKit.blob(
-		tool,
-		Vector3(-0.38, 0.22, -0.15),
-		Vector3(0.42, 0.3, 0.4),
-		Color.WHITE.darkened(0.04),
-		Basis(),
-		8,
-		5
-	)
-	# A few berries or blossoms, the same in every color of bush.
-	for berry: int in 5:
-		var angle: float = float(berry) * 1.9
-		MeshKit.blob(
-			tool,
-			Vector3(cos(angle) * 0.45, 0.42 + 0.08 * float(berry % 2), sin(angle) * 0.42),
-			Vector3(0.05, 0.05, 0.05),
-			Color("ffe8e0"),
-			Basis(),
-			5,
-			3
-		)

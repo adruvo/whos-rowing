@@ -1,0 +1,63 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+// Trees, bushes, grass and reeds: cards with leaves from an atlas around a dark core. The
+// normals point out of the crown, so many cards are lit like one round, soft shape.
+// UV2.x: 0 bark, 0.5 the core, 1 a card. UV2.y: how far it swings in the wind, for bark how
+// pale it is. COLOR is the shade times the color of the instance.
+//QUALITY
+
+#include "res://src/game/look.gdshaderinc"
+
+uniform sampler2D leaf_map : filter_linear_mipmap, repeat_disable;
+uniform sampler2D grain_map : repeat_enable, filter_linear_mipmap;
+uniform vec3 bark : source_color = vec3(0.33, 0.22, 0.15);
+uniform float snow = 0.0;
+uniform float wind = 1.0;
+
+varying vec3 out_way;
+varying vec3 place;
+
+void vertex() {
+	out_way = NORMAL;
+	place = VERTEX;
+	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 here = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float sway = UV2.x > 0.25 ? UV2.y : 0.0;
+	float gust = 0.6 + 0.4 * sin(flow_time * 0.37 + root.x * 0.05 + root.z * 0.03);
+	float push = sin(flow_time * 1.1 + root.x * 0.7 + root.z * 0.4) * 0.6
+			+ sin(flow_time * 2.9 + here.x * 1.7 + here.z * 1.3 + here.y) * 0.4;
+	VERTEX.xz += vec2(0.9, 0.5) * push * gust * sway * wind * 0.12;
+	VERTEX.y += sin(flow_time * 3.7 + here.x * 2.1 + here.y * 1.9) * sway * wind * 0.02;
+}
+
+void fragment() {
+	vec3 n = normalize(out_way);
+	vec3 tint = to_linear(COLOR.rgb);
+	vec3 color;
+	if (UV2.x < 0.25) {
+		float rough = texture(grain_map, vec2(UV.x * 0.6, UV.y * 0.12).yx).b;
+		color = mix(bark, vec3(0.78, 0.76, 0.70), UV2.y);
+		float ring = step(0.8, texture(grain_map, vec2(UV.x * 0.2, UV.y * 0.55)).g);
+		color *= 0.45 + 1.1 * rough;
+		color *= 1.0 - ring * UV2.y * 0.6;
+	} else if (UV2.x < 0.75) {
+		color = tint;
+	} else {
+		vec4 leaf = texture(leaf_map, UV);
+		// Far away the mipmaps eat the leaves: the edge moves with the distance.
+		ALPHA = leaf.a;
+		ALPHA_SCISSOR_THRESHOLD = mix(0.45, 0.22, smoothstep(12.0, 60.0, -VERTEX.z));
+		color = tint * leaf.r * leaf.r * 3.3;
+	}
+	if (snow > 0.0) {
+		float load = texture(grain_map, place.xz * 0.35 + place.y * 0.1).g - 0.5;
+		float lies = smoothstep(0.28, 0.62, n.y + load * 0.9 + (UV2.x > 0.75 ? 0.10 : -0.1));
+		color = mix(color, vec3(0.80, 0.87, 0.97), lies * snow);
+	}
+	ALBEDO = color;
+	NORMAL = normalize((VIEW_MATRIX * vec4((MODEL_NORMAL_MATRIX * n), 0.0)).xyz);
+	ROUGHNESS = 1.0;
+	BACKLIGHT = UV2.x > 0.25 ? color * 0.35 : vec3(0.0);
+	float brim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = rim_tint.rgb * color * brim * 0.35 * smoothstep(-0.3, 0.6, n.y);
+}
