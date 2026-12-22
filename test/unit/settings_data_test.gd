@@ -20,6 +20,7 @@ func test_defaults() -> void:
 	assert_float(data.master_volume).is_equal(1.0)
 	assert_bool(data.vsync).is_true()
 	assert_float(data.ui_scale).is_equal(1.0)
+	assert_int(data.graphics).is_equal(SettingsData.Graphics.AUTO)
 	assert_str(data.language).is_equal("")
 	assert_bool(data.reduced_motion).is_false()
 	assert_float(data.screen_shake).is_equal(1.0)
@@ -45,6 +46,7 @@ func test_round_trip_of_every_value() -> void:
 	data.window_mode = SettingsData.WindowMode.BORDERLESS_FULLSCREEN
 	data.vsync = false
 	data.ui_scale = 1.25
+	data.graphics = SettingsData.Graphics.MEDIUM
 	data.language = "sk"
 	data.reduced_motion = true
 	data.screen_shake = 0.25
@@ -62,6 +64,7 @@ func test_round_trip_of_every_value() -> void:
 	assert_int(loaded.window_mode).is_equal(SettingsData.WindowMode.BORDERLESS_FULLSCREEN)
 	assert_bool(loaded.vsync).is_false()
 	assert_float(loaded.ui_scale).is_equal_approx(1.25, 0.0001)
+	assert_int(loaded.graphics).is_equal(SettingsData.Graphics.MEDIUM)
 	assert_str(loaded.language).is_equal("sk")
 	assert_bool(loaded.reduced_motion).is_true()
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
@@ -71,6 +74,7 @@ func test_round_trip_of_every_value() -> void:
 	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.PUSH_TO_TALK)
 	assert_float(loaded.voice_volume).is_equal_approx(0.45, 0.0001)
 	loaded.reset()
+	assert_int(loaded.graphics).is_equal(SettingsData.Graphics.AUTO)
 	assert_bool(loaded.flashes).is_true()
 	# The first-launch questions are not asked again after a reset.
 	assert_bool(loaded.welcomed).is_true()
@@ -107,6 +111,7 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	config.set_value("video", "window_mode", 42)
 	config.set_value("video", "vsync", "yes")
 	config.set_value("video", "ui_scale", 99.0)
+	config.set_value("video", "graphics", 12)
 	config.set_value("game", "language", 5)
 	config.set_value("game", "screen_shake", NAN)
 	config.set_value("input", "move_up", "not events")
@@ -122,6 +127,7 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	assert_float(data.voice_volume).is_equal(1.0)
 	assert_bool(data.vsync).is_true()
 	assert_float(data.ui_scale).is_equal(SettingsData.UI_SCALE_MAX)
+	assert_int(data.graphics).is_equal(SettingsData.Graphics.AUTO)
 	assert_str(data.language).is_equal("")
 	assert_float(data.screen_shake).is_equal(1.0)
 	assert_dict(data.input_bindings).is_empty()

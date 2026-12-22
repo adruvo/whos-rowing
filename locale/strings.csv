@@ -28,6 +28,11 @@ SETTINGS_WINDOW_WINDOWED,Windowed,V okne
 SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
 SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
 SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
+SETTINGS_GRAPHICS,Graphics,Grafika
+SETTINGS_GRAPHICS_AUTO,Automatic,Automaticky
+SETTINGS_GRAPHICS_LOW,Low,Nízka
+SETTINGS_GRAPHICS_MEDIUM,Medium,Stredná
+SETTINGS_GRAPHICS_HIGH,High,Vysoká
 SETTINGS_UI_SCALE,Text and interface size,Veľkosť textu a rozhrania
 SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk

@@ -11,6 +11,12 @@ const LANGUAGE_NAMES: PackedStringArray = ["SETTINGS_LANGUAGE_SYSTEM", "English"
 const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
+const GRAPHICS: PackedStringArray = [
+	"SETTINGS_GRAPHICS_AUTO",
+	"SETTINGS_GRAPHICS_LOW",
+	"SETTINGS_GRAPHICS_MEDIUM",
+	"SETTINGS_GRAPHICS_HIGH"
+]
 const BIND_WIDTH: float = 200.0
 const BIND_GAP: int = 12
 const VOICE_MODES: PackedStringArray = [
@@ -113,6 +119,7 @@ func _build_rows() -> void:
 	_section("SETTINGS_DISPLAY")
 	_cycle("SETTINGS_WINDOW_MODE", WINDOW_MODES, int(data.window_mode), _on_window_mode)
 	_switch("SETTINGS_VSYNC", data.vsync, Settings.set_vsync)
+	_cycle("SETTINGS_GRAPHICS", GRAPHICS, int(data.graphics), _on_graphics)
 	var scales: PackedStringArray = PackedStringArray()
 	for scale_option: float in UI_SCALES:
 		scales.append("%d%%" % roundi(scale_option * 100.0))
@@ -314,6 +321,10 @@ func _on_voice_mode(index: int) -> void:
 
 func _on_window_mode(index: int) -> void:
 	Settings.set_window_mode(index as SettingsData.WindowMode)
+
+
+func _on_graphics(index: int) -> void:
+	Settings.set_graphics(index as SettingsData.Graphics)
 
 
 func _on_ui_scale(index: int) -> void:

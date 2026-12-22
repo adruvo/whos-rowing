@@ -5,6 +5,9 @@ extends RefCounted
 
 enum WindowMode { WINDOWED, BORDERLESS_FULLSCREEN, EXCLUSIVE_FULLSCREEN }
 
+## How rich the world is drawn. AUTO looks at the graphics card.
+enum Graphics { AUTO, LOW, MEDIUM, HIGH }
+
 ## Voice chat: off (nothing is recorded or played), only while a button is held, or
 ## always while somebody speaks.
 enum VoiceMode { OFF, PUSH_TO_TALK, OPEN }
@@ -23,6 +26,7 @@ var voice_mode: VoiceMode = VoiceMode.OFF
 var voice_volume: float = 1.0
 var window_mode: WindowMode = WindowMode.WINDOWED
 var vsync: bool = true
+var graphics: Graphics = Graphics.AUTO
 var ui_scale: float = 1.0
 ## Empty means follow the system language.
 var language: String = ""
@@ -46,6 +50,7 @@ func reset() -> void:
 	voice_volume = fresh.voice_volume
 	window_mode = fresh.window_mode
 	vsync = fresh.vsync
+	graphics = fresh.graphics
 	ui_scale = fresh.ui_scale
 	language = fresh.language
 	reduced_motion = fresh.reduced_motion
@@ -80,6 +85,8 @@ func read_config(config: ConfigFile) -> void:
 	var mode: int = _int(config.get_value(SECTION_VIDEO, "window_mode", window_mode), 0)
 	window_mode = clampi(mode, 0, WindowMode.size() - 1) as WindowMode
 	vsync = _bool(config.get_value(SECTION_VIDEO, "vsync", vsync), vsync)
+	var drawn: int = _int(config.get_value(SECTION_VIDEO, "graphics", graphics), 0)
+	graphics = drawn as Graphics if drawn > 0 and drawn < Graphics.size() else Graphics.AUTO
 	var scale: float = _float(config.get_value(SECTION_VIDEO, "ui_scale", ui_scale), ui_scale)
 	ui_scale = clampf(scale, UI_SCALE_MIN, UI_SCALE_MAX)
 	var stored_language: Variant = config.get_value(SECTION_GAME, "language", language)
@@ -106,6 +113,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_AUDIO, "voice", voice_volume)
 	config.set_value(SECTION_VIDEO, "window_mode", int(window_mode))
 	config.set_value(SECTION_VIDEO, "vsync", vsync)
+	config.set_value(SECTION_VIDEO, "graphics", int(graphics))
 	config.set_value(SECTION_VIDEO, "ui_scale", ui_scale)
 	config.set_value(SECTION_GAME, "language", language)
 	config.set_value(SECTION_GAME, "reduced_motion", reduced_motion)

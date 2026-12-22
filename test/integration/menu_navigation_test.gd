@@ -147,7 +147,7 @@ func test_language_cycle_switches_texts_live() -> void:
 	await runner.simulate_frames(3)
 	await _open_settings(runner)
 	# The voice volume row is hidden while voice chat is off.
-	for step: int in 7:
+	for step: int in 8:
 		await _key(runner, KEY_DOWN)
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
@@ -167,7 +167,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	var heads: Control = runner.find_child("BindingHeads")
 	assert_bool(heads.visible and heads.size.y > 20.0).is_true()
-	for step: int in 12:
+	for step: int in 13:
 		await _key(runner, KEY_DOWN)
 	# The pad button stands beside the key, whatever device was used last; the focus comes
 	# down from the switches on the right into the pad column.

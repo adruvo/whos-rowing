@@ -90,3 +90,36 @@ func test_the_same_mishap_gets_other_words_in_turn() -> void:
 	assert_int(seen.size()).is_equal(GameFeedback.OUCH_KEYS.size())
 	for key: String in GameFeedback.OUCH_KEYS + GameFeedback.SPLASH_KEYS:
 		assert_str(tr(key)).is_not_equal(key)
+
+
+func test_the_graphics_level_follows_the_card_unless_chosen() -> void:
+	var auto: SettingsData.Graphics = SettingsData.Graphics.AUTO
+	var discrete: RenderingDevice.DeviceType = RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+	var integrated: RenderingDevice.DeviceType = RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	var software: RenderingDevice.DeviceType = RenderingDevice.DEVICE_TYPE_CPU
+	assert_int(Look.level_for(auto, discrete)).is_equal(Look.Level.HIGH)
+	assert_int(Look.level_for(auto, integrated)).is_equal(Look.Level.MEDIUM)
+	assert_int(Look.level_for(auto, software)).is_equal(Look.Level.LOW)
+	assert_int(Look.level_for(SettingsData.Graphics.LOW, discrete)).is_equal(Look.Level.LOW)
+	assert_int(Look.level_for(SettingsData.Graphics.HIGH, software)).is_equal(Look.Level.HIGH)
+
+
+func test_no_plant_grows_in_a_house_or_a_landmark() -> void:
+	for river_index: int in RiverDefs.count():
+		var river: River = RiverGen.generate(river_index, 1, 11)
+		var place: Vector2 = BankLife.landmark_place(river)
+		assert_bool(BankLife.is_built_on(river, place.x, BankLife.LANDMARK_OUT, place.y)).is_true()
+		assert_bool(BankLife.is_built_on(river, place.x, 90.0, place.y)).is_false()
+
+
+func test_every_part_of_the_boatyard_has_a_picture() -> void:
+	for id: String in ShopCatalog.IDS:
+		assert_bool(StagePicture.PARTS.has(id)).override_failure_message(id).is_true()
+
+
+func test_the_water_lifts_what_floats_the_same_way_every_time() -> void:
+	var river: River = RiverGen.generate(3, 1, 11)
+	for y: float in [20.0, 90.0, 160.0]:
+		var point: Vector2 = Vector2(river.center_at(y), y)
+		assert_float(absf(WaterShape.height(river, point))).is_less(0.6)
+		assert_float(WaterShape.rough_at(river, y)).is_between(0.0, 1.0)

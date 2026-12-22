@@ -3,6 +3,8 @@ extends Node
 ## pushes them into the engine. Applied once at boot, then on every change.
 
 const DEFAULT_PATH: String = "user://settings.cfg"
+## Part of the window size the low graphics level draws in 3D.
+const LOW_SCALE: float = 0.75
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
@@ -65,6 +67,7 @@ func reset_to_defaults() -> void:
 func apply_all() -> void:
 	_apply_audio()
 	_apply_window()
+	_apply_graphics()
 	_apply_ui_scale()
 	_apply_language()
 	_apply_bindings()
@@ -114,6 +117,12 @@ func set_vsync(enabled: bool) -> void:
 	data.vsync = enabled
 	_apply_window()
 	_changed(&"vsync")
+
+
+func set_graphics(graphics: SettingsData.Graphics) -> void:
+	data.graphics = graphics
+	_apply_graphics()
+	_changed(&"graphics")
 
 
 func set_ui_scale(value: float) -> void:
@@ -251,6 +260,16 @@ func _apply_window() -> void:
 	)
 	if DisplayServer.window_get_vsync_mode() != vsync:
 		DisplayServer.window_set_vsync_mode(vsync)
+
+
+## The low level also draws the 3D picture smaller than the window; text stays sharp.
+func _apply_graphics() -> void:
+	Look.set_level(Look.level_for(data.graphics, RenderingServer.get_video_adapter_type()))
+	var root: Window = get_tree().root
+	root.msaa_3d = Viewport.MSAA_DISABLED if Look.is_low() else Viewport.MSAA_4X
+	if Look.level == Look.Level.MEDIUM:
+		root.msaa_3d = Viewport.MSAA_2X
+	root.scaling_3d_scale = LOW_SCALE if Look.is_low() else 1.0
 
 
 func _window_is_embedded() -> bool:
