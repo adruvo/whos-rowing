@@ -18,15 +18,24 @@ const SUPPORT_RADIUS: float = 0.55
 const STACK_SNAP: float = 0.6
 const FLOAT_SPEED: float = 0.92
 const LOST_BEHIND: float = 45.0
+const DECK_SPOTS: int = 6
 const DOCK_COLUMNS: PackedFloat32Array = [-3.3, -4.3]
 const DOCK_ROW_START: float = -2.4
 const DOCK_ROW_STEP: float = 0.96
 const DOCK_ROWS: int = 6
 ## A rolling crate that meets another one faster than this breaks it.
 const ROLL_CRACK: float = 0.55
+## On the first leg one knock (everything within so many ticks) throws half of the load overboard
+## at most: the first pay should not hang on the first rock.
+const SPILL_TICKS: int = 45
 
 var crates: Array[CrateState] = []
 var events: Array[SimEvent] = []
+## The first leg of a voyage forgives.
+var is_merciful: bool = false
+
+var _spill_ticks: int = 0
+var _spill_left: int = 0
 
 
 ## Puts one crate per entry of types on the dock.
@@ -48,7 +57,7 @@ static func dock_slot(index: int) -> Vector2:
 
 ## Deck spots a tidy loader fills first, then stacks on.
 static func deck_slot(index: int) -> Vector2:
-	var spot: int = index % 6
+	var spot: int = index % DECK_SPOTS
 	return Vector2(-0.44 + 0.88 * float(spot % 2), -0.9 + 0.9 * float(spot / 2))
 
 
@@ -121,6 +130,24 @@ func place_on_deck(crate: CrateState, point: Vector2) -> bool:
 	return true
 
 
+## The deck spot with the lowest stack, the nearest one along the boat first. Vector2.INF when
+## every stack is full.
+func free_spot(along: float) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var least: float = INF
+	for index: int in DECK_SPOTS:
+		var spot: Vector2 = deck_slot(index)
+		var level: int = 0
+		for crate: CrateState in crates:
+			if crate.zone == CrateState.Zone.DECK and crate.position.distance_to(spot) < STACK_SNAP:
+				level = maxi(level, crate.level + 1)
+		var cost: float = float(level) * 10.0 + absf(spot.y - along)
+		if level <= MAX_LEVEL and cost < least:
+			least = cost
+			best = spot
+	return best
+
+
 func place_on_dock(crate: CrateState, point: Vector2) -> void:
 	crate.zone = CrateState.Zone.DOCK
 	crate.holder = -1
@@ -155,6 +182,7 @@ func step(
 	spin_change: float,
 	wet: float = 1.0
 ) -> void:
+	_spill_ticks = maxi(_spill_ticks - 1, 0)
 	for crate: CrateState in crates:
 		if crate.zone == CrateState.Zone.DECK:
 			_slide(crate, boat, spec, knock, Vector2(spin, spin_change), wet)
@@ -210,7 +238,7 @@ func _slide(
 		var out_speed: float = absf(slide.x) if over_x else absf(slide.y)
 		# The very last crate is tied down: nobody arrives with nothing to laugh about.
 		var loose: bool = crate.level > 0 or out_speed > spec.rail_speed
-		if loose and aboard_count() > 1:
+		if loose and _may_leave():
 			var outward: Vector2 = (
 				Vector2(signf(at.x), 0.0) if over_x else Vector2(0.0, signf(at.y))
 			)
@@ -224,6 +252,18 @@ func _slide(
 			slide.y *= -0.2
 	crate.position = at
 	crate.slide = slide
+
+
+## Whether one more crate may go over the rail now.
+func _may_leave() -> bool:
+	var aboard: int = aboard_count()
+	if aboard <= 1 or not is_merciful:
+		return aboard > 1
+	if _spill_ticks == 0:
+		_spill_ticks = SPILL_TICKS
+		_spill_left = aboard / 2
+	_spill_left -= 1
+	return _spill_left >= 0
 
 
 func _float(crate: CrateState, boat: BoatSim, river: River) -> void:

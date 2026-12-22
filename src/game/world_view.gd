@@ -27,6 +27,7 @@ var marks: LookMarks = LookMarks.new()
 var course: CourseLine = CourseLine.new()
 var hazards: RiverHazards = RiverHazards.new()
 var cargo: CargoView = CargoView.new()
+var guests: RiverGuests = RiverGuests.new()
 ## True when the boat has a lookout perch: standing at the bow sees through the fog.
 var perch: bool = false
 ## False on a wild river and the blind daily: no arrows on the water.
@@ -71,6 +72,7 @@ func _ready() -> void:
 	add_child(boat_root)
 	boat_root.add_child(boat)
 	add_child(cargo)
+	add_child(guests)
 	add_child(effects)
 	add_child(marks)
 	add_child(course)
@@ -101,16 +103,13 @@ func setup_leg(river: River) -> void:
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
 	effects.setup(river)
+	guests.build(river, scenery.acts, effects)
 	camera.reset()
 
 
 ## Starts building the scenery of a leg in the background: one piece per frame.
 func prepare_leg(river: River) -> void:
 	_loader.start(river, self)
-
-
-func is_leg_prepared(river: River) -> bool:
-	return _loader.is_ready_for(river)
 
 
 ## True while the leg set up last, or its crew, is still being built. Nothing of it is drawn.
@@ -260,6 +259,7 @@ func is_visible_point(point: Vector2) -> bool:
 ## A knock goes through the boat and its load, not through the picture.
 func add_jolt(amount: float) -> void:
 	_jolt = maxf(_jolt, amount)
+	guests.startle()
 
 
 ## White water burst at a sim point. size 1 is a person falling in.
@@ -276,6 +276,15 @@ func stroke(seat: int, forward: bool) -> void:
 		_ducks[seat].squash(0.2)
 	else:
 		squash_player(seat, 0.2)
+
+
+## An oar against the land: the one who pushes sticks an arm out to it. way: where the boat goes.
+func shove(who: int, way: float) -> void:
+	var model: CharacterModel = _speaker(who)
+	if model != null:
+		model.squash(0.5)
+		model.signal_way(Vector3(-way, 0.0, 0.0))
+	effects.splash(boat_root.position + Vector3(-way * 2.2, 0.1, 0.0), 1.0, Vector3(-way, 0.0, 0.0))
 
 
 func chips(point: Vector2, size: float = 1.0) -> void:
@@ -443,6 +452,8 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	else:
 		course.hide()
 	effects.follow(snapshot, _blades, _wet, delta)
+	if slot >= 0:
+		guests.update(snapshot, boat_root.position, everyone(), wildness(snapshot), delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
 
 

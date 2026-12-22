@@ -629,3 +629,9 @@ PAUSE_LEG,Leg {leg} of {legs},Úsek {leg} z {legs}
 END_CONTRACT_MISSED,missed,nevyšla
 SHOP_HINT_BUY,Buy,Kúpiť
 PADS_ONE_ROWER,"Every pad moves your rower. Friends row with you online, each from their own game.","Každý gamepad ovláda tvojho veslára. Kamaráti veslujú s tebou online, každý zo svojej hry."
+HINT_SHOVE,Stuck! One stroke and you push off.,Stojíte! Jeden záber a ste preč.
+HINT_DUCKLING,A lost duckling! Row close and it comes along.,Stratené káčatko! Priplávaj bližšie a pôjde s vami.
+POP_SHOVE,PUSH OFF!,ODRAZ!
+POP_DUCKLING,PEEP! x{count},PÍP! x{count}
+POP_DUCKLING_LOST,A duckling had enough!,Káčatko malo dosť!
+RESULT_DUCKLINGS,Lost ducklings brought home: {count},Káčatká privedené domov: {count}

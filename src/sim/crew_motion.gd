@@ -4,6 +4,11 @@ extends RefCounted
 ## GuestPredictor runs the same ones for a guest's own character, so a prediction only
 ## differs from the host when something else (a knock, a friend) interfered.
 
+## Nobody strolls at the dock.
+const DOCK_HASTE: float = 1.4
+## From the dock a rower hops onto the own seat from anywhere on it (m).
+const DOCK_SIT_REACH: float = 8.0
+
 
 ## One tick on foot: lying down after a knock or walking. The move is a screen direction.
 static func walk(member: CrewMember, move: Vector2, heading: float, docked: bool) -> void:
@@ -16,6 +21,7 @@ static func walk(member: CrewMember, move: Vector2, heading: float, docked: bool
 		if world.length() > 0.12:
 			var local: Vector2 = turn_to_local(world, heading)
 			var speed: float = CrewSim.CARRY_SPEED if member.held >= 0 else CrewSim.WALK_SPEED
+			speed *= DOCK_HASTE if docked else 1.0
 			member.position += local * speed * BoatSim.DT
 			member.facing = atan2(local.x, local.y)
 	if docked:
@@ -105,9 +111,10 @@ static func stand_spot(seat: int) -> Vector2:
 	return BoatSpec.seat_position(seat) * Vector2(0.5, 0.8)
 
 
-static func can_sit(member: CrewMember) -> bool:
+static func can_sit(member: CrewMember, docked: bool = false) -> bool:
 	var apart: float = member.position.distance_to(BoatSpec.seat_position(member.seat))
-	return member.held < 0 and member.stun <= 0 and apart <= CrewSim.SIT_REACH
+	var reach: float = DOCK_SIT_REACH if docked else CrewSim.SIT_REACH
+	return member.held < 0 and member.stun <= 0 and apart <= reach
 
 
 static func clamp_docked(at: Vector2) -> Vector2:

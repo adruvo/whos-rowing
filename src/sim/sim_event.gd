@@ -54,6 +54,15 @@ enum Type {
 	TIP,
 	## The boat touched a floe.
 	FLOE,
+	## An oar pushed the boat off a bank or a rock: who is the player slot, or the seat of a duck
+	## plus DUCK, value the way it goes (-1 or 1).
+	SHOVE,
+	## A lost duckling follows the boat now: who is its number, value how many follow.
+	DUCKLING,
+	## A duck threw a crate aboard at the dock: who is the seat, value the crate.
+	DUCK_LOAD,
+	## The last duckling of the row had enough of the knocks. Who: its number.
+	DUCKLING_LOST,
 }
 
 ## Added to who when a duck did it.

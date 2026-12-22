@@ -182,6 +182,8 @@ func _is_free(side: float, offset: float, y: float) -> bool:
 		for fall_y: float in _river.falls:
 			if y > fall_y - 14.0 and y < fall_y + 18.0:
 				return false
+	if ActPlan.is_stage(_river, side, offset, y):
+		return false
 	return not BankLife.is_built_on(_river, side, offset, y)
 
 

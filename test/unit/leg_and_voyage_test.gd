@@ -161,9 +161,9 @@ func test_cast_off_needs_cargo_and_a_seated_crew_and_can_be_called_off() -> void
 func test_the_tide_leaves_without_you_and_the_dock_hand_helps() -> void:
 	var river: River = SimFixtures.straight()
 	var leg: LegSim = LegSim.new(
-		river, BoatSpec.from_upgrades({}, 1), 1, [0, 1, 2, 3], SimRng.new(1)
+		river, BoatSpec.from_upgrades({}, 4), 4, [0, 1, 2, 3], SimRng.new(1)
 	)
-	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(4)
 	for tick: int in LegSim.DOCK_SECONDS * LegSim.TICKS_PER_SECOND:
 		leg.step(inputs)
 	assert_int(leg.phase).is_equal(LegSim.Phase.RIVER)

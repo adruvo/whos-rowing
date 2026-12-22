@@ -16,13 +16,20 @@ var contract: String = ""
 var contract_pay: int = 0
 ## Extra pay of the difficulty (DifficultyDefs.bonus).
 var bonus_pay: int = 0
+## Lost ducklings that came along, each pays Ducklings.PAY.
+var ducklings: int = 0
 var seconds: float = 0.0
 var synced: int = 0
 var swims: int = 0
 
 
 func total() -> int:
-	return cargo_pay + time_bonus + sync_bonus + dry_bonus + contract_pay + bonus_pay
+	var extras: int = time_bonus + sync_bonus + dry_bonus + duckling_pay()
+	return cargo_pay + extras + contract_pay + bonus_pay
+
+
+func duckling_pay() -> int:
+	return ducklings * Ducklings.PAY
 
 
 ## True when the voyage may go on: the boat arrived with at least one crate.
@@ -42,6 +49,7 @@ func to_dict() -> Dictionary:
 		"contract": contract,
 		"contract_pay": contract_pay,
 		"bonus_pay": bonus_pay,
+		"ducklings": ducklings,
 		"seconds": seconds,
 		"synced": synced,
 		"swims": swims,
@@ -63,6 +71,7 @@ static func from_dict(data: Dictionary) -> LegResult:
 		result.contract = id if ContractDefs.index_of(id) >= 0 else ""
 	result.contract_pay = Loose.number(data, "contract_pay")
 	result.bonus_pay = Loose.number(data, "bonus_pay")
+	result.ducklings = clampi(Loose.number(data, "ducklings"), 0, Ducklings.MOST)
 	result.synced = Loose.number(data, "synced")
 	result.swims = Loose.number(data, "swims")
 	var raw: Variant = data.get("seconds", 0.0)

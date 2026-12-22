@@ -78,12 +78,12 @@ static func _plots_of(river: River) -> Array[Vector4]:
 		var y: float = from + float(step) * 4.0
 		if y > river.length - 30.0:
 			y -= river.length * 0.62
-		if _is_open(river, y, 14.0):
+		if is_open(river, y, 14.0):
 			found = y
 			break
 	_plots.append(Vector4(side, found, LANDMARK_OUT, 0.0))
 	for house: Vector3 in HAMLET:
-		if _is_open(river, River.DOCK_Y + house.x, 5.0):
+		if is_open(river, River.DOCK_Y + house.x, 5.0):
 			_plots.append(Vector4(1.0, River.DOCK_Y + house.x, house.y, house.z))
 	var farm: float = River.DOCK_Y + 84.0
 	var number: int = 0
@@ -91,14 +91,14 @@ static func _plots_of(river: River) -> Array[Vector4]:
 		number += 1
 		var at: float = farm + 20.0 * RiverScenery.hash_of(seed_value + number * 5)
 		var bank: float = 1.0 if RiverScenery.hash_of(seed_value + number * 11) < 0.5 else -1.0
-		if _is_open(river, at, 6.0) and (absf(at - found) > 24.0 or bank != side):
+		if is_open(river, at, 6.0) and (absf(at - found) > 24.0 or bank != side):
 			_plots.append(Vector4(bank, at, FARM_OUT, 0.35))
 		farm += FARM_STEP
 	return _plots
 
 
 ## Open country with room for a building: no gorge, fog, fall or bridge near.
-static func _is_open(river: River, y: float, room: float) -> bool:
+static func is_open(river: River, y: float, room: float) -> bool:
 	if river.fog_at(y) >= 0:
 		return false
 	for near: float in [-room, 0.0, room]:

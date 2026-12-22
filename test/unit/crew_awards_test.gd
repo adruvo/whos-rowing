@@ -124,7 +124,7 @@ func test_a_leg_counts_strokes_sync_and_swims_per_player_and_the_voyage_adds_leg
 	var state: Dictionary = VoyageState.build(voyage, [], [])
 	var sent: CrewLog = CrewLog.from_dict(VoyageState.dictionary(state, "crew_leg"))
 	assert_int(sent.count(CrewLog.Stat.STROKES, 1)).is_equal(leg.count(CrewLog.Stat.STROKES, 1))
-	assert_int(NetWire.PROTOCOL).is_equal(9)
+	assert_int(NetWire.PROTOCOL).is_equal(10)
 
 
 func test_a_swim_and_a_pull_are_written_to_the_right_player() -> void:

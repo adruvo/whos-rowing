@@ -16,6 +16,12 @@ const LESSON_SECONDS: float = 7.0
 const HAZARD_LEGS: int = 2
 const FLOE_AHEAD: float = 20.0
 
+## Lost ducklings get a line until the first one swims along, from so far off (m).
+const DUCKLING_AHEAD: float = 24.0
+
+## The first duckling that came along has explained itself.
+static var _met_duckling: bool = false
+
 
 ## sailed: seconds since the boat left the dock. river: the leg, for its floes and whirls.
 ## panel: a panel is open, its buttons are all that counts, so no line and no keys.
@@ -46,7 +52,9 @@ static func apply(
 	else:
 		var line: String = _fog_banner(hud, snapshot, slot, names)
 		var hazard: String = hazard_key(river, snapshot)
-		if line.is_empty() and not hazard.is_empty():
+		if snapshot.leaning:
+			line = hud.tr("HINT_SHOVE")
+		elif line.is_empty() and not hazard.is_empty():
 			line = hud.tr(hazard)
 		hud.set_banner(line, BANNER_SECONDS)
 	var wet: bool = snapshot.water > WET and not docked
@@ -85,7 +93,7 @@ static func apply(
 	hud.set_hints(id, actions, labels)
 
 
-## The line for a floe door ahead or a whirlpool around the boat, "" for none.
+## The line for a floe door ahead, a whirlpool around the boat or a lost duckling, "" for none.
 static func hazard_key(river: River, snapshot: LegSnapshot) -> String:
 	if river == null or snapshot.phase != LegSim.Phase.RIVER or snapshot.leg >= HAZARD_LEGS:
 		return ""
@@ -95,6 +103,11 @@ static func hazard_key(river: River, snapshot: LegSnapshot) -> String:
 	var gate: int = river.next_floe_gate(bow)
 	if gate < river.floe_gates.size() and river.floe_gates[gate].x - bow < FLOE_AHEAD:
 		return "HINT_FLOE"
+	_met_duckling = _met_duckling or snapshot.ducklings != 0
+	if snapshot.leg == 0 and not _met_duckling:
+		var spot: Vector2 = Ducklings.ahead(river, bow, snapshot.ducklings, DUCKLING_AHEAD)
+		if spot != Vector2.INF:
+			return "HINT_DUCKLING"
 	return ""
 
 

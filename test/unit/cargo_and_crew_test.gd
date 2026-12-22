@@ -240,8 +240,10 @@ func test_grab_carry_place_and_sit() -> void:
 	assert_bool(_has_event(_crew.events, SimEvent.Type.DENY)).is_true()
 	var start_x: float = me.position.x
 	_inputs[0].move = Vector2(1.0, 0.0)
-	_crew_ticks(30, true)
-	assert_float(me.position.x - start_x).is_equal_approx(CrewSim.CARRY_SPEED, 0.01)
+	_crew_ticks(20, true)
+	# At the dock everybody is in a hurry.
+	var carried: float = CrewSim.CARRY_SPEED * CrewMotion.DOCK_HASTE * 20.0 * BoatSim.DT
+	assert_float(me.position.x - start_x).is_equal_approx(carried, 0.01)
 	me.position = Vector2(-0.8, 0.0)
 	_inputs[0].move = Vector2.ZERO
 	_inputs[0].press_grab()
@@ -262,10 +264,10 @@ func test_grab_carry_place_and_sit() -> void:
 func test_grab_with_nothing_near_is_denied_and_far_seat_too() -> void:
 	_crew.setup(1)
 	_cargo.setup(PackedInt32Array())
-	_crew.members[0].position = Vector2(-5.0, 3.0)
+	_crew.members[0].position = Vector2(0.0, CrewSim.DECK_Y - 0.2)
 	_inputs[0].press_grab()
 	_inputs[0].press_interact()
-	_crew_ticks(1, true)
+	_crew_ticks(1, false)
 	var denies: int = 0
 	for event: SimEvent in _crew.events:
 		denies += 1 if event.type == SimEvent.Type.DENY else 0

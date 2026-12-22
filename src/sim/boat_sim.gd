@@ -32,6 +32,9 @@ const SWING_FULL: float = 1.7
 ## Share of a forward stroke that is left when the bow points back up the river. Nobody
 ## gets stuck by rowing hard against the current.
 const UPSTREAM: float = 0.35
+## How much of that is left while the boat whirls after a push off the land.
+const WHIRL_HOLD: float = 0.15
+const WHIRL_HURT: float = 0.5
 ## Ice is slippery: a floe hurts the hull less than a rock.
 ## How fast the ice slides a boat that leans on it toward the door (m/s).
 const FLOE_FUNNEL: float = 1.6
@@ -43,6 +46,8 @@ const TILLER_TURN: float = 1.0
 const TILLER_SLOW: float = 0.35
 ## The racing shell rocks back to level by this much per second.
 const ROLL_SETTLE: float = 0.55
+## A pushed boat slides past the rock it hung on: how fast that ends (share per second).
+const EASE_SETTLE: float = 0.45
 
 var position: Vector2 = Vector2.ZERO
 var heading: float = 0.0
@@ -67,6 +72,13 @@ var roll: float = 0.0
 var helm: float = 0.0
 ## True on a step that touched a floe.
 var floe_hit: bool = false
+## Where the banks and rocks touched on the last step push the hull to, zero in open water.
+var touch: Vector2 = Vector2.ZERO
+## Set by a push off (BankPush): how much smaller the rocks are for this boat until it is clear.
+var ease: float = 0.0
+## Seconds the boat still whirls after it was pushed off the land: the water hardly holds the
+## turn and the current does not bring it round yet.
+var whirl: float = 0.0
 ## Touched a floe on the tick before: only the first touch of a contact costs hull.
 var _was_on_floe: bool = false
 
@@ -131,6 +143,7 @@ func step(
 	damage = 0.0
 	landing = 0.0
 	went_over = false
+	touch = Vector2.ZERO
 	_was_on_floe = floe_hit
 	floe_hit = false
 	roll = move_toward(roll, 0.0, ROLL_SETTLE * DT)
@@ -178,12 +191,14 @@ func _apply_forces(
 	force -= side * relative.dot(side) * spec.drag_sideways * mass
 	force += ahead * spec.sail_force
 	# The water of a whirlpool turns, and it takes the boat along.
-	var torque: float = (river.swirl_at(position) - turn_rate) * spec.drag_turn * inertia
+	var hold: float = WHIRL_HOLD if whirl > 0.0 else 1.0
+	var torque: float = (river.swirl_at(position) - turn_rate) * spec.drag_turn * hold * inertia
 	if helm != 0.0 and spec.has_tiller:
 		var way: float = clampf(relative.dot(ahead) / 2.0, TILLER_SLOW, 1.0)
 		torque += clampf(helm, -1.0, 1.0) * TILLER_TURN * way * inertia
 	var drift: float = drift_angle(river)
-	torque -= signf(drift) * SWING * smoothstep(SWING_FROM, SWING_FULL, absf(drift)) * inertia
+	var bend: float = SWING * smoothstep(SWING_FROM, SWING_FULL, absf(drift)) * hold
+	torque -= signf(drift) * bend * inertia
 	var active: bool = false
 	var useful: float = lerpf(1.0, UPSTREAM, smoothstep(PI * 0.5, PI * 0.75, absf(drift)))
 	for seat: int in mini(forces.size(), spec.seat_count):
@@ -213,8 +228,9 @@ func _apply_forces(
 func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -> void:
 	var reach: float = BoatSpec.HALF_LENGTH + HULL_RADIUS + 2.0
 	var index: int = river.first_rock_at(position.y - reach)
-	var size: float = 1.0 - squeeze()
+	var size: float = 1.0 - maxf(squeeze(), ease)
 	var touched: bool = squeeze() > 0.0
+	var inside: bool = false
 	while index < river.rocks.size() and river.rocks[index].y <= position.y + reach:
 		var rock: Vector3 = river.rocks[index]
 		index += 1
@@ -223,11 +239,13 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 			var offset: Vector2 = forward() * along
 			var apart: Vector2 = position + offset - rock_at
 			var distance: float = apart.length()
+			inside = inside or HULL_RADIUS + rock.z > distance + 0.02
 			var overlap: float = (HULL_RADIUS + rock.z) * size - distance
 			if overlap <= 0.0 or distance < 0.001:
 				continue
 			touched = true
 			var normal: Vector2 = apart / distance
+			touch += normal
 			position += normal * overlap
 			var bounce: float = ROCK_BOUNCE
 			var hurt: float = 1.0
@@ -235,6 +253,9 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 				bounce = BUMPER_BOUNCE
 				hurt = 0.0
 			_bounce(offset - normal * HULL_RADIUS, normal, bounce, spec, mass, inertia, hurt)
+	if not inside:
+		ease = move_toward(ease, 0.0, EASE_SETTLE * DT)
+	whirl = maxf(whirl - DT, 0.0)
 	if not river.floe_gates.is_empty():
 		touched = _collide_floes(river, spec, mass, inertia, reach, size) or touched
 	if touched and not anchored:
@@ -292,6 +313,7 @@ func _collide_banks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 		if absf(across) <= half:
 			continue
 		var normal: Vector2 = Vector2(-signf(across), 0.0)
+		touch += normal
 		position += normal * (absf(across) - half)
 		_bounce(offset - normal * HULL_RADIUS, normal, BANK_BOUNCE, spec, mass, inertia)
 
@@ -314,7 +336,9 @@ func _bounce(
 	var arm: float = offset.y * normal.x - offset.x * normal.y
 	var impulse: float = -(1.0 + bounce) * closing / (1.0 / mass + arm * arm / inertia)
 	velocity += normal * impulse / mass
-	turn_rate += impulse * arm / inertia
+	# A whirling boat rolls along what it touches instead of stopping there, and breaks less.
+	turn_rate += impulse * arm / inertia * (WHIRL_HOLD if whirl > 0.0 else 1.0)
+	hurt *= WHIRL_HURT if whirl > 0.0 else 1.0
 	if -closing > bump:
 		bump = -closing
 		bump_point = position + offset

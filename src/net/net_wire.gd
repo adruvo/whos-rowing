@@ -10,7 +10,7 @@ enum Message {
 
 ## Both sides must have the same number. Raise it with every change of a packet, of the
 ## SnapshotCodec or of the simulation that guests predict.
-const PROTOCOL: int = 9
+const PROTOCOL: int = 10
 ## "WR". Typed packed arrays in constants are unreliable, so two numbers.
 const MAGIC_A: int = 87
 const MAGIC_B: int = 82

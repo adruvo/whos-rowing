@@ -97,7 +97,8 @@ func test_harder_rivers_cost_more_cargo_and_hull() -> void:
 func test_a_careless_crew_loses_more_than_a_careful_one() -> void:
 	var careful: int = 0
 	var careless: int = 0
-	for run: int in 4:
+	# Ten voyages: over four the luck of one river weighs more than the care of the crew.
+	for run: int in 10:
 		var good: VoyageSim = _voyage(1, 2, 300 + run, 0.0)["voyage"]
 		var bad: VoyageSim = _voyage(1, 2, 300 + run, 0.6)["voyage"]
 		careful += good.earned

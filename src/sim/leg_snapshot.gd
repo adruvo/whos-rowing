@@ -28,6 +28,10 @@ var streak: int = 0
 var loaded: int = 0
 ## Water in the boat, 0..1.
 var water: float = 0.0
+## Lost ducklings that follow the boat, one bit each (Ducklings).
+var ducklings: int = 0
+## The boat leans on a bank or a rock and the next stroke pushes it off.
+var leaning: bool = false
 ## Seat that sees in the fog, -1 in clear air.
 var wisp_seat: int = -1
 ## Contract.State of the leg's contract.
@@ -104,6 +108,8 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	streak = leg.rhythm.streak
 	loaded = leg.loaded
 	water = leg.bilge.level
+	ducklings = leg.ducklings
+	leaning = leg.phase == LegSim.Phase.RIVER and leg.bank.is_leaning()
 	wisp_seat = leg.wisp_seat
 	contract = leg.contract_state()
 	for seat: int in leg.oars.size():
@@ -159,6 +165,8 @@ func copy_from(other: LegSnapshot) -> void:
 	streak = other.streak
 	loaded = other.loaded
 	water = other.water
+	ducklings = other.ducklings
+	leaning = other.leaning
 	wisp_seat = other.wisp_seat
 	contract = other.contract
 	oar_phase = other.oar_phase.duplicate()

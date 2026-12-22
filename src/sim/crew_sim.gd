@@ -22,6 +22,9 @@ const RESCUE_TICKS: int = 45
 const STUN_TICKS: int = 16
 const STUN_KNOCK: float = 1.1
 const PLACE_DISTANCE: float = 0.75
+## A crate is thrown aboard from so far off the rail (m) by somebody who looks at the boat.
+const TOSS_REACH: float = 2.6
+const TOSS_FACING: float = 0.45
 ## With a ladder a swimmer is over the rail at once, with a boathook a person on the deck
 ## reaches crates this far out in the water.
 const LADDER_TICKS: int = 3
@@ -145,7 +148,7 @@ func step(
 					_bail(member, input, boat, bilge)
 				_step_standing(member, input, boat, cargo, docked, knock)
 				if interact and member.state == CrewMember.State.STANDING:
-					_try_sit(member, boat)
+					_try_sit(member, boat, docked)
 				if grab and member.state == CrewMember.State.STANDING:
 					_grab_or_place(member, boat, cargo, docked)
 			CrewMember.State.SWIMMING:
@@ -247,9 +250,9 @@ func _stand_up(member: CrewMember, boat: BoatSim) -> void:
 	_emit(SimEvent.Type.STAND, member.slot, 0.0, boat.to_world(member.position))
 
 
-func _try_sit(member: CrewMember, boat: BoatSim) -> void:
+func _try_sit(member: CrewMember, boat: BoatSim, docked: bool) -> void:
 	var seat_at: Vector2 = BoatSpec.seat_position(member.seat)
-	if not CrewMotion.can_sit(member):
+	if not CrewMotion.can_sit(member, docked):
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, boat.to_world(member.position))
 		return
 	member.state = CrewMember.State.SEATED
@@ -390,7 +393,15 @@ func _place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) ->
 	var target: Vector2 = member.position + member.facing_vector() * PLACE_DISTANCE
 	var here: Vector2 = boat.to_world(target)
 	var on_deck: bool = absf(target.x) <= DECK_X and absf(target.y) <= DECK_Y
-	if docked and target.x < -DECK_X:
+	var facing: Vector2 = member.facing_vector()
+	if docked and member.position.x < -DECK_X and facing.x > TOSS_FACING:
+		# From the edge of the dock a crate flies aboard, nobody has to walk in with it.
+		var spot: Vector2 = cargo.free_spot(member.position.y + facing.y)
+		if member.position.x < -DECK_X - TOSS_REACH or spot == Vector2.INF:
+			_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
+			return
+		cargo.place_on_deck(crate, spot)
+	elif docked and target.x < -DECK_X:
 		cargo.place_on_dock(crate, CrewMotion.clamp_docked(target))
 	elif on_deck:
 		if not cargo.place_on_deck(crate, target):

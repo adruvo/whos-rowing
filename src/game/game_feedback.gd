@@ -112,11 +112,35 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			_squash_crew(0.8)
 			world.wobble_crew(1.0)
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
+		SimEvent.Type.SHOVE, SimEvent.Type.DUCKLING, SimEvent.Type.DUCKLING_LOST, SimEvent.Type.DUCK_LOAD:
+			_river_help(event, at)
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
 		_:
 			if not _special_crate(event, at):
 				_crew(event, at, snapshot)
+
+
+## Off the bank again, a duckling that comes along, a duck that loads at the dock.
+func _river_help(event: SimEvent, at: Vector2) -> void:
+	match event.type:
+		SimEvent.Type.SHOVE:
+			Audio.play_sfx(&"creak_a", 0.1)
+			Audio.play_sfx(&"splash_mid", 0.15)
+			world.shove(event.who, event.value)
+			hud.pop(_blame(hud.tr("POP_SHOVE"), event.who), at, Palette.positive(), "slip")
+		SimEvent.Type.DUCKLING:
+			Audio.play_sfx(&"peep", 0.08)
+			Audio.play_sfx(&"coin", 0.08)
+			var text: String = hud.tr("POP_DUCKLING").format({"count": roundi(event.value)})
+			hud.pop(text, at, Palette.ACCENT, "duckling")
+			world.cheer(0.8)
+		SimEvent.Type.DUCKLING_LOST:
+			Audio.play_sfx(&"peep", 0.3)
+			hud.pop(hud.tr("POP_DUCKLING_LOST"), at, Palette.CORAL, "duckling")
+		SimEvent.Type.DUCK_LOAD:
+			Audio.play_sfx(&"quack_short", 0.15)
+			world.squash_crate(roundi(event.value))
 
 
 ## What the crates do on their own. Returns false for any other event.

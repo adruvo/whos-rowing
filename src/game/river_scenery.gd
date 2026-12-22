@@ -54,6 +54,8 @@ var dress: BankDress
 var walls: GorgeWalls
 ## Landmarks, houses, birds, fish and people (BankLife).
 var life: BankLife
+## Small scenes to laugh at (BankActs).
+var acts: BankActs
 
 var _river: River
 
@@ -94,7 +96,8 @@ func steps(river: River) -> Array[Callable]:
 	woods = RiverWoods.new()
 	walls = GorgeWalls.new()
 	life = BankLife.new()
-	for part: Node in [water, land, walls, woods, life]:
+	acts = BankActs.new()
+	for part: Node in [water, land, walls, woods, life, acts]:
 		add_child(part)
 	dress = null
 	fen = null
@@ -110,6 +113,7 @@ func steps(river: River) -> Array[Callable]:
 		add_child(dress)
 		list.append_array(dress.steps(self, river))
 	list.append_array(life.steps(self, river))
+	list.append_array(acts.steps(self, river))
 	list.append(_finish)
 	return list
 

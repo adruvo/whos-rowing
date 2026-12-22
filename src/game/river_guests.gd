@@ -1,0 +1,62 @@
+class_name RiverGuests
+extends Node3D
+## Everybody on the river who is not in the crew: the lost ducklings, the gull that drops in and
+## the scenes on the banks (BankActs, part of the scenery). Turns the heads of the crew to them.
+
+## Below this turn and speed of the river nothing is going on, and a gull dares to come (rad/s).
+const CALM_TURN: float = 0.35
+const CALM_WATER: float = 0.4
+
+var ducklings: DucklingRow = DucklingRow.new()
+var gull: GullGuest = GullGuest.new()
+
+var _river: River
+var _acts: BankActs
+var _effects: RiverEffects
+var _crew: Array[CharacterModel] = []
+
+
+func _ready() -> void:
+	add_child(ducklings)
+	add_child(gull)
+
+
+func build(river: River, acts: BankActs, effects: RiverEffects) -> void:
+	_river = river
+	_effects = effects
+	_acts = acts
+	ducklings.build(river)
+	gull.reset()
+	acts.splashed.connect(_on_splashed)
+	acts.noticed.connect(_on_noticed)
+	acts.sounded.connect(Audio.play_sfx)
+
+
+func update(
+	snapshot: LegSnapshot, boat: Vector3, crew: Array[CharacterModel], wild: float, delta: float
+) -> void:
+	if _river == null:
+		return
+	_crew = crew
+	ducklings.update(snapshot, delta)
+	if is_instance_valid(_acts):
+		_acts.update(snapshot, boat, delta)
+	var calm: bool = snapshot.phase == LegSim.Phase.RIVER and wild < CALM_WATER
+	calm = calm and absf(snapshot.boat_turn) < CALM_TURN and snapshot.wisp_seat < 0
+	gull.update(crew, calm, delta)
+	if snapshot.phase == LegSim.Phase.DONE:
+		gull.startle()
+
+
+## Something knocked, splashed or shouted.
+func startle() -> void:
+	gull.startle()
+
+
+func _on_splashed(at: Vector2, size: float) -> void:
+	_effects.splash(RiverScenery.to_world(_river, at, 0.1), size)
+
+
+func _on_noticed(at: Vector3) -> void:
+	for model: CharacterModel in _crew:
+		model.gaze(at, 3.2)

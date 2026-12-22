@@ -13,6 +13,8 @@ const CAST_OFF_TICKS: int = 45
 const LATE_FACTOR: float = 4.0
 const STEER_LOOK: float = 14.0
 const BUMP_EVENT_SPEED: float = 0.5
+## A boat that whirls free of a bank slides past things: crates feel this much of its knocks.
+const WHIRL_KNOCK: float = 0.6
 const BRIDGE_SWEEP_LEVEL: int = 2
 const HELPER_CRATES: int = 2
 ## A duck with the wisp says where to go this often.
@@ -75,6 +77,12 @@ var floe_hits: int = 0
 var tips: int = 0
 ## True while the boat touches a floe (for counting floe hits once each).
 var on_floe: bool = false
+## Lost ducklings that follow the boat, one bit each (Ducklings).
+var ducklings: int = 0
+## The ones a knock scared away for good.
+var scared: int = 0
+## The way off a bank.
+var bank: BankPush = BankPush.new()
 ## What each player did on this leg, for the crew awards.
 var crew_log: CrewLog
 ## Events of the last step.
@@ -115,6 +123,7 @@ func _init(
 	_braces.resize(spec.seat_count)
 	_duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
+	cargo.is_merciful = river.leg_index == 0
 	crew.setup(players)
 	crew_log = CrewLog.new(players)
 	LegHazards.fit_crew(self)
@@ -311,6 +320,7 @@ func result() -> LegResult:
 	)
 	scored.contract = contract
 	if scored.is_success():
+		scored.ducklings = Ducklings.count(ducklings)
 		scored.contract_pay = Contract.pay(contract, self)
 		scored.bonus_pay = DifficultyDefs.bonus(difficulty, scored.total())
 	return scored
@@ -342,6 +352,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 
 func _step_dock(inputs: Array[PlayerInput]) -> void:
 	crew.step(inputs, boat, river, cargo, true, Vector2.ZERO)
+	DockHand.step(self)
 	dock_ticks_left -= 1
 	if crew.all_seated() and cargo.aboard_count() > 0:
 		if cast_off_ticks < 0:
@@ -384,7 +395,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	bilge.step()
 	LegHazards.after_boat(self)
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
-	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity)
+	var felt: float = WHIRL_KNOCK if boat.whirl > 0.0 else 1.0
+	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity) * felt
 	if boat.bump > BUMP_EVENT_SPEED:
 		bumps += 1
 		events.append(SimEvent.create(SimEvent.Type.BUMP, -1, boat.bump, boat.bump_point))
@@ -396,7 +408,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 		cargo.scatter(boat.landing * FALL_SCATTER, _rng, boat)
 		crew.stun_standing(Vector2(0.0, 1.5))
 	var spin: float = boat.turn_rate
-	cargo.step(boat, river, spec, knock, spin, spin - old_turn, bilge.grip())
+	cargo.step(boat, river, spec, knock, spin, (spin - old_turn) * felt, bilge.grip())
 	var parrot: int = CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng, last_call)
 	if parrot >= 0:
 		_parrot_says(parrot)
@@ -550,6 +562,7 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 				back_strokes += 1
 			var partner: int = rhythm.stroke_started(seat, tick)
 			LegHazards.rock(self, seat, partner >= 0)
+			LegHazards.push_off(self, seat)
 			var rower: int = -1 if is_duck_at(seat) else seat_owner[seat]
 			crew_log.add(CrewLog.Stat.STROKES, rower)
 			if partner >= 0:

@@ -48,6 +48,8 @@ var floe_gates: PackedVector4Array = PackedVector4Array()
 ## Whirlpools as (x, y, radius, spin): spin 1 turns the water toward +x at its downstream
 ## side, -1 the other way. Sorted by y.
 var whirls: PackedVector4Array = PackedVector4Array()
+## Lost ducklings beside the lane, see Ducklings. Sorted by y.
+var ducklings: PackedVector2Array = PackedVector2Array()
 ## Tick of the leg. Floes move with it; a guest takes it from the snapshot.
 var clock: float = 0.0
 

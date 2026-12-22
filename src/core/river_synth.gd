@@ -41,6 +41,12 @@ static func makers() -> Dictionary[StringName, Callable]:
 		&"boing_low": boing.bind(0.62, 0.5),
 		&"glug": glug.bind(0.55, 0.32, 61),
 		&"plop": plop.bind(1.0, 0.46),
+		&"moo": call_of.bind(Vector3(118.0, 158.0, 104.0), 1.05, 0.5, Vector2(330.0, 720.0)),
+		&"growl": call_of.bind(Vector3(92.0, 118.0, 70.0), 0.6, 0.44, Vector2(420.0, 900.0)),
+		&"goose": honks.bind(2, 0.46),
+		&"croak": croak.bind(0.26, 0.34),
+		&"peep": peep.bind(3, 0.34),
+		&"gull": peep.bind(4, 0.4, 1500.0, 0.17),
 	}
 
 
@@ -202,6 +208,75 @@ static func quack(pitch: float, seconds: float, times: int) -> AudioStreamWAV:
 	for frame: int in out.size():
 		out[frame] = throat[frame] + nose[frame] * 0.8
 	return pack(out, 0.42)
+
+
+## A big animal: a buzz that rises, holds and falls (pitch at the start, middle and end) through
+## the two resonances of a wide throat.
+static func call_of(pitch: Vector3, seconds: float, peak: float, throat: Vector2) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var part: float = float(frame) / float(out.size())
+		var freq: float = lerpf(pitch.x, pitch.y, smoothstep(0.0, 0.4, part))
+		freq = lerpf(freq, pitch.z, smoothstep(0.55, 1.0, part))
+		phase += freq * (1.0 + 0.012 * sin(part * seconds * TAU * 9.0)) / float(RATE)
+		var buzz: float = 1.0 - 2.0 * fposmod(phase, 1.0)
+		out[frame] = buzz * minf(part * 9.0, 1.0) * minf((1.0 - part) * 4.0, 1.0) * 0.1
+	var low: PackedFloat32Array = _ring(out, throat.x, 0.975)
+	var high: PackedFloat32Array = _ring(out, throat.y, 0.96)
+	for frame: int in out.size():
+		out[frame] = low[frame] + high[frame] * 0.5
+	return pack(out, peak)
+
+
+## An angry goose: a honk that cracks upward in the middle.
+static func honks(times: int, peak: float) -> AudioStreamWAV:
+	var each: float = 0.24
+	var out: PackedFloat32Array = _silence(each * float(times))
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var part: float = fmod(float(frame) / float(RATE), each) / each
+		var freq: float = 330.0 if part < 0.4 else 520.0
+		phase += freq * (1.0 - 0.12 * part) / float(RATE)
+		var reed: float = 1.0 - 2.0 * fposmod(phase, 1.0)
+		out[frame] = reed * minf(part * 16.0, 1.0) * clampf((0.86 - part) * 6.0, 0.0, 1.0) * 0.1
+	var throat: PackedFloat32Array = _ring(out, 960.0, 0.96)
+	var beak: PackedFloat32Array = _ring(out, 1900.0, 0.95)
+	for frame: int in out.size():
+		out[frame] = throat[frame] + beak[frame]
+	return pack(out, peak)
+
+
+## A frog: a row of quick clicks that ring low.
+static func croak(seconds: float, peak: float) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(seconds)
+	var clock: float = 0.0
+	for frame: int in out.size():
+		var part: float = float(frame) / float(out.size())
+		clock += lerpf(52.0, 78.0, part) / float(RATE)
+		if clock >= 1.0:
+			clock -= 1.0
+			out[frame] = sin(part * PI)
+	var body: PackedFloat32Array = _ring(out, 540.0, 0.97)
+	var edge: PackedFloat32Array = _ring(out, 1180.0, 0.96)
+	for frame: int in out.size():
+		out[frame] = body[frame] + edge[frame] * 0.7
+	return pack(out, peak)
+
+
+## Small birds: short whistles that jump up and fall, high for a duckling, lower for a gull.
+static func peep(
+	times: int, peak: float, pitch: float = 2350.0, each: float = 0.12
+) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(each * float(times))
+	var phase: float = 0.0
+	for frame: int in out.size():
+		var part: float = fmod(float(frame) / float(RATE), each) / each
+		var freq: float = pitch * (0.8 + 0.5 * sin(minf(part * 1.4, 1.0) * PI))
+		phase += TAU * freq / float(RATE)
+		var tone: float = sin(phase) + 0.25 * sin(phase * 2.0)
+		out[frame] = tone * minf(part * 14.0, 1.0) * clampf((0.8 - part) * 5.0, 0.0, 1.0)
+	return pack(out, peak)
 
 
 ## The whole crew shouting one vowel on a glide: down for a fall, up for a cheer.

@@ -75,8 +75,47 @@ static func after_boat(leg: LegSim) -> void:
 		leg.floe_hits += 1
 		leg.events.append(SimEvent.create(SimEvent.Type.FLOE, -1, boat.bump, boat.bump_point))
 	leg.on_floe = boat.floe_hit
+	leg.bank.step(boat)
+	if boat.bump >= Ducklings.SCARE:
+		_scare_a_duckling(leg)
+	_meet_ducklings(leg)
 	if absf(boat.roll) >= 1.0:
 		tip(leg)
+
+
+## A stroke of a boat that leans on a bank or a rock pushes it off.
+static func push_off(leg: LegSim, seat: int) -> void:
+	if leg.boat.is_airborne() or not leg.bank.stroke(leg.boat, leg.river):
+		return
+	var who: int = seat + SimEvent.DUCK if leg.is_duck_at(seat) else leg.seat_owner[seat]
+	var way: float = signf(leg.boat.velocity.x)
+	leg.events.append(SimEvent.create(SimEvent.Type.SHOVE, who, way, leg.boat.position))
+
+
+static func _meet_ducklings(leg: LegSim) -> void:
+	var joined: int = Ducklings.near(leg.river, leg.boat, leg.ducklings | leg.scared)
+	for index: int in leg.river.ducklings.size():
+		if joined & (1 << index) == 0:
+			continue
+		leg.ducklings |= 1 << index
+		var follow: float = float(Ducklings.count(leg.ducklings))
+		leg.events.append(
+			SimEvent.create(SimEvent.Type.DUCKLING, index, follow, leg.river.ducklings[index])
+		)
+
+
+## A hard knock: the last one of the row has had enough and swims home alone.
+static func _scare_a_duckling(leg: LegSim) -> void:
+	for index: int in range(leg.river.ducklings.size() - 1, -1, -1):
+		if leg.ducklings & (1 << index) == 0:
+			continue
+		leg.ducklings &= ~(1 << index)
+		leg.scared |= 1 << index
+		var left: float = float(Ducklings.count(leg.ducklings))
+		leg.events.append(
+			SimEvent.create(SimEvent.Type.DUCKLING_LOST, index, left, leg.boat.position)
+		)
+		return
 
 
 ## The racing shell rocked over: whoever stands goes into the river, the top of every stack
