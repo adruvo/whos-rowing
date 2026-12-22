@@ -115,35 +115,46 @@ static func melody(
 
 ## Tones and tunes of the game by name. Water, wood and ducks are in RiverSynth.
 static func game_sounds() -> Dictionary[StringName, AudioStream]:
+	var made: Dictionary[StringName, AudioStream] = {}
+	var makers: Dictionary[StringName, Callable] = game_makers()
+	for sound: StringName in makers:
+		made[sound] = makers[sound].call()
+	return made
+
+
+## The same, not made yet: a few milliseconds each, any thread may call them.
+static func game_makers() -> Dictionary[StringName, Callable]:
 	return {
-		&"crack": noise_burst(0.12, 0.5, 0.9, 0.4, 9),
-		&"crab": tone(300.0, 140.0, 0.22, 0.3, 0.35),
-		&"honk": melody([63, 63, 0, 63], 0.11, 0.42, 1.2),
-		&"shout": melody([72, 76], 0.06, 0.22, 0.4),
-		&"sync": melody([79, 84], 0.06, 0.22),
+		&"crack": noise_burst.bind(0.12, 0.5, 0.9, 0.4, 9),
+		&"crab": tone.bind(300.0, 140.0, 0.22, 0.3, 0.35),
+		&"honk": melody.bind([63, 63, 0, 63], 0.11, 0.42, 1.2),
+		&"shout": melody.bind([72, 76], 0.06, 0.22, 0.4),
+		&"sync": melody.bind([79, 84], 0.06, 0.22),
 		# Whistles of the quick calls: left falls, right rises, stop is one long note.
-		&"call_left": melody([84, 79], 0.09, 0.26, 0.1),
-		&"call_right": melody([79, 84], 0.09, 0.26, 0.1),
-		&"call_row": melody([76, 0, 76], 0.07, 0.28, 0.2),
-		&"call_stop": melody([72], 0.3, 0.32, 0.35),
-		&"call_bail": melody([81, 77, 81, 77], 0.055, 0.24, 0.15),
-		&"call_look": melody([76, 81, 88], 0.07, 0.24),
-		&"call_nice": melody([79, 83, 86, 91], 0.06, 0.24),
-		&"call_oops": melody([74, 70, 65], 0.1, 0.24, 0.1),
-		&"scoop": noise_burst(0.26, 0.4, 0.25, 0.5, 21),
-		&"bleat": melody([65, 64, 65, 64, 63], 0.05, 0.3, 1.1),
-		&"fizz": noise_burst(0.9, 0.4, 0.95, 0.5, 22),
-		&"wisp": melody([83, 90, 95, 102], 0.13, 0.14),
+		&"call_left": melody.bind([84, 79], 0.09, 0.26, 0.1),
+		&"call_right": melody.bind([79, 84], 0.09, 0.26, 0.1),
+		&"call_row": melody.bind([76, 0, 76], 0.07, 0.28, 0.2),
+		&"call_stop": melody.bind([72], 0.3, 0.32, 0.35),
+		&"call_bail": melody.bind([81, 77, 81, 77], 0.055, 0.24, 0.15),
+		&"call_look": melody.bind([76, 81, 88], 0.07, 0.24),
+		&"call_nice": melody.bind([79, 83, 86, 91], 0.06, 0.24),
+		&"call_oops": melody.bind([74, 70, 65], 0.1, 0.24, 0.1),
+		&"scoop": noise_burst.bind(0.26, 0.4, 0.25, 0.5, 21),
+		&"bleat": melody.bind([65, 64, 65, 64, 63], 0.05, 0.3, 1.1),
+		&"fizz": noise_burst.bind(0.9, 0.4, 0.95, 0.5, 22),
+		&"wisp": melody.bind([83, 90, 95, 102], 0.13, 0.14),
 		# A floe door ahead starts to open.
-		&"bell": melody([96, 103], 0.16, 0.16),
-		&"relief": melody([72, 79], 0.1, 0.24),
-		&"coin": melody([88, 93], 0.06, 0.26),
-		&"grab": tone(420.0, 640.0, 0.07, 0.25),
-		&"place": tone(220.0, 110.0, 0.1, 0.45, 0.2),
-		&"deny": tone(190.0, 150.0, 0.12, 0.25, 0.2),
-		&"whoosh": noise_burst(1.0, 0.5, 0.05, 0.5, 10),
-		&"fanfare": melody([72, 76, 79, 84, 0, 79, 84], 0.11, 0.3, 0.3),
-		&"sad": melody([67, 63, 60, 55], 0.2, 0.3, 0.5),
+		&"bell": melody.bind([96, 103], 0.16, 0.16),
+		&"relief": melody.bind([72, 79], 0.1, 0.24),
+		&"coin": melody.bind([88, 93], 0.06, 0.26),
+		&"grab": tone.bind(420.0, 640.0, 0.07, 0.25),
+		&"place": tone.bind(220.0, 110.0, 0.1, 0.45, 0.2),
+		&"deny": tone.bind(190.0, 150.0, 0.12, 0.25, 0.2),
+		&"whoosh": noise_burst.bind(1.0, 0.5, 0.05, 0.5, 10),
+		# Water that shoots through a gap: a rock was missed by a hand.
+		&"swish": noise_burst.bind(0.38, 0.42, 0.3, 0.7, 31),
+		&"fanfare": melody.bind([72, 76, 79, 84, 0, 79, 84], 0.11, 0.3, 0.3),
+		&"sad": melody.bind([67, 63, 60, 55], 0.2, 0.3, 0.5),
 	}
 
 

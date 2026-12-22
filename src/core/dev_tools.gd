@@ -5,11 +5,11 @@ extends RefCounted
 ##   --tour=progress    what a returning player sees, with screenshots (tools/tour.gd)
 ##   --deck=evening     a Steam Deck evening with the pad only (tools/deck_tour.gd)
 ##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
-##   --look=all         the same moments of every river, to compare builds (tools/look_tour.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
 ##   --hitches=3        load times and frames over 50 ms (tools/hitches.gd)
+##   --splash           takes the pictures of the start (tools/build_splash.gd)
 ## The tools folder is not exported, so release builds ignore these arguments.
 
 const TOOLS: Dictionary[String, String] = {
@@ -22,6 +22,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--trouble": "res://tools/net_trouble.gd",
 	"--bench": "res://tools/bench.gd",
 	"--hitches": "res://tools/hitches.gd",
+	"--splash": "res://tools/build_splash.gd",
 }
 
 ## Tests set this so a window that loses focus does not open the pause menu mid-test.

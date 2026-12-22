@@ -8,6 +8,8 @@ const TICKS: int = LegSim.TICKS_PER_SECOND
 const QUIET_FRAMES: int = 8
 ## The cover lifts after this many seconds even on a machine that keeps compiling.
 const COVER_LONGEST: float = 4.0
+## A picture of this river, taken from the game (tools/build_splash.gd).
+const START: Texture2D = preload("res://assets/art/start.webp")
 
 var _world: WorldView = WorldView.new()
 var _leg: LegSim
@@ -21,9 +23,11 @@ var _run: int = 0
 var _no_events: Array[SimEvent] = []
 ## The river of the next run, built ahead a piece per frame while this one ends.
 var _upcoming: River
-## Hides the river until it is built and drawn: on the very first start the shaders are
-## compiled while it draws, and a grey half-drawn world was the first thing a buyer saw.
-var _cover: ColorRect = ColorRect.new()
+## A picture of the river hides it until it is built and drawn: on the very first start the
+## shaders are compiled while it draws, and a grey half-drawn world was the first thing a
+## buyer saw. The menu before it works at once.
+var _cover: TextureRect = TextureRect.new()
+var _shade: TextureRect = TextureRect.new()
 var _covered: float = 0.0
 var _compiled: int = -1
 var _quiet: int = 0
@@ -31,8 +35,15 @@ var _lifting: bool = false
 
 
 func _ready() -> void:
+	BootClock.mark("menu scene loaded")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_world)
+	_cover.texture = START
+	_cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cover)
 	# Shade under the menu column so the buttons read on bright sand.
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(Palette.BACKGROUND_DEEP, 0.82))
@@ -41,20 +52,16 @@ func _ready() -> void:
 	texture.gradient = gradient
 	texture.width = 64
 	texture.height = 4
-	var shade: TextureRect = TextureRect.new()
-	shade.texture = texture
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	shade.anchor_right = 0.62
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
-	_cover.color = Palette.BACKGROUND_DEEP
-	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_cover)
+	_shade.texture = texture
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_shade.anchor_right = 0.62
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade)
 	_world.camera.side = -6.5
 	_world.camera.distance = 0.95
 	_restart()
+	BootClock.mark("river planned")
 
 
 func _process(delta: float) -> void:
@@ -81,6 +88,11 @@ func _process(delta: float) -> void:
 	_follow_cover(delta)
 
 
+## For the tool that takes the picture of the start.
+func show_shade(shown: bool) -> void:
+	_shade.visible = shown
+
+
 ## True while the cover still hides part of the river.
 func is_covered() -> bool:
 	return _cover.visible
@@ -90,6 +102,8 @@ func _follow_cover(delta: float) -> void:
 	if not _cover.visible:
 		return
 	if not _lifting:
+		if _covered <= 0.0:
+			BootClock.mark("menu drawn and awake")
 		_covered += delta
 		var compiled: int = (
 			RenderingServer.get_rendering_info(
@@ -103,6 +117,8 @@ func _follow_cover(delta: float) -> void:
 		_quiet = _quiet + 1 if calm else 0
 		_compiled = compiled
 		_lifting = _quiet >= QUIET_FRAMES or _covered > COVER_LONGEST
+		if _lifting:
+			BootClock.mark("live river")
 		return
 	var speed: float = 3.0 if not Juice.reduced_motion else 30.0
 	_cover.modulate.a = move_toward(_cover.modulate.a, 0.0, delta * speed)

@@ -12,26 +12,35 @@ const SEAM: float = 0.4
 
 ## Everything the game plays on the river, by name.
 static func sounds() -> Dictionary[StringName, AudioStreamWAV]:
+	var made: Dictionary[StringName, AudioStreamWAV] = {}
+	var list: Dictionary[StringName, Callable] = makers()
+	for sound: StringName in list:
+		made[sound] = list[sound].call()
+	return made
+
+
+## The same, not made yet: any thread may call them.
+static func makers() -> Dictionary[StringName, Callable]:
 	return {
-		&"dip": dip(1.0, 0.5, 11),
-		&"dip_back": dip(0.72, 0.46, 12),
-		&"creak_a": creak(1.0, 0.3, 21),
-		&"creak_b": creak(1.3, 0.26, 22),
-		&"thunk": thunk(1.0, 0.34, 0.7),
-		&"thunk_big": thunk(0.62, 0.6, 0.86),
-		&"splash_small": splash(0.3, 0.34, 4, 31),
-		&"splash_mid": splash(0.55, 0.55, 7, 32),
-		&"splash_big": splash(0.85, 0.72, 10, 33),
-		&"splash_huge": splash(1.5, PEAK, 18, 34),
-		&"quack": quack(1.0, 0.2, 2),
-		&"quack_short": quack(1.18, 0.13, 1),
-		&"quack_sleepy": quack(0.7, 0.42, 1),
-		&"scream": crowd(470.0, 300.0, 1.0, 0.5),
-		&"hooray": crowd(330.0, 520.0, 0.6, 0.46),
-		&"boing": boing(1.0, 0.42),
-		&"boing_low": boing(0.62, 0.5),
-		&"glug": glug(0.55, 0.32, 61),
-		&"plop": plop(1.0, 0.46),
+		&"dip": dip.bind(1.0, 0.5, 11),
+		&"dip_back": dip.bind(0.72, 0.46, 12),
+		&"creak_a": creak.bind(1.0, 0.3, 21),
+		&"creak_b": creak.bind(1.3, 0.26, 22),
+		&"thunk": thunk.bind(1.0, 0.34, 0.7),
+		&"thunk_big": thunk.bind(0.62, 0.6, 0.86),
+		&"splash_small": splash.bind(0.3, 0.34, 4, 31),
+		&"splash_mid": splash.bind(0.55, 0.55, 7, 32),
+		&"splash_big": splash.bind(0.85, 0.72, 10, 33),
+		&"splash_huge": splash.bind(1.5, PEAK, 18, 34),
+		&"quack": quack.bind(1.0, 0.2, 2),
+		&"quack_short": quack.bind(1.18, 0.13, 1),
+		&"quack_sleepy": quack.bind(0.7, 0.42, 1),
+		&"scream": crowd.bind(470.0, 300.0, 1.0, 0.5),
+		&"hooray": crowd.bind(330.0, 520.0, 0.6, 0.46),
+		&"boing": boing.bind(1.0, 0.42),
+		&"boing_low": boing.bind(0.62, 0.5),
+		&"glug": glug.bind(0.55, 0.32, 61),
+		&"plop": plop.bind(1.0, 0.46),
 	}
 
 

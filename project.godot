@@ -17,7 +17,10 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="WhosRowing"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.051, 0.227, 0.302, 1)
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/icon/splash.png"
+boot_splash/stretch_mode=4
+config/icon="res://assets/icon/icon.png"
 
 [audio]
 

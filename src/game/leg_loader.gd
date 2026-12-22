@@ -53,6 +53,15 @@ func step() -> void:
 	piece.call()
 
 
+## Runs pieces until the time is up, for a view that nobody sees yet.
+func run(milliseconds: float) -> void:
+	var until: int = Time.get_ticks_usec() + int(milliseconds * 1000.0)
+	while has_work():
+		step()
+		if Time.get_ticks_usec() >= until:
+			return
+
+
 ## Finishes the scenery at once and hands it over.
 func take() -> RiverScenery:
 	for piece: Callable in _steps:

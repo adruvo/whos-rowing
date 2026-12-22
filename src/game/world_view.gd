@@ -9,6 +9,8 @@ const PLAYER_ARC: float = 0.9
 const LIP_KICK: float = 4.6
 ## A world in this group is still building its leg; SceneRouter keeps the fade up for it.
 const LOADING_GROUP: StringName = &"world_loading"
+## Behind a curtain so much of a frame goes into building (ms), the rest keeps a menu alive.
+const LOADING_MSEC: float = 24.0
 ## A sunk boat goes this deep (m) over SINK_SECONDS, bow up, the crew still aboard.
 const SINK_DEPTH: float = 0.95
 const SINK_SECONDS: float = 1.6
@@ -138,7 +140,10 @@ func _process(_delta: float) -> void:
 	if _rest_frame == Engine.get_process_frames():
 		return
 	if _loader.has_work():
-		_loader.step()
+		if _loading:
+			_loader.run(LOADING_MSEC)
+		else:
+			_loader.step()
 	elif _loading and _river != null:
 		setup_leg(_river)
 

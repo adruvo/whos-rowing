@@ -32,6 +32,7 @@ var _default_bindings: Dictionary[StringName, Array] = {}
 
 
 func _ready() -> void:
+	BootClock.mark("engine started")
 	for action: StringName in REMAPPABLE_ACTIONS:
 		if InputMap.has_action(action):
 			_default_bindings[action] = InputMap.action_get_events(action)

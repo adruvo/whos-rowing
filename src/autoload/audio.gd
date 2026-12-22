@@ -18,6 +18,13 @@ const DUCKS: Dictionary[StringName, Vector2] = {
 var music: MusicPlayer = MusicPlayer.new()
 
 var _streams: Dictionary[StringName, AudioStream] = {}
+var _makers: Dictionary[StringName, Callable] = {}
+## Guards _streams while the thread of _make_sounds runs.
+var _lock: Mutex = Mutex.new()
+var _task: int = -1
+var _quitting: bool = false
+## The calm and the wild river, from the thread. Read only after _finish_sounds.
+var _beds: Array[AudioStream] = [null, null]
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _ui_players: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
@@ -29,6 +36,7 @@ var _wild_bed: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	BootClock.mark("save")
 	_ensure_bus(&"Music")
 	_ensure_bus(&"SFX")
 	_ensure_bus(&"UI")
@@ -42,30 +50,74 @@ func _ready() -> void:
 	# Without a sound device (servers, CI) nobody hears it, so nothing is rendered.
 	if AudioServer.get_driver_name() != "Dummy":
 		music.setup(MusicBook.themes())
-	# Placeholder sounds generated in code. Register real streams over the same names.
-	register(&"ui_hover", SfxSynth.hover())
-	register(&"ui_click", SfxSynth.click())
-	register(&"ui_confirm", SfxSynth.confirm())
-	register(&"ui_back", SfxSynth.back())
-	register(&"ui_error", SfxSynth.error())
-	register(&"pickup", SfxSynth.pickup())
-	var river: Dictionary[StringName, AudioStreamWAV] = RiverSynth.sounds()
-	for sound: StringName in river:
-		register(sound, river[sound])
+	# Every sound is made in code. That takes a third of a second in all: a thread does it
+	# while the menu opens, and a sound asked for before its turn is made at once.
+	_makers = {
+		&"ui_hover": SfxSynth.hover,
+		&"ui_click": SfxSynth.click,
+		&"ui_confirm": SfxSynth.confirm,
+		&"ui_back": SfxSynth.back,
+		&"ui_error": SfxSynth.error,
+		&"pickup": SfxSynth.pickup,
+	}
+	_makers.merge(RiverSynth.makers())
+	_makers.merge(SfxSynth.game_makers())
 	_calm_bed = _make_player(&"SFX")
 	_wild_bed = _make_player(&"SFX")
-	var game: Dictionary[StringName, AudioStream] = SfxSynth.game_sounds()
-	for sound: StringName in game:
-		register(sound, game[sound])
+	_task = WorkerThreadPool.add_task(_make_sounds, false, "sounds")
 	get_tree().node_added.connect(_on_node_added)
+	BootClock.mark("sounds")
+
+
+func _exit_tree() -> void:
+	_quitting = true
+	_finish_sounds()
 
 
 func register(sound: StringName, stream: AudioStream) -> void:
+	_lock.lock()
 	_streams[sound] = stream
+	_lock.unlock()
 
 
 func has_sound(sound: StringName) -> bool:
-	return _streams.has(sound)
+	return _makers.has(sound) or _stream_of(sound) != null
+
+
+## The sound, made now when the thread has not come to it yet. null for an unknown one.
+func _stream_of(sound: StringName) -> AudioStream:
+	_lock.lock()
+	var stream: AudioStream = _streams.get(sound)
+	_lock.unlock()
+	if stream == null and _makers.has(sound):
+		stream = _makers[sound].call()
+		register(sound, stream)
+	return stream
+
+
+## Runs on a thread. Reads _makers, which nobody changes after the start.
+func _make_sounds() -> void:
+	for sound: StringName in _makers:
+		if _quitting:
+			return
+		_lock.lock()
+		var known: bool = _streams.has(sound)
+		_lock.unlock()
+		if not known:
+			var stream: AudioStream = _makers[sound].call()
+			_lock.lock()
+			if not _streams.has(sound):
+				_streams[sound] = stream
+			_lock.unlock()
+	for wild: int in 2:
+		if not _quitting:
+			_beds[wild] = RiverSynth.river_bed(float(wild))
+
+
+func _finish_sounds() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 
 func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
@@ -97,22 +149,24 @@ func stroke(side: int) -> void:
 	music.hit(MusicBook.STROKES[clampi(side, 0, 1)], MusicBook.STROKE_GRID)
 
 
-## The sound of the river under everything else. wild 0 is calm water, 1 a waterfall.
-## Call every frame; the beds start on the first call.
-## Makes one missing river bed (a few dozen milliseconds each), so a scene can spread the
-## work over frames before the first set_river. True when both are there.
+## Puts the river beds in when the thread has made them. True when both are there.
 func prepare_river() -> bool:
-	if _calm_bed.stream == null:
-		_calm_bed.stream = RiverSynth.river_bed(0.0)
+	if _calm_bed.stream != null:
+		return true
+	if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
 		return false
-	if _wild_bed.stream == null:
-		_wild_bed.stream = RiverSynth.river_bed(1.0)
+	_finish_sounds()
+	_calm_bed.stream = _beds[0]
+	_wild_bed.stream = _beds[1]
 	return true
 
 
+## The sound of the river under everything else. wild 0 is calm water, 1 a waterfall.
+## Call every frame; the beds start on the first call.
 func set_river(wild: float, delta: float) -> void:
-	while not prepare_river():
-		pass
+	if not prepare_river():
+		_finish_sounds()
+		prepare_river()
 	for bed: AudioStreamPlayer in [_calm_bed, _wild_bed]:
 		if not bed.playing:
 			bed.volume_db = BED_SILENT_DB
@@ -143,11 +197,12 @@ static func _set_bed(bed: AudioStreamPlayer, level: float, pace: float) -> void:
 func _play(
 	players: Array[AudioStreamPlayer], next: int, sound: StringName, pitch_variation: float
 ) -> int:
-	if not _streams.has(sound):
+	var stream: AudioStream = _stream_of(sound)
+	if stream == null:
 		push_warning("Unknown sound: %s" % sound)
 		return next
 	var player: AudioStreamPlayer = players[next]
-	player.stream = _streams[sound]
+	player.stream = stream
 	player.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
 	player.play()
 	return (next + 1) % players.size()

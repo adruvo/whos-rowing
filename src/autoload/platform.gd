@@ -22,6 +22,7 @@ func _ready() -> void:
 		GameConfig.FULL_UNLOCK_PRODUCT
 	)
 	entitlements.changed.connect(Events.entitlements_changed.emit)
+	BootClock.mark("settings and platform")
 	print(
 		(
 			"Platform: %s, store: %s, demo: %s"

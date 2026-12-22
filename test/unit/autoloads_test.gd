@@ -199,6 +199,20 @@ func test_audio_has_placeholder_sounds_and_plays() -> void:
 	assert_bool(Audio.has_sound(&"custom")).is_true()
 
 
+func test_the_river_beds_come_from_the_sound_thread() -> void:
+	var tries: int = 0
+	while not Audio.prepare_river() and tries < 600:
+		tries += 1
+		await get_tree().process_frame
+	assert_bool(Audio.prepare_river()).is_true()
+	assert_bool(Audio.has_sound(&"no such sound")).is_false()
+
+
+func test_the_start_is_timed() -> void:
+	BootClock.mark("test step")
+	assert_str(BootClock.report()[-1]).contains("test step")
+
+
 func test_music_is_only_rendered_when_there_is_a_sound_device() -> void:
 	var before: StringName = Audio.music.current()
 	Audio.music.play(MusicBook.MENU)

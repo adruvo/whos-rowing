@@ -43,7 +43,12 @@ func _run() -> void:
 	while backdrop is MenuBackdrop and (backdrop as MenuBackdrop).is_covered():
 		await get_tree().process_frame
 	print("HITCH menu river shown after %d ms" % Time.get_ticks_msec())
+	for mark: String in BootClock.report():
+		print("HITCH start: " + mark)
 	_where = "menu"
+	if OS.get_cmdline_user_args().has("--start"):
+		get_tree().quit(0)
+		return
 	await get_tree().create_timer(3.0).timeout
 	var river: int = clampi(argument.to_int(), 0, RiverDefs.count() - 1)
 	var voyage: VoyageSim = VoyageSim.new(river, 2, SEED)
