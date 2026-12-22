@@ -44,3 +44,12 @@ static func stroke_lean(snapshot: LegSnapshot, seat: int) -> float:
 		OarSim.Phase.RECOVER:
 			return lerpf(1.1, -1.15, smoothstep(0.08, 0.95, progress)) * way
 	return -1.0
+
+
+## The waterfall the boat is flying off.
+static func lip_of(river: River, snapshot: LegSnapshot) -> float:
+	var lip: float = snapshot.boat_position.y
+	for fall_y: float in river.falls:
+		if fall_y <= snapshot.boat_position.y + 0.5:
+			lip = fall_y
+	return lip

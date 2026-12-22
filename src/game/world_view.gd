@@ -495,7 +495,9 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 		pitch += sin(_surge * PI) * 0.028
 	if snapshot.air_ticks > 0:
 		var part: float = CrewPose.flight(snapshot)
-		var lip: float = RiverScenery.surface_height(_river, _lip_of(snapshot) - 2.0)
+		var lip: float = RiverScenery.surface_height(
+			_river, CrewPose.lip_of(_river, snapshot) - 2.0
+		)
 		at.y = lip + LIP_KICK * part - (LIP_KICK + River.FALL_DROP) * part * part
 		pitch = lerpf(0.42, -0.8, smoothstep(0.0, 0.9, part))
 	_pitch = lerpf(_pitch, pitch, minf(delta * 9.0, 1.0))
@@ -514,15 +516,6 @@ func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
 	boat_root.rotation = Vector3(_pitch + 0.2 * down, -snapshot.boat_heading, roll + 0.22 * down)
 	var hull: float = 0.0 if snapshot.air_ticks > 0 else 1.0 - down
 	WaterShape.tell(at, snapshot.boat_heading, hull)
-
-
-## The waterfall the boat is flying off.
-func _lip_of(snapshot: LegSnapshot) -> float:
-	var lip: float = snapshot.boat_position.y
-	for fall_y: float in _river.falls:
-		if fall_y <= snapshot.boat_position.y + 0.5:
-			lip = fall_y
-	return lip
 
 
 ## What the crew feels about the boat as a whole.

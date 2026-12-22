@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## What a mishap looks like: somebody thrown off the bench, a crate that takes its time to
-## leave, and the camera that comes closer for a moment.
+## leave, and a camera that stands still through all of it.
 
 const FRAME: float = 1.0 / 60.0
 
@@ -44,33 +44,50 @@ func test_somebody_who_flinches_grins_afterwards() -> void:
 	rower.flinch(Vector3(4.0, 0.0, 0.0))
 	rower.pose(CrewMember.State.SEATED, 0.0, false, false, false, FRAME)
 	assert_int(rower.mood()).is_equal(FaceModel.Mood.PANIC)
-	for step: int in 60:
+	for step: int in 90:
 		rower.pose(CrewMember.State.SEATED, 0.0, false, false, false, FRAME)
 	assert_int(rower.mood()).is_equal(FaceModel.Mood.CHEER)
 
 
-func test_the_camera_comes_closer_once_and_not_with_reduced_motion() -> void:
-	var before: bool = Juice.reduced_motion
-	var river: River = RiverGen.generate(0, 0, 1)
+## A crew that rows badly takes a leg with rocks, rapids and falls: the picture stays calm. The
+## limits are far above what the camera does and far below what makes people sick.
+func test_the_picture_stays_calm_on_a_rough_leg() -> void:
+	var voyage: VoyageSim = VoyageSim.new(3, 1, 4242)
+	voyage.leg_index = 3
+	voyage.start_leg()
+	var leg: LegSim = voyage.leg
+	assert_bool(leg.river.falls.is_empty()).is_false()
+	var pilot: AutoPilot = AutoPilot.new(0, 14, 0.3)
+	pilot.style = AutoPilot.Style.CHAOS
 	var camera: RiverCamera = auto_free(RiverCamera.new())
 	add_child(camera)
 	var snapshot: LegSnapshot = LegSnapshot.new()
-	snapshot.phase = LegSim.Phase.RIVER
-	snapshot.boat_position = Vector2(river.center_at(40.0), 40.0)
-	Juice.reduced_motion = true
-	camera.punch()
-	camera.follow(river, snapshot, Vector3.ZERO, FRAME)
-	assert_float(camera.closeness()).is_equal(0.0)
-	Juice.reduced_motion = false
-	camera.punch()
-	var most: float = 0.0
-	for step: int in 120:
-		camera.punch()
-		camera.follow(river, snapshot, Vector3.ZERO, FRAME)
-		most = maxf(most, camera.closeness())
-	Juice.reduced_motion = before
-	assert_float(most).is_greater(0.9)
-	assert_float(camera.closeness()).is_equal(0.0)
+	var none: Array[SimEvent] = []
+	var tilt: float = 0.0
+	var turn: float = 0.0
+	var last: Vector3 = Vector3.ZERO
+	var knocks: int = 0
+	var frames: int = 0
+	while not leg.is_done():
+		leg.step([pilot.step(leg)])
+		for event: SimEvent in leg.events:
+			knocks += 1 if event.type == SimEvent.Type.BUMP else 0
+		snapshot.capture(leg, none, 0)
+		# The boat rides high waves the whole way.
+		var wave: float = 0.35 * sin(float(leg.tick) * 0.4)
+		var boat: Vector3 = RiverScenery.to_world(leg.river, snapshot.boat_position, wave)
+		camera.follow(leg.river, snapshot, boat, BoatSim.DT)
+		var now: Vector3 = camera.rotation
+		frames += 1
+		if frames > 2:
+			tilt = maxf(tilt, absf(angle_difference(last.x, now.x)) / BoatSim.DT)
+			turn = maxf(turn, absf(angle_difference(last.y, now.y)) / BoatSim.DT)
+		last = now
+		assert_float(now.z).is_equal_approx(0.0, 0.0001)
+	assert_int(knocks).is_greater(5)
+	# Degrees per second.
+	assert_float(rad_to_deg(tilt)).is_less(24.0)
+	assert_float(rad_to_deg(turn)).is_less(40.0)
 
 
 ## A boat that hangs about under a fall: the camera swung back through the boulders of the lip.

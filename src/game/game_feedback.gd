@@ -88,7 +88,6 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
 			Audio.play_sfx(&"boing", 0.2)
-			world.camera.punch()
 			hud.pop(_farewell(snapshot, event.who), at, Palette.CORAL, "gone")
 		SimEvent.Type.CRATE_LOST:
 			Audio.play_sfx(&"deny")
@@ -221,7 +220,6 @@ func _bump(event: SimEvent) -> void:
 	if event.value > 2.4:
 		for model: CharacterModel in world.everyone():
 			model.toss(0.25 + 0.5 * power)
-		world.camera.punch()
 		# One word for a knock: a stroke that went wrong because of it says nothing.
 		var word: String = hud.tr(next_key(OUCH_KEYS))
 		hud.pop(word, world.project(event.position), Palette.CORAL, "slip")
@@ -234,7 +232,6 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"glug", 0.15)
 			world.splash(event.position, 1.3)
 			world.wobble_crew(0.35)
-			world.camera.punch()
 			hud.pop(_blame(hud.tr(next_key(SPLASH_KEYS)), event.who), at, Palette.WATER)
 		SimEvent.Type.CLIMB:
 			Audio.play_sfx(&"place", 0.1)
