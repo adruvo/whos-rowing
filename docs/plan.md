@@ -41,6 +41,45 @@ Milestones:
    0.9.5 is a fresh audit of the late game, the logbook, the looks, settings, pause and the demo.
    0.9.6 closes the three things that audit left open: the wild last legs, the demo logbook, settings.
    0.9.7 is a pad-only evening at Steam Deck size, a Slovak pass and the first launch of a new player.
+   0.10.0 is the look: a new renderer, water, light, banks, splashes, crew, crates and panels.
+
+## Done in the look round (0.10.0)
+
+The game read as a low-poly prototype beside Sail Forth, Overcooked 2 and PEAK. Rules, balance,
+protocol and saves did not change. Every river was compared with 0.9.7 at the same moments
+(`tools\look.cmd`) at 1920x1080 and 1280x800.
+
+1. **Renderer**: Forward+ instead of Compatibility, with numbers in `docs/architecture.md`.
+2. **Water**: clear over the bank and dark in the channel, waves and threads that run with the
+   current, sun glints, foam at everything that stands in it, whirlpools that are a funnel, a wake
+   that spreads and dissolves. The boat rides the waves (view only).
+3. **Splashes**: a sheet of water, drops, rings, lace and mist instead of white lumps.
+4. **Light**: a sun, fill, haze and sky of its own for each river. Snow keeps blue shadows.
+5. **Banks**: forests in two depths, reeds, ferns, logs, houses, fences, villagers, sheep, ducks,
+   fish, birds, a landmark on every leg, hills on the horizon. The camera looks further ahead.
+6. **Crew, boat and crates**: gloss, a reach before the catch, a squash and a lift of the bow on the
+   stroke, wet after a swim, goods that stick out of every kind of crate.
+7. **Screen**: shouts keep off the crew, at most three; drawn key and pad prompts; panels of
+   painted planks, rope and brass; the rower on a short pay slip; a picture of each part.
+8. **Graphics setting**: automatic, low, medium, high.
+
+Bench of the last leg, 600 frames at 1920x1080 without vsync, RTX 3070 Ti, mean / p95 in ms:
+
+| River | 0.9.7 | 0.10.0 high | 0.10.0 low |
+| --- | --- | --- | --- |
+| Mellow Creek | 2.84 / 4.03 | 3.41 / 3.89 | 2.03 / 2.76 |
+| Murmur Marsh | 2.21 / 2.87 | 3.72 / 4.06 | 1.66 / 1.91 |
+| Gravel Gorge | 2.18 / 2.95 | 3.30 / 3.49 | 1.67 / 2.05 |
+| Thunder Falls | 2.14 / 2.68 | 3.53 / 4.35 | 1.55 / 1.90 |
+| Icebell Inlet | 2.51 / 3.38 | 3.88 / 4.19 | 1.85 / 2.41 |
+| Corkscrew Run | 2.42 / 3.29 | 3.30 / 3.49 | 1.72 / 2.13 |
+
+Other work on the PC at the same time pushed single runs to 6 and 9 ms; those were repeated (Corkscrew
+Run four times, 3.28 to 3.35 ms). The network test with 2 % loss failed once in three runs: a guest
+missed the very last snapshot of the voyage and had the same result all the same.
+
+Open: nobody has looked at it on a built in graphics chip or a real Steam Deck; the medium and low
+levels were only measured on the PC above.
 
 ## Done in the Deck, Slovak and first launch round (0.9.7)
 

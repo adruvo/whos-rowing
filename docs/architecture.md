@@ -178,10 +178,12 @@ machine picks the same awards from the same log (`CrewAwards.pick`, ties to the 
 ## The view
 
 `WorldView` places everything from a `LegSnapshot`. `RiverScenery` builds the river and the
-banks (`ground` gives the real height of the bank mesh), `RiverWoods` the trees of each river
-(pines, leafy trees, snow caps), `BankDress` the small things along the water per river
-(pebbles, grass, flowers, bushes, boulders, leaves, snow, ice slabs) as MultiMeshes in 32 m
-pieces; small things are drawn only near the camera. `RiverScenery.steps` gives the same build
+banks (`ground` gives the real height of the bank mesh): `RiverGround` the land, `RiverWater`
+the surface, `RiverFalls` the waterfalls, `RiverProps` docks, houses and bridges, `RiverWoods` the
+trees of each river (`LeafKit` shapes the plants from cards), `BankDress` the small things along
+the water per river (pebbles, grass, flowers, reeds, ferns, logs, boulders, snow, ice slabs) as
+MultiMeshes in 32 m pieces, `BankLife` the hamlet, farms, fences, villagers, sheep, ducks, fish,
+birds and one landmark per leg (`Landmarks`). Small things are drawn only near the camera. `RiverScenery.steps` gives the same build
 in pieces of a few milliseconds; `LegLoader` holds a build in progress and runs one piece per
 frame, the scenery first, then the crew (one rower or duck per frame, then they board). When a
 leg is done `WorldView` builds the next leg hidden behind the result panel and `setup_leg` swaps
@@ -191,11 +193,12 @@ is built behind a dark `LoadCurtain`: `WorldView` is in the `world_loading` grou
 `SceneRouter` keeps the screen dark until the group is empty, `Game` starts its HUD, music and
 the river sounds (`Audio.prepare_river`, one per frame) on separate frames and does not tick
 the voyage until the river is built. `RiverCamera` follows and swings to the side at
-waterfalls, `RiverEffects` pools foam, droplet bursts that streak and fade, chips, and draws the
+waterfalls, `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
+one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader) and draws the
 V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` (with `FaceModel`, `HatModel`) animates the crew (poses in `CrewPose`; the
 hats are modelled in `HatModel` and `RiverHats` with the shapes of `HatKit`), `Hop`
-carries crates and people in an arc when their state changes, `PopBoard` places floating
-texts. `RiverAir` sets light and fog per river,
+carries crates and people in an arc when their state changes, `CargoView` the crates, `PopBoard` places floating
+texts and keeps them off the crew (`WorldView.crew_on_screen`). `RiverAir` sets light and fog per river,
 `FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
 everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
@@ -218,7 +221,8 @@ leave room.
 `BoatLivery` paints the pattern of the paint along the hull (`CosmeticDefs.PAINT_PATTERNS`),
 `PennantModel` the pole, line and waving flag with its figure.
 `RiverHazards` draws the floes (one MultiMesh, moved from the smoothed clock) and turns the
-whirlpools with their pull zone (a dashed rim at the radius of the pull, darker water inside). `VoyageChoice` (river or daily river, boat,
+driftwood in the whirlpools; the funnel with its arms of foam and the ring at the radius of the
+pull is part of the water (`RiverWater`, `WaterShape.dip`). `VoyageChoice` (river or daily river, boat,
 difficulty) is shared by `VoyageScreen` (solo) and the crew screen; `DailyScreen` and
 `LogbookScreen` are `MenuModal`s of the main menu. A logbook card shows "Earned" or the count and
 a thin bar of how far it is; in the demo the entries only the full game can earn
@@ -232,6 +236,43 @@ side column and picks its words with `EndPanel.reason_key`; its wishlist button 
 page of `GameConfig.STEAM_APP_ID` unless that is the test app.
 `FenScenery` dresses the marsh, `CrateExtras` are the living parts of crates, `WispLight` shows
 who sees. `RiverSynth` makes the sounds of water, wood and ducks at start.
+`StagePicture` renders a small stage into a panel: the rower on a short pay slip, every part on
+the boat in the boatyard (drawn once).
+
+### Renderer
+
+The game uses **Forward+** since 0.10.0, before it was Compatibility. Measured on river 6 with the
+scene of 0.9.7, 600 frames at 1920x1080 without vsync, RTX 3070 Ti:
+
+| Renderer | mean | p95 |
+| --- | --- | --- |
+| Compatibility | 2.42 ms | 3.29 ms |
+| Mobile | 1.55 ms | 2.02 ms |
+| Forward+ | 1.74 ms | 2.25 ms |
+
+Forward+ was faster than Compatibility here and brings contact shadows between things (SSAO),
+glow in HDR and softer sun shadows. Mobile is a little faster and lacks SSAO. A PC without Vulkan or Direct3D 12
+falls back to Compatibility by itself (Godot's `fallback_to_opengl3`), and CI draws on the
+processor with `--rendering-method gl_compatibility --rendering-driver opengl3`; the driver
+argument alone aborts a Forward+ project. So every shader has to work in both: test a changed
+one with `--rendering-method gl_compatibility` too.
+
+### Materials and the graphics level
+
+- `look.gdshaderinc` holds what the shaders share: the clock `flow_time`, the waves (`wave()`, the
+  same formula as `WaterShape.wave`: change both), light along edges, depth.
+- `Look` makes the materials and knows the level LOW, MEDIUM or HIGH. A shader with the line
+  `//QUALITY` gets a second version with `LOW` defined (no depth or screen texture in the water).
+  `Settings` picks the level from the graphics card (`Look.level_for`: own card HIGH, built in
+  MEDIUM, software LOW) or from "Graphics" in the settings, and applies it at once. LOW also
+  turns off SSAO, glow and antialiasing, draws the 3D picture at 75 percent and halves leaves and
+  spray.
+- `MeshKit.solid` is the material of nearly everything: vertex color, grain, gloss
+  (`MeshKit.glossy` keeps it in the alpha), wetness, a waterline and a cover of moss or snow.
+- `WaterShape` tells the shaders where the hull is, so no water stands in the boat, and gives the
+  view the height of the waves. The waves are view only: the sim knows a flat river.
+- The pictures in `assets/art/` are made by `tools/bake_art.py` (numpy, scipy, Pillow), nothing is
+  downloaded.
 
 ## Autoloads
 
@@ -332,7 +373,7 @@ the paint and pennant of the profile.
 ## Settings
 
 `SettingsData` holds the values; `Settings` applies them: master / music / SFX volume (the
-UI bus follows SFX), window mode, vsync, UI scale (`content_scale_factor`), language,
+UI bus follows SFX), window mode, vsync, graphics level, UI scale (`content_scale_factor`), language,
 reduced motion, screen shake amount, color-safe palette flag and input bindings. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
 `Settings.rebind` never leaves one key on two actions: the other action gets this one's old key
@@ -350,7 +391,11 @@ neighbours whole in view.
 - The smallest font in the theme is 24 px, which is 16 px on a 1280x800 screen. A test
   enforces it.
 - `ThemeBuilder` builds the theme in code from `Palette`; `tools/build_theme.cmd` saves it
-  to `src/ui/theme/main_theme.tres`, the project default theme. Font: Outfit (OFL).
+  to `src/ui/theme/main_theme.tres`, the project default theme. Font: Outfit (OFL). Panels are
+  painted planks in a rope frame with brass corners (`assets/art/panel.png`), the small plates on
+  the river one board with a brass line (`board.png`), both nine patches.
+- `GlyphCap` draws a prompt: keycaps, colored pad buttons with letters or signs, sticks, d-pad,
+  shoulders and triggers. Its text comes from `InputHints` as before.
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
   open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
   focus back on close.

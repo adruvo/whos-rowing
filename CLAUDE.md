@@ -42,7 +42,8 @@ tools\deck.cmd [WxH] [evening|menus|fresh] [--lang=sk]  pad only: focus, reach, 
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
 tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
-tools\bench.cmd                      frame time of the busiest leg, sim cost per tick
+tools\look.cmd [WxH] [0,1,5|seq|panels]  same moments on each river for before and after
+tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]  frame time of the busiest leg, sim cost per tick
 tools\music_export.cmd [theme]       WAV files, spectrograms and numbers in out\music
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
@@ -105,6 +106,9 @@ tools\export.cmd [demo]              release builds in build\
 - A guest's own oar and character are predicted with the same sim classes the host runs
   (`GuestPredictor`). Change movement in `CrewMotion` / `OarSim`, never only in `CrewSim`.
 - Text on a first leg stays minimal (`GameHints`): show it in the world before you write it.
+- The renderer is Forward+ with a fallback to Compatibility. Check a changed shader in both
+  (`--rendering-method gl_compatibility`). A uniform must not share its name with a local of an include.
+- `WaterShape.wave` and `wave()` in `look.gdshaderinc` are one formula in two places.
 - `MeshKit` needs `vertex_color_is_srgb` and correct winding: without the first the
   palette looks washed out, with the wrong winding faces are lit from behind.
 - `Array.sort_custom` is not stable: give equal elements a tie breaker.

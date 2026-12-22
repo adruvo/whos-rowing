@@ -123,6 +123,16 @@ tools\autoplay.cmd 1920x1080 wardrobe --out=_after    every hat, paint and penna
 tools\screenshots.cmd                 1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
+Before and after pictures of the look (`tools/look_tour.gd`), the same moments every time:
+
+```
+tools\look.cmd 1920x1080 "0,1,2,3,4,5" --speed=6   dock, open water, landmark, bridge, gorge, fall, pool
+tools\look.cmd 1920x1080 seq                     frame by frame: a stroke, a splash, a waterfall
+tools\look.cmd 1920x1080 panels                  pay slip and boatyard
+```
+
+Add `--quality=0` for the low graphics level.
+
 The late game and the demo, as a veteran and as a demo player see them:
 
 ```
@@ -257,12 +267,12 @@ Numbers of 0.9.6 are in `docs/plan.md`.
 ## Performance bench
 
 ```
-tools\bench.cmd [frames] [WxH]
+tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0]
 ```
 
 `tools/bench.gd` opens the last leg of the hardest river with every add-on bought, rows
 it with the `AutoPilot`, turns vsync off and prints average, p95 and worst frame time,
-`Performance` monitors and the cost of one sim tick. Measured numbers are kept in
+the renderer, `Performance` monitors and the cost of one sim tick. Measured numbers are kept in
 [plan.md](plan.md).
 
 ## Music
