@@ -12,43 +12,52 @@ func _control() -> Control:
 	return control
 
 
-func test_screen_shake_decays_to_zero() -> void:
-	var shake: ScreenShake = ScreenShake.new(1)
+func test_a_nudge_is_small_smooth_and_over_soon() -> void:
+	var shake: ScreenShake = ScreenShake.new()
 	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
-	shake.add_trauma(0.8)
+	shake.nudge(5.0)
 	assert_bool(shake.is_active()).is_true()
-	assert_vector(shake.update(0.016)).is_not_equal(Vector2.ZERO)
+	var before: Vector2 = Vector2.ZERO
+	var farthest: float = 0.0
 	for frame: int in 120:
-		shake.update(0.016)
-	assert_float(shake.trauma()).is_equal(0.0)
-	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
+		var now: Vector2 = shake.update(0.004)
+		assert_float(now.distance_to(before)).is_less(0.4)
+		farthest = maxf(farthest, now.length())
+		before = now
+	assert_float(farthest).is_between(0.5, shake.max_offset)
+	assert_bool(shake.is_active()).is_false()
+	assert_vector(before).is_equal(Vector2.ZERO)
 
 
-func test_screen_shake_respects_strength_setting() -> void:
-	var off: ScreenShake = ScreenShake.new(1)
+func test_many_nudges_never_keep_the_picture_moving() -> void:
+	var shake: ScreenShake = ScreenShake.new()
+	var moving: int = 0
+	for frame: int in 60 * 60:
+		shake.nudge(1.0)
+		if shake.update(1.0 / 60.0) != Vector2.ZERO:
+			moving += 1
+	assert_int(moving).is_between(1, 60 * 4)
+
+
+func test_no_nudge_with_the_setting_off_or_reduced_motion() -> void:
+	var off: ScreenShake = ScreenShake.new()
 	off.strength = 0.0
-	off.add_trauma(1.0)
-	assert_bool(off.is_active()).is_false()
-	assert_vector(off.update(0.016)).is_equal(Vector2.ZERO)
-	var full: ScreenShake = ScreenShake.new(1)
-	var half: ScreenShake = ScreenShake.new(1)
+	off.nudge(1.0)
+	assert_vector(off.update(0.05)).is_equal(Vector2.ZERO)
+	Juice.reduced_motion = true
+	var still: ScreenShake = ScreenShake.new()
+	still.nudge(1.0)
+	assert_vector(still.update(0.05)).is_equal(Vector2.ZERO)
+	Juice.reduced_motion = false
+	var half: ScreenShake = ScreenShake.new()
 	half.strength = 0.5
-	full.add_trauma(1.0)
-	half.add_trauma(1.0)
-	assert_float(half.update(0.016).length()).is_equal_approx(
-		full.update(0.016).length() * 0.5, 0.001
+	half.nudge(1.0)
+	still.nudge(1.0)
+	assert_float(half.update(0.05).length()).is_equal_approx(
+		still.update(0.05).length() * 0.5, 0.001
 	)
-
-
-func test_screen_shake_offset_is_bounded_and_trauma_clamped() -> void:
-	var shake: ScreenShake = ScreenShake.new(3)
-	shake.add_trauma(5.0)
-	assert_float(shake.trauma()).is_equal(1.0)
-	var offset: Vector2 = shake.update(0.016)
-	assert_float(absf(offset.x)).is_less_equal(shake.max_offset)
-	assert_float(absf(offset.y)).is_less_equal(shake.max_offset)
-	shake.stop()
-	assert_float(shake.trauma()).is_equal(0.0)
+	still.stop()
+	assert_vector(still.update(0.05)).is_equal(Vector2.ZERO)
 
 
 func test_pop_ends_at_full_scale() -> void:

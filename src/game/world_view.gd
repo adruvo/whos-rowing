@@ -257,8 +257,8 @@ func is_visible_point(point: Vector2) -> bool:
 	return not camera.is_position_behind(sim_to_world(point))
 
 
-func add_shake(amount: float) -> void:
-	camera.add_shake(amount)
+## A knock goes through the boat and its load, not through the picture.
+func add_jolt(amount: float) -> void:
 	_jolt = maxf(_jolt, amount)
 
 

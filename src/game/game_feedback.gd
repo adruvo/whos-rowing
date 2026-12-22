@@ -1,6 +1,6 @@
 class_name GameFeedback
 extends RefCounted
-## Turns sim events into sound, splashes, shake and pop texts. No rules here: dropping an
+## Turns sim events into sound, splashes, jolts and pop texts. No rules here: dropping an
 ## event only loses feedback.
 
 ## A run of this many strokes in sync makes the crew cheer, and every further one again.
@@ -22,8 +22,6 @@ var my_slot: int = 0
 var names: PackedStringArray = PackedStringArray()
 ## Set when the leg ended on screen (arrived or sunk): the game holds the panel a moment.
 var arrived: bool = false
-## Hit-stop slows the whole engine, so only solo games use it.
-var allow_hit_stop: bool = true
 
 var _turns: Dictionary[String, int] = {}
 var _gone: int = 0
@@ -107,7 +105,8 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.TIP:
 			Audio.play_sfx(&"splash_big", 0.1)
 			Audio.play_sfx(&"scream", 0.1)
-			world.add_shake(0.7)
+			world.add_jolt(0.7)
+			world.camera.nudge(0.7)
 			_squash_crew(0.8)
 			world.wobble_crew(1.0)
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
@@ -128,7 +127,7 @@ func _special_crate(event: SimEvent, at: Vector2) -> bool:
 		SimEvent.Type.CRATE_BLAST:
 			Audio.play_sfx(&"fizz", 0.06)
 			Audio.play_sfx(&"whoosh")
-			world.add_shake(0.8)
+			world.add_jolt(0.8)
 			world.splash(event.position, 1.5)
 			_squash_crew(0.6)
 			hud.pop(hud.tr("POP_BLAST"), at, Palette.CORAL)
@@ -215,7 +214,7 @@ func _bump(event: SimEvent) -> void:
 	if event.value > 1.2:
 		_squash_crew(power * 0.5)
 		Audio.play_sfx(&"boing_low" if event.value > 2.4 else &"boing", 0.12)
-	world.add_shake(power)
+	world.add_jolt(power)
 	world.chips(event.position, power)
 	world.splash(event.position, power * 0.9)
 	Audio.play_sfx(&"splash_small", 0.2)
@@ -226,8 +225,6 @@ func _bump(event: SimEvent) -> void:
 		# One word for a knock: a stroke that went wrong because of it says nothing.
 		var word: String = hud.tr(next_key(OUCH_KEYS))
 		hud.pop(word, world.project(event.position), Palette.CORAL, "slip")
-		if allow_hit_stop:
-			HitStop.trigger(hud.get_tree(), 0.05)
 
 
 func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
@@ -249,7 +246,7 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.BONK:
 			Audio.play_sfx(&"thunk", 0.1)
 			Audio.play_sfx(&"boing", 0.2)
-			world.add_shake(0.5)
+			world.add_jolt(0.5)
 			hud.pop(_blame(hud.tr("POP_BONK"), event.who), at, Palette.CORAL)
 		SimEvent.Type.RESCUE:
 			Audio.play_sfx(&"quack")
@@ -273,7 +270,8 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.LAND:
 			Audio.play_sfx(&"splash_huge")
 			Audio.play_sfx(&"thunk_big")
-			world.add_shake(1.0)
+			world.add_jolt(1.0)
+			world.camera.nudge(1.0)
 			_squash_crew(0.9)
 			world.wobble_crew(0.7)
 			world.effects.landing(snapshot)

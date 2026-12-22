@@ -82,7 +82,6 @@ func _ready() -> void:
 	_starting = false
 	_feedback = GameFeedback.new(world, hud)
 	_keeper = VoyageKeeper.new(_net != null)
-	_feedback.allow_hit_stop = _mode == GameSession.Mode.SOLO
 	_feedback.my_slot = my_slot()
 	_feedback.calls = calls
 	calls.setup(world)

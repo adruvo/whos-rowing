@@ -338,8 +338,8 @@ Order in `project.godot` matters (later ones use earlier ones).
 None of them contain game rules. Each keeps its logic in a plain class that is unit tested
 (`SettingsData`, `SaveStore`, `SaveMigrations`, `InputGlyphs`, `PlatformFactory`, ...).
 
-Accessibility and first launch: `SettingsData.flashes` off sets `Juice.calm_flashes` (no hit-stop,
-no blinking lamps); `color_safe_palette` also switches shirts and blades to
+Accessibility and first launch: `SettingsData.flashes` off sets `Juice.calm_flashes` (no
+blinking lamps); `color_safe_palette` also switches shirts and blades to
 `CharacterModel.SAFE_SHIRTS` (Okabe-Ito hues) through `CharacterModel.shirt_of`; `ui_scale`
 is the text size. `SettingsData.welcomed` false opens `WelcomeScreen` on the main menu once
 (language, size, motion, flashes, colors). `CreditsScreen` lists the licenses of the engine,

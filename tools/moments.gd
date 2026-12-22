@@ -39,7 +39,6 @@ func _watch(river: int, leg_number: int) -> void:
 	await _open(river, leg_number)
 	var game: Game = _game()
 	var spy: Spy = Spy.new(game.world, game.hud)
-	spy.allow_hit_stop = true
 	spy.calls = game.calls
 	game.set("_feedback", spy)
 	# Rows out of time and holds the wrong course: things happen.

@@ -20,7 +20,7 @@ const DONE_SECONDS: float = 1.2
 ## the distance), how long, and the quiet time until the next one.
 const CLOSER: float = 0.3
 const PUNCH_SECONDS: float = 1.5
-const PUNCH_REST: float = 5.0
+const PUNCH_REST: float = 20.0
 
 ## Extra pull back and side step, for the menu backdrop.
 var distance: float = 1.0
@@ -47,8 +47,9 @@ func reset() -> void:
 	_punch_rest = 0.0
 
 
-func add_shake(amount: float) -> void:
-	_shake.add_trauma(amount)
+## One soft swing, for a waterfall or a boat that tips over. Knocks leave the camera alone.
+func nudge(power: float) -> void:
+	_shake.nudge(power)
 
 
 ## Closer to the crew for a moment. Not with reduced motion.

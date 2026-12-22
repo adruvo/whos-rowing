@@ -1,42 +1,46 @@
 class_name ScreenShake
 extends RefCounted
-## Trauma based screen shake. The view adds trauma on impacts and applies offset() each
-## frame. strength comes from the screen shake setting, 0 disables shake completely.
+## One soft swing of the picture for a rare, big moment. Never for what happens all the time:
+## a picture that keeps trembling is unpleasant. So a nudge is small and smooth, nudges never
+## add up, and after one the picture rests. strength is the setting, 0 = no movement at all.
+
+const SECONDS: float = 0.45
+## Quiet time after a nudge begins. Whatever asks in between is not shown.
+const REST: float = 8.0
 
 var strength: float = 1.0
-var max_offset: float = 28.0
-var decay_per_second: float = 1.8
+## Farthest the picture moves, in pixels at 1080 lines.
+var max_offset: float = 5.0
 
-var _trauma: float = 0.0
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-
-
-func _init(seed_value: int = 1) -> void:
-	_rng.seed = seed_value
+var _power: float = 0.0
+var _age: float = SECONDS
+var _rest: float = 0.0
 
 
-func add_trauma(amount: float) -> void:
-	_trauma = clampf(_trauma + amount, 0.0, 1.0)
-
-
-func trauma() -> float:
-	return _trauma
+## power 0..1.
+func nudge(power: float) -> void:
+	if _rest > 0.0 or strength <= 0.0 or Juice.reduced_motion:
+		return
+	_power = clampf(power, 0.0, 1.0)
+	_age = 0.0
+	_rest = REST
 
 
 func is_active() -> bool:
-	return _trauma > 0.0 and strength > 0.0
+	return _age < SECONDS and strength > 0.0
 
 
-## Decays trauma and returns the offset for this frame.
+## Moves on by delta and returns the offset for this frame: down, back, a little up, still.
 func update(delta: float) -> Vector2:
-	if _trauma <= 0.0:
+	_rest = maxf(_rest - delta, 0.0)
+	_age = minf(_age + delta, SECONDS)
+	if not is_active():
 		return Vector2.ZERO
-	var power: float = _trauma * _trauma * max_offset * clampf(strength, 0.0, 2.0)
-	_trauma = maxf(_trauma - decay_per_second * delta, 0.0)
-	if power <= 0.0:
-		return Vector2.ZERO
-	return Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * power
+	var part: float = _age / SECONDS
+	var swing: float = sin(part * TAU) * (1.0 - part) * (1.0 - part)
+	return Vector2(0.25, 1.0) * swing * _power * max_offset * minf(strength, 1.0)
 
 
 func stop() -> void:
-	_trauma = 0.0
+	_age = SECONDS
+	_rest = 0.0

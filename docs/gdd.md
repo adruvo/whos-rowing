@@ -331,9 +331,10 @@ Floating texts never overlap: equal ones count up ("CRACK! x3"), others move asi
 Sounds are synthesized (dipping blades, creaking wood, thunks, four sizes of splash,
 quacking ducks, a screaming crew, a river bed that grows in rapids). The band is a tuba that is
 always a little late, banjo, squeezebox and xylophone; one bar is one good stroke, the drums
-get louder with the crew's rhythm and rapids add rolling toms (`docs/music.md`). Screen shake, short
-hit-stop (solo only), splashes and coin pops; reduced motion and screen shake settings
-are respected. Display font Titan One, text font Outfit (both OFL).
+get louder with the crew's rhythm and rapids add rolling toms (`docs/music.md`). Splashes and coin
+pops. A knock jolts the boat, the crew and the load, never the picture: the camera makes one
+soft swing after a waterfall or when the boat tips over, and nothing freezes the game (0.12.1).
+Reduced motion and the screen shake setting are respected. Display font Titan One, text font Outfit (both OFL).
 
 ## Controls
 

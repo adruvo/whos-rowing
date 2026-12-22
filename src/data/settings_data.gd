@@ -33,7 +33,7 @@ var language: String = ""
 var reduced_motion: bool = false
 var screen_shake: float = 1.0
 var color_safe_palette: bool = false
-## Off: no hit-stop freeze, no blinking lamps, no bright bursts.
+## Off: no blinking lamps, no bright bursts.
 var flashes: bool = true
 ## The first-launch questions were answered.
 var welcomed: bool = false
