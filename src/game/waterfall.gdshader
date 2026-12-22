@@ -33,7 +33,7 @@ void fragment() {
 	float lump = texture(foam_map, vec2(UV.x * 0.09 + 0.6, fall * 0.42 - t * 0.85)).g;
 	float relief = clamp(strand * 0.75 + thin * 0.45 + (lump - 0.5) * 0.9 * UV.y - 0.12, 0.0, 1.0);
 	vec3 color = mix(deep_color * 0.8, shallow_color, smoothstep(0.35, 0.8, body + UV.y * 0.2));
-	ALBEDO = mix(color, mix(vec3(0.50, 0.68, 0.78), vec3(0.97, 0.99, 1.0), smoothstep(0.15, 0.75, relief)), white);
+	ALBEDO = calm(mix(color, mix(vec3(0.50, 0.68, 0.78), vec3(0.97, 0.99, 1.0), smoothstep(0.15, 0.75, relief)), white));
 	NORMAL = normalize(NORMAL + vec3((strand - 0.5) * 1.1 + (thin - 0.5) * 0.6, (lump - 0.5) * 0.8 * UV.y, 0.0));
 	ROUGHNESS = mix(0.12, 0.75, white);
 	SPECULAR = 0.5;

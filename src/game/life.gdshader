@@ -61,7 +61,7 @@ void vertex() {
 
 void fragment() {
 	vec3 color = to_linear(COLOR.rgb);
-	ALBEDO = color;
+	ALBEDO = calm(color);
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.3;
 	float brim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);

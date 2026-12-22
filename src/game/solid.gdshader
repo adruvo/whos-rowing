@@ -46,7 +46,7 @@ void fragment() {
 	color *= 1.0 - 0.38 * soaked;
 	color = mix(color, vec3(0.42, 0.62, 0.95) * (0.3 + dot(color, vec3(0.33))), chill * 0.2);
 	color = mix(color, vec3(0.9, 0.95, 1.0), chill * smoothstep(0.55, 0.95, n.y + mottle * 0.6) * 0.7);
-	ALBEDO = color;
+	ALBEDO = calm(color);
 	ROUGHNESS = mix(mix(0.85, 0.24, gloss), 0.18, soaked * 0.8);
 	SPECULAR = mix(mix(0.25, 0.6, gloss), 0.7, soaked);
 	// The sky behind everything draws a bright line along the upper edges.

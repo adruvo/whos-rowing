@@ -74,7 +74,7 @@ void fragment() {
 	float wet = 1.0 - smoothstep(0.03, 0.26 + (mid - 0.5) * 0.12, UV2.x);
 	color *= mix(vec3(1.0), vec3(0.50, 0.52, 0.55), wet * (1.0 - snow * 0.35));
 	color *= mix(1.0, 0.55, smoothstep(0.0, -3.0, UV2.x));
-	ALBEDO = color;
+	ALBEDO = calm(color);
 	ROUGHNESS = mix(0.95, 0.32, wet);
 	SPECULAR = mix(0.15, 0.5, wet);
 	RIM = 0.25 * (1.0 - wet);

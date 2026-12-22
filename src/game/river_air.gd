@@ -201,6 +201,8 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	_sun.light_energy = power * (PLAIN_SUN if plain else 1.0)
 	_sun.light_color = _color(light, "sun")
 	environment.ambient_light_energy = fill * (PLAIN_SKY if plain else 1.0)
+	environment.adjustment_contrast = 0.98 if plain else 1.08
+	environment.adjustment_saturation = 1.14 if plain else 1.22
 	if plain:
 		var top: String = light["top"]
 		var horizon: String = light["horizon"]

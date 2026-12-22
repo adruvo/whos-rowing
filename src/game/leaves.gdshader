@@ -54,7 +54,7 @@ void fragment() {
 		float lies = smoothstep(0.28, 0.62, n.y + load * 0.9 + (UV2.x > 0.75 ? 0.10 : -0.1));
 		color = mix(color, vec3(0.80, 0.87, 0.97), lies * snow);
 	}
-	ALBEDO = color;
+	ALBEDO = calm(color);
 	NORMAL = normalize((VIEW_MATRIX * vec4((MODEL_NORMAL_MATRIX * n), 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	BACKLIGHT = UV2.x > 0.25 ? color * 0.35 : vec3(0.0);

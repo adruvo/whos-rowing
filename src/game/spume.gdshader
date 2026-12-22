@@ -60,6 +60,6 @@ void fragment() {
 #endif
 	amount *= smoothstep(1.5, 5.0, -VERTEX.z);
 	vec3 shade = mix(vec3(0.66, 0.80, 0.88), vec3(1.12, 1.17, 1.22), clamp(lace * 0.8 + 0.35 - p.y * 0.25, 0.0, 1.0));
-	ALBEDO = mix(shade, vec3(0.93, 0.97, 1.0), mist);
+	ALBEDO = calm(mix(shade, vec3(0.93, 0.97, 1.0), mist));
 	ALPHA = amount;
 }

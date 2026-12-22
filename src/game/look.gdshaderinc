@@ -8,6 +8,19 @@ vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 }
 
+// The Compatibility renderer adds the light up in the colors of the screen, without the soft
+// shoulder of the tone curve in Forward+: snow and foam ran out into one flat white. Pale
+// colors are held down here, so the light still has room to draw on them.
+vec3 calm(vec3 paint) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	float top = max(paint.r, max(paint.g, paint.b));
+	float held = min(top, 0.42 + max(top - 0.42, 0.0) * 0.36);
+	return paint * (held / max(top, 0.001)) * mix(vec3(1.0), vec3(0.93, 0.98, 1.05), smoothstep(0.5, 0.9, top));
+#else
+	return paint;
+#endif
+}
+
 // Distance of an opaque point behind a pixel, from the raw depth.
 float eye_distance(float raw, vec2 uv, mat4 inv_projection) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY

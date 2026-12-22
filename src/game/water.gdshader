@@ -197,7 +197,7 @@ void fragment() {
 
 	vec3 white = foam_color * (0.72 + 0.34 * froth);
 	white = mix(white, foam_color * mix(vec3(0.46, 0.66, 0.74), vec3(1.05), smoothstep(0.28, 0.78, froth * 0.55 + boil * 0.6)), wild.y);
-	ALBEDO = mix(color * (1.0 - clear * 0.85), white, foam);
+	ALBEDO = calm(mix(color * (1.0 - clear * 0.85), white, foam));
 	EMISSION = under * clear * shallow_color * 1.25 * (1.0 - foam);
 	float pit = swirl * smoothstep(1.0, 0.7, r);
 	ROUGHNESS = mix(0.09 + rough * 0.05 + pit * 0.3, 0.7, foam);

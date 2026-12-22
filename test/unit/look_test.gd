@@ -98,10 +98,26 @@ func test_the_graphics_level_follows_the_card_unless_chosen() -> void:
 	var integrated: RenderingDevice.DeviceType = RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 	var software: RenderingDevice.DeviceType = RenderingDevice.DEVICE_TYPE_CPU
 	assert_int(Look.level_for(auto, discrete)).is_equal(Look.Level.HIGH)
-	assert_int(Look.level_for(auto, integrated)).is_equal(Look.Level.MEDIUM)
+	assert_int(Look.level_for(auto, integrated)).is_equal(Look.Level.LOW)
 	assert_int(Look.level_for(auto, software)).is_equal(Look.Level.LOW)
 	assert_int(Look.level_for(SettingsData.Graphics.LOW, discrete)).is_equal(Look.Level.LOW)
 	assert_int(Look.level_for(SettingsData.Graphics.HIGH, software)).is_equal(Look.Level.HIGH)
+
+
+func test_a_steam_deck_draws_the_plain_level_sharp() -> void:
+	assert_bool(Look.is_deck("1", "")).is_true()
+	assert_bool(Look.is_deck("", "AMD Custom GPU 0405 (RADV VANGOGH)")).is_true()
+	assert_bool(Look.is_deck("", "AMD Radeon(TM) Graphics")).is_false()
+	assert_float(Look.scale_for(Look.Level.LOW, false)).is_less(1.0)
+	assert_float(Look.scale_for(Look.Level.LOW, true)).is_equal(1.0)
+	assert_float(Look.scale_for(Look.Level.HIGH, false)).is_equal(1.0)
+
+
+func test_a_far_plant_is_far_lighter() -> void:
+	for plant: LeafKit.Plant in [LeafKit.Plant.PINE, LeafKit.Plant.OAK, LeafKit.Plant.BIRCH]:
+		var near: int = LeafKit.mesh(plant).surface_get_array_len(0)
+		var far: int = LeafKit.mesh(plant, true).surface_get_array_len(0)
+		assert_int(far * 3).is_less(near * 2)
 
 
 func test_no_plant_grows_in_a_house_or_a_landmark() -> void:
@@ -123,3 +139,28 @@ func test_the_water_lifts_what_floats_the_same_way_every_time() -> void:
 		var point: Vector2 = Vector2(river.center_at(y), y)
 		assert_float(absf(WaterShape.height(river, point))).is_less(0.6)
 		assert_float(WaterShape.rough_at(river, y)).is_between(0.0, 1.0)
+
+
+func test_mellow_creek_is_grass_with_a_few_rocks() -> void:
+	var river: River = RiverGen.generate(0, 3, 4242)
+	assert_float(RiverScenery.softness(river)).is_equal(1.0)
+	assert_float(RiverScenery.softness(RiverGen.generate(2, 3, 4242))).is_equal(0.0)
+	var rock: int = 0
+	var all: int = 0
+	var y: float = 0.0
+	while y < river.length:
+		for side: float in [-1.0, 1.0]:
+			all += 1
+			rock += 1 if RiverScenery.outcrop(river, side, y) > 0.5 else 0
+		y += 2.0
+	assert_int(rock).is_greater(0)
+	assert_int(rock * 2).is_less(all)
+
+
+## Compatibility burns pale colors out where a shader forgets calm() (look.gdshaderinc).
+func test_world_shaders_hold_pale_colors_down() -> void:
+	for shader: String in [
+		"ground", "water", "solid", "leaves", "life", "spume", "waterfall", "wake"
+	]:
+		var code: String = FileAccess.get_file_as_string("res://src/game/%s.gdshader" % shader)
+		assert_bool(code.contains("ALBEDO = calm(")).override_failure_message(shader).is_true()

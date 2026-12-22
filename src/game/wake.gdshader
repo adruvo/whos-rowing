@@ -22,6 +22,6 @@ void fragment() {
 	float mask = 1.0 - smoothstep(0.35, 1.0, side);
 	float gone = mix(0.62, 0.10, fresh);
 	float amount = mask * smoothstep(gone, gone + 0.22, lace + mask * 0.22 * fresh);
-	ALBEDO = vec3(1.3, 1.36, 1.42);
+	ALBEDO = calm(vec3(1.3, 1.36, 1.42));
 	ALPHA = clamp(amount, 0.0, 1.0) * smoothstep(0.0, 0.25, fresh) * 0.9;
 }
