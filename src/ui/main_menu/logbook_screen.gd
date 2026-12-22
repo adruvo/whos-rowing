@@ -93,9 +93,22 @@ func _card(id: String, stats: Dictionary, beyond: bool) -> Control:
 	card.custom_minimum_size = Vector2(700.0, 0.0)
 	card.focus_entered.connect(func() -> void: card.theme_type_variation = &"CardFocusPanel")
 	card.focus_exited.connect(func() -> void: card.theme_type_variation = &"CardPanel")
+	var goal: int = AchievementDefs.goal(id)
+	var progress: int = mini(AchievementDefs.progress(id, stats), goal)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_theme_constant_override("separation", 16)
+	card.add_child(line)
+	line.add_child(
+		MedalBadge.create(
+			float(progress) / float(maxi(goal, 1)) if not beyond else 0.0,
+			AchievementDefs.IDS.find(id)
+		)
+	)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
-	card.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(box)
 	var top: HBoxContainer = HBoxContainer.new()
 	box.add_child(top)
 	var title: Label = Label.new()
@@ -103,8 +116,6 @@ func _card(id: String, stats: Dictionary, beyond: bool) -> Control:
 	title.theme_type_variation = &"AccentLabel" if done else &""
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
-	var goal: int = AchievementDefs.goal(id)
-	var progress: int = mini(AchievementDefs.progress(id, stats), goal)
 	var mark: Label = Label.new()
 	mark.name = "Mark"
 	mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

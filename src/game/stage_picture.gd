@@ -115,6 +115,98 @@ static func of_rower(slot: int, hat: String, glad: bool, extent: Vector2) -> Sta
 	return picture
 
 
+## A river with the boat on it and the captain aboard. look: paint, pennant and hat.
+static func of_voyage(
+	river: int, hull: int, look: PackedStringArray, extent: Vector2
+) -> StagePicture:
+	var picture: StagePicture = StagePicture.new(extent)
+	var colors: PackedColorArray = PackedColorArray()
+	for hex: String in RiverScenery.PALETTES[river].split(" "):
+		colors.append(Color(hex))
+	var light: Dictionary = RiverAir.LIGHTS[river]
+	var air: Environment = picture._camera.environment
+	picture._view.transparent_bg = false
+	var haze: String = light["haze"]
+	air.background_color = Color(haze)
+	air.fog_enabled = true
+	air.fog_mode = Environment.FOG_MODE_DEPTH
+	air.fog_light_color = Color(haze)
+	air.fog_depth_begin = 14.0
+	air.fog_depth_end = 75.0
+	air.fog_density = 0.85
+	picture._shore(river, colors)
+	var boat: BoatModel = BoatModel.new()
+	picture._view.add_child(boat)
+	boat.build(2, {}, 1, hull, look[0], look[1])
+	boat.set_water(0.0, 0.0, Color.WHITE)
+	boat.rotation.y = -0.5
+	picture._actor = CharacterModel.new()
+	picture._actor.build(0, look[2], false)
+	boat.add_child(picture._actor)
+	picture._actor.position = Vector3(0.0, BoatModel.DECK_Y, 0.2)
+	picture._actor.rotation.y = PI + 0.3
+	picture._look(Vector3(0.0, 1.7, 0.0), Vector3(0.3, 0.17, 1.0), 14.5)
+	return picture
+
+
+## Water, a bank with trees and hills behind, in the colors of a river.
+func _shore(river: int, colors: PackedColorArray) -> void:
+	var snowy: bool = RiverDefs.IDS[river] == "floes"
+	var tool: SurfaceTool = MeshKit.begin()
+	var water: Color = colors[0].lerp(colors[1], 0.55)
+	MeshKit.box(
+		tool, Vector3(0.0, -0.55, 0.0), Vector3(90.0, 1.0, 30.0), MeshKit.glossy(water, 0.8)
+	)
+	for ripple: int in 26:
+		var h1: float = RiverScenery.hash_of(ripple * 13 + river)
+		var h2: float = RiverScenery.hash_of(ripple * 29 + river)
+		MeshKit.blob(
+			tool,
+			Vector3(h1 * 22.0 - 11.0, -0.05, h2 * 15.0 - 9.5),
+			Vector3(0.5 + h2 * 0.9, 0.02, 0.05),
+			colors[1].lightened(0.35),
+			Basis(),
+			8,
+			4
+		)
+	MeshKit.blob(
+		tool, Vector3(0.0, -0.5, -16.0), Vector3(48.0, 1.1, 5.2), colors[2], Basis(), 28, 8
+	)
+	MeshKit.blob(
+		tool, Vector3(0.0, -0.4, -22.0), Vector3(60.0, 2.0, 9.0), colors[3], Basis(), 28, 8
+	)
+	for hill: int in 5:
+		var tall: float = 7.0 + 8.0 * RiverScenery.hash_of(hill * 7 + river * 3)
+		MeshKit.blob(
+			tool,
+			Vector3(-32.0 + 16.0 * float(hill), -2.0, -46.0),
+			Vector3(15.0, tall, 9.0),
+			colors[4].lerp(colors[5], 0.35),
+			Basis(),
+			20,
+			10
+		)
+	_view.add_child(MeshKit.instance(tool))
+	var needles: bool = RiverDefs.IDS[river] in ["thunder", "floes"]
+	var leaves: ShaderMaterial = LeafKit.material(0.9 if snowy else 0.0)
+	var trees: MultiMesh = MultiMesh.new()
+	trees.transform_format = MultiMesh.TRANSFORM_3D
+	trees.use_colors = true
+	trees.mesh = LeafKit.mesh(LeafKit.Plant.PINE if needles else LeafKit.Plant.OAK)
+	trees.instance_count = 12
+	for tree: int in trees.instance_count:
+		var h: float = RiverScenery.hash_of(tree * 17 + river * 5)
+		var at: Vector3 = Vector3(-21.0 + 3.8 * float(tree) + h, 1.0, -18.5 - 4.5 * h)
+		trees.set_instance_transform(
+			tree, Transform3D(Basis(Vector3.UP, h * TAU).scaled(Vector3.ONE * (0.75 + 0.4 * h)), at)
+		)
+		trees.set_instance_color(tree, colors[6].lerp(colors[7], 1.0 if h > 0.6 else h * 0.4))
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = trees
+	node.material_override = leaves
+	_view.add_child(node)
+
+
 func _look(at: Vector3, from: Vector3, away: float) -> void:
 	_camera.look_at_from_position(at + from.normalized() * away, at)
 

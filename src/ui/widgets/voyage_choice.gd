@@ -5,6 +5,8 @@ extends VBoxContainer
 ## both offer the same and remember the last pick.
 
 signal changed
+## The boat would look different now.
+signal look_changed
 
 var _rivers: PackedInt32Array = PackedInt32Array()
 var _boats: PackedStringArray = PackedStringArray()
@@ -77,6 +79,7 @@ func setup(river: int, today: int) -> void:
 	_boat.selected.connect(_on_changed.unbind(1))
 	_level.selected.connect(_on_changed.unbind(1))
 	_paint.selected.connect(_refresh_swatch.unbind(1))
+	_pennant.selected.connect(_refresh_swatch.unbind(1))
 	_refresh()
 
 
@@ -101,6 +104,14 @@ func river() -> int:
 
 func boat() -> int:
 	return HullDefs.index_of(_boats[clampi(_boat.index, 0, _boats.size() - 1)])
+
+
+func paint() -> String:
+	return _paints[clampi(_paint.index, 0, _paints.size() - 1)]
+
+
+func pennant() -> String:
+	return _pennants[clampi(_pennant.index, 0, _pennants.size() - 1)]
 
 
 func level() -> int:
@@ -157,8 +168,8 @@ func apply() -> void:
 	GameSession.choose(boat(), level(), _today if is_daily() else -1)
 	SaveProfile.set_boat(Save.data, HullDefs.id_at(boat()))
 	SaveProfile.set_difficulty(Save.data, level())
-	SaveProfile.set_paint(Save.data, _paints[clampi(_paint.index, 0, _paints.size() - 1)])
-	SaveProfile.set_pennant(Save.data, _pennants[clampi(_pennant.index, 0, _pennants.size() - 1)])
+	SaveProfile.set_paint(Save.data, paint())
+	SaveProfile.set_pennant(Save.data, pennant())
 	Save.save_game()
 
 
@@ -223,12 +234,11 @@ func _refresh_swatch() -> void:
 		return
 	var kind: int = HullDefs.index_of(_boats[clampi(_boat.index, 0, _boats.size() - 1)])
 	var colors: PackedColorArray = CosmeticDefs.paint_colors(
-		_paints[clampi(_paint.index, 0, _paints.size() - 1)],
-		BoatModel.HULL_PAINTS[kind * 2],
-		BoatModel.HULL_PAINTS[kind * 2 + 1]
+		paint(), BoatModel.HULL_PAINTS[kind * 2], BoatModel.HULL_PAINTS[kind * 2 + 1]
 	)
 	_swatch.color = colors[0]
 	_trim.color = colors[1]
+	look_changed.emit()
 
 
 ## How many paints and pennants are earned and the closest one still to earn. Only once
