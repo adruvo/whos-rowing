@@ -159,6 +159,10 @@ hull_size={
 "type": "vec4",
 "value": Vector4(1, 1, 0, 0)
 }
+marks_place={
+"type": "vec4",
+"value": Vector4(0, 0, 40, 0)
+}
 rim_tint={
 "type": "color",
 "value": Color(0.6, 0.75, 1, 1)

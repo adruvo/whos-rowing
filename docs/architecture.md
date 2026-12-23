@@ -214,7 +214,12 @@ guest  FrameClock        the true length of a frame: the engine cuts the delta o
   the host's copy arrives.
 - A fresh press of an oar button starts the next input tick early (`FixedTick.rush`), so
   the answer takes at most 2 frames at any frame rate, not a whole 30 Hz tick.
-- Only the own oar and character are predicted. The boat is not: it depends on everybody.
+- Only the own oar and character are predicted. The boat is not, and that was measured (`tools/stroke_probe.gd`: a leg is rowed twice,
+  the second time without one stroke). About 250 ms pass at 120 ms round trip before a guest sees the captain's answer. In that time
+  the own stroke has moved a boat of four by 1 cm (3 cm at most) and 0.4 to 0.8 degrees, a boat of two by 2 cm (4 at most) and 1.2 degrees
+  (2.2 at most). A boat is heavy: the push comes later, and by then the captain's word is there. More could only be shown
+  by guessing the strokes of the others, and then rocks, ice and crates would be hit on one screen and not on the other. So a
+  prediction would add a correction to every stroke and show nothing that anybody can see.
 - `NetConditions` in `NetSession.conditions` adds delay, jitter and loss for tests.
 
 #Crew awards: `LegSim.crew_log` counts per player slot (ducks never), `VoyageSim.leg_crew` is the
@@ -259,9 +264,13 @@ the calm surface of the water and not the waves, never comes closer for a mishap
 `TURN_MOST` and tilts at most `TILT_MOST`, and makes one soft swing to the side with more water at a
 waterfall (`mishap_show_test` measures it on a rough leg). `RiverGuests` groups what is only there to be looked at:
 `BankActs` (scenes on the bank, planned from the river and so the same for everybody, figures in
-`ActFigures`), `DucklingRow` (reads the bits in the snapshot) and `GullGuest`. `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
-one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader) and draws the
-V of the wake (`WakeFoam`, three strips in one mesh), `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
+`ActFigures`), `DucklingRow` (reads the bits in the snapshot) and `GullGuest`. `RiverEffects` throws drops, sheets of water and fine spray (each kind is
+one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader). What stays on the surface is not
+laid on top of it: `WaterMarks` paints the wake, the rings, the whirl an oar leaves and the foam into a map of the water around
+the boat, seen from above (40 m wide, 640 pixels, 384 in Low; red is air in the water, green and blue which way it leans), and
+`water.gdshader` reads it. So a wave of the wake bends the light like every other wave, and foam tears into lace, then threads, in the
+texture the rest of the foam uses. The map moves in whole pixels (or it would shimmer), its place is the shader global `marks_place`,
+and it is drawn only while a mark is alive. `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
 the hair and beards, `LimbRig` bends arms and legs of two bones so that hands hold the oar and feet
 stand on the stretcher, `FaceModel` blinks, looks and changes between moods, `CrewExtras` adds stars,
 steam, breath, drips and the wet or frosted clothes (poses in `CrewPose`; the

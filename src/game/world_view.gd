@@ -96,6 +96,7 @@ func setup_leg(river: River) -> void:
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
 	effects.setup(river)
+	scenery.water.set_marks(effects.marks())
 	guests.build(river, scenery, effects)
 	camera.reset()
 
@@ -435,6 +436,9 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 			_blades.append(boat.blade_position(seat))
 			_blade_wet[seat] = 0.0
 		elif _blade_wet[seat] < DRIP_SECONDS:
+			if _blade_wet[seat] == 0.0:
+				var is_forward: bool = snapshot.oar_direction[seat] > 0
+				effects.puddle(boat.blade_position(seat), BoatSpec.seat_side(seat), is_forward)
 			_blade_wet[seat] += delta
 			_wet.append(boat.blade_position(seat))
 		if seat < _ducks.size():

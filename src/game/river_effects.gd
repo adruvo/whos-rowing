@@ -1,10 +1,20 @@
 class_name RiverEffects
 extends Node3D
-## Everything that splashes: drops, sheets of water that stand up, rings, foam that drifts
-## off, fine spray, the wake behind the boat, wood chips and the white water at rocks.
+## Everything that splashes: drops, sheets of water that stand up, fine spray, wood chips and the
+## white water at rocks. What stays on the surface (wake, rings, foam, the whirl of an oar) is
+## drawn into the water itself, see WaterMarks.
 
 const CHIP_POOL: int = 6
-## Points per strip of the wake and how long one lives.
+## The boat makes a piece of the bow wave every so many metres through the water, a piece of the
+## wave behind the stern and a patch of foam.
+const BOW_STEP: float = 0.42
+const STERN_STEP: float = 1.5
+const FOAM_STEP: float = 0.24
+## The way the pieces of the bow wave go, off the way of the boat: they stand like a feather.
+const BOW_ANGLE: float = 0.96
+## The wake runs with the river only this much: with all of it a fast boat in fast water, which is
+## slow through the water, had no wake to tell how fast it goes.
+const WAKE_FLOW: float = 0.35
 ## White water at rocks this far around the boat (m), in a current faster than this (m/s).
 const ROCK_REACH: float = 34.0
 const ROCK_CURRENT: float = 2.3
@@ -18,7 +28,6 @@ var _river: River
 var _rehearsal: int = 0
 var _sample: MeshInstance3D
 var _drops: SprayField
-var _skims: SprayField
 var _crowns: SprayField
 var _puffs: SprayField
 var _chips: Array[CPUParticles3D] = []
@@ -26,20 +35,21 @@ var _next_chip: int = 0
 var _trail: float = 0.0
 var _rock_wait: float = 0.0
 var _drip_wait: float = 0.0
-var _wake: WakeFoam = WakeFoam.new()
+var _marks: WaterMarks
+var _bow_way: float = 0.0
+var _stern_way: float = 0.0
+var _foam_way: float = 0.0
+var _oar_wait: float = 0.0
 
 
 func _ready() -> void:
 	var few: float = 0.5 if Look.is_low() else 1.0
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE * 2.0
-	var flat: PlaneMesh = PlaneMesh.new()
-	flat.size = Vector2.ONE * 2.0
-	_skims = SprayField.new(flat, preload("res://src/game/skim.gdshader"), int(260.0 * few), 1)
 	_crowns = SprayField.new(_tube(), preload("res://src/game/crown.gdshader"), 26, 3)
 	_puffs = SprayField.new(quad, preload("res://src/game/puff.gdshader"), int(70.0 * few), 4)
 	_drops = SprayField.new(quad, preload("res://src/game/drops.gdshader"), int(900.0 * few), 5)
-	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+	for field: SprayField in [_crowns, _puffs, _drops]:
 		add_child(field)
 	for index: int in CHIP_POOL:
 		var chip: BoxMesh = BoxMesh.new()
@@ -48,17 +58,23 @@ func _ready() -> void:
 		wood.albedo_color = Color("c98d4a")
 		chip.material = wood
 		_chips.append(_make_burst(chip, 12, 0.8))
-	add_child(_wake)
+	_marks = WaterMarks.new()
+	add_child(_marks)
 
 
 func setup(river: River) -> void:
 	_river = river
-	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+	for field: SprayField in [_crowns, _puffs, _drops]:
 		field.clear()
-	_wake.clear()
+	_marks.clear()
 	if _rehearsed != int(Look.level):
 		_rehearsed = int(Look.level)
 		_rehearsal = REHEARSAL_FRAMES
+
+
+## The map of what happens on the water, for its shader.
+func marks() -> Texture2D:
+	return _marks.get_texture()
 
 
 ## The first drop, wake or cloud of steam would stop the game while the graphics card builds
@@ -66,7 +82,7 @@ func setup(river: River) -> void:
 ## see, while the river is still covered.
 func _rehearse(at: Vector3) -> void:
 	_rehearsal -= 1
-	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+	for field: SprayField in [_crowns, _puffs, _drops]:
 		field.visible = _rehearsal > 0
 	if _sample == null:
 		_sample = MeshInstance3D.new()
@@ -77,9 +93,7 @@ func _rehearse(at: Vector3) -> void:
 		add_child(_sample)
 		chips(at + Vector3(0.0, -4.0, 0.0), 0.1)
 	_sample.position = at
-	_wake.rehearse(at)
 	if _rehearsal <= 0:
-		_wake.rest()
 		_sample.queue_free()
 		_sample = null
 
@@ -91,8 +105,9 @@ func splash(world: Vector3, size: float, way: Vector3 = Vector3.ZERO) -> void:
 	var water: float = _water_at(world)
 	var rough: float = WaterShape.rough_at(_river, -world.z)
 	var at: Vector3 = Vector3(world.x, water, world.z)
-	var still: Vector3 = Vector3(world.x, _still_at(world), world.z)
-	var drops: int = int((10.0 + 34.0 * size) * (0.5 if Look.is_low() else 1.0))
+	var flat: Vector2 = Vector2(world.x, world.z)
+	var flow: Vector2 = _flow(flat)
+	var drops: int = int((16.0 + 46.0 * size) * (0.5 if Look.is_low() else 1.0))
 	for drop: int in drops:
 		var turn: float = randf() * TAU
 		var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
@@ -105,25 +120,30 @@ func splash(world: Vector3, size: float, way: Vector3 = Vector3.ZERO) -> void:
 			at + out * 0.22 * size + Vector3(0.0, 0.04, 0.0),
 			speed,
 			randf_range(0.6, 1.1) + 0.25 * size,
-			(0.022 + 0.042 * pow(randf(), 3.0)) * (0.85 + 0.3 * size),
+			(0.013 + 0.036 * pow(randf(), 4.0)) * (0.85 + 0.35 * size),
 			Vector3(water, randf(), 0.0)
 		)
 	_crowns.emit(at, way * 0.9, 0.42 + 0.2 * size, 0.42 + 0.72 * size, Vector3(0.0, randf(), 0.0))
 	if size > 0.8:
 		_crowns.emit(at, way * 0.4, 0.75, 0.55 * size, Vector3(0.0, randf(), 0.0))
-	for ring: int in 1 if size < 0.7 else 2:
-		_skims.emit(
-			still,
-			Vector3.ZERO,
-			1.0 + 0.5 * float(ring) + 0.35 * size,
-			0.75 + 1.15 * size - 0.3 * float(ring),
-			Vector3(1.0, rough, randf())
+	for ring: int in 1 if size < 0.7 else 3:
+		_marks.ring(
+			flat,
+			flow,
+			1.15 + 0.35 * size - 0.3 * float(ring),
+			0.17 + 0.09 * size,
+			clampf(0.6 + 0.4 * size, 0.0, 1.0),
+			1.5 + 0.9 * size
 		)
-	for patch: int in int(2.0 + size * 2.5):
+	for patch: int in int(3.0 + size * 5.0):
 		var turn: float = randf() * TAU
-		var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
-		_foam(
-			still + out * size * 0.45, out * (0.3 + 0.7 * size) + way * 0.4, 0.4 + 0.32 * size, 1.5
+		var out: Vector2 = Vector2(cos(turn), sin(turn)) * sqrt(randf())
+		_marks.foam(
+			flat + out * size * 0.7,
+			flow + out * (0.15 + 0.35 * size) + Vector2(way.x, way.z) * 0.25,
+			0.3 + 0.34 * size * randf_range(0.6, 1.2),
+			0.34 + 0.2 * size,
+			1.2 + 1.3 * randf() * (0.5 + size)
 		)
 	for puff: int in int(1.0 + minf(size, 1.0) * 1.3):
 		_puffs.emit(
@@ -161,9 +181,9 @@ func landing(boat: Transform3D, drop: float) -> void:
 		var strong: float = (0.85 + 0.3 * randf()) * power
 		if step % 3 != 1:
 			_crowns.emit(
-				at, way * 2.6, 0.95 + 0.4 * randf(), 1.5 * strong, Vector3(0.0, randf(), 0.0)
+				at, way * 2.6, 1.0 + 0.4 * randf(), 1.95 * strong, Vector3(0.0, randf(), 0.0)
 			)
-			for drops: int in int(34.0 * few):
+			for drops: int in int(46.0 * few):
 				var speed: Vector3 = way * randf_range(0.8, 5.4)
 				speed += Vector3(
 					randf_range(-1.2, 1.2), randf_range(3.0, 9.0) * strong, randf_range(-1.2, 1.2)
@@ -172,7 +192,7 @@ func landing(boat: Transform3D, drop: float) -> void:
 					at,
 					speed,
 					randf_range(1.1, 2.0),
-					0.035 + 0.11 * pow(randf(), 2.2),
+					0.022 + 0.06 * pow(randf(), 3.0),
 					Vector3(level, randf(), 0.0)
 				)
 			if step % 2 == 0:
@@ -183,15 +203,22 @@ func landing(boat: Transform3D, drop: float) -> void:
 					1.15 * power,
 					Vector3(0.0, randf(), 0.0)
 				)
-			_foam(at + way * 0.8, way * randf_range(1.2, 3.2), randf_range(0.6, 1.2), 3.0)
-		for ring: int in 3:
-			_skims.emit(
-				Vector3(boat.origin.x, level, boat.origin.z),
-				Vector3.ZERO,
-				1.5 + 0.5 * float(ring),
-				(4.4 - 0.9 * float(ring)) * power,
-				Vector3(1.0, 0.0, randf())
+			_marks.foam(
+				Vector2(at.x, at.z) + Vector2(way.x, way.z) * randf_range(0.2, 1.4),
+				Vector2(way.x, way.z) * randf_range(0.5, 1.4),
+				randf_range(0.8, 1.5),
+				0.5,
+				4.0
 			)
+	for ring: int in 3:
+		_marks.ring(
+			Vector2(boat.origin.x, boat.origin.z),
+			Vector2.ZERO,
+			(3.2 - 0.7 * float(ring)) * power,
+			0.5,
+			0.95,
+			2.6 + 0.4 * float(ring)
+		)
 
 
 func chips(world: Vector3, size: float) -> void:
@@ -215,12 +242,14 @@ func follow(
 		_trail += delta * (1.2 + speed * 2.0)
 		while _trail > 1.0:
 			_trail -= 1.0
-			_bow_wave(snapshot, speed)
+			_bow_spray(snapshot, speed)
+		_wake(snapshot, delta)
+	_oar_wait -= delta
+	if _oar_wait <= 0.0:
+		_oar_wait = 0.06
 		for blade: Vector3 in blades:
-			if randf() < delta * 15.0:
-				var still: Vector3 = Vector3(blade.x, _still_at(blade), blade.z)
-				var side: Vector3 = Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
-				_foam(still + side, side * 0.6, randf_range(0.34, 0.6), 1.5)
+			var at: Vector2 = Vector2(blade.x, blade.z)
+			_marks.foam(at, _flow(at), randf_range(0.28, 0.45), 0.34, randf_range(1.0, 1.7))
 	_drip_wait -= delta
 	if _drip_wait <= 0.0:
 		_drip_wait = 0.035
@@ -234,16 +263,93 @@ func follow(
 				Vector3(_still_at(blade), randf(), 0.0)
 			)
 	_white_water(snapshot, delta)
-	_wake.set_rough(WaterShape.rough_at(_river, snapshot.boat_position.y - 4.0))
-	_wake.follow(snapshot, floating and snapshot.phase != LegSim.Phase.DOCK, _still_at, delta)
-	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
+	_marks.follow(Vector2(snapshot.boat_position.x, -snapshot.boat_position.y))
+	for field: SprayField in [_crowns, _puffs, _drops]:
 		field.rest()
 	if _rehearsal > 0:
 		_rehearse(Vector3(snapshot.boat_position.x, 0.5, -snapshot.boat_position.y))
 
 
-## Foam and drops that the bow pushes aside.
-func _bow_wave(snapshot: LegSnapshot, speed: float) -> void:
+## The waves a hull leaves on its way through the water. A boat that only drifts leaves none.
+func _wake(snapshot: LegSnapshot, delta: float) -> void:
+	var here: Vector2 = Vector2(snapshot.boat_position.x, -snapshot.boat_position.y)
+	var flow: Vector2 = _flow(here) * WAKE_FLOW
+	var ahead: Vector2 = Vector2(sin(snapshot.boat_heading), -cos(snapshot.boat_heading))
+	var right: Vector2 = Vector2(-ahead.y, ahead.x)
+	var velocity: Vector2 = Vector2(snapshot.boat_velocity.x, -snapshot.boat_velocity.y) - flow
+	var way: float = velocity.dot(ahead)
+	var power: float = smoothstep(0.6, 3.0, absf(way))
+	var through: float = velocity.length() * delta
+	_bow_way += through
+	_stern_way += through
+	_foam_way += through
+	if power <= 0.0:
+		return
+	var front: float = signf(way)
+	if _bow_way > BOW_STEP:
+		_bow_way = 0.0
+		for side: float in [-1.0, 1.0]:
+			var out: Vector2 = ahead * front * cos(BOW_ANGLE) + right * side * sin(BOW_ANGLE)
+			_marks.crest(
+				here + ahead * front * 2.5 + right * side * 1.05,
+				out,
+				flow + out * absf(way) * cos(BOW_ANGLE),
+				0.95 + 0.25 * power,
+				0.24 + 0.1 * power,
+				0.45 + 0.5 * power,
+				2.6 + 1.2 * power
+			)
+			_marks.foam(
+				here + ahead * front * 2.9 + right * side * randf_range(0.65, 0.95),
+				flow + out * (0.5 + 0.12 * absf(way)),
+				0.34 + 0.22 * power,
+				0.3 + 0.75 * power,
+				0.9 + 1.7 * power
+			)
+	if _stern_way > STERN_STEP:
+		_stern_way = 0.0
+		_marks.crest(
+			here - ahead * front * 4.2,
+			ahead * front,
+			flow + ahead * way * 0.55,
+			1.5,
+			0.42,
+			0.3 + 0.4 * power,
+			3.0
+		)
+	if _foam_way > FOAM_STEP:
+		_foam_way = 0.0
+		var beside: float = randf_range(-0.75, 0.75)
+		_marks.foam(
+			here - ahead * front * 3.5 + right * beside,
+			flow + right * beside * 0.35 + ahead * way * 0.12,
+			0.5 + 0.3 * randf(),
+			0.16 + 0.4 * power,
+			1.8 + 2.8 * power * randf(),
+			ahead * 1.7
+		)
+
+
+## A blade comes out of the water: the hole it leaves turns and the foam turns with it.
+## forward: the oar pulled, side: -1 or 1.
+func puddle(blade: Vector3, side: float, forward: bool) -> void:
+	if _river == null:
+		return
+	var at: Vector2 = Vector2(blade.x, blade.z)
+	var flow: Vector2 = _flow(at)
+	var turn: float = side * (1.0 if forward else -1.0)
+	_marks.whirl(at, flow, turn, 0.55, 1.0, 2.8)
+	_marks.ring(at, flow, 0.8, 0.18, 0.7, 1.6)
+	for patch: int in 3:
+		var angle: float = randf() * TAU
+		var off: Vector2 = Vector2(cos(angle), sin(angle))
+		_marks.foam(at + off * 0.25, flow + off.orthogonal() * 0.16 * turn, 0.4, 0.42, 2.2)
+
+
+## Drops that the bow throws aside.
+func _bow_spray(snapshot: LegSnapshot, speed: float) -> void:
+	if speed <= 2.6:
+		return
 	var side: float = -1.0 if randf() < 0.5 else 1.0
 	var at: Vector2 = snapshot.local_to_world(Vector2(side * randf_range(0.5, 0.9), 3.1))
 	var out: Vector2 = snapshot.boat_right() * side * (0.7 + speed * 0.16)
@@ -251,19 +357,14 @@ func _bow_wave(snapshot: LegSnapshot, speed: float) -> void:
 	var world: Vector3 = Vector3(at.x, 0.0, -at.y)
 	world.y = _still_at(world)
 	var way: Vector3 = Vector3(out.x, 0.0, -out.y)
-	_foam(world, way, randf_range(0.28, 0.5), 1.4)
-	if speed > 2.6:
-		for drop: int in 2:
-			_drops.emit(
-				world + Vector3(0.0, 0.15, 0.0),
-				(
-					way * randf_range(0.6, 1.3)
-					+ Vector3(0.0, randf_range(0.8, 0.9 + speed * 0.28), 0.0)
-				),
-				0.7,
-				randf_range(0.03, 0.06),
-				Vector3(world.y, randf(), 0.0)
-			)
+	for drop: int in 2:
+		_drops.emit(
+			world + Vector3(0.0, 0.15, 0.0),
+			way * randf_range(0.6, 1.3) + Vector3(0.0, randf_range(0.8, 0.9 + speed * 0.28), 0.0),
+			0.7,
+			randf_range(0.02, 0.05),
+			Vector3(world.y, randf(), 0.0)
+		)
 
 
 ## Spray where the current runs into a rock, and at the crests of rapids.
@@ -291,20 +392,23 @@ func _white_water(snapshot: LegSnapshot, delta: float) -> void:
 			world,
 			way * randf_range(0.2, 1.0) + Vector3(0.0, randf_range(1.2, 1.0 + current * 0.75), 0.0),
 			0.9,
-			randf_range(0.03, 0.075),
+			randf_range(0.02, 0.05),
 			Vector3(world.y, randf(), 0.0)
 		)
-	_foam(world, Vector3(sin(turn) * 0.8, 0.0, -current * 0.7), 0.7, 1.8)
-
-
-func _foam(at: Vector3, drift: Vector3, size: float, life: float) -> void:
-	_skims.emit(
-		at,
-		drift,
-		life * randf_range(0.8, 1.25),
-		size * randf_range(0.8, 1.25),
-		Vector3(0.0, WaterShape.rough_at(_river, -at.z), randf())
+	_marks.foam(
+		Vector2(world.x, world.z),
+		Vector2(sin(turn) * 0.5, -current * 0.7),
+		0.6,
+		0.4,
+		1.8,
+		Vector2(0.0, 1.6)
 	)
+
+
+## How the water runs at a place, in world x and z.
+func _flow(at: Vector2) -> Vector2:
+	var flow: Vector2 = _river.water_velocity(Vector2(at.x, -at.y))
+	return Vector2(flow.x, -flow.y)
 
 
 ## The surface under a point of the world: with the waves, and without them for what the

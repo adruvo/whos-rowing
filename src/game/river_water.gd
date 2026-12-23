@@ -62,6 +62,13 @@ func steps(river: River, palette: PackedColorArray) -> Array[Callable]:
 	return list
 
 
+## The map of what happens on the water, see WaterMarks.
+func set_marks(map: Texture2D) -> void:
+	for node: Node in get_children():
+		var paint: ShaderMaterial = (node as MeshInstance3D).material_override
+		paint.set_shader_parameter("marks_map", map)
+
+
 func set_motion(amount: float) -> void:
 	for node: Node in get_children():
 		var paint: ShaderMaterial = (node as MeshInstance3D).material_override

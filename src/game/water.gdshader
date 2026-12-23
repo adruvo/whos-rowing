@@ -10,11 +10,14 @@ render_mode blend_mix, cull_disabled, depth_draw_always, diffuse_burley;
 #include "res://src/game/look.gdshaderinc"
 
 const float CYCLE = 2.4;
+// One half in a map of 8 bits, twice.
+const float FLAT = 254.0 / 255.0;
 
 global uniform vec4 hull_place;
 global uniform vec4 hull_size;
 global uniform vec3 glint_way;
 global uniform vec4 glint_tint : source_color;
+global uniform vec4 marks_place;
 
 uniform vec3 deep_color : source_color = vec3(0.02, 0.3, 0.4);
 uniform vec3 shallow_color : source_color = vec3(0.2, 0.75, 0.7);
@@ -30,6 +33,8 @@ uniform vec4 holes[8];
 uniform float dip = 0.9;
 uniform sampler2D wave_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D foam_map : repeat_enable, filter_linear_mipmap_anisotropic;
+// What boat, oars and splashes do to the surface (WaterMarks).
+uniform sampler2D marks_map : repeat_disable, filter_linear, hint_default_black;
 #ifndef LOW
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_map : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -109,6 +114,13 @@ void fragment() {
 	vec2 slope = (big * (0.36 + rough * 0.5) + small * (0.22 + rough * 0.3)) * liveliness;
 	slope.y = -slope.y;
 	slope = slope + tilt;
+	// The wake, the rings and the air in the water.
+	vec2 place = (at.xz - marks_place.xy) / marks_place.z + 0.5;
+	vec2 border = smoothstep(vec2(0.0), vec2(0.05), min(place, 1.0 - place)) * step(1.0, marks_place.w);
+	vec3 marks = texture(marks_map, place).rgb * border.x * border.y;
+	vec2 leaning = marks.gb * 2.0 - FLAT * border.x * border.y;
+	slope += leaning * 1.05;
+	float churn = 1.0 - exp(-marks.r * 2.6);
 	// The pool of a fall boils: domes of water that come up and drift off.
 	float boil = 0.0;
 	if (wild.y > 0.01) {
@@ -153,6 +165,14 @@ void fragment() {
 	color *= 0.86 + 0.28 * texture(foam_map, p * 0.021 - vec2(0.0, t * 0.006)).g;
 	color = mix(color, deep_color * 0.45, swirl * smoothstep(0.75, 0.05, r) * 0.9);
 	clear *= 1.0 - swirl * smoothstep(0.9, 0.3, r);
+	// A wave of the wake shows its bright side and its dark one, whatever the light does.
+	float face = dot(leaning, normalize(glint_way.xz));
+	color = mix(color, shallow_color * 0.75 + vec3(0.2, 0.27, 0.32), clamp(-face * 0.8, 0.0, 0.5));
+	color *= 1.0 - clamp(face * 0.75, 0.0, 0.5);
+	// Under the foam the water is milky with bubbles, longer than there is foam on it.
+	float milk = smoothstep(0.03, 0.7, churn);
+	color = mix(color, shallow_color * 0.9 + vec3(0.10, 0.13, 0.13), milk * 0.55);
+	clear *= 1.0 - milk * 0.7;
 
 	// Foam.
 	float lace = run(foam_map, p, way, 0.19, phase).r;
@@ -166,12 +186,17 @@ void fragment() {
 	float pace = smoothstep(0.8, 3.6, speed);
 	float line = smoothstep(0.70 - pace * 0.10, 0.90 - pace * 0.1, thread * 0.6 + thread_near * 0.4 + cloud * 0.16);
 	line *= (1.0 - swirl) * smoothstep(0.4, 2.0, shore);
-	color = mix(color, shallow_color * 1.12, line * (0.20 + 0.30 * pace));
+	line *= 0.25 + 0.75 * smoothstep(0.42, 0.62, cloud);
+	color = mix(color, shallow_color * 1.12, line * (0.10 + 0.20 * pace));
 	float foam = line * rough * smoothstep(0.25, 0.65, froth) * 0.9;
 	// White caps on the crests of rapids.
 	foam += smoothstep(0.62, 1.05, rough * 0.56 + crest * 3.0 * rough + cloud * 0.46 - 0.12)
 			* smoothstep(0.16, 0.6, froth + rough * 0.12);
 	foam += wild.y * smoothstep(0.34, 0.74, froth * 0.72 + boil * 0.5 + wild.y * 0.16);
+	// Foam of the wake: a closed skin where it is fresh, then lace, then threads.
+	float skin = froth * 0.8 + fine * 0.25;
+	float torn = 0.92 - churn * 0.95;
+	foam += smoothstep(torn, torn + 0.3, skin) * smoothstep(0.02, 0.2, churn) * 0.95;
 	// Two soft lines that breathe along everything that stands in the water.
 #ifdef LOW
 	float rim_deep = max(shore, 0.0) * 0.5;
@@ -201,7 +226,8 @@ void fragment() {
 	EMISSION = under * clear * shallow_color * 1.25 * (1.0 - foam);
 	float pit = swirl * smoothstep(1.0, 0.7, r);
 	ROUGHNESS = mix(0.09 + rough * 0.05 + pit * 0.3, 0.7, foam);
-	SPECULAR = 0.42 * (1.0 - foam);
+	// A steep little wave would mirror the banks as a green line.
+	SPECULAR = 0.42 * (1.0 - foam) * (1.0 - 0.75 * smoothstep(0.1, 0.5, length(leaning)));
 	// The sun on the water: always ahead of the boat, whatever side lights the crew.
 	vec3 bounce = reflect(look, normalize(vec3(-slope.x * 1.5, 1.0, -slope.y * 1.5)));
 	float hit = max(dot(bounce, normalize(glint_way)), 0.0);

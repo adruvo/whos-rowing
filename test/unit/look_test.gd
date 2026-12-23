@@ -159,8 +159,6 @@ func test_mellow_creek_is_grass_with_a_few_rocks() -> void:
 
 ## Compatibility burns pale colors out where a shader forgets calm() (look.gdshaderinc).
 func test_world_shaders_hold_pale_colors_down() -> void:
-	for shader: String in [
-		"ground", "water", "solid", "leaves", "life", "spume", "waterfall", "wake"
-	]:
+	for shader: String in ["ground", "water", "solid", "leaves", "life", "spume", "waterfall"]:
 		var code: String = FileAccess.get_file_as_string("res://src/game/%s.gdshader" % shader)
 		assert_bool(code.contains("ALBEDO = calm(")).override_failure_message(shader).is_true()

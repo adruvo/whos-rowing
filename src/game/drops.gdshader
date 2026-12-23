@@ -23,7 +23,7 @@ void vertex() {
 	vec3 eye_at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	vec3 eye_way = (VIEW_MATRIX * vec4(now, 0.0)).xyz;
 	vec2 along = length(eye_way.xy) > 0.001 ? normalize(eye_way.xy) : vec2(0.0, 1.0);
-	float stretch = 1.0 + min(length(eye_way.xy) * 0.16, 1.3);
+	float stretch = 1.0 + min(length(eye_way.xy) * 0.24, 1.9);
 	vec2 corner = along * VERTEX.y * stretch + vec2(along.y, -along.x) * VERTEX.x;
 	eye_at.xy += corner * born.z * alive * (0.55 + 0.45 * fade);
 	POSITION = PROJECTION_MATRIX * vec4(eye_at, 1.0);
@@ -37,6 +37,6 @@ void fragment() {
 	// Bright rim, clear belly and a spark: water, not cotton.
 	float brim = smoothstep(0.35, 0.95, away);
 	float spark = 1.0 - smoothstep(0.1, 0.34, length(p - vec2(-0.28, -0.36)));
-	ALBEDO = mix(vec3(0.62, 0.84, 0.93), vec3(1.0), clamp(brim + spark, 0.0, 1.0)) * 1.1;
+	ALBEDO = mix(vec3(0.72, 0.9, 0.97), vec3(1.0), clamp(brim + spark, 0.0, 1.0)) * 1.2;
 	ALPHA = body * (0.62 + 0.38 * max(brim, spark)) * fade;
 }
