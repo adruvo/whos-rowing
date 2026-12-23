@@ -29,9 +29,10 @@ static func trigger(tree: SceneTree, duration: float = 0.06, time_scale: float =
 	_wait_and_restore(tree)
 
 
+## Looks at the start of every frame. A timer of the scene tree came too late on a slow computer:
+## it runs out in the middle of the frame, behind whatever else waited for its time.
 static func _wait_and_restore(tree: SceneTree) -> void:
 	while is_active():
-		var remaining: float = float(_active_until_msec - Time.get_ticks_msec()) / 1000.0
-		await tree.create_timer(maxf(remaining, 0.001), true, false, true).timeout
+		await tree.process_frame
 	Engine.time_scale = _restore_scale
 	_slowed = false

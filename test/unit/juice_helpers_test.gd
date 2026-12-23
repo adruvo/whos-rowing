@@ -12,6 +12,14 @@ func _control() -> Control:
 	return control
 
 
+## The first frame after a hit stop. Not a timer of the scene tree: that one counts the frame it
+## was made in, so after a long frame it runs out at once, in the middle of the stop.
+func _stop_is_over() -> void:
+	while HitStop.is_active():
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func test_a_nudge_is_small_smooth_and_over_soon() -> void:
 	var shake: ScreenShake = ScreenShake.new()
 	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
@@ -112,7 +120,7 @@ func test_hit_stop_slows_then_restores_time() -> void:
 	assert_float(Engine.time_scale).is_equal_approx(0.1, 0.001)
 	HitStop.trigger(get_tree(), 0.02, 0.5)
 	assert_float(Engine.time_scale).is_equal_approx(0.1, 0.001)
-	await get_tree().create_timer(0.3, true, false, true).timeout
+	await _stop_is_over()
 	assert_bool(HitStop.is_active()).is_false()
 	assert_float(Engine.time_scale).is_equal(1.0)
 
@@ -128,6 +136,15 @@ func test_hit_between_the_end_of_a_stop_and_the_next_frame_does_not_stay_slow() 
 	while HitStop.is_active():
 		OS.delay_msec(1)
 	HitStop.trigger(get_tree(), 0.02, 0.1)
-	await get_tree().create_timer(0.2, true, false, true).timeout
+	await _stop_is_over()
 	assert_bool(HitStop.is_active()).is_false()
+	assert_float(Engine.time_scale).is_equal(1.0)
+
+
+## A frame that takes a third of a second: the time is over in the middle of it, and the very next
+## frame runs at full speed again.
+func test_a_long_frame_does_not_make_a_stop_longer() -> void:
+	HitStop.trigger(get_tree(), 0.02, 0.1)
+	OS.delay_msec(330)
+	await get_tree().process_frame
 	assert_float(Engine.time_scale).is_equal(1.0)
