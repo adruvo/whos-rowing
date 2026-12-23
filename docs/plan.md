@@ -45,6 +45,54 @@ Milestones:
    0.11.0 is the crew with real arms and faces, falls, gorges, and an end of a leg that always arrives.
    0.12.0 is broken rock, weak hardware, a fast start, an own icon and mishaps worth watching.
    0.13.0 is a calm picture, quiet water with something in it, a way off the bank and a menu in half the time.
+   0.13.1 is a crew that stays together when a machine stands still.
+
+## Done for reliable play over the network (0.13.1)
+
+Protocol stays 10, no save change, no change of rules, balance, rivers or look.
+
+1. **Why guests dropped.** ENet gives a connection up after 5 s without an answer, the game's own watch after 7 s.
+   Every stall of 8 s or more of the captain threw all three guests out, a guest's own stall threw that guest out. They
+   did find back within seconds: with 0.13.0 all of them were in step again and saw the win, but the captain's log had 88
+   engine errors about packets for peers that were gone. When ENet loses three peers in one poll, the news about the first was sent to the other two.
+2. **Why they "never came back"** in the failed run on Corkscrew Run: the test did it. One frame of the captain in the
+   boatyard took 9.2 s (seen in the tracks, but not in the report: frames behind a panel were not measured). The script
+   of a guest waits 4 s for the news of a purchase and then *ended the process*. Rebuilt with a 9 s sleep in the yard
+   of 0.13.0: the same three lines in the logs. The script no longer leaves, and frames behind panels are reported.
+3. **Now**: a machine that stands still is *quiet*, not lost (see Seats, not connections in `architecture.md`). Nobody
+   is lost in stalls of 6 to 10 s of anybody, also of all four in the frame in which a leg changes. After 12 s a guest
+   looks for a new way in and has its seat in the frame in which the captain wakes up. The notice is above the panels.
+4. **After a long frame** the boat of a guest is within the ordinary limit again after 300 ms. The same scene in the
+   old and the new `SnapshotBuffer`, one frame of 0.77 s: 20 ticks behind and 2.2 s until it is within 8 ticks, now 10
+   ticks and 0.05 s; one of 1.5 s: 2.3 s, now 0.2 s. The engine cuts the time of a long frame, the packets that waited
+   looked like jitter, and the playback caught up with 30 % at most.
+5. **Long frames of the captain.** 55 of 56 frames over 0.5 s on the river came at the same moment as long frames of at
+   least two guests: the PC, not the game. But the game made it worse by doing much in one frame. Real frames around
+   the change of a leg, headless: opening the boatyard 214 to 227 ms (a whole boat for each of 18 pictures), now 38
+   to 66 ms and one picture per frame; the longest of all is now the pay slip, 72 to 86 ms. The start of a leg is 10
+   to 20 frames of 30 to 54 ms in a row while the crew is built, as before: a starved PC stretches exactly
+   those (2.8 s once, see below). All houses of a leg (46 ms) and dock, bridges and finish (36 ms) are now a piece per
+   frame, with exactly the same meshes on all 24 legs. The save is not written again when nothing in it changed.
+6. **It cannot come back unseen**: the second act of `tools\net_trouble.cmd`, also in CI (see `testing.md`).
+
+Whole voyages of four at real speed, `NET_FULL=1`, 120 ms, 20 ms, 2 %, each river once, all of them at the first
+try. The PC was busy with other games all the time (CPU 63 to 93 % on average, 100 % at times). Everybody saw
+the win, nobody lost the line, nothing was sent to anybody gone:
+
+| River | Boats apart at worst, of 2.40 m | Within 300 ms after a freeze | Longest frame of the captain |
+| --- | --- | --- | --- |
+| Mellow Creek | 1.31 m | none | under 250 ms |
+| Murmur Marsh | 1.16 m | 0.68 m | 432 ms |
+| Gravel Gorge | 1.04 m | 0.54 m | under 250 ms |
+| Thunder Falls | 1.60 m | 1.68 m | 824 ms |
+| Icebell Inlet | 1.45 m | 0.89 m | 2774 ms |
+| Corkscrew Run | 0.96 m | 0.37 m | under 250 ms |
+
+Corkscrew Run, where the crew once fell apart, five more times in a row, all passed: 0.96, 1.60, 1.26, 1.23 and
+1.06 m, with frames of the captain of up to 1877 ms on the river.
+
+Still weak: nobody has played over a real internet route or over Steam, whose own timeouts were not tested. The
+boat itself is not predicted. When the captain's game ends, the crew is over: there is no host migration.
 
 ## Done in the fourth look round (0.13.0)
 
