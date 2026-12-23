@@ -58,6 +58,7 @@ var life: BankLife
 var acts: BankActs
 
 var _river: River
+var _props: SurfaceTool
 
 
 ## Height of the water surface in world units, with a short slope at every waterfall.
@@ -103,7 +104,10 @@ func steps(river: River) -> Array[Callable]:
 	fen = null
 	var list: Array[Callable] = land.steps(river, palette)
 	list.append_array(water.steps(river, palette))
-	list.append_array([_build_rocks, _build_props, _build_falls])
+	list.append_array([_build_rocks, _build_dock])
+	for bridge_y: float in river.bridges:
+		list.append(_build_bridge.bind(bridge_y))
+	list.append_array([_build_finish, _build_falls])
 	list.append_array(walls.steps(self, river))
 	list.append_array(woods.steps(self, river))
 	if _is_fen():
@@ -251,11 +255,17 @@ func _build_rocks() -> void:
 		add_child(node)
 
 
-func _build_props() -> void:
-	var snowy: bool = river_id() == "floes"
-	var tool: SurfaceTool = MeshKit.begin()
-	RiverProps.dock(tool, LegSim.dock_position(_river), snowy)
-	for bridge_y: float in _river.bridges:
-		RiverProps.bridge(tool, _river, bridge_y, BRIDGE_HEIGHT)
-	add_child(FinishLine.build(_river, tool, snowy))
-	add_child(MeshKit.instance(tool))
+## Dock, bridges and finish are one mesh, made in several pieces.
+func _build_dock() -> void:
+	_props = MeshKit.begin()
+	RiverProps.dock(_props, LegSim.dock_position(_river), river_id() == "floes")
+
+
+func _build_bridge(y: float) -> void:
+	RiverProps.bridge(_props, _river, y, BRIDGE_HEIGHT)
+
+
+func _build_finish() -> void:
+	add_child(FinishLine.build(_river, _props, river_id() == "floes"))
+	add_child(MeshKit.instance(_props))
+	_props = null

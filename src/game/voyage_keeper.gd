@@ -18,6 +18,8 @@ var daily_best: int = 0
 var is_daily_best: bool = false
 
 var _recorded: bool = false
+## The copy written last. In the boatyard the state changes with every click, the copy does not.
+var _written: int = 0
 
 
 func _init(crew: bool = false) -> void:
@@ -27,6 +29,7 @@ func _init(crew: bool = false) -> void:
 ## A new voyage: the old copy is gone, the stats may be written again.
 func begin(fresh: bool) -> void:
 	_recorded = false
+	_written = 0
 	if fresh:
 		_keep({}, [])
 
@@ -35,8 +38,11 @@ func begin(fresh: bool) -> void:
 ## crash or a quit in the middle of a leg costs that leg and not the voyage.
 func update(state: Dictionary) -> void:
 	var saved: Dictionary = VoyageState.dictionary(state, "save")
-	if not saved.is_empty():
-		_keep(saved, Array(VoyageState.strings(state, "names")))
+	var names: Array = Array(VoyageState.strings(state, "names"))
+	var copy: int = [saved, names].hash()
+	if not saved.is_empty() and copy != _written:
+		_written = copy
+		_keep(saved, names)
 		Save.save_game()
 
 

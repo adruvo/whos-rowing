@@ -36,6 +36,8 @@ static var _plots_key: Vector3i = Vector3i.MIN
 
 var _scenery: RiverScenery
 var _river: River
+## The mesh of all houses while it is being made, a house per piece.
+var _houses: SurfaceTool
 var _turning: Array[MeshInstance3D] = []
 var _speeds: PackedFloat32Array = PackedFloat32Array()
 
@@ -118,7 +120,12 @@ func steps(scenery: RiverScenery, river: River) -> Array[Callable]:
 	_river = river
 	_turning.clear()
 	_speeds.clear()
-	return [_landmark, _hamlet, _water_life, _land_life, _birds]
+	_houses = MeshKit.begin()
+	var list: Array[Callable] = [_landmark]
+	for index: int in range(1, _plots_of(river).size()):
+		list.append(_house.bind(index))
+	list.append_array([_yards, _water_life, _land_life, _birds])
+	return list
 
 
 func _process(delta: float) -> void:
@@ -160,25 +167,26 @@ func _stand(side: float, offset: float, y: float, turn: float) -> Transform3D:
 	)
 
 
-## The houses of the hamlet and the farms further down, each with a chimney that smokes.
-func _hamlet() -> void:
-	var snowy: bool = _scenery.river_id() == "floes"
-	var tool: SurfaceTool = MeshKit.begin()
-	var plots: Array[Vector4] = _plots_of(_river)
-	for index: int in range(1, plots.size()):
-		var plot: Vector4 = plots[index]
-		var turn: float = plot.w * plot.x
-		var at: Transform3D = _stand(plot.x, plot.z, plot.y, turn)
-		var pick: int = index + _river.leg_index + _river.river_index * 2
-		RiverProps.house(
-			tool,
-			at.origin + Vector3(0.0, 0.1, 0.0),
-			turn + (PI if plot.x > 0.0 else 0.0),
-			RiverProps.WALLS[pick % RiverProps.WALLS.size()],
-			RiverProps.ROOFS[(pick * 2 + 1) % RiverProps.ROOFS.size()],
-			snowy,
-			1.05 + 0.14 * float(index % 3)
-		)
+## A house of the hamlet or a farm further down, with a chimney that smokes.
+func _house(index: int) -> void:
+	var plot: Vector4 = _plots_of(_river)[index]
+	var turn: float = plot.w * plot.x
+	var at: Transform3D = _stand(plot.x, plot.z, plot.y, turn)
+	var pick: int = index + _river.leg_index + _river.river_index * 2
+	RiverProps.house(
+		_houses,
+		at.origin + Vector3(0.0, 0.1, 0.0),
+		turn + (PI if plot.x > 0.0 else 0.0),
+		RiverProps.WALLS[pick % RiverProps.WALLS.size()],
+		RiverProps.ROOFS[(pick * 2 + 1) % RiverProps.ROOFS.size()],
+		_scenery.river_id() == "floes",
+		1.05 + 0.14 * float(index % 3)
+	)
+
+
+## All houses in one mesh, the jetty and the fence.
+func _yards() -> void:
+	var tool: SurfaceTool = _houses
 	if RiverScenery.gorge(_river, River.DOCK_Y) > 0.05:
 		add_child(MeshKit.instance(tool))
 		return
@@ -202,6 +210,7 @@ func _hamlet() -> void:
 				)
 		fence += 2.6
 	add_child(MeshKit.instance(tool))
+	_houses = null
 
 
 ## A small landing on the right bank with a moored dinghy, short enough to stay clear.

@@ -29,6 +29,9 @@ var _levels: Dictionary = {}
 var _hints: HintBar
 ## Who of the crew bought what last, so a purchase is never silent.
 var _news: Label
+## The pictures of the parts, each a whole boat: one per frame after the panel is open. All 18 at
+## once stopped a captain's game, and with it the crew's, for 0.2 s and far longer on a busy PC.
+var _pictures: Array[Callable] = []
 
 
 func setup(state: Dictionary) -> void:
@@ -94,6 +97,12 @@ func setup(state: Dictionary) -> void:
 func _ready() -> void:
 	super()
 	UiOverlay.focus(_continue)
+
+
+func _process(_delta: float) -> void:
+	if not _pictures.is_empty():
+		var next: Callable = _pictures.pop_front()
+		next.call()
 
 
 func item_button(id: String) -> Button:
@@ -273,14 +282,19 @@ static func _pin_right(label: Label, inset: float, tall: bool) -> void:
 ## What the part looks like on the boat, at the left end of its card.
 func _picture(button: Button, id: String, tall: bool) -> void:
 	var extent: Vector2 = PICTURE if tall else PICTURE_LOW
-	var stage: StagePicture = StagePicture.of_part(id, extent)
-	stage.name = "Picture"
-	stage.position = Vector2(12.0, (button.custom_minimum_size.y - extent.y) * 0.5)
-	button.add_child(stage)
+	_pictures.append(_draw_picture.bind(button, id, extent))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
 		box.content_margin_left = extent.x + 32.0
 		button.add_theme_stylebox_override(state, box)
+
+
+func _draw_picture(button: Button, id: String, extent: Vector2) -> void:
+	var stage: StagePicture = StagePicture.of_part(id, extent)
+	stage.name = "Picture"
+	stage.position = Vector2(12.0, (button.custom_minimum_size.y - extent.y) * 0.5)
+	button.add_child(stage)
+	button.move_child(stage, 0)
 
 
 func _explain(button: Button, id: String) -> void:
