@@ -249,7 +249,7 @@ waterfall (`mishap_show_test` measures it on a rough leg). `RiverGuests` groups 
 `BankActs` (scenes on the bank, planned from the river and so the same for everybody, figures in
 `ActFigures`), `DucklingRow` (reads the bits in the snapshot) and `GullGuest`. `RiverEffects` throws drops, sheets of water, rings, foam and spray (each kind is
 one `SprayField`, a MultiMesh used as a ring buffer and moved by its shader) and draws the
-V of the wake (an `ImmediateMesh` strip per arm), `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
+V of the wake (`WakeFoam`, three strips in one mesh), `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
 the hair and beards, `LimbRig` bends arms and legs of two bones so that hands hold the oar and feet
 stand on the stretcher, `FaceModel` blinks, looks and changes between moods, `CrewExtras` adds stars,
 steam, breath, drips and the wet or frosted clothes (poses in `CrewPose`; the
@@ -260,7 +260,8 @@ texts and keeps them off the crew (`WorldView.crew_on_screen`). `RiverAir` sets 
 everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
 `CrewTags` names, the own arrow and the arrow of `DockGuide`, `OarRing` the button beside the own
-oar, `GameHints` picks the words (none while a panel is open). `Hud` breaks a banner longer
+oar, `GameHints` picks the words (none while a panel is open), `HintRest` takes the line of keys away when
+it has been read. `GameFeedback` puts the same small thing in words every 6 seconds at most. `Hud` breaks a banner longer
 than `BANNER_WIDTH` into even lines. `GameFeedback` lets words for the same mishap take turns
 and rocks the crew (`CharacterModel.wobble`) and the crates on every knock. `GamePanels` builds the panel of a phase;
 `ArrivalHold` keeps the result or end panel back for `ArrivalHold.SECONDS` after the end of the
@@ -299,6 +300,38 @@ screen. `MedalBadge` draws the medal of a logbook card.
 `RiverEffects` draws every kind of spray, the wake and the steam once behind the curtain of the first
 river (`_rehearse`): the first drop used to stop the game while its pipeline was built.
 
+### The one thing of a leg
+
+Every leg is remembered for one thing. `LegWonders` (data) says which and where, from the river and so the same
+for everybody; the rules know nothing of it. `LegWonder` starts it when the boat comes near and tells
+the camera how far to look up (`look_up`, `RiverCamera.marvel_up`), `WonderSpan` plays what goes over the river,
+`WonderWatcher` what stands on a bank or beside the boat, `WonderShow` the rest. Models are in `WonderKit` and
+`SpanKit`, voices in `WonderSynth`, what glows in `glow.gdshader` (lanterns, sparks) and `beam.gdshader`
+(beam, rainbow, northern lights). A thing that needs no landmark (`LegWonders.FREE` and `SPANS`) keeps away from
+falls: after one the camera still looks down. Some legs have a light of their own (`RiverAir.LATE`). `LegCard`
+shows the name of the leg when the crew has cast off. A new one: an id in `LegWonders.IDS`, `WONDER_*` in both
+languages, a case in one of the three players, and a look at `tools\look.cmd 1280x720 wonders --rivers=N --legs=N`.
+
+### A waterfall
+
+The sim lets the boat fly for `LegSim.AIR_TICKS` and knows a drop of `River.FALL_DROP`. What is seen is higher
+(`RiverScenery.fall_drop`, the last one of Thunder Falls twice as high). `BoatRide` moves the hull: it hangs over
+the edge, tips and falls, lands deep and comes up. `FallShow` is the clock of it (near, breathless, falling,
+landed), read from the snapshot; `FallCrew` gives the crew its faces and arms, `FallFeedback` the sounds and
+texts. The camera takes its place at the edge before the boat is there, stays up while the boat falls away from it,
+and follows late. No shake, no zoom, no flash, no slow motion: `mishap_show_test` holds the limits, `fall_show_test` the order.
+While the crew holds its breath the texts, the ring and the line of keys are gone (`Hud.hold_pops`).
+See it with `--film=3 --leg=3 --fall=0` (`tools/film.gd`).
+
+### Nothing between camera and boat
+
+`Veil` tells every shader of the world where camera and boat are (two globals). `veiled()` in `look.gdshaderinc`
+opens a round, dithered hole in whatever stands between them, and thins out what is right before the lens. Leaves and
+living things always ask; what is drawn with `MeshKit.solid` asks only after `Veil.cover(node)`, which gives scenery a
+copy of the material and never changes the shared one: the hull, the crew and the crates use that and stay whole. Rocks in
+the river (group `Veil.KEEP`) and what lies lower than the gunwale never open, a gorge wall only where it really covers
+the crew, and at the dock nothing does. A new shader for something tall has to call `veiled()` too.
+
 ### Renderer
 
 The game uses **Forward+** since 0.10.0, before it was Compatibility. Measured on river 6 with the
@@ -320,6 +353,7 @@ light burns out and shade goes black there, and the energy of light from the sky
 `RiverAir` gives it less sun and an even light in the colors of the sky (`PLAIN_SUN`, `PLAIN_SKY`).
 `calm()` in `look.gdshaderinc` holds pale colors down, or snow and foam run out into one flat white:
 every shader of the world writes `ALBEDO = calm(...)`. Contrast and saturation are lower there too.
+Snowy pines keep a green of their own there: the cards under the snow got no light from the sky and were black.
 Leaves have a part of their own there (`leaves.gdshader`): the core and the side in the shade are
 lifted, or trees go black. Look at the shaded wall of Gravel Gorge, the pines of Mellow Creek and the snow
 after a change.
@@ -352,7 +386,10 @@ took over two seconds. `MenuBackdrop` knows the river only as `MenuLive` and let
 net) after the river, or at the first press. `test/unit/menu_start_test.gd` fails when the menu names a
 class that needs the game. `Audio` makes its sounds on
 a worker thread; one that is asked for before its turn is made at once (`Audio._stream_of`). While
-nobody sees the world, `WorldView` builds for 24 ms of every frame instead of one piece. `BootClock`
+nobody sees the world, `LegLoader.run_behind_curtain` builds for most of every frame instead of one piece: the more
+the PC is busy elsewhere, the bigger the share it takes. Meshes that are always the same (parts of the crew, faces)
+are kept (`MeshKit.kept`). The first seconds of the menu river are rowed on a thread while the scenery is
+built (`MenuRiver`), and the sounds wait until that river is on the screen (`Audio.make_sounds`). `BootClock`
 notes the steps: `tools\hitches.cmd 0 1920x1080 --start`, or a release build with `-- --boot-clock`.
 
 The icon is drawn in code (`tools/icon_art.gd`, `tools\build_icon.cmd`), the two start pictures are

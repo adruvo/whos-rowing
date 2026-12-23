@@ -46,6 +46,53 @@ Milestones:
    0.12.0 is broken rock, weak hardware, a fast start, an own icon and mishaps worth watching.
    0.13.0 is a calm picture, quiet water with something in it, a way off the bank and a menu in half the time.
    0.13.1 is a crew that stays together when a machine stands still.
+   0.14.0 is a waterfall worth a clip, one thing to remember on every leg, and nothing between you and the boat.
+
+## Done in the fifth look round (0.14.0)
+
+Protocol stays 10, no save change, no change of rules or balance: 0.13.0, 0.13.1 and 0.14.0 row together.
+
+1. **The waterfall** (`FallShow`, `BoatRide`, `FallCrew`, `FallFeedback`, see `architecture.md`). In 0.13.0 the camera was calm
+   and so was the fall: a step of water, a splash. Filmed again on the last leg of Thunder Falls (`--film=3 --leg=3 --calm --fall=0`):
+   the river goes quiet and the texts leave, the crew holds its breath and looks at you, the boat hangs over the edge and
+   falls away from a camera that stays up, arms and ducklings in the air, into a ring of water. What is
+   seen is higher than the rule (`River.FALL_DROP` is still 5 m), the last one twice as high.
+2. **Nothing between camera and boat** (`Veil`): bridges, spectators, trees and rock open around the boat.
+3. **One thing on every leg** (`LegWonders`, table in `gdd.md`), 24 of them; the leg carries its name. Three legs have a night, a dusk or an evening sky of their own.
+4. **Compatibility**: snowy pines are dark green under white, no longer black.
+5. **Speed**, see the table below. First leg of Thunder Falls from the project folder, old and new by turns on a busy PC: the river
+   stands 2.2 to 2.6 s after the press instead of 2.4 to 2.9 s, with 19 to 40 frames over 25 ms on the way instead of 52 to 61,
+   the longest 49 to 61 ms instead of 55 to 72.
+6. **The own stroke**: oar, splash, ring and sound answer on the frame of the press. The boat is still not predicted.
+7. **From an evening as a buyer**, next to PEAK, Overcooked 2 and Unrailed!, the ten worst things:
+
+   | | What was wrong | Now |
+   | --- | --- | --- |
+   | 1 | A word at every stroke and every bump; Overcooked 2 speaks only when an order fails | In sync is said at the start and every fifth stroke, the same mishap every 6 s at most |
+   | 2 | The line of keys lies over the picture for the whole evening | It leaves when it has been read and comes back when you stand still |
+   | 3 | The legs look alike, always the same day; in PEAK everybody knows where they are by the biome | One thing per leg, a name, dusk and night |
+   | 4 | The name of the leg under the lesson, names of the crew over each other | Each has its place |
+   | 5 | The lip of the fall is a straight seam, stars are squares | Torn water, round stars |
+   | 6 | The wake is two hard white ribbons | open |
+   | 7 | Alone in the ice or on a bank the boat crawls; Unrailed! never lets you stand | open |
+   | 8 | The dock is a pause in every leg | open |
+   | 9 | Lawns near the water are plain | open |
+   | 10 | In a bad moment many sounds play at once | open |
+
+Bench, 0.13.1 / 0.14.0 by turns, uncapped at 1920x1080 with the picture on, 600 frames each, three rounds, the median of the rounds and then the mean
+of the rivers, in ms. The PC was busy all the time (CPU mostly 65 to 100 percent, the graphics card between 3 and 100 percent, both
+used by other work), so a difference below half a millisecond says nothing; the draw calls are exact.
+
+| | Mean frame | p95 | Worst frame | Draw calls |
+| --- | --- | --- | --- | --- |
+| High, six rivers | 5.8 / 5.3 | 8.0 / 7.7 | 10.9 / 11.1 | 563 / 421 |
+| Low, rivers 0, 3 and 5 | 4.7 / 4.7 | 6.4 / 6.2 | 9.0 / 8.7 | 477 / 356 |
+| Compatibility, rivers 0, 3 and 4 | 7.6 / 7.4 | 9.6 / 9.2 | 38.5 / 15.9 | 542 / 509 |
+
+Four players at real speed over a bad line (120 ms, 20 ms jitter, 2 percent loss), all six rivers with all four legs: won, and all
+machines agree. The crew trouble run failed twice on the busy PC: once two planned freezes of a guest ran into each other (0.13.1
+does the same), once a guest came back 12 s after a freeze of 34 s: the host had dropped it, it most likely never got that notice
+and waited out its own 12 s of silence. The code of the line is the one of 0.13.1.
 
 ## Done for reliable play over the network (0.13.1)
 

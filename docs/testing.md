@@ -130,6 +130,7 @@ tools\look.cmd 1920x1080 "0,1,2,3,4,5" --speed=6   dock, open water, landmark, b
 tools\look.cmd 1920x1080 seq                     frame by frame: a stroke, a splash, a waterfall
 tools\look.cmd 1920x1080 panels                  pay slip and boatyard
 tools\look.cmd 1920x1080 crew                    faces, strokes, falls, wet and cold crew from close by
+tools\look.cmd 1280x720 wonders --rivers=3 --legs=1,2   what each leg is remembered for, at 50, 34, 18 and -4 m
 ```
 
 Add `--quality=0` for the low graphics level.
@@ -148,6 +149,9 @@ happened in every frame. Away from falls the horizon should not move more than a
 
 ```
 godot --path . --fixed-fps 30 --resolution 960x540 -- --film=3 --leg=3 --every=3
+godot --path . --fixed-fps 30 --resolution 1280x720 -- --film=3 --leg=3 --calm --fall=0    only the first waterfall
+godot --path . --fixed-fps 30 --resolution 1280x720 -- --film=4 --leg=3 --calm --wonder    only the whale
+godot --path . --fixed-fps 30 --resolution 1280x720 -- --film=0 --leg=1 --calm --bridge    does the boat stay in sight?
 ```
 
 A whole voyage alone, from the first press to the end panel, with a contract and purchases in every

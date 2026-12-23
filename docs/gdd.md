@@ -266,6 +266,19 @@ the lane runs past them on the far side. To get out one side rows back while the
 against the spin, then both pull together. Crates and swimmers in the water circle the eye.
 The last leg brings a waterfall and floes too.
 
+### What a leg is remembered for
+
+Every leg has one thing the crew talks about afterwards, and is named after it. It only plays, it never helps or hurts.
+
+| River | Leg 1 | Leg 2 | Leg 3 | Leg 4 |
+| --- | --- | --- | --- | --- |
+| Mellow Creek | a sheep on the sails of a windmill | a duck as big as a house that looks after the boat | a bell so loud that the birds leave | a gate that falls shut right behind the boat |
+| Murmur Marsh | three ghosts leave their wreck and row along | hundreds of lanterns at dusk | totems that turn their heads | the beam of a lighthouse in the fog |
+| Gravel Gorge | a runaway mine cart overhead | a keyhole of rock | a giant who opens an eye | melons from a catapult |
+| Thunder Falls | the bones of something big, with a jaw that chatters | two kings of stone who look down | a train that hangs over the edge | a drop twice as high, with a rainbow |
+| Icebell Inlet | a snowman that waves | a choir of penguins | northern lights | a whale |
+| Corkscrew Run | a pumpkin that laughs | balloons | fireworks at night | arms as thick as trees |
+
 ## Logbook
 
 Forty entries (achievements) from lifetime stats kept in the save: deliveries, rhythm, streaks,
@@ -342,8 +355,9 @@ Low-poly 3D built in code, no imported art: chunky boat and oars, round sailors 
 with big eyes, brows and mouths that show what they feel (row, cheer in sync, panic when
 tipping, shame after a slip), squash and stretch, cartoon foam, bunting at the finish.
 
-The waterfall is the big moment of a leg: the camera swings to the side, the crew looks
-into it screaming, the cargo lifts off the deck, then a crown of water at the landing.
+The waterfall is the big moment of a leg, the one people clip. The river goes quiet, texts and keys leave, the crew holds
+its breath and looks at you; the boat hangs over the edge, then falls away from the camera with arms, crates and
+ducklings in the air, into a ring of water. All of it without shaking the picture.
 
 Floating texts never overlap: equal ones count up ("CRACK! x3"), others move aside.
 Sounds are synthesized (dipping blades, creaking wood, thunks, four sizes of splash,
