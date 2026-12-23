@@ -183,12 +183,17 @@ written to disk, and `DevTools.is_automated` keeps the microphone shut in every 
 
 ```
 host   InputQueue        one input per tick and guest: sorts out repeats, bridges gaps
-guest  SnapshotBuffer    plays snapshots back evenly, the delay follows the measured jitter; a guest
-                         that lost time in long frames catches up with what has arrived
+guest  FrameClock        the true length of a frame: the engine cuts the delta of a long one
+       SnapshotBuffer    plays snapshots back evenly, the delay follows the measured jitter
        GuestPredictor    own oar and character: runs the sim classes ahead of the host
        GuestView         buffer + predictor + events at the moment they come on screen
 ```
 
+- After a freeze the boat glides to where it should be: half of the way in 70 ms, never backwards.
+  Over 2 s of difference it is set there at once.
+  The time of a freeze is given to the buffer before the packets are read (`pass_time`), so what
+  waited in the socket is not taken for jitter. When the host stands still the picture drifts on for
+  `MAX_GUESS` ticks and stops. Events older than a second are not played after a freeze.
 - Each snapshot carries the number of the last input the host used per player
   (`player_ack`). The predictor restarts from that state, replays the newer inputs and
   fades out what is left of the difference. A stroke that the host confirms within

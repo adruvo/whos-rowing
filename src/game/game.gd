@@ -56,6 +56,7 @@ var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
 var _voice: VoiceChat
 var _news: CrewNews
+var _clock: FrameClock = FrameClock.new()
 ## Purchases already told, -1 before the first state.
 var _buys_seen: int = -1
 
@@ -123,6 +124,9 @@ func _process(delta: float) -> void:
 	curtain.follow(world.is_loading(), is_blind and _panel_phase <= VoyageSim.Phase.LEG, delta)
 	if _starting:
 		return
+	var passed: float = _clock.step(delta, Time.get_ticks_usec(), Engine.time_scale)
+	if _guest != null:
+		_guest.pass_time(passed)
 	if _net != null:
 		_net.poll()
 	if not _end_reason.is_empty() and not _leaving and not SceneRouter.is_transitioning:

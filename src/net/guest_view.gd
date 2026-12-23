@@ -3,6 +3,10 @@ extends RefCounted
 ## What a guest sees: the host's snapshots played back smoothly, with the own oar and
 ## character replaced by the local prediction, and every event once at the right moment.
 
+## What happened longer ago than this many ticks is not played any more: after a freeze all the
+## splashes and shouts of that time came at once.
+const STALE: float = 30.0
+
 var buffer: SnapshotBuffer = SnapshotBuffer.new()
 var predictor: GuestPredictor = GuestPredictor.new()
 ## The newest snapshot that arrived, not the one on screen.
@@ -43,6 +47,11 @@ func is_blind() -> bool:
 	return _seen_leg != _leg
 
 
+## Call first in every frame, with the true time since the last one.
+func pass_time(seconds: float) -> void:
+	buffer.pass_time(seconds)
+
+
 ## Moves the playback by a frame and fills shown. alpha is the share of the next input
 ## tick that has passed. Returns false before the first snapshot.
 func show(shown: LegSnapshot, delta: float, alpha: float) -> bool:
@@ -61,7 +70,9 @@ func take_events() -> Array[SimEvent]:
 	while not _waiting.is_empty() and float(_waiting[0].tick) <= buffer.play_tick + 1.0:
 		var snapshot: LegSnapshot = _waiting.pop_front()
 		var first: int = snapshot.event_seq - snapshot.events.size() + 1
-		for index: int in snapshot.events.size():
+		var late: float = buffer.play_tick - float(snapshot.tick)
+		var is_stale: bool = late > STALE and snapshot.phase != LegSim.Phase.DONE
+		for index: int in snapshot.events.size() if not is_stale else 0:
 			var event: SimEvent = snapshot.events[index]
 			if first + index > _seen_seq and not predictor.is_own_event(event):
 				due.append(event)
