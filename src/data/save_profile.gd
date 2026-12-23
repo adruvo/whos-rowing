@@ -2,6 +2,9 @@ class_name SaveProfile
 extends RefCounted
 ## Typed access to the "profile" part of the save data, so views never touch raw keys.
 
+## In place of last_crew: host again, with the voyage the crew did not finish.
+const TAKE_HELM: Dictionary = {"kind": "helm"}
+
 
 static func best_score(data: Dictionary) -> int:
 	return _value(data, "best_score")

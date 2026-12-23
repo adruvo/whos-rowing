@@ -1,8 +1,8 @@
 class_name VoyageKeeper
 extends RefCounted
 ## Writes the voyage into the player's save: a resumable copy from every boatyard, and the
-## lifetime stats once at the end. In a crew everybody keeps the copy, not only the host,
-## so any of them can host it again.
+## lifetime stats once at the end. In a crew everybody keeps the copy, not only the host, from the
+## first leg on, so any of them can take the helm when the captain is gone.
 
 var is_crew: bool = false
 
@@ -37,6 +37,9 @@ func begin(fresh: bool) -> void:
 ## Call with every new state. During a leg the copy of the last boatyard stays, so a
 ## crash or a quit in the middle of a leg costs that leg and not the voyage.
 func update(state: Dictionary) -> void:
+	if not is_crew and VoyageState.number(state, "phase") == VoyageSim.Phase.LEG:
+		# Somebody alone starts a voyage again as fast as this one goes on.
+		return
 	var saved: Dictionary = VoyageState.dictionary(state, "save")
 	var names: Array = Array(VoyageState.strings(state, "names"))
 	var copy: int = [saved, names].hash()

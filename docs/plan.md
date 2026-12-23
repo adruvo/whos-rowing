@@ -891,8 +891,9 @@ From the second round, not repeated for this milestone:
 - Characters have moods and squash, but no hand made animation. Collisions are 2D.
 - Voice was never heard by two people: the codec and the sending are tested with a fake
   Steam, the microphone was never opened by a test. Echo, loudness and delay are unknown.
-- The host is still the crew: when the captain's machine crashes everybody goes to the menu and
-  somebody has to host the saved voyage again. There is no host migration.
+- The host is still the crew: when the captain's machine crashes everybody goes to the menu. Since 0.15.0 one press there
+  ("Take the helm") hosts the same voyage at the leg it was on, but the others must be invited again. The design
+  of a handover without the menu is under "Next".
 - A saved crew voyage starts at the boatyard or dock before the leg, not in the middle of the river.
 - Solo is sound but thinner than a crew. On Murmur Marsh a careful bot wins every voyage with
   about 8 bumps per leg; a careless one arrives with a fraction of the cargo. Half of the
@@ -914,3 +915,18 @@ From the second round, not repeated for this milestone:
 2. Verify Steam guest join and invites with a second account; move to an own app id. Then the
    achievements and the daily board are written (the code is there, app 480 refuses).
 3. Milestone 4: balance from playtests, store page, demo on Steam, Steam Deck check.
+4. **A handover when the captain's game ends** (designed, not built). Everybody already holds what is needed: the voyage from the start of
+   the leg (`save` in the voyage state, kept by `VoyageKeeper`) and the roster with its order. What is missing is one agreed way to the new
+   captain:
+   - *Who*: the lowest slot that is still there. Every guest knows the roster, but not who is still there, so nobody may decide alone. Over
+     Steam the lobby outlives the captain and Steam names one new owner: that owner is the captain. By direct address there is no such
+     judge, so the captain hands out the addresses of the guests in the roster (new field, protocol up) and the guests try the slots in order,
+     3 s each. A guest behind a router cannot be reached that way: then it stays with "Take the helm".
+   - *When*: only after a goodbye or after the 12 s in which a guest looks for the old captain. A captain that was only frozen (34 s
+     were measured) must not find a second boat: the new captain counts the *term* up by one, it stands in the greeting, and whoever hears a
+     higher term than its own steps down and joins as a guest.
+   - *What*: the new captain runs `VoyageSim.from_dict(save)` and starts the leg again. Going on in the middle of the river is not planned: a
+     snapshot has no random numbers, no plans of the ducks and no crew log.
+   - *Proof before it ships*: a third act of `net_trouble` that kills the captain on the river, at the dock and in the yard, freezes it for 34 s
+     and lets it come back, always with one captain and one voyage at the end; and Steam with two accounts, which is why it was not
+     built now: with one account the owner change of a lobby cannot be tested.

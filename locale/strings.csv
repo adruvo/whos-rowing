@@ -183,8 +183,8 @@ LOBBY_INFO_PORT,On the same network your friend types: {address},V tej istej sie
 LOBBY_NO_OVERLAY,Steam cannot show the invite window. Ask your friend to right-click your name in Steam and pick Join Game.,Steam nevie ukázať okno s pozvánkou. Nech kamarát klikne v Steame pravým na tvoje meno a zvolí Pripojiť sa k hre.
 LOBBY_ROWER,Rower,Veslár
 NET_WAITING_HOST,Waiting for the captain...,Čaká sa na kapitána...
-NET_LOST,Connection lost. The captain can host the saved voyage again.,Spojenie sa stratilo. Kapitán môže uloženú plavbu založiť znova.
-NET_HOST_LEFT,"The captain left. Everybody has the voyage saved, any of you can host it.","Kapitán odišiel. Plavbu máte uloženú všetci, založiť ju môže ktokoľvek z vás."
+NET_LOST,"Connection lost. The voyage is saved with all of you: whoever takes the helm goes on with it.","Spojenie sa stratilo. Plavbu máte uloženú všetci: kto vezme kormidlo, pokračuje v nej."
+NET_HOST_LEFT,"The captain left. The voyage is saved with all of you: whoever takes the helm goes on with it.","Kapitán odišiel. Plavbu máte uloženú všetci: kto vezme kormidlo, pokračuje v nej."
 HAT_NONE,No hat,Bez klobúka
 HAT_CAPTAIN,Captain,Kapitán
 HAT_BUCKET,Bucket,Vedro
@@ -259,6 +259,7 @@ LOBBY_KICK_TITLE,Put {name} ashore?,Vysadiť hráča {name}?
 LOBBY_KICK_TEXT,They cannot come back into this crew.,Do tejto posádky sa už nevráti.
 LOBBY_PING,{ms} ms,{ms} ms
 MENU_REJOIN,Back to your crew,Späť k posádke
+MENU_TAKE_HELM,Take the helm,Vziať kormidlo
 PAUSE_TO_MENU_TEXT_CREW,The voyage goes on without you and a duck takes your oar. You can come back.,Plavba ide ďalej bez teba a tvoje veslo vezme kačka. Môžeš sa vrátiť.
 PAUSE_TO_MENU_TEXT_HOST,You are the captain: the voyage ends for everybody here. It is saved from the last boatyard for the whole crew.,Si kapitán: plavba sa tu skončí pre všetkých. Celá posádka ju má uloženú z poslednej lodenice.
 SETTINGS_VOICE,Voice chat,Hlasový chat

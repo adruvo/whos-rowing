@@ -10,6 +10,9 @@ var _dir: String
 func before() -> void:
 	_dir = create_temp_dir("game_flow")
 	DevTools.force_automated = true
+	# The game waits for the river sounds, which a thread mixes. The tests count frames after that.
+	while not Audio.prepare_river():
+		await get_tree().process_frame
 
 
 func before_test() -> void:
@@ -261,6 +264,7 @@ func test_pause_stops_the_solo_game_and_resume_continues() -> void:
 
 func test_a_saved_voyage_resumes_in_the_boatyard() -> void:
 	var voyage: VoyageSim = VoyageSim.new(0, 1, 77)
+	voyage.phase = VoyageSim.Phase.SHOP
 	voyage.coins = 300
 	voyage.upgrades["keel"] = 1
 	GameSession.start_solo(0, voyage.to_dict())

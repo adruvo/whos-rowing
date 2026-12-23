@@ -182,17 +182,37 @@ func _on_credits() -> void:
 	UiOverlay.open(_content, CreditsScreen.new(), self)
 
 
-## After a crash or a lost connection the way back to the crew is one press.
+## After a crash or a lost connection the way back to the crew is one press. When it was the
+## captain's game that ended, anybody of the crew takes the helm of the saved voyage instead.
 func _build_rejoin() -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "CrewAgain"
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.custom_minimum_size = Vector2(_friends.custom_minimum_size.x, 0.0)
+	_friends.add_sibling(row)
 	var crew: Dictionary = SaveProfile.last_crew(Save.data)
-	if str(crew.get("kind", "")).is_empty():
-		return
+	if not str(crew.get("kind", "")).is_empty():
+		_crew_button(row, "Rejoin", "MENU_REJOIN", crew)
+	var saved: int = RiverDefs.saved_in(SaveProfile.crew_voyage(Save.data))
+	if saved >= 0 and (Platform.entitlements.is_full_game() or RiverDefs.is_in_demo(saved)):
+		_crew_button(row, "TakeHelm", "MENU_TAKE_HELM", SaveProfile.TAKE_HELM)
+	row.visible = row.get_child_count() > 0
+	# Both side by side are as wide as the buttons above and below them.
+	if row.get_child_count() > 1:
+		row.add_theme_constant_override("separation", 8)
+		for button: Button in row.get_children():
+			button.add_theme_font_size_override("font_size", 22)
+			button.clip_text = true
+
+
+func _crew_button(row: Control, node_name: String, text: String, crew: Dictionary) -> void:
 	var button: Button = Button.new()
-	button.name = "Rejoin"
-	button.text = "MENU_REJOIN"
-	button.custom_minimum_size = _friends.custom_minimum_size
+	button.name = node_name
+	button.text = text
+	button.custom_minimum_size = Vector2(0.0, _friends.custom_minimum_size.y)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(_on_rejoin.bind(crew))
-	_friends.add_sibling(button)
+	row.add_child(button)
 
 
 func _on_rejoin(crew: Dictionary) -> void:

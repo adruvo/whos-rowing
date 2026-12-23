@@ -11,7 +11,7 @@ const CREW_WIDTH: float = 1560.0
 var river: int = 0
 ## Platform lobby id to join as soon as the screen opens (accepted invite).
 var invite: String = ""
-## The crew to go back to (SaveProfile.last_crew), joined as soon as the screen opens.
+## The crew to go back to (SaveProfile.last_crew or TAKE_HELM), joined as soon as the screen opens.
 var rejoin: Dictionary = {}
 var port: int = EnetTransport.DEFAULT_PORT
 
@@ -100,6 +100,9 @@ func _ready() -> void:
 	Juice.fade_in(self, 0.16)
 	if not invite.is_empty():
 		_join_lobby(invite)
+	elif rejoin == SaveProfile.TAKE_HELM:
+		rejoin = {}
+		_on_host()
 	elif not rejoin.is_empty():
 		_rejoin_crew()
 
@@ -514,7 +517,7 @@ func _send_plan() -> void:
 		saved = VoyageSim.from_dict(_resume)
 	if saved != null:
 		_session.set_plan(
-			saved.river_index, saved.boat_type, saved.difficulty, saved.day, saved.leg_index + 2
+			saved.river_index, saved.boat_type, saved.difficulty, saved.day, saved.next_leg()
 		)
 		return
 	_session.set_plan(_choice.river(), _choice.boat(), _choice.level(), _choice.day(), -1)

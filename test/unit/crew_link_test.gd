@@ -160,8 +160,12 @@ func test_the_voyage_state_tells_everything_and_reads_safely() -> void:
 	var state: Dictionary = VoyageState.build(voyage, ["none", "none"], ["Ann", "Bob"])
 	assert_int(VoyageState.number(state, "river")).is_equal(1)
 	assert_int(VoyageState.number(state, "seats")).is_equal(2)
-	assert_dict(VoyageState.dictionary(state, "save")).is_empty()
+	# On the first leg the copy starts the voyage again.
+	assert_int(VoyageState.number(VoyageState.dictionary(state, "save"), "leg")).is_equal(-1)
 	assert_array(Array(VoyageState.strings(state, "names"))).is_equal(["Ann", "Bob"])
+	voyage.phase = VoyageSim.Phase.ENDED
+	state = VoyageState.build(voyage, [], [])
+	assert_dict(VoyageState.dictionary(state, "save")).is_empty()
 	voyage.phase = VoyageSim.Phase.RESULT
 	voyage.away[1] = 1
 	state = VoyageState.build(voyage, [], [])
@@ -201,5 +205,22 @@ func test_every_rower_keeps_a_copy_of_the_crew_voyage() -> void:
 	# Counted once, however often the end panel opens.
 	keeper.finish(state)
 	assert_int(SaveProfile.stats(Save.data)["swims"]).is_equal(swims + 5)
+	Save.data = before
+	Save.save_game()
+
+
+## The captain's game ends on the very first leg: the crew has that voyage, not the one before.
+func test_a_crew_has_its_voyage_from_the_first_leg_on() -> void:
+	var before: Dictionary = Save.data.duplicate(true)
+	SaveProfile.set_crew_voyage(Save.data, VoyageSim.new(3, 2, 8).to_dict(), ["Old"])
+	SaveProfile.set_voyage(Save.data, {})
+	var state: Dictionary = VoyageState.build(VoyageSim.new(1, 2, 5), [], ["Ann", "Bob"])
+	VoyageKeeper.new(false).update(state)
+	assert_dict(SaveProfile.voyage(Save.data)).is_empty()
+	VoyageKeeper.new(true).update(state)
+	var saved: Dictionary = SaveProfile.crew_voyage(Save.data)
+	assert_int(VoyageSim.saved_river(saved)).is_equal(1)
+	assert_int(VoyageState.number(saved, "seed")).is_equal(5)
+	assert_bool(VoyageSim.can_resume(saved, true)).is_true()
 	Save.data = before
 	Save.save_game()

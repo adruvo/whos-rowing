@@ -427,3 +427,22 @@ func test_first_launch_asks_once_and_credits_open() -> void:
 	await _key(runner, KEY_ESCAPE)
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Credits")
+
+
+## The captain's game ended: a guest hosts the saved voyage with one press, at the leg it was on.
+func test_a_guest_takes_the_helm_of_the_saved_voyage() -> void:
+	var before: Dictionary = Save.data.duplicate(true)
+	SaveProfile.set_crew_voyage(Save.data, VoyageSim.new(0, 2, 5).to_dict(), ["Ann", "Bob"])
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var helm: Button = runner.find_child("TakeHelm", true, false)
+	assert_object(helm).is_not_null()
+	helm.grab_focus()
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	var lobby: LobbyScreen = runner.find_child("LobbyScreen", true, false)
+	assert_bool(lobby.session().is_host()).is_true()
+	var plan: Dictionary = NetWire.read_plan(lobby.session().plan_bytes)
+	assert_int(VoyageState.number(plan, "leg")).is_equal(1)
+	lobby.close()
+	Save.data = before

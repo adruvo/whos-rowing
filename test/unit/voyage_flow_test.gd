@@ -65,3 +65,31 @@ func test_a_purchase_names_its_buyer_in_the_state() -> void:
 	assert_str(GamePanels.purchase_news(state, -1, 0)).is_empty()
 	state["bought"] = "nothing"
 	assert_str(GamePanels.purchase_news(state, 1, 0)).is_empty()
+
+
+## The captain's game can end anywhere: the copy of the first leg starts the voyage again, the
+## copy of a later one opens the yard before it, with everything that was bought there.
+func test_a_voyage_saved_on_the_river_goes_on_with_that_leg() -> void:
+	var voyage: VoyageSim = VoyageSim.create(1, 3, 77, 0, 0, DifficultyDefs.Level.WILD)
+	var first: Dictionary = JSON.parse_string(JSON.stringify(voyage.to_dict()))
+	assert_bool(VoyageSim.can_resume(first, true)).is_true()
+	var again: VoyageSim = VoyageSim.from_dict(first, 2)
+	assert_int(again.phase).is_equal(VoyageSim.Phase.LEG)
+	assert_int(again.leg_index).is_equal(0)
+	assert_int(again.difficulty).is_equal(DifficultyDefs.Level.WILD)
+	assert_float(again.leg.river.length).is_equal(voyage.leg.river.length)
+	voyage.phase = VoyageSim.Phase.SHOP
+	voyage._open_yard()
+	voyage.coins = 500
+	assert_str(voyage.buy("bumpers")).is_empty()
+	voyage.choose_contract(voyage.offers[0])
+	var yard: Dictionary = voyage.to_dict()
+	for slot: int in 3:
+		voyage.set_ready(slot)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
+	assert_int(voyage.leg_index).is_equal(1)
+	assert_dict(voyage.to_dict()).is_equal(yard)
+	var next: VoyageSim = VoyageSim.from_dict(voyage.to_dict(), 2)
+	assert_int(next.phase).is_equal(VoyageSim.Phase.SHOP)
+	assert_int(next.leg_index).is_equal(0)
+	assert_str(next.contract).is_equal(voyage.contract)

@@ -184,6 +184,11 @@ func is_last_leg() -> bool:
 	return leg_index + 1 >= leg_total
 
 
+## The leg rowed next, or right now, counted from 1.
+func next_leg() -> int:
+	return leg_index + (1 if phase == Phase.LEG else 2)
+
+
 ## Why the item cannot be bought right now ("" = it can). A translation key.
 func blocked_reason(id: String) -> String:
 	if phase != Phase.SHOP:
@@ -298,12 +303,13 @@ func _open_yard() -> void:
 	offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
 
 
-## State worth saving, taken in the shop so a voyage resumes there.
+## State worth saving. Taken in the yard the voyage goes on there; taken on the river it goes on in
+## the yard before this leg, and on the first leg (leg -1) at the start of the voyage.
 func to_dict() -> Dictionary:
 	return {
 		"river": RiverDefs.IDS[river_index],
 		"seed": seed_value,
-		"leg": leg_index,
+		"leg": leg_index - 1 if phase == Phase.LEG else leg_index,
 		"legs": leg_total,
 		"coins": coins,
 		"hull": hull,
@@ -314,7 +320,7 @@ func to_dict() -> Dictionary:
 		"swims": swims,
 		"synced": synced,
 		"contracts": contracts_done,
-		"contract": contract if phase == Phase.SHOP else "",
+		"contract": contract if phase == Phase.SHOP or phase == Phase.LEG else "",
 		"last": last_result.to_dict(),
 		"boat": HullDefs.id_at(boat_type),
 		"difficulty": DifficultyDefs.IDS[difficulty],
@@ -324,7 +330,8 @@ func to_dict() -> Dictionary:
 	}
 
 
-## Rebuilds a voyage in the shop phase. Returns null for unusable data.
+## Rebuilds a voyage in the shop phase, or on its first leg when it never reached a yard. Returns
+## null for unusable data.
 static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) -> VoyageSim:
 	if not data.has("seed") or not data.has("leg"):
 		return null
@@ -359,7 +366,8 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 				var stat: String = key
 				voyage.tally[stat] = maxi(Loose.number(saved_tally, stat), 0)
 	voyage.leg_index = clampi(Loose.number(data, "leg"), 0, voyage.leg_total - 1)
-	if voyage.is_last_leg():
+	var is_first: bool = Loose.number(data, "leg") < 0
+	if voyage.is_last_leg() and not is_first:
 		return null
 	voyage.coins = maxi(Loose.number(data, "coins"), 0)
 	var raw_hull: Variant = data.get("hull", -1.0)
@@ -381,6 +389,9 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 		var last: Dictionary = raw_last
 		voyage.last_result = LegResult.from_dict(last)
 	voyage.contracts_done = Loose.number(data, "contracts")
+	if is_first:
+		voyage.start_leg()
+		return voyage
 	voyage._open_yard()
 	var taken: Variant = data.get("contract", "")
 	if taken is String:
