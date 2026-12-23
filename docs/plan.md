@@ -63,6 +63,8 @@ Protocol stays 10, no save change, no change of rules or balance: 0.13.0, 0.13.1
 5. **Speed**, see the table below. First leg of Thunder Falls from the project folder, old and new by turns on a busy PC: the river
    stands 2.2 to 2.6 s after the press instead of 2.4 to 2.9 s, with 19 to 40 frames over 25 ms on the way instead of 52 to 61,
    the longest 49 to 61 ms instead of 55 to 72.
+   The living river behind the menu comes no earlier than before: both release builds by turns, about 2.4 s to the menu and 4.3 to
+   4.4 s to the river on the busy PC. Loading the scripts of the game is what it waits for. Open.
 6. **The own stroke**: oar, splash, ring and sound answer on the frame of the press. The boat is still not predicted.
 7. **From an evening as a buyer**, next to PEAK, Overcooked 2 and Unrailed!, the ten worst things:
 

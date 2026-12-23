@@ -31,6 +31,10 @@ tools\export.cmd          build\windows, build\linux          full game
 tools\export.cmd demo     build\windows-demo, build\linux-demo  feature tag "demo"
 ```
 
+It throws away the scenes Godot converted for earlier exports (`.godot\exported`): one of them still carried an old script id, and
+the first 0.14.0 build had the wrong script behind its menu while every test in the project folder was green. For the same reason
+it then plays the exported data for a few seconds and fails if the menu or the river behind it does not come.
+
 The demo is the same project exported with `custom_features="demo"`. `is_demo()` is then
 true, `is_full_game()` false and no DLC is owned. Limit content in game code by asking
 `is_full_game()`; do not ship content the demo must not reveal (exclude it with the
