@@ -3,6 +3,8 @@ extends SceneTree
 ## out/guestN/track.csv): a guest must have received the host's boat positions exactly,
 ## shown the boat close to where the host showed it at the same moment, and all must have
 ## reached the end of the voyage. Exit code 0 = the instances agree.
+## A guest whose machine stood still for a frame cannot have moved its boat: such moments and the
+## CATCH_UP_MSEC after them have a limit of their own, that shrinks to the ordinary one.
 ## Arguments: guests, simulated round trip in ms, jitter in ms, ending of the out folders.
 ## The worst moment is printed with the clocks of both sides and their longest frame in the
 ## seconds before it, so a stalled process can be told from a real drift.
@@ -18,6 +20,8 @@ const MIN_COMMON_SAMPLES: int = 20
 ## The host writes a row every 30 ms. A longer hole is a screenshot that stopped it (netplay
 ## leaves those moments out): what it showed in between is unknown, so it is not compared.
 const HOST_HOLE_MSEC: float = 250.0
+## After a freeze (netplay.gd, in game time) a guest must be with the host again so soon.
+const CATCH_UP_MSEC: float = 300.0
 ## How far before the worst moment a long frame is looked for.
 const LOOK_BACK_MSEC: float = 1500.0
 
@@ -66,6 +70,9 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 	var worst_row: PackedFloat64Array = PackedFloat64Array()
 	var worst_host: PackedFloat64Array = PackedFloat64Array()
 	var record: float = -1.0
+	# Metres apart and the limit while frozen, and the same while catching up after it.
+	var frozen: Array[Vector2] = []
+	var after_it: Array[Vector2] = []
 	for row: PackedFloat64Array in client:
 		while cursor + 1 < host.size() and host[cursor + 1][0] <= row[0]:
 			cursor += 1
@@ -85,6 +92,11 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 			Vector2(after[6], after[7]), weight
 		)
 		var distance: float = host_shown.distance_to(Vector2(row[6], row[7]))
+		if row.size() > 12 and row[12] < CATCH_UP_MSEC:
+			var left: float = row[11] / 1000.0 * (1.0 - row[12] / CATCH_UP_MSEC)
+			var moment: Vector2 = Vector2(distance, tolerance + left * FAST_BOAT)
+			(frozen if row[12] <= 0.0 else after_it).append(moment)
+			continue
 		apart.append(distance)
 		if distance > record:
 			record = distance
@@ -110,6 +122,8 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 			% [role, total / maxf(float(apart.size()), 1.0), worst, tolerance]
 		)
 	)
+	_judge_freezes(role, "while frozen", frozen)
+	_judge_freezes(role, "within %.0f ms after a freeze" % CATCH_UP_MSEC, after_it)
 	_print_worst(role, host, client, worst_host, worst_row)
 	if common < MIN_COMMON_SAMPLES or apart.size() < MIN_COMMON_SAMPLES:
 		_failures.append("%s: too few moments to compare (%d, %d)" % [role, common, apart.size()])
@@ -121,6 +135,24 @@ func _compare(host: Array[PackedFloat64Array], role: String, tolerance: float) -
 		_failures.append("%s: the instances ended on different legs" % role)
 	if int(host_last[5]) != LegSim.Phase.DONE or int(client_last[5]) != LegSim.Phase.DONE:
 		_failures.append("%s: the last leg did not finish on both instances" % role)
+
+
+## The moment closest to its limit, or farthest over it.
+func _judge_freezes(role: String, when: String, moments: Array[Vector2]) -> void:
+	if moments.is_empty():
+		return
+	var worst: Vector2 = moments[0]
+	for moment: Vector2 in moments:
+		if moment.x - moment.y > worst.x - worst.y:
+			worst = moment
+	print(
+		(
+			"NET COMPARE %s: %s %d moments, the worst %.2f m of %.2f"
+			% [role, when, moments.size(), worst.x, worst.y]
+		)
+	)
+	if worst.x > worst.y:
+		_failures.append("%s: %s the boat is %.3f m off" % [role, when, worst.x])
 
 
 func _print_worst(

@@ -25,6 +25,13 @@ const HOST_TRACK_SECONDS: float = 0.03
 const MAX_RESPONSE_FRAMES: int = 2
 ## Track rows are left out for this long after a screenshot.
 const SHOT_SETTLE_MSEC: int = 600
+## Every frame of the voyage longer than this is told with its moment, panels included.
+const LONG_FRAME_MSEC: float = 250.0
+const LONG_FRAMES_TOLD: int = 8
+## A frame of so many milliseconds of game time is a freeze: the picture could not move with the
+## boat of the host. For CATCH_UP_MSEC after it a guest writes a row per frame.
+const FREEZE_MSEC: float = 150.0
+const CATCH_UP_MSEC: float = 300.0
 
 var _track: FileAccess
 var _track_wait: float = 0.0
@@ -41,17 +48,27 @@ var _press_leg: int = -1
 var _response: PackedInt32Array = PackedInt32Array()
 var _confirm: PackedInt32Array = PackedInt32Array()
 var _clumsy: bool = false
+## The last freeze in game milliseconds, freezes in a row added up, and the time since its end.
+var _froze: float = 0.0
+var _thawed: float = 1000000.0
+## The longest frames: [milliseconds, what the voyage was doing].
+var _long_frames: Array[Array] = []
 
 
 func _process(delta: float) -> void:
 	super(delta)
 	_watch_response()
 	var now: int = Time.get_ticks_usec()
-	_slowest_usec = maxi(_slowest_usec, now - _frame_usec) if _frame_usec > 0 else 0
+	if _frame_usec > 0:
+		_slowest_usec = maxi(_slowest_usec, now - _frame_usec)
+		_note_long_frame(float(now - _frame_usec) / 1000.0)
+		_note_freeze(float(now - _frame_usec) / 1000.0 * Engine.time_scale)
 	_frame_usec = now
 	if _track == null or _game() == null:
 		return
 	_track_wait -= delta
+	if _thawed <= CATCH_UP_MSEC * 2.0:
+		_track_wait = 0.0
 	var shown: LegSnapshot = _game().shown()
 	if _track_wait > 0.0 or shown.oar_phase.is_empty():
 		return
@@ -68,7 +85,7 @@ func _process(delta: float) -> void:
 	var view: GuestView = _game().guest_view()
 	_track.store_line(
 		(
-			"%d,%d,%d,%.3f,%.3f,%d,%.3f,%.3f,%.1f,%.2f,%.2f"
+			"%d,%d,%d,%.3f,%.3f,%d,%.3f,%.3f,%.1f,%.2f,%.2f,%.0f,%.0f"
 			% [
 				int(Time.get_unix_time_from_system() * 1000.0) % 100000000,
 				newest.leg,
@@ -80,11 +97,49 @@ func _process(delta: float) -> void:
 				shown.boat_position.y,
 				float(_slowest_usec) / 1000.0,
 				view.buffer.play_tick if view != null else float(newest.tick),
-				view.buffer.delay() if view != null else 0.0
+				view.buffer.delay() if view != null else 0.0,
+				_froze,
+				_thawed
 			]
 		)
 	)
 	_slowest_usec = 0
+
+
+## The frame that just ended took so long. A picture on the disk is not the game's fault.
+func _note_long_frame(msec: float) -> void:
+	if msec < LONG_FRAME_MSEC or _game() == null or _game().state.is_empty():
+		return
+	if Time.get_ticks_msec() - _shot_msec < SHOT_SETTLE_MSEC:
+		return
+	var game: Game = _game()
+	var moment: String = VoyageSim.Phase.find_key(game.state_int("phase"))
+	if game.state_int("phase") == VoyageSim.Phase.LEG:
+		moment = "%s tick %d" % [LegSim.Phase.find_key(game.snapshot().phase), game.snapshot().tick]
+	_long_frames.append([msec, "leg %d %s" % [game.state_int("leg") + 1, moment]])
+
+
+## What is on screen when a long frame ends is the picture from before it.
+func _note_freeze(game_msec: float) -> void:
+	if game_msec < FREEZE_MSEC:
+		_thawed += game_msec
+		return
+	_froze = _froze * maxf(1.0 - _thawed / CATCH_UP_MSEC, 0.0) + game_msec
+	_thawed = 0.0
+
+
+## The longest frames of the voyage and when they were, also behind the panels.
+func _report_long_frames() -> void:
+	_long_frames.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var told: PackedStringArray = PackedStringArray()
+	for index: int in mini(LONG_FRAMES_TOLD, _long_frames.size()):
+		told.append("%.0f ms at %s" % _long_frames[index])
+	print(
+		(
+			"NET %s: %d frames over %.0f ms, the longest: %s"
+			% [argument, _long_frames.size(), LONG_FRAME_MSEC, "; ".join(told)]
+		)
+	)
 
 
 func _run() -> void:
@@ -96,6 +151,7 @@ func _run() -> void:
 
 
 func _finished() -> void:
+	_report_long_frames()
 	if _track != null:
 		_track.close()
 
@@ -139,6 +195,7 @@ func _host() -> void:
 		return
 	var session: NetSession = screen.session()
 	session.conditions = conditions()
+	_tell_line(session)
 	var crew: int = maxi(DevTools.argument(OS.get_cmdline_user_args(), "--crew").to_int(), 2)
 	await _until(func() -> bool: return session.player_count() >= crew, 60.0)
 	await _wait(0.5)
@@ -259,6 +316,7 @@ func _client() -> void:
 		_fail("could not join the host on localhost")
 		return
 	session.conditions = conditions()
+	_tell_line(session)
 	# The guest reads the captain's pick before the cast off.
 	await _until(func() -> bool: return not screen.plan_text().is_empty(), 10.0)
 	if screen.plan_text().is_empty():
@@ -291,8 +349,9 @@ func _client() -> void:
 			if newest.phase != LegSim.Phase.RIVER or progress < 0.5:
 				continue
 		elif phase == VoyageSim.Phase.SHOP:
-			# The captain buys a part a moment after the yard opens: it must be told.
-			await _until(func() -> bool: return not _news(game).is_empty(), 4.0)
+			# The captain buys a part a moment after the yard opens: it must be told. Waiting in
+			# vain is no reason to leave: this once ended guests while the captain stood still.
+			await _patience(func() -> bool: return not _news(game).is_empty(), 4.0)
 			if not _news(game).is_empty() and not heard.has(_news(game)):
 				heard.append(_news(game))
 				shots[key] = true
@@ -320,6 +379,19 @@ func _client() -> void:
 		_fail("the captain bought a part and the guest was not told")
 	if game.state.get("won", false) != true and not _clumsy:
 		_fail("the guest should see the voyage won")
+
+
+## Every time somebody loses the line or gets it back, with the moment on the wall clock.
+func _tell_line(session: NetSession) -> void:
+	session.rejoining.connect(_say_line.bind("lost the line"))
+	session.rejoined.connect(_say_line.bind("has the line back"))
+	session.closed.connect(func(reason: String) -> void: _say_line("crew over: %s" % reason))
+	session.seat_dropped.connect(func(slot: int) -> void: _say_line("seat %d dropped out" % slot))
+	session.seat_taken.connect(func(slot: int) -> void: _say_line("seat %d is taken" % slot))
+
+
+func _say_line(text: String) -> void:
+	print("NET %s: %s at %s" % [argument, text, Time.get_time_string_from_system()])
 
 
 ## The purchase line of the open boatyard, "" without one.

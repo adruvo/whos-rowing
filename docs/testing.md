@@ -240,7 +240,13 @@ what it receives (`NetConditions`). Each writes `out/<role>/track.csv`;
 - the own stroke of a guest was on its screen within 2 frames of the button,
 - the own character stays close to where the host has it,
 - the boat on a guest's screen is within a tolerance of the host's at the same wall clock
-  moment. The tolerance grows with the round trip and with the speed of the run.
+  moment. The tolerance grows with the round trip and with the speed of the run,
+- the same after a guest's frame of 150 ms or more, counted apart. The picture on the screen when such a
+  frame ends is the one from before it, so "while frozen" allows the tolerance plus what the fastest boat
+  makes in that frame (7.5 m/s), and "within 300 ms after a freeze" that extra shrinks evenly to nothing.
+  From 300 ms on the ordinary limit holds again.
+
+Every log ends with the frames over 250 ms of the whole voyage, panels included, and where they were.
 
 When a limit is close, `net_compare.gd` prints where the worst moment was and the longest frame of both
 processes before it. At `--speed=4` a frame of 65 ms is a quarter of a second of game time, so a busy
