@@ -47,6 +47,74 @@ Milestones:
    0.13.0 is a calm picture, quiet water with something in it, a way off the bank and a menu in half the time.
    0.13.1 is a crew that stays together when a machine stands still.
    0.14.0 is a waterfall worth a clip, one thing to remember on every leg, and nothing between you and the boat.
+   0.15.0 is water that behaves like water, a line that forgives a freeze, and a boat alone that never stands.
+
+## Done in the sixth round (0.15.0)
+
+Protocol 11 (it was 10): a boat with one person follows other rules and the voyage state carries a copy on every leg. 0.14.0 and
+0.15.0 do not row together, everybody needs the new build. Old saves load.
+
+**The line.** Two failures of the last round were made to happen on purpose, and both were ENet:
+
+1. *A guest that was back only after 12 s.* It stood still for 34 s, and in that time the pictures of the captain filled the 64 KB its
+   socket holds. The notice that it had been dropped came last and was thrown away, so it waited out its own 12 s. Now a guest that
+   wakes up asks at once. 18 pairs: 12,080 to 12,099 ms before, 86 to 135 ms now.
+2. *Freezes that ran into each other.* After a freeze ENet takes the length of the freeze for the round trip and waits 8 to 20 s before it
+   repeats a lost packet, so a guest got the news of the next leg 8 s late and its next freeze came on top. The news is now asked for
+   again: 22 to 383 ms after a leg or a freeze in the last three runs, over a line that throws datagrams away on purpose (`tools/lossy_relay.gd`).
+3. *Pictures thrown away.* After long frames, as when a river is built, ENet lets only a part of the loose packets through, down to none.
+   A guest saw nothing of the first second of a leg. Switched off (`throttle_configure`): the first picture is on screen at tick 2.
+
+Both are in `net_trouble` and in `net_stall_test`, whose four tests all fail on 0.14.0.
+
+**The two timing tests** were honest, the game was not: a hit stop could end in the very frame it started in when that frame was long, and
+"the same river from its start" met number 3 above (2 of 10 runs in a window). No limit was changed.
+
+**Water.** The wake was three white strips laid on the river and a splash a white cut-out. Now everything that boat, oars and falling things
+do is painted into the surface itself (`WaterMarks`, see `architecture.md`): bow waves, rings, whirls that turn behind an oar, milky water
+with foam that tears into lace. A splash is a thin skin of water with torn fingers and many small drops. The same in High, Low and
+Compatibility.
+
+**Alone** (rules in `gdd.md`). Bots, four voyages per style, seconds on the water for four legs, 0.14.0 / 0.15.0:
+
+| River | Normal | Together | Chaos | Mash | Most of the time crawling | Longest crawl |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mellow Creek | 538 / 532 | 498 / 496 | 661 / 662 | 549 / 578 | 5.9 / 1.3 % | 10.6 / 5.8 s |
+| Murmur Marsh | 698 / 695 | 643 / 650 | 891 / 831 | 758 / 767 | 11.6 / 1.9 % | 14.8 / 5.9 s |
+| Gravel Gorge | 590 / 599 | 529 / 565 | 697 / 710 | 612 / 621 | 7.0 / 0.9 % | 16.0 / 5.3 s |
+| Thunder Falls | 532 / 532 | 498 / 492 | 543 / 560 | 464 / 516 | 6.5 / 0.9 % | 14.5 / 3.6 s |
+| Icebell Inlet | 549 / 473 | 495 / 428 | 640 / 581 | 583 / 538 | 15.6 / 1.7 % | 17.4 / 6.4 s |
+| Corkscrew Run | 560 / 528 | 506 / 495 | 678 / 646 | 595 / 572 | 5.0 / 0.4 % | 16.9 / 3.2 s |
+
+A crawl is less than 1.5 m/s down the river over five seconds. The gain is in the standing still, not in the total: only the ice is
+clearly faster, and some rivers take a little longer because fewer boats sink on the way. With four players all 24 rows of
+the same table are identical to 0.14.0.
+
+**The guests' boat stays unpredicted**, with the measurement in `architecture.md`: before the captain's answer is there, the own stroke
+has moved the boat by 1 cm.
+
+**When the captain is gone** every guest has the voyage, now also on the first leg and for somebody who came late. "Take the helm" in the
+menu hosts it at that leg with one press. A handover without the menu is designed under "Next", not built.
+
+Bench, 0.14.0 / 0.15.0 by turns, uncapped at 1920x1080, 600 frames each, three rounds, the median of the rounds and then the mean of the
+rivers, in ms. Godot was held on 8 of 16 threads at a low priority and other work ran beside it (CPU 9 to 76 percent, graphics card 0 to 60
+percent), so a difference below half a millisecond says nothing.
+
+| | Mean frame | p95 | Worst frame | Draw calls |
+| --- | --- | --- | --- | --- |
+| High, six rivers | 5.4 / 5.2 | 7.0 / 6.9 | 9.4 / 11.7 | 427 / 424 |
+| Low, rivers 0, 3 and 5 | 4.6 / 4.0 | 6.2 / 5.9 | 8.8 / 8.6 | 359 / 357 |
+| Compatibility, rivers 0, 3 and 4 | 5.7 / 5.6 | 6.9 / 7.4 | 15.0 / 10.8 | 520 / 515 |
+
+The higher worst frame in High is Gravel Gorge alone (21 to 23 ms in two of three rounds). Four more rounds there did not show it again: mean 3.8 / 4.3,
+p95 4.4 / 6.0, worst 7.6 / 10.3 at most. The wake was made stronger after this table; measured again on a quieter PC (High on rivers 0, 2 and 4 three times,
+Low on 0 and 3 and Compatibility on 0 and 4 twice) the mean is 6.7 / 5.0, 2.6 / 2.5 and 4.7 / 4.6 ms: no slower in any of them.
+
+Four players at real speed over a bad line (120 ms, 20 ms jitter, 2 percent loss), all six rivers with all four legs: won, all machines agree,
+no frame of the captain over 250 ms. The boats were at worst 1.63, 0.94, 0.94, 1.33, 2.26 and 0.98 m apart of the 2.40 m allowed. The 2.26 m on
+Icebell Inlet are one moment of a very fast boat with a normal delay, there is not much room left there.
+
+Still open from the ten worst things of 0.14.0: the dock is a pause (8), lawns near the water are plain (9), many sounds at once (10).
 
 ## Done in the fifth look round (0.14.0)
 
@@ -883,7 +951,7 @@ From the second round, not repeated for this milestone:
 - Steam: hosting a lobby is checked on app 480. A guest joining through Steam is **not
   verified** (one account), and nobody looked whether the invite overlay really opened.
 - The bad line is simulated on localhost. Nobody has played over a real internet route.
-- The boat itself is not predicted: a guest feels the push of its stroke about a quarter of
+- The boat itself is not predicted (measured, see architecture.md): a guest feels the push of its stroke about a quarter of
   a second after the oar moved at 120 ms round trip.
 - Balance was tuned with bots, not with four shouting humans. The bots' "chaos" is a guess.
 - Sounds are checked by numbers (no clipping, loudness, loop seam), not by a listener. The
