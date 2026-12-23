@@ -161,6 +161,15 @@ VoyageKeeper   saves the solo or crew voyage in the own profile, on every machin
   joined again, everything reliable that was sent meanwhile arrives in order.
 - A guest that heard nothing for 12 s cuts the line itself and dials again, because its own line may be
   broken. The host keeps a silent guest for 30 s; whoever dials with the same identity has the seat at once.
+- **What ENet does behind our back.** It is polled once per frame, so its numbers come from our frames, and
+  three of its habits hurt a crew. After long frames it throws loose packets away on purpose, at worst 31 of 32
+  for seconds (`throttle_configure` turns that off). After a freeze it believes in a round trip of seconds, and one
+  lost datagram then holds up all reliable news for 10 to 20 s: `CrewLines.settle` keeps the news back until 24 pings
+  have put the number right (`NetTransport.is_settled`, `ask`), at most 400 ms. And the system keeps 64 KB for a
+  machine that stands still: 15 s of snapshots filled it and the news that the seat is gone fell out, so a
+  quiet peer gets one loose packet per second.
+- A guest that itself stood still for as long as the host waits (30 s) does not wait for that news: it dials again
+  at once (`LinkWatch.given_up_msec`).
 - A connection that is lost while ENet is polled is only noted (`CrewLines.lose`) and worked off after
   the poll. Before, the news about the first of three lost guests was sent to the other two.
 - `NetSession` never blames a guest for the own gap: after a frame over 1.5 s all silences start again.

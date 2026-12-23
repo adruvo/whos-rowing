@@ -8,6 +8,14 @@ extends RefCounted
 ## Nothing was heard of a peer for a while, or it is heard again. The connection holds.
 signal quiet_changed(peer_id: int, is_quiet: bool)
 
+## Somebody who is quiet gets one loose packet in this time. The system keeps 64 KB for a machine
+## that stands still and throws the rest away: snapshots filled that in 15 s, and what came after
+## them, like the news that the seat is lost, never arrived.
+const QUIET_EVERY_MSEC: int = 1000
+## News waits so long at most for a line that has to settle (see NetTransport.is_settled).
+const SETTLE_MSEC: int = 400
+const ASK_EVERY_MSEC: int = 80
+
 ## Round trips and silences.
 var watch: LinkWatch = LinkWatch.new()
 ## Simulated bad connection, for tests and tools. Null in real games.
@@ -20,6 +28,13 @@ var _open: Dictionary[int, bool] = {}
 ## Peers the transport lost during its poll.
 var _gone: PackedInt32Array = PackedInt32Array()
 var _quiet: Dictionary[int, bool] = {}
+## When a quiet peer got its last loose packet.
+var _last_loose: Dictionary[int, int] = {}
+## Reliable packets that wait for their line to settle, in order.
+var _held: Dictionary[int, Array] = {}
+## Lines that have to settle: until when news waits for them, and when they are asked again.
+var _unsettled: Dictionary[int, int] = {}
+var _ask_at: Dictionary[int, int] = {}
 ## Connections that will be cut, and when.
 var _cut_at: Dictionary[int, int] = {}
 
@@ -31,6 +46,10 @@ func use(peer: MultiplayerPeer) -> void:
 	_open.clear()
 	_gone.clear()
 	_quiet.clear()
+	_last_loose.clear()
+	_held.clear()
+	_unsettled.clear()
+	_ask_at.clear()
 	_cut_at.clear()
 	# What is still on its way belongs to the old connection: an old roster looked like a seat.
 	if conditions != null:
@@ -71,6 +90,10 @@ func take_gone() -> PackedInt32Array:
 func forget(peer_id: int) -> void:
 	_open.erase(peer_id)
 	_quiet.erase(peer_id)
+	_last_loose.erase(peer_id)
+	_held.erase(peer_id)
+	_unsettled.erase(peer_id)
+	_ask_at.erase(peer_id)
 	_cut_at.erase(peer_id)
 	watch.forget(peer_id)
 	if conditions != null:
@@ -78,8 +101,57 @@ func forget(peer_id: int) -> void:
 
 
 func send(target: int, type: NetWire.Message, body: PackedByteArray) -> void:
-	if _open.has(target):
-		bytes_sent += NetWire.put(_peer, target, type, body)
+	if not _open.has(target):
+		return
+	if NetWire.is_loose(type):
+		if _quiet.has(target) and not _is_quiet_turn(target):
+			return
+	elif _unsettled.has(target):
+		var waiting: Array = _held.get_or_add(target, [])
+		waiting.append([type, body])
+		return
+	bytes_sent += NetWire.put(_peer, target, type, body)
+
+
+func _is_quiet_turn(target: int) -> bool:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_loose.get(target, -QUIET_EVERY_MSEC) < QUIET_EVERY_MSEC:
+		return false
+	_last_loose[target] = now
+	return true
+
+
+## Call right after the poll. Looks after lines on which somebody stood still: news waits until a
+## lost packet would be repeated soon.
+func settle(now: int) -> void:
+	for peer_id: int in _open:
+		if NetTransport.is_settled(_peer, peer_id):
+			_unsettled.erase(peer_id)
+			_ask_at.erase(peer_id)
+			_send_held(peer_id)
+			continue
+		if not _unsettled.has(peer_id):
+			_unsettled[peer_id] = now + SETTLE_MSEC
+		if now >= _unsettled[peer_id]:
+			_send_held(peer_id)
+		elif now >= _ask_at.get(peer_id, 0):
+			_ask_at[peer_id] = now + ASK_EVERY_MSEC
+			NetTransport.ask(_peer, peer_id)
+
+
+## The goodbye does not wait.
+func hurry() -> void:
+	for peer_id: int in _held.keys():
+		_send_held(peer_id)
+
+
+func _send_held(peer_id: int) -> void:
+	var waiting: Array = _held.get(peer_id, [])
+	_held.erase(peer_id)
+	for packet: Array in waiting:
+		var type: NetWire.Message = packet[0]
+		var body: PackedByteArray = packet[1]
+		bytes_sent += NetWire.put(_peer, peer_id, type, body)
 
 
 ## Everything that arrived, as {"from": int, "bytes": PackedByteArray}, in order.

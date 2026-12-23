@@ -72,7 +72,7 @@ jobs:
       - name: Crew trouble (crash and way back, late join, cut line, old version, kick)
         run: sh tools/net_trouble.sh 120 20 2 "" "" trouble
 
-      - name: Frozen machines (captain and guests stand still for 6 to 34 seconds, nobody is lost)
+      - name: Frozen machines (captain and guests stand still for 6 to 34 seconds on a line that loses the news, nobody is lost)
         run: sh tools/net_trouble.sh 120 20 2 "" "" stalls
 
       - name: Coverage report (every non-view class has a test)

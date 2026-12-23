@@ -100,6 +100,7 @@ func host(transport: NetTransport, player_name: String, hat: int) -> Error:
 	role = Role.HOST
 	_lines.use(_peer)
 	_lines.watch.lost_msec = LinkWatch.HOST_LOST_MSEC
+	_lines.watch.given_up_msec = 0
 	my_slot = 0
 	_crew.open(_own_id(), player_name, hat)
 	roster = _crew.public_list()
@@ -117,6 +118,7 @@ func join(transport: NetTransport, player_name: String, hat: int) -> Error:
 		return ERR_CANT_CONNECT
 	role = Role.CLIENT
 	_lines.watch.lost_msec = LinkWatch.GUEST_LOST_MSEC
+	_lines.watch.given_up_msec = LinkWatch.HOST_LOST_MSEC
 	return OK
 
 
@@ -210,6 +212,7 @@ func poll() -> void:
 			_on_guest_gone(lost)
 	elif not _poll_link(now):
 		return
+	_lines.settle(now)
 	_read_packets(now)
 	if not _pending_fail.is_empty():
 		_fail(_pending_fail)
@@ -267,6 +270,7 @@ func close() -> void:
 				_lines.send(guest, NetWire.Message.BYE, NetWire.bye("NET_HOST_LEFT"))
 		elif _said_hello:
 			_lines.send(HOST_PEER, NetWire.Message.BYE, PackedByteArray())
+		_lines.hurry()
 		_peer.peer_connected.disconnect(_on_peer_connected)
 		_peer.peer_disconnected.disconnect(_on_peer_disconnected)
 		NetTransport.see_off(_peer, _crew.guests().size())

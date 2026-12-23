@@ -17,6 +17,9 @@ const OWN_GAP_MSEC: int = 1500
 
 ## How long a silence means that the connection is lost.
 var lost_msec: int = GUEST_LOST_MSEC
+## When this process itself stood still for so long, the other side has given it up meanwhile: the
+## connection is lost, without waiting for anything. 0 = never.
+var given_up_msec: int = 0
 
 var _heard: Dictionary[int, int] = {}
 var _round_trip: Dictionary[int, float] = {}
@@ -78,9 +81,11 @@ func quiet(now: int) -> PackedInt32Array:
 ## Call every frame. Returns the peers that are lost.
 func step(now: int) -> PackedInt32Array:
 	var lost: PackedInt32Array = PackedInt32Array()
-	if _last_step >= 0 and now - _last_step > OWN_GAP_MSEC:
+	var own_gap: int = now - _last_step if _last_step >= 0 else 0
+	if own_gap > OWN_GAP_MSEC:
+		var is_given_up: bool = given_up_msec > 0 and own_gap >= given_up_msec
 		for peer: int in _heard:
-			_heard[peer] = now
+			_heard[peer] = now - lost_msec - 1 if is_given_up else now
 	_last_step = now
 	for peer: int in _heard:
 		if now - _heard[peer] > lost_msec:

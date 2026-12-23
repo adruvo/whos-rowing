@@ -295,6 +295,12 @@ four short legs in which machines really stand still (`OS.delay_msec`), as they 
 | river | one guest | 34 s |
 | the frame in which a leg changes | one guest | the line is cut |
 
+The guests are not connected to the host but to `tools/lossy_relay.gd`, which loses 1 % of all datagrams and,
+on purpose, the first big one after every freeze of the host: the news of the next leg. ENet itself has to
+repeat them (the bad line of the game's own options only holds back what has already arrived). A run in which
+no news was lost counts as failed, it would prove nothing. `test/unit/net_stall_test.gd` has the same
+causes one by one in 15 seconds.
+
 Everybody must be in the right seat and in step with the host within 6 s of the end of a stall, see the
 win, and know the same coins, hull, parts and crates at the end of every leg as the host. Only the 16 s,
 the 34 s and the cut may cost a connection, and the host may not send anything to a peer that is gone.
@@ -322,6 +328,13 @@ happens, for four kinds of crews:
 
 ```
 godot --headless --path . -s res://tools/pace_probe.gd -- [runs] [river|all] [players] [legs]
+```
+
+Whether the boat keeps moving: the time of every river, and how much of it the boat makes less than 1.5 m/s
+down the river, at the ice, on land or in open water. For a boat with one person no crawl may last 8 s:
+
+```
+godot --headless --path . -s res://tools/lively_probe.gd -- [runs] [players] [river|all]
 ```
 
 Cargo and hull per leg of one river on one difficulty, to compare a last leg with the legs

@@ -13,6 +13,19 @@ const PATIENT_MAX_MSEC: int = 90000
 const CURT_MIN_MSEC: int = 500
 const CURT_MAX_MSEC: int = 1500
 const ENET_ATTEMPTS: int = 32
+## ENet throws away loose packets on purpose when the answers take longer than before, nearly all of
+## them after a few long frames, and needs seconds to trust the line again: a guest saw no picture
+## in that time. Our snapshots and inputs are small and few, so it must never do that. The numbers:
+## how often it looks (ms), how fast it trusts again (of 32) and how fast it stops trusting.
+const THROTTLE_MSEC: int = 1000
+const THROTTLE_UP: int = 32
+const THROTTLE_DOWN: int = 0
+## ENet repeats a lost packet after the round trip it believes in. The answer to something that was
+## sent to a machine that stood still for 9 s makes it believe in seconds, and one lost datagram
+## then held up everything after it for 10 to 20 s. Above this (ms) the line is asked again.
+const LONGEST_REPEAT_MSEC: float = 1000.0
+## So many short questions fit into one datagram, and as many answers bring the round trip back.
+const QUESTIONS: int = 24
 
 
 ## Opens a peer that accepts players. Returns null when it cannot.
@@ -55,11 +68,12 @@ func is_welcome(_identity: String) -> bool:
 	return true
 
 
-## Makes a fresh connection survive a machine that stands still.
+## Makes a fresh connection survive a machine that stands still, and lose nothing on its own.
 static func be_patient(peer: MultiplayerPeer, peer_id: int) -> void:
 	var line: ENetPacketPeer = _enet_line(peer, peer_id)
 	if line != null:
 		line.set_timeout(ENET_ATTEMPTS, PATIENT_MIN_MSEC, PATIENT_MAX_MSEC)
+		line.throttle_configure(THROTTLE_MSEC, THROTTLE_UP, THROTTLE_DOWN)
 
 
 ## Ends a connection. A dead one must not hold its place at the host for a minute.
@@ -68,6 +82,23 @@ static func let_go(peer: MultiplayerPeer, peer_id: int) -> void:
 	if line != null:
 		line.set_timeout(ENET_ATTEMPTS, CURT_MIN_MSEC, CURT_MAX_MSEC)
 	peer.disconnect_peer(peer_id)
+
+
+## True when a lost packet would be repeated soon.
+static func is_settled(peer: MultiplayerPeer, peer_id: int) -> bool:
+	var line: ENetPacketPeer = _enet_line(peer, peer_id)
+	if line == null:
+		return true
+	var repeat: float = line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	repeat += 4.0 * line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)
+	return repeat <= LONGEST_REPEAT_MSEC
+
+
+## Asks the other side so often at once that the round trip is right again one round trip later.
+static func ask(peer: MultiplayerPeer, peer_id: int) -> void:
+	var line: ENetPacketPeer = _enet_line(peer, peer_id)
+	for question: int in QUESTIONS if line != null else 0:
+		line.ping()
 
 
 static func _enet_line(peer: MultiplayerPeer, peer_id: int) -> ENetPacketPeer:

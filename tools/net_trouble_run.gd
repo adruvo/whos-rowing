@@ -8,6 +8,8 @@ extends SceneTree
 ## Arguments: round trip ms, jitter ms, loss percent, port, river (from 0), "trouble" or "stalls"
 ## for one act only.
 
+const LossyRelay: GDScript = preload("res://tools/lossy_relay.gd")
+
 const ROLE_SECONDS: float = 170.0
 const STALLS_SECONDS: float = 480.0
 const CREW: PackedStringArray = ["host", "guest1", "guest2", "guest3"]
@@ -50,14 +52,25 @@ func _direct(only: String) -> void:
 	quit(1 if not _problems.is_empty() else 0)
 
 
+## The guests reach the host through a relay that really loses datagrams, above all the news that
+## follows a freeze of the captain.
 func _direct_stalls() -> void:
+	var port: int = _number_of("--port")
+	var relay: LossyRelay = LossyRelay.new(port + 1, port, 0.01)
+	relay.loses_news = true
+	process_frame.connect(relay.step)
 	for role: String in CREW:
-		_start(role)
+		_start(role, port if role == "host" else port + 1)
 	for role: String in CREW:
 		await _gone(role, STALLS_SECONDS)
 		if not _log(role).contains("AUTOPLAY OK (%s)" % role):
 			_problems.append("%s failed, see out/stalls_%s.log" % [role, role])
+	process_frame.disconnect(relay.step)
+	relay.close()
 	_clean_up(["STALLS ", "END ", "NET ", "FAIL"])
+	print("STALLS line: %d datagrams lost, %d with news" % [relay.lost, relay.lost_news])
+	if relay.lost_news == 0:
+		_problems.append("no news was lost, so nothing was proven about it")
 	var truth: PackedStringArray = _ends("host")
 	for role: String in LINES_LOST:
 		var lost: int = _log(role).count("lost the line")
@@ -121,14 +134,20 @@ func _log_path(role: String) -> String:
 	return ProjectSettings.globalize_path("res://out/%s_%s.log" % [_act, role])
 
 
-func _start(role: String) -> void:
+func _number_of(option: String) -> int:
+	return DevTools.argument(_options, option).to_int()
+
+
+## port: another one than the options say, 0 for that one.
+func _start(role: String, port: int = 0) -> void:
 	if FileAccess.file_exists(_log_path(role)):
 		DirAccess.remove_absolute(_log_path(role))
 	var line: PackedStringArray = ["--headless", "--path", ProjectSettings.globalize_path("res://")]
 	line.append_array(["--log-file", _log_path(role), "--", "--%s=%s" % [_act, role], "--speed=1"])
 	if _act == "stalls":
 		line.append("--out=_stalls")
-	line.append_array(_options)
+	for option: String in _options:
+		line.append("--port=%d" % port if port > 0 and option.begins_with("--port=") else option)
 	_pids[role] = OS.create_process(OS.get_executable_path(), line)
 
 
