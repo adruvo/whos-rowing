@@ -182,7 +182,7 @@ func _host() -> void:
 	await _wait(1.5)
 	await _shot("end")
 	var seconds: float = float(Time.get_ticks_msec() - started) / 1000.0
-	var bytes: Vector2i = game.net_bytes()
+	var bytes: Vector2i = GameSession.net.traffic()
 	print(
 		(
 			"NET host: river %d leg %d/%d won=%s coins=%d earned=%d sent=%d B received=%d B in %.1f s"
@@ -306,7 +306,7 @@ func _client() -> void:
 			shots[key] = true
 			await _wait(0.6)
 			await _shot(key)
-	var bytes: Vector2i = game.net_bytes()
+	var bytes: Vector2i = GameSession.net.traffic()
 	print(
 		(
 			"NET %s: won=%s coins=%d sent=%d B received=%d B"

@@ -102,6 +102,45 @@ func test_a_guest_sees_the_boat_sink_when_every_loose_packet_is_lost() -> void:
 	assert_bool(_guest_game.state.get("won", true) == false).is_true()
 
 
+## A guest whose machine stands still: a duck rows, the others read why, and it is over as soon
+## as something is heard again. A captain who stands still: a calm notice, no way back needed.
+func test_a_silence_is_told_and_a_duck_rows_meanwhile() -> void:
+	await _sail()
+	_host.seat_quiet.emit(1)
+	assert_bool(_host_game.voyage.leg.is_duck_at(1)).is_true()
+	assert_int(_host_game.voyage.away[1]).is_equal(1)
+	assert_str(SceneRouter.toast_text()).contains("No word from Guest")
+	_host.seat_heard.emit(1)
+	assert_bool(_host_game.voyage.leg.is_duck_at(1)).is_false()
+	assert_str(SceneRouter.toast_text()).contains("Guest is back")
+	var curtain: LoadCurtain = _guest_game.curtain
+	_guest.seat_quiet.emit(0)
+	assert_str(curtain.notice()).contains("No word from the captain")
+	_guest.seat_heard.emit(0)
+	assert_str(curtain.notice()).is_empty()
+
+
+## The captain's machine stands still right at the start: the guest saw the boat from inside.
+func test_a_guest_without_a_picture_waits_behind_the_curtain() -> void:
+	var curtain: LoadCurtain = auto_free(LoadCurtain.new())
+	add_child(curtain)
+	curtain.follow(false, true, 0.6)
+	assert_bool(curtain.is_down()).is_true()
+	assert_str(curtain.notice()).is_empty()
+	curtain.follow(false, true, 0.6)
+	assert_str(curtain.notice()).contains("Waiting for the captain")
+	curtain.set_notice("No word")
+	assert_str(curtain.notice()).is_equal("No word")
+	curtain.set_notice("")
+	curtain.follow(false, false, 2.0)
+	assert_str(curtain.notice()).is_empty()
+	assert_bool(curtain.is_down()).is_false()
+	var view: GuestView = GuestView.new()
+	assert_bool(view.is_blind()).is_true()
+	view.begin_leg(0, 1, RiverGen.generate(0, 0, 1), false)
+	assert_bool(view.is_blind()).is_true()
+
+
 func test_the_same_river_from_its_start_moves_again_for_a_guest() -> void:
 	await _sail()
 	await _until(func() -> bool: return _guest_game.snapshot().tick > 40)

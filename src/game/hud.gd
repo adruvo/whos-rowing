@@ -20,7 +20,6 @@ var _water_panel: PanelContainer
 var _contract: Label
 var _contract_state: int = -1
 var _contract_shown: String = ""
-var _notice: Label
 var _sync: MeterBar
 var _streak: Label
 var _ring: OarRing
@@ -72,11 +71,6 @@ func _ready() -> void:
 	_banner = _label("BigLabel", "")
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_plate.add_child(_banner)
-	_notice = _label("BigLabel", "")
-	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_notice)
 	for index: int in PopBoard.MAX_SHOWN + 1:
 		var pop: Label = _label("PopLabel", "")
 		pop.visible = false
@@ -163,12 +157,6 @@ func _show_contract(now: int) -> void:
 		{"name": tr(ContractDefs.name_key(contract))}
 	)
 	_contract.theme_type_variation = &"DimLabel" if failed else &"AccentLabel"
-
-
-## Big line in the middle of the picture, for things that stop the game. "" hides it.
-func set_notice(text: String) -> void:
-	_notice.text = text
-	_notice.visible = not text.is_empty()
 
 
 ## Shows input hints. id names the set so the bar is only rebuilt when it changes.

@@ -9,6 +9,8 @@ var predictor: GuestPredictor = GuestPredictor.new()
 var newest: LegSnapshot = LegSnapshot.new()
 
 var _leg: int = -1
+## The leg of the last picture that was on screen.
+var _seen_leg: int = -2
 var _seen_seq: int = 0
 var _waiting: Array[LegSnapshot] = []
 
@@ -36,12 +38,18 @@ func receive(bytes: PackedByteArray) -> bool:
 	return true
 
 
+## Whether no picture of this leg was ever on screen. After a lost line the last one stays.
+func is_blind() -> bool:
+	return _seen_leg != _leg
+
+
 ## Moves the playback by a frame and fills shown. alpha is the share of the next input
 ## tick that has passed. Returns false before the first snapshot.
 func show(shown: LegSnapshot, delta: float, alpha: float) -> bool:
 	buffer.advance(delta)
 	if not buffer.sample(shown):
 		return false
+	_seen_leg = _leg
 	predictor.apply(shown, alpha, delta)
 	return true
 

@@ -138,12 +138,15 @@ The voyage state also counts the starts, so a guest knows the same leg rowed aga
 ```
 CrewRoster     host: who sits where. A seat belongs to an identity, a peer id only fills it.
                Says why somebody may not come in (kicked, closed, not invited).
-LinkWatch      both: pings, round trip, silence. 7 s without a packet = line lost.
+LinkWatch      both: pings, round trip, silence. 3 s = quiet, 12 s (guest) or 30 s (host) = lost.
+CrewLines      both: the open connections. The only place that reads and sends; a peer that is
+               gone is taken out before anybody else hears of it, so nothing is sent to it.
 NetSession     HELLO with protocol, identity and name -> seat -> ROSTER. A guest that loses
                the line retries every 1.5 s with the same identity.
 CrewInputs     host: one InputQueue per guest that is here, reset when somebody comes back.
 VoyageState    the voyage dictionary with type checked getters, bytes from the net are untrusted.
                Ready after the end of a voyage is a vote for another one.
+CrewNews       what the players read about it: the calm notice, who is quiet, gone or back.
 VoyageKeeper   saves the solo or crew voyage in the own profile, on every machine.
 ```
 
@@ -151,6 +154,16 @@ VoyageKeeper   saves the solo or crew voyage in the own profile, on every machin
   another number is told the host's version and leaves.
 - Over ENet the identity is a random token from the save, over Steam the Steam id that the
   lobby knows. The token is a seat number between friends, not a password.
+- **A machine that stands still is not a lost one.** ENet gives up after 5 s without an answer, so
+  one long frame of the captain used to throw everybody out. `NetTransport.be_patient` gives every
+  ENet connection 60 s. After 3 s of silence the seat is *quiet*: a duck rows, nobody waits for it in
+  the boatyard, a guest reads that its seat is safe, and the first packet ends all that. Nothing is
+  joined again, everything reliable that was sent meanwhile arrives in order.
+- A guest that heard nothing for 12 s cuts the line itself and dials again, because its own line may be
+  broken. The host keeps a silent guest for 30 s; whoever dials with the same identity has the seat at once.
+- A connection that is lost while ENet is polled is only noted (`CrewLines.lose`) and worked off after
+  the poll. Before, the news about the first of three lost guests was sent to the other two.
+- `NetSession` never blames a guest for the own gap: after a frame over 1.5 s all silences start again.
 - A seat of a lost guest is kept for 90 seconds, then a new player may take it. A voyage
   in progress never shrinks: `LegSim` marks the member as away and a duck rows.
 - A leaving host waits up to 250 ms for its guests to read the goodbye

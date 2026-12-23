@@ -17,6 +17,8 @@ var _rng: SimRng
 var _held: Array[Dictionary] = []
 var _last_reliable: float = 0.0
 var _count: int = 0
+## When the last packets were read, to guess when the ones read now came in.
+var _read_msec: float = 0.0
 
 
 func _init(
@@ -41,6 +43,29 @@ func hold(from: int, bytes: PackedByteArray, reliable: bool, now_msec: float) ->
 		_last_reliable = due
 	_held.append({"due": due, "from": from, "bytes": bytes, "order": _count})
 	_count += 1
+
+
+## Holds everything one look at the connection brought in. A process that stood still reads the
+## packets of all that time at once, though they came in evenly: their delay began back then.
+func hold_all(packets: Array[Dictionary], now_msec: float) -> void:
+	var since: float = _read_msec if _read_msec > 0.0 else now_msec
+	for index: int in packets.size():
+		var from: int = packets[index]["from"]
+		var bytes: PackedByteArray = packets[index]["bytes"]
+		var share: float = float(index + 1) / float(packets.size())
+		hold(from, bytes, not NetWire.is_loose(bytes[0]), lerpf(since, now_msec, share))
+	_read_msec = now_msec
+
+
+## Everything that is still held is lost: the connection ended.
+func clear() -> void:
+	_held.clear()
+	_last_reliable = 0.0
+
+
+## The same for one of several connections.
+func forget(from: int) -> void:
+	_held = _held.filter(func(packet: Dictionary) -> bool: return packet["from"] != from)
 
 
 ## Packets whose time has come, as {"from": int, "bytes": PackedByteArray}, oldest first.

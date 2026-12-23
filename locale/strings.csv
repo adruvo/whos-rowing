@@ -229,6 +229,7 @@ HINT_FOG_OTHER,{name} sees the way. Listen!,Cestu vidí {name}. Počúvaj!
 HINT_FOG_DUCK,"The duck sees. It quacks, you row.","Vidí kačka. Kváka, ty vesluj."
 HUD_WATER,Water in the boat,Voda v člne
 NET_REJOINING,Connection lost. Getting you back aboard...,Spojenie vypadlo. Vraciame ťa na palubu...
+NET_HOST_QUIET,No word from the captain. Your seat is safe...,Kapitán sa neozýva. Miesto máš isté...
 NET_REJOINED,You are back at your oar.,Si späť pri svojom vesle.
 NET_KICKED,The captain put you ashore.,Kapitán ťa vysadil na breh.
 NET_VERSION,"Different game versions: the captain has {theirs}, you have {yours}. Copy the same version to both computers.","Máte rôzne verzie hry: kapitán {theirs}, ty {yours}. Na oboch počítačoch musí byť rovnaká."
@@ -237,6 +238,7 @@ NET_NOT_ACCEPTING,The captain takes nobody new right now. Ask them to open the c
 NET_NOT_INVITED,Only the captain's Steam friends can join. Add each other first.,Pridať sa môžu len priatelia kapitána na Steame. Najprv sa tam pridajte.
 NET_PLAYER_JOINED,{name} came aboard.,{name} prichádza na palubu.
 NET_PLAYER_BACK,{name} is back.,{name} je späť.
+NET_PLAYER_QUIET,No word from {name}. A duck rows until they are back.,"{name} sa neozýva. Zatiaľ vesluje kačka."
 NET_PLAYER_LOST,{name} dropped out. A duck rows until they are back.,"{name} vypadol. Kým sa vráti, vesluje kačka."
 LOBBY_ACCESS,Who can join,Kto sa môže pridať
 LOBBY_ACCESS_FRIENDS,My friends,Moji kamaráti

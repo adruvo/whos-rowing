@@ -100,20 +100,25 @@ func test_packets_round_trip_and_broken_ones_are_refused() -> void:
 
 func test_a_silent_connection_is_noticed_but_not_our_own_hiccup() -> void:
 	var watch: LinkWatch = LinkWatch.new()
+	watch.lost_msec = 12000
 	watch.start(5, 0)
 	assert_bool(watch.is_ping_due(0)).is_true()
 	assert_bool(watch.is_ping_due(500)).is_false()
 	var lost: PackedInt32Array = PackedInt32Array()
-	for now: int in range(0, 6900, 100):
+	for now: int in range(0, 11900, 100):
+		lost.append_array(watch.step(now))
+		var silent: bool = now > LinkWatch.QUIET_MSEC
+		assert_array(Array(watch.quiet(now))).is_equal([5] if silent else [])
+	assert_array(Array(lost)).is_empty()
+	watch.hear(5, 11900)
+	assert_array(Array(watch.quiet(11900))).is_empty()
+	for now: int in range(11900, 23800, 100):
 		lost.append_array(watch.step(now))
 	assert_array(Array(lost)).is_empty()
-	watch.hear(5, 6900)
-	for now: int in range(6900, 13800, 100):
-		lost.append_array(watch.step(now))
-	assert_array(Array(lost)).is_empty()
-	assert_array(Array(watch.step(14000))).is_equal([5])
+	assert_array(Array(watch.step(24000))).is_equal([5])
 	# This process was frozen for 20 seconds: nobody is blamed for that.
-	assert_array(Array(watch.step(34000))).is_empty()
+	assert_array(Array(watch.step(44000))).is_empty()
+	assert_array(Array(watch.quiet(44000))).is_empty()
 	watch.pong(5, 100)
 	watch.pong(5, -3)
 	watch.pong(5, 200)

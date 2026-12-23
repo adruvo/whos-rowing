@@ -18,6 +18,7 @@ var seats: Array[Dictionary] = []
 var sailing: bool = false
 
 var _banned: PackedStringArray = PackedStringArray()
+var _last_call: Dictionary[int, int] = {}
 
 
 ## The roster as it came from the host: only entries that are dictionaries, no more than seats.
@@ -33,10 +34,19 @@ static func read_list(body: PackedByteArray) -> Array[Dictionary]:
 	return list
 
 
+## The seat of a connection in such a list, -1 for a list from before it had one.
+static func seat_in(list: Array[Dictionary], peer: int) -> int:
+	for slot: int in list.size():
+		if list[slot].get("peer", 0) == peer:
+			return slot
+	return -1
+
+
 func clear() -> void:
 	seats = []
 	sailing = false
 	_banned = PackedStringArray()
+	_last_call.clear()
 
 
 func open(id: String, player_name: String, hat: int) -> void:
@@ -58,12 +68,26 @@ func slot_of_id(id: String) -> int:
 	return -1
 
 
+## The connection a known player has now, 0 for nobody, a stranger and somebody who is away.
+func peer_of_id(id: String) -> int:
+	var slot: int = slot_of_id(id)
+	return seats[slot]["peer"] if slot > 0 else 0
+
+
 func is_banned(id: String) -> bool:
 	return _banned.has(id)
 
 
 func is_away(slot: int) -> bool:
 	return slot >= 0 and slot < seats.size() and seats[slot]["peer"] == 0
+
+
+## Nobody can flood the crew with calls.
+func may_call(slot: int, now_msec: int) -> bool:
+	if now_msec - _last_call.get(slot, -10000) < CallDefs.COOLDOWN_MSEC / 2:
+		return false
+	_last_call[slot] = now_msec
+	return true
 
 
 ## Connection ids of the guests who are here.

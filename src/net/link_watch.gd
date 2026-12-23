@@ -1,13 +1,22 @@
 class_name LinkWatch
 extends RefCounted
 ## Knows how good the connection to each peer is: when it was last heard and how long a
-## round trip takes. A connection that is silent for too long counts as lost, well before
-## the transport itself gives up.
+## round trip takes. A silent connection is first only quiet (the other machine stands still, a
+## duck may row meanwhile) and comes back by itself. After a long silence it counts as lost, still
+## well before the transport itself gives up.
 
 const PING_EVERY_MSEC: int = 1000
-const SILENCE_MSEC: int = 7000
+## Nothing heard for this long: tell the players.
+const QUIET_MSEC: int = 3000
+## A guest looks for a new way to the host after this silence: its own line may be broken.
+const GUEST_LOST_MSEC: int = 12000
+## The host keeps a silent guest longer. Whoever finds another way back has the seat at once.
+const HOST_LOST_MSEC: int = 30000
 ## When this process itself was stuck for longer than this, the silence was our own.
 const OWN_GAP_MSEC: int = 1500
+
+## How long a silence means that the connection is lost.
+var lost_msec: int = GUEST_LOST_MSEC
 
 var _heard: Dictionary[int, int] = {}
 var _round_trip: Dictionary[int, float] = {}
@@ -57,7 +66,16 @@ func is_ping_due(now: int) -> bool:
 	return true
 
 
-## Call every frame. Returns the peers that went silent.
+## The peers nothing was heard of for a while.
+func quiet(now: int) -> PackedInt32Array:
+	var silent: PackedInt32Array = PackedInt32Array()
+	for peer: int in _heard:
+		if now - _heard[peer] > QUIET_MSEC:
+			silent.append(peer)
+	return silent
+
+
+## Call every frame. Returns the peers that are lost.
 func step(now: int) -> PackedInt32Array:
 	var lost: PackedInt32Array = PackedInt32Array()
 	if _last_step >= 0 and now - _last_step > OWN_GAP_MSEC:
@@ -65,6 +83,6 @@ func step(now: int) -> PackedInt32Array:
 			_heard[peer] = now
 	_last_step = now
 	for peer: int in _heard:
-		if now - _heard[peer] > SILENCE_MSEC:
+		if now - _heard[peer] > lost_msec:
 			lost.append(peer)
 	return lost

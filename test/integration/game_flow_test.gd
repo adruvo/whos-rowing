@@ -85,7 +85,6 @@ func test_solo_game_starts_at_the_dock_with_hints_and_a_countdown() -> void:
 	assert_object(game.current_panel()).is_null()
 	assert_int(game.world.crate_count()).is_equal(5)
 	assert_object(game.river()).is_not_null()
-	assert_int(game.net_bytes().x).is_equal(0)
 
 
 func test_a_new_river_is_built_behind_a_curtain_before_anybody_rows() -> void:
@@ -344,8 +343,8 @@ func test_host_and_guest_scenes_show_the_same_voyage() -> void:
 	# The guest pressed "sit" and the host's sim seated them.
 	assert_int(host_game.voyage.leg.crew.members[1].state).is_equal(CrewMember.State.SEATED)
 	assert_int(theirs.player_state[1]).is_equal(CrewMember.State.SEATED)
-	assert_int(guest_game.net_bytes().y).is_greater(500)
-	assert_int(host_game.net_bytes().x).is_greater(500)
+	assert_int(guest.traffic().y).is_greater(500)
+	assert_int(host.traffic().x).is_greater(500)
 	# The result needs both players: the guest's command travels to the host.
 	host_game.voyage.phase = VoyageSim.Phase.RESULT
 	host_game.publish()

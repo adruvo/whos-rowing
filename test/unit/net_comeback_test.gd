@@ -79,6 +79,132 @@ func test_a_dropped_guest_gets_the_same_seat_back() -> void:
 	assert_bool(await _until(func() -> bool: return not states.is_empty())).is_true()
 
 
+## Polls only some of the crew for real seconds: the machines of the others stand still.
+func _only(awake: Array[NetSession], seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		for session: NetSession in awake:
+			session.poll()
+		await get_tree().process_frame
+
+
+## A crew of three on the river that writes down every trouble with a line.
+func _crew_of_three() -> void:
+	await _crew()
+	_other.join(_transport, "Bob", 2)
+	assert_bool(await _until(func() -> bool: return _other.is_joined())).is_true()
+	_host.set_sailing(true)
+	_host.seat_quiet.connect(func(slot: int) -> void: _log.append("quiet %d" % slot))
+	_host.seat_heard.connect(func(slot: int) -> void: _log.append("heard %d" % slot))
+	_guest.seat_quiet.connect(func(slot: int) -> void: _log.append("captain quiet %d" % slot))
+	_guest.seat_heard.connect(func(slot: int) -> void: _log.append("captain heard %d" % slot))
+	_other.rejoining.connect(func() -> void: _log.append("other rejoining"))
+	await _until(func() -> bool: return false, 20)
+	_log.clear()
+
+
+## ENet gave up after 5 s and the watch after 7: one long frame of the captain in the boatyard
+## threw everybody out.
+func test_a_captain_who_stands_still_loses_nobody() -> void:
+	await _crew_of_three()
+	await _only([_guest, _other], 7.5)
+	assert_array(_log).is_equal(["captain quiet 0"])
+	assert_bool(await _until(func() -> bool: return _log.has("captain heard 0"))).is_true()
+	await _until(func() -> bool: return false, 60)
+	assert_array(_log).is_equal(["captain quiet 0", "captain heard 0"])
+	assert_int(_host.player_count()).is_equal(3)
+
+
+func test_guests_who_stand_still_are_only_quiet() -> void:
+	await _crew_of_three()
+	await _only([_host], 7.5)
+	assert_array(_log).contains_exactly_in_any_order(["quiet 1", "quiet 2"])
+	# What was sent meanwhile arrives, in order.
+	var coins: Array[int] = []
+	_guest.voyage_received.connect(
+		func(state: Dictionary) -> void: coins.append(VoyageState.number(state, "coins"))
+	)
+	for number: int in 3:
+		_host.send_voyage({"coins": number + 1})
+	assert_bool(await _until(func() -> bool: return coins.size() == 3)).is_true()
+	assert_array(coins).is_equal([1, 2, 3])
+	await _until(func() -> bool: return _log.size() == 4)
+	assert_array(_log).contains_exactly_in_any_order(["quiet 1", "quiet 2", "heard 1", "heard 2"])
+
+
+## Two are lost in the same poll: the news about the first one was sent to the second.
+func test_nothing_is_sent_to_guests_that_are_gone() -> void:
+	await _crew_of_three()
+	_guest.rejoin_msec = 0
+	_other.rejoin_msec = 0
+	_cut(_guest)
+	_cut(_other)
+	await _only([_guest, _other], 0.1)
+	var sent: Array[int] = []
+	_host.seat_dropped.connect(func(_slot: int) -> void: sent.append(_host.traffic().x))
+	var before: int = _host.traffic().x
+	assert_bool(await _until(func() -> bool: return sent.size() == 2)).is_true()
+	assert_int(sent[1]).is_equal(before)
+	_host.send_snapshot(PackedByteArray([1, 2, 3]))
+	_host.send_voyage({"coins": 1})
+	assert_int(_host.traffic().x).is_equal(before)
+
+
+## A captain who stands still for longer than a guest waits: the guest dials again and again and
+## is in as soon as the captain is back, once.
+func test_a_guest_that_dialed_a_sleeping_captain_sits_down_once() -> void:
+	await _crew_of_three()
+	_guest.connect_timeout_msec = 700
+	_cut(_guest)
+	await _only([_guest, _other], 4.0)
+	assert_bool(_guest.is_rejoining()).is_true()
+	assert_bool(await _until(func() -> bool: return _log.has("rejoined"))).is_true()
+	await _until(func() -> bool: return false, 60)
+	assert_int(_log.count("rejoined")).is_equal(1)
+	assert_int(_log.count("taken 1")).is_equal(1)
+	assert_int(_host.player_count()).is_equal(3)
+	assert_int(_guest.my_slot).is_equal(1)
+
+
+func test_the_lines_of_a_crew_know_who_is_there() -> void:
+	var lines: CrewLines = CrewLines.new()
+	lines.use(OfflineMultiplayerPeer.new())
+	var told: Array[String] = []
+	lines.quiet_changed.connect(
+		func(peer: int, is_quiet: bool) -> void: told.append("%d %s" % [peer, is_quiet])
+	)
+	lines.watch.lost_msec = LinkWatch.GUEST_LOST_MSEC
+	for peer: int in [5, 6]:
+		lines.open(peer)
+		lines.watch.start(peer, 0)
+	lines.cut_later(6, 5000)
+	var lost: Array[int] = []
+	for now: int in range(0, 13000, 500):
+		if now < 9000:
+			lines.watch.hear(5, now if now < 1000 or now > 6000 else 1000)
+		lost.append_array(Array(lines.step(now)))
+	assert_array(told).is_equal(["6 true", "5 true", "5 false", "5 true"])
+	assert_bool(lines.is_open(6)).is_false()
+	assert_array(lost).is_empty()
+	lines.lose(5)
+	assert_bool(lines.is_open(5)).is_false()
+	assert_array(Array(lines.take_gone())).is_equal([5])
+	assert_array(Array(lines.take_gone())).is_empty()
+	assert_bool(lines.is_quiet(5)).is_false()
+	assert_array(lines.read()).is_empty()
+
+
+func test_a_roster_from_before_a_comeback_is_no_seat() -> void:
+	var crew: CrewRoster = CrewRoster.new()
+	crew.open("h", "H", 0)
+	crew.claim(10, "a", "A", 0, 0)
+	assert_int(crew.peer_of_id("a")).is_equal(10)
+	assert_int(crew.peer_of_id("h")).is_equal(0)
+	assert_int(crew.peer_of_id("nobody")).is_equal(0)
+	assert_int(CrewRoster.seat_in(crew.public_list(), 10)).is_equal(1)
+	assert_int(CrewRoster.seat_in(crew.public_list(), 11)).is_equal(-1)
+
+
 func test_a_guest_gives_up_when_the_host_never_answers_again() -> void:
 	await _crew()
 	_guest.rejoin_msec = 400

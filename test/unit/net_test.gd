@@ -353,9 +353,8 @@ func test_voyage_snapshot_input_and_commands_travel() -> void:
 	assert_float(inputs[0].row).is_equal(1.0)
 	assert_int(inputs[0].grab).is_equal(1)
 	assert_array(commands).is_equal(["1:2:keel", "1:1:"])
-	assert_int(_host.bytes_sent).is_greater(packed.size())
-	assert_int(_guest.bytes_received).is_greater(packed.size())
-	assert_int(_host.packets_sent).is_greater_equal(3)
+	assert_int(_host.traffic().x).is_greater(packed.size())
+	assert_int(_guest.traffic().y).is_greater(packed.size())
 
 
 func test_guest_leaving_frees_the_seat_before_the_voyage_and_keeps_it_after() -> void:

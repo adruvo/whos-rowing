@@ -55,6 +55,7 @@ var _guests: CrewInputs = CrewInputs.new()
 var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
 var _voice: VoiceChat
+var _news: CrewNews
 ## Purchases already told, -1 before the first state.
 var _buys_seen: int = -1
 
@@ -95,13 +96,12 @@ func _ready() -> void:
 		_voice = VoiceChat.new()
 		add_child(_voice)
 		_voice.setup(_net, Platform.backend.voice())
+		_news = CrewNews.new(_net, curtain)
 	if _mode == GameSession.Mode.CLIENT:
 		_guest = GuestView.new()
 		_net.voyage_received.connect(_apply_state)
 		_net.snapshot_received.connect(_on_snapshot)
-		_net.rejoining.connect(_on_rejoining)
 		_net.rejoined.connect(_on_rejoined)
-		hud.set_banner(tr("NET_WAITING_HOST"))
 		if not GameSession.pending_state.is_empty():
 			_apply_state(GameSession.pending_state)
 			GameSession.pending_state = {}
@@ -111,13 +111,16 @@ func _ready() -> void:
 		_net.command_received.connect(_on_remote_command)
 		_net.roster_changed.connect(publish)
 		_net.seat_taken.connect(_on_seat_taken)
-		_net.seat_dropped.connect(_on_seat_dropped)
+		_net.seat_dropped.connect(_on_seat_empty)
+		_net.seat_quiet.connect(_on_seat_empty)
+		_net.seat_heard.connect(_on_seat_taken)
 		_net.set_sailing(true)
 	_start_voyage()
 
 
 func _process(delta: float) -> void:
-	curtain.follow(world.is_loading(), delta)
+	var is_blind: bool = _guest != null and _guest.is_blind()
+	curtain.follow(world.is_loading(), is_blind and _panel_phase <= VoyageSim.Phase.LEG, delta)
 	if _starting:
 		return
 	if _net != null:
@@ -235,11 +238,6 @@ func current_panel() -> GamePanel:
 
 func is_pause_open() -> bool:
 	return _pause_menu != null
-
-
-## Bytes sent and received by the network session, for the bandwidth report.
-func net_bytes() -> Vector2i:
-	return Vector2i(_net.bytes_sent, _net.bytes_received) if _net != null else Vector2i.ZERO
 
 
 func open_pause() -> void:
@@ -422,10 +420,8 @@ func _apply_state(fresh: Dictionary) -> void:
 	_feedback.names = VoyageState.strings(state, "names")
 	calls.my_slot = my_slot()
 	_keeper.update(state)
-	var news: String = GamePanels.purchase_news(state, _buys_seen, my_slot())
-	_buys_seen = state_int("buys")
-	if not news.is_empty():
-		GamePanels.announce(_panel, news, VoyageState.text(state, "bought"))
+	if _news != null:
+		_news.read(state, my_slot())
 	var phase: int = state_int("phase")
 	if phase == VoyageSim.Phase.ENDED:
 		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
@@ -436,6 +432,11 @@ func _apply_state(fresh: Dictionary) -> void:
 		_panel_phase = phase
 	elif _panel != null:
 		_panel.refresh(state)
+	# After the panel: a guest that was late gets the yard and the purchase in one state.
+	var bought: String = GamePanels.purchase_news(state, _buys_seen, my_slot())
+	_buys_seen = state_int("buys")
+	if not bought.is_empty():
+		GamePanels.announce(_panel, bought, VoyageState.text(state, "bought"))
 
 
 func _build_world() -> void:
@@ -473,7 +474,8 @@ func _on_remote_command(slot: int, command: int, argument: String) -> void:
 		command_contract(argument)
 
 
-## Host: somebody sits down, in the old seat or in a new one, also in the middle of a leg.
+## Host: somebody sits down, in the old seat or in a new one, also in the middle of a leg, or is
+## heard again after a silence.
 func _on_seat_taken(slot: int) -> void:
 	if voyage == null:
 		return
@@ -487,21 +489,17 @@ func _on_seat_taken(slot: int) -> void:
 		return
 	CrewInputs.fit(_inputs, voyage.player_count)
 	publish()
-	_tell(slot, "NET_PLAYER_BACK" if back else "NET_PLAYER_JOINED")
 
 
-func _on_seat_dropped(slot: int) -> void:
+## Host: the connection of a guest is gone, or nothing is heard of it: a duck takes the oar and
+## nobody waits for them in the boatyard.
+func _on_seat_empty(slot: int) -> void:
 	_guests.drop(slot, _inputs)
 	if voyage == null:
 		return
 	var old_leg: LegSim = voyage.leg
 	voyage.set_away(slot, true)
 	_after_yard(old_leg)
-	_tell(slot, "NET_PLAYER_LOST")
-
-
-func _tell(slot: int, key: String) -> void:
-	Events.toast_requested.emit(tr(key).format({"name": GameSession.name_of(slot)}))
 
 
 ## The crew may have moved on to the next leg.
@@ -514,13 +512,7 @@ func _after_yard(old_leg: LegSim) -> void:
 	publish()
 
 
-func _on_rejoining() -> void:
-	hud.set_notice(tr("NET_REJOINING"))
-
-
 func _on_rejoined() -> void:
-	hud.set_notice("")
-	Events.toast_requested.emit("NET_REJOINED")
 	if _river != null:
 		_begin_guest_leg()
 

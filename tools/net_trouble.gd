@@ -151,7 +151,7 @@ func _host_kick(_game_scene: Game, net: NetSession) -> void:
 
 func _host_leave(game: Game, _net: NetSession) -> void:
 	_say("still rowing: tick %d, hull %.0f" % [game.voyage.leg.tick, game.voyage.leg.boat.hull])
-	var bytes: Vector2i = game.net_bytes()
+	var bytes: Vector2i = GameSession.net.traffic()
 	_say("sent %d B, received %d B" % [bytes.x, bytes.y])
 	game.leave_to_menu()
 	await _wait(2.0)
