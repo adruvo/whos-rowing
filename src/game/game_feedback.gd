@@ -5,6 +5,8 @@ extends RefCounted
 
 ## A run of this many strokes in sync makes the crew cheer, and every further one again.
 const CHEER_STREAK: int = 5
+## The oars of the others are quieter than the own one.
+const OTHERS_DB: float = -5.0
 const SLIP_KEYS: Array[String] = [
 	"", "POP_SLIP_EARLY", "POP_SLIP_LATE", "POP_SLIP_MISSED", "POP_SLIP_BACK"
 ]
@@ -147,11 +149,19 @@ func _is_worth_saying(what: String) -> bool:
 	return true
 
 
+## The own stroke is heard and felt first, on the very frame the button goes down: a hit in the
+## wood, the blade in the water, the boat that jumps under it. The others stay behind it.
 func _stroke(event: SimEvent) -> void:
-	Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
-	Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
+	var own: bool = event.who == my_slot
+	var forward: bool = event.value > 0.0
+	var low: float = 0.0 if own else OTHERS_DB
+	if own:
+		Audio.play_sfx(&"bite", 0.07)
+		hud.kick_ring()
+	Audio.play_sfx(&"dip" if forward else &"dip_back", 0.14, low)
+	Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16, low)
 	Audio.stroke(event.who % 2)
-	world.stroke(event.who, event.value > 0.0)
+	world.stroke(event.who, forward, own)
 
 
 ## Off the bank again, a duckling that comes along, a duck that loads at the dock.

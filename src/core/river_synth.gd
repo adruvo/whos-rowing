@@ -24,6 +24,7 @@ static func makers() -> Dictionary[StringName, Callable]:
 	return {
 		&"dip": dip.bind(1.0, 0.5, 11),
 		&"dip_back": dip.bind(0.72, 0.46, 12),
+		&"bite": bite.bind(0.62),
 		&"creak_a": creak.bind(1.0, 0.3, 21),
 		&"creak_b": creak.bind(1.3, 0.26, 22),
 		&"thunk": thunk.bind(1.0, 0.34, 0.7),
@@ -95,6 +96,21 @@ static func dip(pitch: float, peak: float, seed_value: int) -> AudioStreamWAV:
 		wash += (rng.randf_range(-1.0, 1.0) - wash) * lerpf(0.34, 0.06, minf(time * 4.0, 1.0))
 		var bloop: float = sin(phase) * exp(-time * 15.0)
 		out[frame] = bloop * 0.75 + wash * 1.7 * minf(time * 60.0, 1.0) * exp(-time * 11.0)
+	return pack(out, peak)
+
+
+## The first moment of a stroke: the shaft knocks into its lock and the blade slaps the water.
+## All of it is over in a tenth of a second, and it starts at full strength.
+static func bite(peak: float) -> AudioStreamWAV:
+	var out: PackedFloat32Array = _silence(0.13)
+	var rng: RandomNumberGenerator = _rng(13)
+	var slap: float = 0.0
+	for frame: int in out.size():
+		var time: float = float(frame) / float(RATE)
+		slap += (rng.randf_range(-1.0, 1.0) - slap) * 0.4
+		var knock: float = sin(TAU * (96.0 + 130.0 * exp(-time * 60.0)) * time) * exp(-time * 34.0)
+		knock += 0.4 * sin(TAU * 412.0 * time) * exp(-time * 70.0)
+		out[frame] = knock + slap * 0.9 * exp(-time * 42.0)
 	return pack(out, peak)
 
 
