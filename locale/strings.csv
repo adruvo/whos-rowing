@@ -580,6 +580,7 @@ POP_FLAP,FLAP FLAP!,TREP TREP!
 POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
 POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
 HINT_FLOE,"Ice! Green: row on. Red: stop, go on the bell.","Ľad! Zelená: veslujte. Červená: stojte, na zvonček ďalej."
+HINT_FLOE_ALONE,"Ice! It gives way to a boat with one rower: just row on.","Ľad! Lodi s jedným veslárom ustúpi: len vesluj ďalej."
 HINT_WHIRL,"Whirlpool! One side back, one side pulls.","Vír! Jedna strana späť, druhá ťahá."
 SETTINGS_FLASHES,Flashes and freezes,Záblesky a zamrznutia
 MENU_CREDITS,Credits,Autori

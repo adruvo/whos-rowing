@@ -34,6 +34,9 @@ static func floe_wait(leg: LegSim) -> bool:
 	var river: River = leg.river
 	if river.floe_gates.is_empty() or leg.phase != LegSim.Phase.RIVER:
 		return false
+	# The ice gives way to somebody alone (BoatSim.FLOE_YIELD): rowing on is quicker than waiting.
+	if leg.is_lone():
+		return false
 	var bow: float = leg.boat.position.y + BoatSpec.HALF_LENGTH
 	var gate: int = river.next_floe_gate(bow + FLOE_COMMIT)
 	if gate >= river.floe_gates.size():

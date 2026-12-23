@@ -295,3 +295,79 @@ func test_a_gull_lands_on_a_head_and_leaves_at_a_knock() -> void:
 		gull.update(crew, false, FRAME)
 	assert_int(gull.state).is_equal(GullGuest.State.AWAY)
 	assert_bool(gull.visible).is_false()
+
+
+## Ticks a crew that rows straight at a shut floe door needs to get behind it.
+func _through_the_ice(players: int) -> int:
+	var river: River = SimFixtures.straight(400.0, 9.5, 1.2)
+	river.floe_gates.append(Vector4(60.0, 0.0, 1.0e9, 0.75))
+	var leg: LegSim = SimFixtures.leg_on_river(river, players)
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(players)
+	SimFixtures.cast_off(leg, inputs)
+	leg.boat.position = Vector2(0.0, 45.0)
+	for tick: int in 60 * LegSim.TICKS_PER_SECOND:
+		for input: PlayerInput in inputs:
+			input.row = 1.0 if tick % 30 < 17 else 0.0
+		leg.step(inputs)
+		if leg.boat.position.y > 66.0:
+			return tick
+	return -1
+
+
+## Nobody is there to call stop to: the ice gives way to somebody alone, a crew has to wait.
+func test_the_ice_gives_way_to_somebody_alone() -> void:
+	assert_int(_through_the_ice(1)).is_between(1, 12 * LegSim.TICKS_PER_SECOND)
+	assert_int(_through_the_ice(2)).is_equal(-1)
+
+
+## The current takes a slow boat along, but only when one person is aboard.
+func test_the_current_helps_only_somebody_alone() -> void:
+	var speeds: PackedFloat32Array = PackedFloat32Array()
+	for players: int in [1, 2]:
+		var leg: LegSim = SimFixtures.leg_on_river(SimFixtures.straight(400.0, 9.5), players)
+		assert_bool(leg.is_lone()).is_equal(players == 1)
+		leg.boat.lone = leg.is_lone()
+		leg.boat.position = Vector2(0.0, 60.0)
+		for tick: int in 150:
+			var none: PackedFloat32Array = PackedFloat32Array()
+			leg.boat.step(leg.river, leg.spec, none, none, 0.0)
+		speeds.append(leg.boat.velocity.y)
+	assert_float(speeds[0]).is_greater(speeds[1] + 0.4)
+
+
+## Alone and with a bad crew of ducks: on every river the boat makes way again within seconds.
+func test_a_boat_with_one_person_never_crawls_for_long() -> void:
+	for river: int in RiverDefs.count():
+		for style: int in [AutoPilot.Style.NORMAL, AutoPilot.Style.MASH]:
+			var voyage: VoyageSim = VoyageSim.new(river, 1, 503)
+			voyage.leg_index = 2
+			voyage.start_leg()
+			var leg: LegSim = voyage.leg
+			var pilot: AutoPilot = AutoPilot.new(0, 503, 0.15)
+			pilot.style = style as AutoPilot.Style
+			var way: PackedFloat32Array = PackedFloat32Array()
+			var crawl: int = 0
+			var longest: int = 0
+			while not leg.is_done():
+				leg.step([pilot.step(leg)])
+				way.append(leg.boat.position.y)
+				var now: int = way.size() - 1
+				var is_slow: bool = now >= 150 and way[now] - way[now - 150] < 7.5
+				is_slow = is_slow and leg.phase == LegSim.Phase.RIVER
+				is_slow = is_slow and leg.river_ticks > 150
+				crawl = crawl + 1 if is_slow else 0
+				longest = maxi(longest, crawl)
+			(
+				assert_int(longest)
+				. override_failure_message("river %d, %d: %d ticks" % [river, style, longest])
+				. is_less(8 * LegSim.TICKS_PER_SECOND)
+			)
+
+
+func test_ice_is_shouldered_aside_in_the_picture() -> void:
+	var hull: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
+	var away: Vector2 = RiverHazards.shouldered(Vector2(9.0, 0.0), 1.6, hull)
+	assert_vector(away).is_equal(Vector2(9.0, 0.0))
+	var left: Vector2 = RiverHazards.shouldered(Vector2(-1.0, 0.5), 1.6, hull)
+	assert_float(left.length()).is_equal_approx(1.6 + BoatSim.HULL_RADIUS, 0.001)
+	assert_float(left.x).is_less(-2.0)

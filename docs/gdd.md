@@ -256,8 +256,8 @@ shut, blinking amber for the last moment before it changes, and a small bell rin
 ahead opens. A crew that stalls calls stop, everybody brakes at once, and goes together on the
 bell; a crew that brakes on one side only turns into the ice. Ahead of a door the water squeezes
 through the gap and draws the boat toward it, and a boat that leans on the ice slides along it
-toward the door. The ducks wait by themselves only for a lone rower; with friends somebody has
-to call. Floes cost hull on the first touch, an icebreaker bow cuts through. A decent crew rows
+toward the door. Somebody has to call stop (on the gentle river the ducks wait by themselves). Only for a boat
+with one person the ice gives way, see Alone. Floes cost hull on the first touch, an icebreaker bow cuts through. A decent crew rows
 every leg in two to three minutes.
 
 **Corkscrew Run** is the river of counter-rowing. Warm green water, sandy banks, orange
@@ -342,6 +342,14 @@ Host-authoritative, 1 to 4 players, no own servers.
 
 Solo is a full game, with one duck and the same rivers. The duck keeps the beat, listens to
 the calls and shows the way in the fog when the wisp picks it.
+
+One person cannot be a crew, so a boat with one person never stands for long. This holds only while nobody else
+is aboard, also when the others dropped out; from two people on nothing changes:
+
+- The current takes a slow boat along: the slower it goes down the river, the faster the water runs for it.
+- Ice gives way: a shut door is a bump and a second, no wait. The floes are shouldered aside.
+- A push off the land comes after a fifth of a second instead of half a one, and the boat goes off down the
+  river instead of whirling.
 
 ## Demo and full game
 

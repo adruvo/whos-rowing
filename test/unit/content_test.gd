@@ -100,14 +100,18 @@ func _snapshot_of(leg: LegSim) -> LegSnapshot:
 
 func test_the_crew_waits_for_a_shut_floe_door() -> void:
 	var river: River = _floe_river(60.0)
-	var leg: LegSim = SimFixtures.leg_on_river(river)
-	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
+	var leg: LegSim = SimFixtures.leg_on_river(river, 2)
+	var inputs: Array[PlayerInput] = SimFixtures.inputs(2)
 	SimFixtures.cast_off(leg, inputs)
 	leg.boat.position = Vector2(0.0, 60.0 - BoatSpec.HALF_LENGTH - 12.0)
 	leg.boat.velocity = Vector2(0.0, 4.0)
 	# Three seconds away: at 60 the door is shut on arrival, at 116 it is open the whole way.
 	river.clock = 60.0
 	assert_bool(leg.floe_wait()).is_true()
+	# For somebody alone the ice gives way: rowing on is quicker.
+	leg.crew.members[1].state = CrewMember.State.AWAY
+	assert_bool(leg.floe_wait()).is_false()
+	leg.crew.members[1].state = CrewMember.State.SEATED
 	river.clock = 116.0
 	assert_bool(LegHazards.floe_wait(leg)).is_false()
 	leg.boat.position.y = 0.0

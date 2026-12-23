@@ -185,6 +185,11 @@ func set_away(slot: int, away: bool) -> void:
 	events.append(SimEvent.create(SimEvent.Type.RELIEF, slot, 0.0 if away else 1.0, boat.position))
 
 
+## Only one person is aboard (the others are ducks): the river is kinder to a boat like that.
+func is_lone() -> bool:
+	return crew.active_count() == 1
+
+
 ## True when a duck holds this oar right now: at an empty seat, for a player who dropped
 ## out, and for a lone rower who left the seat to look after something.
 func is_duck_at(seat: int) -> bool:
@@ -387,6 +392,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
 	var old_heading: float = boat.heading
+	boat.lone = is_lone()
+	bank.lone = boat.lone
 	boat.helm = LegHazards.helm(self, inputs)
 	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
 	spun += wrapf(boat.heading - old_heading, -PI, PI)

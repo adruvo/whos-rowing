@@ -24,6 +24,9 @@ var _turns: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 var _lamps: Array[StandardMaterial3D] = []
 var _was_open: Array[bool] = []
+## The middles of the hull as the sim knows it. Ice that gives way to a boat (BoatSim.FLOE_YIELD)
+## is shouldered aside here, or the hull would go through it.
+var _hull: PackedVector2Array = PackedVector2Array()
 
 
 func build(river: River) -> void:
@@ -62,6 +65,27 @@ func update(tick: int, delta: float, boat_y: float = -INF) -> void:
 		_light_lamps(boat_y)
 	for index: int in _whirls.size():
 		_turn_whirl(index, delta, _is_in_sight(_river.whirls[index].y - boat_y))
+
+
+## Where the boat lies, for the ice it pushes away.
+func set_boat(at: Vector2, heading: float) -> void:
+	_hull.clear()
+	for along: float in BoatSim.HULL_OFFSETS:
+		_hull.append(at + Vector2(sin(heading), cos(heading)) * along)
+
+
+## A floe on the hull goes to the side of the boat it lies on.
+static func shouldered(floe: Vector2, radius: float, hull: PackedVector2Array) -> Vector2:
+	var at: Vector2 = floe
+	for middle: Vector2 in hull:
+		var apart: Vector2 = at - middle
+		var room: float = radius + BoatSim.HULL_RADIUS
+		if absf(apart.y) >= room:
+			continue
+		var side: float = sqrt(room * room - apart.y * apart.y)
+		if absf(apart.x) < side:
+			at.x = middle.x + (side if apart.x >= 0.0 else -side)
+	return at
 
 
 ## Far behind or far ahead nobody sees it move. ahead: meters down the river from the boat, INF
@@ -118,7 +142,9 @@ func _place_floes(boat_y: float = -INF) -> void:
 				var size: Vector3 = Vector3(floe.z, 1.0, floe.z * 0.92)
 				at = Transform3D(
 					Basis(Vector3.UP, turn).scaled(size),
-					RiverScenery.to_world(_river, Vector2(floe.x, floe.y))
+					RiverScenery.to_world(
+						_river, shouldered(Vector2(floe.x, floe.y), floe.z, _hull)
+					)
 				)
 			_floes.set_instance_transform(first + index, at)
 

@@ -12,6 +12,12 @@ const GRACE: int = 14
 const HOLD: float = 1.4
 ## Until the next push (ticks): one stroke, one push.
 const REST: int = 26
+## Somebody alone: the ducks are at the pole at once, the boat goes off more down the river than
+## out and hardly whirls, so it is under way again with the push itself.
+const LONE_LEAN: int = 6
+const LONE_DOWN: float = 1.9
+const LONE_SPIN: float = 0.5
+const LONE_WHIRL: float = 0.8
 ## Speed of the boat after a push (m/s): away from the land and down the river.
 const OUT: float = 1.8
 const DOWN: float = 0.5
@@ -27,6 +33,9 @@ const EASE_MORE: float = 0.25
 const EASE_MOST: float = 0.85
 ## A push within this distance (m) of the last one is in the same corner.
 const CORNER: float = 4.0
+
+## Set by the leg: only one person is aboard.
+var lone: bool = false
 
 var _ticks: int = 0
 var _seen: int = 0
@@ -53,7 +62,7 @@ func step(boat: BoatSim) -> void:
 
 ## True while the boat hangs on the land and a stroke would push it off.
 func is_leaning() -> bool:
-	return _ticks >= LEAN_TICKS and _rest == 0
+	return _ticks >= (LONE_LEAN if lone else LEAN_TICKS) and _rest == 0
 
 
 ## Somebody started a stroke. Returns true when it pushed the boat off.
@@ -69,9 +78,10 @@ func stroke(boat: BoatSim, river: River) -> bool:
 	if absf(_away.x) < 0.3 or _tries % 2 == 1:
 		side = signf(lane)
 	boat.ease = minf(EASE + EASE_MORE * float(_tries), EASE_MOST)
-	boat.velocity = Vector2(side * OUT, 0.0) + river.tangent_at(boat.position.y) * DOWN
-	boat.turn_rate = side * SPIN
-	boat.whirl = WHIRL
+	var down: float = LONE_DOWN if lone else DOWN
+	boat.velocity = Vector2(side * OUT, 0.0) + river.tangent_at(boat.position.y) * down
+	boat.turn_rate = side * (LONE_SPIN if lone else SPIN)
+	boat.whirl = LONE_WHIRL if lone else WHIRL
 	_rest = REST
 	_ticks = 0
 	_at = boat.position

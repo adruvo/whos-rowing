@@ -445,6 +445,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	cargo.render(_river, snapshot, boat_root, _players, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
+	hazards.set_boat(snapshot.boat_position, snapshot.boat_heading)
 	hazards.update(snapshot.tick, delta, snapshot.boat_position.y)
 	var perched: bool = perch and CrewPose.perched(snapshot, slot)
 	air.update(snapshot, slot, delta, perched)

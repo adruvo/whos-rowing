@@ -104,7 +104,9 @@ static func hazard_key(river: River, snapshot: LegSnapshot) -> String:
 	var bow: float = snapshot.boat_position.y + BoatSpec.HALF_LENGTH
 	var gate: int = river.next_floe_gate(bow)
 	if gate < river.floe_gates.size() and river.floe_gates[gate].x - bow < FLOE_AHEAD:
-		return "HINT_FLOE"
+		var here: int = snapshot.player_state.size()
+		here -= snapshot.player_state.count(CrewMember.State.AWAY)
+		return "HINT_FLOE_ALONE" if here == 1 else "HINT_FLOE"
 	_met_duckling = _met_duckling or snapshot.ducklings != 0
 	if snapshot.leg == 0 and not _met_duckling:
 		var spot: Vector2 = Ducklings.ahead(river, bow, snapshot.ducklings, DUCKLING_AHEAD)

@@ -39,6 +39,17 @@ const WHIRL_HURT: float = 0.5
 ## How fast the ice slides a boat that leans on it toward the door (m/s).
 const FLOE_FUNNEL: float = 1.6
 const FLOE_DAMAGE: float = 0.35
+## Somebody alone cannot hold a boat at a door and has nobody to call stop: floes the boat leans on
+## give way to it, by so much of their size per second and at most, and close up again after it.
+const FLOE_YIELD: float = 1.1
+const FLOE_YIELD_MOST: float = 0.8
+const FLOE_CLOSE: float = 0.6
+## A boat on the ice bounces a little: touches this close together (ticks) are one.
+const FLOE_GRACE: int = 15
+## The current takes a slow boat along when somebody is alone in it: so much faster (m/s) runs the
+## water for a boat that makes no way down the river, and nothing for one that makes LONE_WAY.
+const LONE_FLOW: float = 1.7
+const LONE_WAY: float = 3.2
 ## Rubber bumpers on the bow: bounce of a hit there.
 const BUMPER_BOUNCE: float = 0.75
 ## How hard a tiller turns the boat, and the share of it that is left at a standstill.
@@ -79,10 +90,16 @@ var ease: float = 0.0
 ## Seconds the boat still whirls after it was pushed off the land: the water hardly holds the
 ## turn and the current does not bring it round yet.
 var whirl: float = 0.0
+## Set by the leg every tick: only one person is aboard. See FLOE_YIELD.
+var lone: bool = false
+## How much smaller the floes are for this boat right now, 0..1.
+var yielding: float = 0.0
 ## Touched a floe on the tick before: only the first touch of a contact costs hull.
 var _was_on_floe: bool = false
 
 var _idle_ticks: int = 0
+## Ticks since the boat last touched a floe.
+var _off_floe: int = FLOE_GRACE
 var _next_fall: int = 0
 var _pinned_at: Vector2 = Vector2.ZERO
 var _pinned_ticks: int = 0
@@ -186,6 +203,9 @@ func _apply_forces(
 	var ahead: Vector2 = forward()
 	var side: Vector2 = right()
 	var water: Vector2 = river.water_velocity(position)
+	if lone:
+		var down: Vector2 = river.tangent_at(position.y)
+		water += down * LONE_FLOW * (1.0 - smoothstep(0.0, LONE_WAY, velocity.dot(down)))
 	var relative: Vector2 = velocity - water
 	var force: Vector2 = -ahead * relative.dot(ahead) * spec.drag_forward * mass
 	force -= side * relative.dot(side) * spec.drag_sideways * mass
@@ -269,6 +289,7 @@ func _collide_floes(
 ) -> bool:
 	var touched: bool = false
 	var door: float = position.x
+	size = minf(size, 1.0 - yielding)
 	var floes: PackedVector3Array = river.floes_near(position.y, reach)
 	for floe: Vector3 in floes:
 		var floe_at: Vector2 = Vector2(floe.x, floe.y)
@@ -301,6 +322,11 @@ func _collide_floes(
 			)
 	if touched:
 		position.x += clampf(door - position.x, -FLOE_FUNNEL * DT, FLOE_FUNNEL * DT)
+	_off_floe = 0 if touched else _off_floe + 1
+	if lone and _off_floe < FLOE_GRACE:
+		yielding = minf(yielding + FLOE_YIELD * DT, FLOE_YIELD_MOST)
+	elif floes.is_empty() or not lone:
+		yielding = maxf(yielding - FLOE_CLOSE * DT, 0.0)
 	return touched
 
 

@@ -119,6 +119,9 @@ CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew scre
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
 
+**A boat with one person** (protocol 11): no packet changed, the rules did (`LegSim.is_lone`, see `gdd.md`), so a
+crew never has two opinions about where the boat should be.
+
 **A push off the bank and ducklings** (protocol 10): `SnapshotCodec` version 5 carries 12 bits of
 ducklings and one bit "leaning" in two more bytes per snapshot. `SHOVE`, `DUCKLING`, `DUCKLING_LOST` and
 `DUCK_LOAD` are new events.
