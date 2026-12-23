@@ -337,6 +337,13 @@ down the river, at the ice, on land or in open water. For a boat with one person
 godot --headless --path . -s res://tools/lively_probe.gd -- [runs] [players] [river|all]
 ```
 
+What one stroke of one rower does to the boat in the first moments, against the same leg without that stroke. This is
+all that a prediction of the boat could show a guest earlier (see `architecture.md`):
+
+```
+godot --headless --path . -s res://tools/stroke_probe.gd -- [strokes per river] [players]
+```
+
 Cargo and hull per leg of one river on one difficulty, to compare a last leg with the legs
 before it (each leg alone from a bare boat, and inside whole voyages with the boatyard):
 
