@@ -22,6 +22,8 @@ const float SHADE_LIFT = 0.85;
 
 varying vec3 out_way;
 varying vec3 place;
+varying vec3 stands;
+varying float close;
 
 void vertex() {
 	out_way = NORMAL;
@@ -34,9 +36,14 @@ void vertex() {
 			+ sin(flow_time * 2.9 + here.x * 1.7 + here.z * 1.3 + here.y) * 0.4;
 	VERTEX.xz += vec2(0.9, 0.5) * push * gust * sway * wind * 0.12;
 	VERTEX.y += sin(flow_time * 3.7 + here.x * 2.1 + here.y * 1.9) * sway * wind * 0.02;
+	stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	close = may_be_veiled(stands) ? 1.0 : 0.0;
 }
 
 void fragment() {
+	if (close > 0.0 && !IN_SHADOW_PASS && veiled(stands, FRAGCOORD.xy, 1.0)) {
+		discard;
+	}
 	vec3 n = normalize(out_way);
 	vec3 tint = to_linear(COLOR.rgb);
 	vec3 color;
@@ -64,10 +71,13 @@ void fragment() {
 		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(leaf_map, 0));
 		color = tint * leaf.r * leaf.r * 3.3;
 	}
+	vec3 leafy = color;
+	float white = 0.0;
 	if (snow > 0.0) {
 		float load = texture(grain_map, place.xz * 0.35 + place.y * 0.1).g - 0.5;
 		float lies = smoothstep(0.28, 0.62, n.y + load * 0.9 + (UV2.x > 0.75 ? 0.10 : -0.1));
-		color = mix(color, vec3(0.80, 0.87, 0.97), lies * snow);
+		white = lies * snow;
+		color = mix(color, vec3(0.80, 0.87, 0.97), white);
 	}
 	ALBEDO = calm(color);
 	NORMAL = normalize((VIEW_MATRIX * vec4((MODEL_NORMAL_MATRIX * n), 0.0)).xyz);
@@ -79,13 +89,15 @@ void fragment() {
 	// No backlight and no soft toe of the tone curve here: the side in the shade and the core
 	// went black and the greens burned. The darkest paint is lifted, some light comes from the
 	// leaf itself, and there is a little less color in it.
-	if (UV2.x > 0.25 && snow <= 0.0) {
-		color = UV2.x < 0.75 ? tint * CORE_LIFT : max(color, tint * LEAF_FLOOR);
+	if (UV2.x > 0.25) {
+		vec3 lit = UV2.x < 0.75 ? tint * CORE_LIFT : max(leafy, tint * LEAF_FLOOR);
+		color = mix(lit, vec3(0.80, 0.87, 0.97), white);
 	}
 	if (UV2.x > 0.25) {
 		color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))), 0.22);
 		ALBEDO = calm(color);
-		EMISSION += color * SHADE_LIFT + vec3(0.004, 0.010, 0.010);
+		// Snow has light enough of its own: only what is under it is lifted.
+		EMISSION += color * SHADE_LIFT * (1.0 - 0.75 * white) + vec3(0.004, 0.010, 0.010);
 	}
 #endif
 }

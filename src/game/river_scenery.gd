@@ -134,6 +134,7 @@ func is_built_for(river: River) -> bool:
 
 
 func _finish() -> void:
+	Veil.cover(self)
 	trees = woods.trees
 	set_motion(0.0 if Juice.reduced_motion else 1.0)
 
@@ -252,6 +253,7 @@ func _build_rocks() -> void:
 		var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		node.multimesh = rocks
 		node.material_override = paint
+		node.add_to_group(Veil.KEEP)
 		add_child(node)
 
 

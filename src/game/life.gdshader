@@ -12,6 +12,8 @@ render_mode cull_disabled, diffuse_burley;
 uniform int way = 0;
 uniform float motion = 1.0;
 
+varying vec3 stands;
+
 void vertex() {
 	float dice = INSTANCE_CUSTOM.x;
 	float t = flow_time * motion + dice * 40.0;
@@ -56,10 +58,14 @@ void vertex() {
 	n.xz = mat2(vec2(cos(turn), -sin(turn)), vec2(sin(turn), cos(turn))) * n.xz;
 	NORMAL = n;
 	vec3 at = (MODEL_MATRIX * vec4(p, 1.0)).xyz + shift;
+	stands = at;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && veiled(stands, FRAGCOORD.xy, 1.0)) {
+		discard;
+	}
 	vec3 color = to_linear(COLOR.rgb);
 	ALBEDO = calm(color);
 	ROUGHNESS = 0.75;

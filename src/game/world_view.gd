@@ -454,6 +454,10 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	if slot >= 0:
 		guests.update(snapshot, boat_root.position, everyone(), wildness(snapshot), delta)
 	camera.follow(_river, snapshot, boat_root.position, delta)
+	if snapshot.phase == LegSim.Phase.DOCK:
+		Veil.lift()
+	else:
+		Veil.tell(camera.position, boat_root.position)
 
 
 ## When a leg is over the next one is built, a piece per frame, behind the result panel.

@@ -139,6 +139,14 @@ anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 
+eye_place={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+seen_place={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 3)
+}
 flow_time={
 "type": "float",
 "value": 0.0

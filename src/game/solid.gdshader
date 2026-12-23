@@ -21,14 +21,26 @@ uniform float tide = -100.0;
 varying vec3 place;
 varying vec3 up;
 varying float above;
+#ifdef VEIL
+uniform float veil_width = 1.0;
+varying vec3 stands;
+#endif
 
 void vertex() {
 	place = VERTEX;
 	up = MODEL_NORMAL_MATRIX * NORMAL;
 	above = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
+#ifdef VEIL
+	stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#endif
 }
 
 void fragment() {
+#ifdef VEIL
+	if (!IN_SHADOW_PASS && veiled(stands, FRAGCOORD.xy, veil_width)) {
+		discard;
+	}
+#endif
 	vec3 color = to_linear(COLOR.rgb);
 	float gloss = 1.0 - COLOR.a;
 	vec3 w = abs(normalize(cross(dFdx(place), dFdy(place))) + 1e-5);
