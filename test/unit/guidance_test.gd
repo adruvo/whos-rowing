@@ -128,3 +128,35 @@ func test_loose_numbers_survive_rubbish() -> void:
 	for key: String in ["a", "b", "c", "d", "e"]:
 		read.append(Loose.number(data, key))
 	assert_array(read).is_equal([3, 4, 0, 0, 0])
+
+
+func test_names_that_are_close_step_aside() -> void:
+	var plates: Array[Rect2] = [
+		Rect2(100.0, 100.0, 120.0, 46.0),
+		Rect2(150.0, 110.0, 120.0, 46.0),
+		Rect2(160.0, 300.0, 120.0, 46.0),
+	]
+	var moved: Array[Rect2] = CrewTags.spread(plates)
+	assert_bool(moved[0].intersects(moved[1])).is_false()
+	assert_float(moved[0].position.y).is_equal(100.0)
+	assert_bool(moved[2] == plates[2]).is_true()
+	assert_float(moved[0].position.x).is_less(moved[1].position.x)
+
+
+func test_the_name_of_a_leg_makes_room_for_the_lesson() -> void:
+	var hud: Hud = auto_free(Hud.new())
+	add_child(hud)
+	hud.announce_leg("WONDER_CART")
+	await get_tree().process_frame
+	assert_float(hud.card().offset_top).is_equal(LegCard.TOP)
+	hud.set_banner("Together: straight.\nAlone: you turn.")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(hud.card().offset_top).is_greater_equal(hud.banner_rect().end.y)
+	hud.set_banner("")
+	assert_float(hud.card().offset_top).is_equal(LegCard.TOP)
+	var over: LegSnapshot = LegSnapshot.new()
+	over.phase = LegSim.Phase.DONE
+	assert_bool(hud.card().visible).is_true()
+	hud.update_leg(over, 1.0, -1)
+	assert_bool(hud.card().visible).is_false()

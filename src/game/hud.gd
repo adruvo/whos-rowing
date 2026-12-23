@@ -5,6 +5,8 @@ extends Control
 
 ## The widest the dock and hint line gets before it breaks into lines (base 1920x1080).
 const BANNER_WIDTH: float = 760.0
+## The key of the texts that a waterfall itself shows (hold_pops).
+const FALLS: String = "falls"
 
 ## Contract of the leg (ContractDefs id), "" for none.
 var contract: String = ""
@@ -23,8 +25,10 @@ var _contract_shown: String = ""
 var _sync: MeterBar
 var _streak: Label
 var _ring: OarRing
+var _card: LegCard
 var _hints: HintBar
 var _hint_id: String = ""
+var _rest: HintRest = HintRest.new()
 var _banner: Label
 var _banner_plate: PanelContainer
 var _banner_text: String = ""
@@ -34,6 +38,11 @@ var _pops: Dictionary[PopBoard.Pop, Label] = {}
 var _free_pops: Array[Label] = []
 var _pop_tweens: Dictionary[Label, Tween] = {}
 var _shown_coins: int = -1
+## Texts that wait until a waterfall is over.
+var _holding: bool = false
+var _held: Array[Callable] = []
+## Hints and rhythm: they make room for a waterfall too.
+var _bottom: Control
 
 
 func _ready() -> void:
@@ -59,6 +68,8 @@ func _ready() -> void:
 	_ring = OarRing.new()
 	_ring.visible = false
 	add_child(_ring)
+	_card = LegCard.new()
+	add_child(_card)
 	# On a plate like the other panels: the fog behind it is nearly as light as the text.
 	_banner_plate = _panel(self)
 	_banner_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -66,8 +77,11 @@ func _ready() -> void:
 	_banner_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner_plate.visible = false
 	_banner_plate.resized.connect(
-		func() -> void: _banner_plate.pivot_offset = _banner_plate.size * 0.5
+		func() -> void:
+			_banner_plate.pivot_offset = _banner_plate.size * 0.5
+			_place_card()
 	)
+	_banner_plate.visibility_changed.connect(_place_card)
 	_banner = _label("BigLabel", "")
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_plate.add_child(_banner)
@@ -83,6 +97,15 @@ func _ready() -> void:
 func set_title(river_key: String, leg: int, legs: int) -> void:
 	var total: int = maxi(legs, 1)
 	_title.text = "%s  %d/%d" % [tr(river_key), clampi(leg + 1, 1, total), total]
+
+
+## The name of the leg, big over the river for a moment.
+func announce_leg(name_key: String) -> void:
+	_card.announce(tr(name_key), _title.text)
+
+
+func card() -> LegCard:
+	return _card
 
 
 func title_text() -> String:
@@ -130,6 +153,9 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
 	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
 	_ring.visible = seated and snapshot.phase == LegSim.Phase.RIVER and snapshot.air_ticks == 0
+	_ring.visible = _ring.visible and not _holding
+	if snapshot.phase == LegSim.Phase.DONE:
+		_card.leave()
 	if seated:
 		_ring.side = BoatSpec.seat_side(my_seat)
 		_ring.phase = snapshot.oar_phase[my_seat]
@@ -140,6 +166,11 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 ## Where the own oar is on the screen: the button that moves it floats there.
 func place_ring(at: Vector2) -> void:
 	_ring.place(at, size)
+
+
+## The own blade bites.
+func kick_ring() -> void:
+	_ring.kick()
 
 
 func ring() -> OarRing:
@@ -172,6 +203,12 @@ func set_hints(id: String, actions: Array[StringName], labels: Array[String]) ->
 
 func hint_id() -> String:
 	return _hint_id
+
+
+## The keys leave when they have been read (HintRest).
+func rest_hints(leg: int, docked: bool, idle: bool) -> void:
+	var plate: Control = _hints.get_parent() as Control
+	plate.modulate.a = _rest.advance(_hint_id, leg, docked, idle, get_process_delta_time())
 
 
 ## Big line under the top bar, for the dock countdown. "" hides it. seconds above 0: it
@@ -221,6 +258,14 @@ func banner_rect() -> Rect2:
 	return _banner_plate.get_global_rect()
 
 
+func _place_card() -> void:
+	_card.make_room(_banner_plate.position.y + _banner_plate.size.y if has_banner() else 0.0)
+
+
+func has_banner() -> bool:
+	return _banner_plate.visible and _banner_plate.modulate.a > 0.0
+
+
 func banner_text() -> String:
 	return _banner_text
 
@@ -229,6 +274,10 @@ func banner_text() -> String:
 ## again while the first is still there counts up instead: "CRACK! x3". key groups texts
 ## that replace each other, by default the text itself.
 func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String = "") -> void:
+	if _holding and key != FALLS:
+		if _held.size() < PopBoard.MAX_SHOWN:
+			_held.append(pop.bind(text, at, color, key))
+		return
 	var now: int = Time.get_ticks_msec()
 	_board.expire(now)
 	var group: String = text if key.is_empty() else key
@@ -262,6 +311,22 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String =
 ## The part of the screen with the crew, which the floating texts leave free.
 func keep_clear(crew: Rect2) -> void:
 	_board.keep_clear = crew
+
+
+## Keeps the hints and the floating texts back, and shows the first few of those when it is over:
+## at a waterfall the picture says enough. Texts with the key FALLS come through.
+func hold_pops(active: bool) -> void:
+	if active == _holding:
+		return
+	_holding = active
+	create_tween().tween_property(_bottom, "modulate:a", 0.0 if active else 1.0, 0.3)
+	if active:
+		clear_pops()
+		return
+	var held: Array[Callable] = _held.duplicate()
+	_held.clear()
+	for show_text: Callable in held:
+		show_text.call()
 
 
 ## Wipes all floating texts, for a moment that needs the whole picture.
@@ -384,6 +449,7 @@ func _build_bottom(margin: MarginContainer) -> void:
 	bottom.size_flags_vertical = Control.SIZE_SHRINK_END
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(bottom)
+	_bottom = bottom
 	var hint_panel: PanelContainer = _panel(bottom)
 	hint_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	_hints = HintBar.new()

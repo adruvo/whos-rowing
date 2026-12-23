@@ -62,6 +62,8 @@ static func apply(
 		slot < snapshot.oar_phase.size() and snapshot.oar_phase[slot] == OarSim.Phase.BRACE
 	)
 	var first: bool = snapshot.leg == 0
+	var seated: bool = state == CrewMember.State.SEATED and slot < snapshot.oar_phase.size()
+	hud.rest_hints(snapshot.leg, docked, seated and snapshot.oar_phase[slot] == OarSim.Phase.READY)
 	var id: String = "%d/%s/%s/%s/%s/%s" % [state, holding, docked, wet, stuck, first]
 	if id == hud.hint_id():
 		return

@@ -22,6 +22,8 @@ var side: int = -1
 
 var _time: float = 0.0
 var _idle: float = 0.0
+## 1 on the frame of a stroke, gone a fifth of a second later.
+var _kick: float = 0.0
 var _strokes: int = 0
 var _cap: GlyphCap = GlyphCap.new()
 
@@ -37,11 +39,16 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_idle += delta
+	_kick = move_toward(_kick, 0.0, delta * 5.0)
 	var glyph: String = InputHints.glyph(&"action_primary")
 	_cap.visible = is_teaching() and not glyph.is_empty()
 	_cap.text = glyph
 	_cap.position.x = (size.x - _cap.size.x) * 0.5
 	queue_redraw()
+
+
+func kick() -> void:
+	_kick = 1.0
 
 
 func is_teaching() -> bool:
@@ -71,6 +78,11 @@ func _draw() -> void:
 		OarSim.Phase.RECOVER:
 			color = Color(Palette.TEXT_DIM, 0.8)
 			amount = progress
+	if _kick > 0.0 and not Juice.reduced_motion:
+		var wide: float = RADIUS + 10.0 + 22.0 * (1.0 - _kick)
+		draw_arc(
+			center, wide, 0.0, TAU, 40, Color(Color.WHITE, _kick * 0.7), 3.0 + 6.0 * _kick, true
+		)
 	draw_arc(center, RADIUS, -PI * 0.5, -PI * 0.5 + TAU * amount, 48, color, 11.0, true)
 	_draw_turn(center, Palette.TEXT if phase != OarSim.Phase.RECOVER else Palette.TEXT_DIM)
 
