@@ -3,13 +3,14 @@ extends RefCounted
 ## One big thing per leg that a crew can name: "the windmill", "the giant duck". Built into
 ## a vertex colored mesh around the origin, about 8 to 14 m tall, facing the river along +X.
 
+## One per leg, "" where the wonder of the leg (LegWonder) is all there is to see.
 const LIST: Dictionary[String, String] = {
 	"mellow": "windmill duck chapel castle",
 	"murmur": "wreck stilts totem lighthouse",
-	"gravel": "mine arch totem windmill",
-	"thunder": "chapel castle lighthouse arch",
-	"floes": "snowman wreck lighthouse castle",
-	"whirls": "pumpkin windmill duck castle",
+	"gravel": "mine - - -",
+	"thunder": "- - - -",
+	"floes": "snowman - arch lighthouse",
+	"whirls": "pumpkin - castle -",
 }
 const STONE: Color = Color("a89f92")
 const WOOD: Color = Color("8a5a34")
@@ -17,6 +18,9 @@ const LIGHT: Color = Color("ffe0a0")
 
 ## Parts that turn: mesh, place and speed (rad/s).
 var turning: Array[Dictionary] = []
+## A head that can look around: mesh and where the neck is. null for most.
+var head: ArrayMesh
+var neck: Vector3 = Vector3.ZERO
 
 var _tool: SurfaceTool = MeshKit.begin()
 
@@ -24,7 +28,8 @@ var _tool: SurfaceTool = MeshKit.begin()
 static func pick(river: River) -> String:
 	var id: String = RiverDefs.IDS[clampi(river.river_index, 0, RiverDefs.IDS.size() - 1)]
 	var list: PackedStringArray = LIST[id].split(" ")
-	return list[posmod(river.leg_index, list.size())]
+	var name_of: String = list[posmod(river.leg_index, list.size())]
+	return "" if name_of == "-" else name_of
 
 
 func build(id: String, snowy: bool) -> ArrayMesh:
@@ -48,7 +53,7 @@ func build(id: String, snowy: bool) -> ArrayMesh:
 		"mine":
 			_mine()
 		"arch":
-			_arch()
+			_arch(snowy)
 		"snowman":
 			_snowman()
 		"pumpkin":
@@ -103,6 +108,8 @@ func _windmill() -> void:
 ## The town's pride: a rubber duck as big as a house, on a plinth.
 func _duck() -> void:
 	var yellow: Color = MeshKit.glossy(Color("ffc51f"), 0.75)
+	neck = Vector3(1.5, 6.4, 0.0)
+	var face: SurfaceTool = MeshKit.begin()
 	MeshKit.prism(_tool, Vector3(0.0, -1.0, 0.0), 3.6, 3.4, 2.2, 20, STONE)
 	MeshKit.prism(_tool, Vector3(0.0, 1.2, 0.0), 3.7, 3.7, 0.3, 20, STONE.lightened(0.15))
 	MeshKit.blob(_tool, Vector3(0.0, 3.8, 0.0), Vector3(3.5, 2.5, 2.9), yellow, Basis(), 28, 18)
@@ -125,24 +132,29 @@ func _duck() -> void:
 			18,
 			10
 		)
-		MeshKit.blob(_tool, Vector3(3.05, 8.3, side * 0.85), Vector3(0.4, 0.55, 0.42), Color.WHITE)
 		MeshKit.blob(
-			_tool,
-			Vector3(3.38, 8.3, side * 0.92),
+			face, Vector3(3.05, 8.3, side * 0.85) - neck, Vector3(0.4, 0.55, 0.42), Color.WHITE
+		)
+		MeshKit.blob(
+			face,
+			Vector3(3.38, 8.3, side * 0.92) - neck,
 			Vector3(0.16, 0.34, 0.26),
 			MeshKit.glossy(Color("26202e"), 0.9)
 		)
-	MeshKit.blob(_tool, Vector3(1.5, 7.7, 0.0), Vector3(2.0, 1.95, 1.9), yellow, Basis(), 26, 16)
 	MeshKit.blob(
-		_tool,
-		Vector3(3.6, 7.35, 0.0),
+		face, Vector3(1.5, 7.7, 0.0) - neck, Vector3(2.0, 1.95, 1.9), yellow, Basis(), 26, 16
+	)
+	MeshKit.blob(
+		face,
+		Vector3(3.6, 7.35, 0.0) - neck,
 		Vector3(1.0, 0.3, 0.95),
 		MeshKit.glossy(Color("ff7a1f"), 0.7)
 	)
-	MeshKit.prism(_tool, Vector3(1.4, 9.3, 0.0), 1.3, 1.2, 0.3, 18, Color("223a66"))
+	MeshKit.prism(face, Vector3(1.4, 9.3, 0.0) - neck, 1.3, 1.2, 0.3, 18, Color("223a66"))
 	MeshKit.blob(
-		_tool, Vector3(1.4, 9.9, 0.0), Vector3(1.7, 0.6, 1.7), Color("f6f4ec"), Basis(), 20, 8
+		face, Vector3(1.4, 9.9, 0.0) - neck, Vector3(1.7, 0.6, 1.7), Color("f6f4ec"), Basis(), 20, 8
 	)
+	head = MeshKit.commit(face)
 
 
 func _chapel(snowy: bool) -> void:
@@ -410,21 +422,24 @@ func _mine() -> void:
 	MeshKit.blob(_tool, Vector3(3.4, 0.9, 2.2), Vector3(0.7, 0.4, 0.5), Color("e0a83a"))
 
 
-func _arch() -> void:
+func _arch(icy: bool) -> void:
 	var tones: PackedColorArray = [Color("a58a78"), Color("b9a08c"), Color("8f786c")]
+	if icy:
+		tones = [Color("a9d8ee"), Color("cbeaf6"), Color("84bfe0")]
 	for block: int in 17:
 		var part: float = float(block) / 16.0
 		var turn: float = PI * part
 		var at: Vector3 = Vector3(0.0, sin(turn) * 9.0 - 0.6, -cos(turn) * 6.6)
 		var wide: float = lerpf(2.3, 1.25, sin(turn))
-		MeshKit.blob(
+		var lies: Basis = Basis(Vector3.RIGHT, -turn + PI * 0.5) * Basis(Vector3.UP, float(block))
+		WonderKit.block(
 			_tool,
-			at + Vector3(0.6 * sin(float(block) * 2.1), 0.0, 0.0),
-			Vector3(wide * 1.15, 1.35, wide),
+			block,
 			tones[block % 3],
-			Basis(Vector3.RIGHT, -turn + PI * 0.5) * Basis(Vector3.UP, float(block)),
-			11,
-			7
+			Transform3D(
+				lies.scaled_local(Vector3(wide * 1.25, 1.5, wide * 1.1)),
+				at + Vector3(0.6 * sin(float(block) * 2.1), 0.0, 0.0)
+			)
 		)
 	MeshKit.blob(_tool, Vector3(0.3, 9.7, 1.0), Vector3(1.5, 0.7, 1.9), tones[1], Basis(), 12, 7)
 
@@ -433,7 +448,9 @@ func _snowman() -> void:
 	var snow: Color = Color("e3ecf7")
 	MeshKit.blob(_tool, Vector3(0.0, 1.7, 0.0), Vector3(3.2, 2.7, 3.2), snow, Basis(), 26, 16)
 	MeshKit.blob(_tool, Vector3(0.2, 5.4, 0.0), Vector3(2.2, 2.0, 2.2), snow, Basis(), 24, 14)
-	MeshKit.blob(_tool, Vector3(0.3, 8.3, 0.0), Vector3(1.6, 1.5, 1.6), snow, Basis(), 22, 14)
+	neck = Vector3(0.3, 7.2, 0.0)
+	var face: SurfaceTool = MeshKit.begin()
+	MeshKit.blob(face, Vector3(0.3, 8.3, 0.0) - neck, Vector3(1.6, 1.5, 1.6), snow, Basis(), 22, 14)
 	for button: float in [4.6, 5.5, 6.3]:
 		MeshKit.blob(
 			_tool,
@@ -443,7 +460,7 @@ func _snowman() -> void:
 		)
 	for side: float in [-1.0, 1.0]:
 		MeshKit.blob(
-			_tool, Vector3(1.72, 8.7, side * 0.55), Vector3(0.16, 0.24, 0.2), Color("2c2a33")
+			face, Vector3(1.72, 8.7, side * 0.55) - neck, Vector3(0.16, 0.24, 0.2), Color("2c2a33")
 		)
 		MeshKit.prism_along(
 			_tool,
@@ -454,8 +471,8 @@ func _snowman() -> void:
 			Color("5a3f2c")
 		)
 	MeshKit.prism_along(
-		_tool,
-		Vector3(1.7, 8.2, 0.0),
+		face,
+		Vector3(1.7, 8.2, 0.0) - neck,
 		Basis(Vector3.BACK, -PI * 0.5),
 		Vector2(0.26, 0.02),
 		1.7,
@@ -463,9 +480,10 @@ func _snowman() -> void:
 	)
 	MeshKit.prism(_tool, Vector3(0.3, 6.95, 0.0), 1.75, 1.65, 0.55, 18, Color("d8412f"))
 	MeshKit.box(_tool, Vector3(1.7, 6.0, 1.0), Vector3(0.3, 2.0, 0.7), Color("d8412f"))
-	MeshKit.prism(_tool, Vector3(0.3, 9.5, 0.0), 1.9, 1.9, 0.16, 20, Color("2f3140"))
-	MeshKit.prism(_tool, Vector3(0.3, 9.6, 0.0), 1.15, 1.25, 1.6, 20, Color("2f3140"))
-	MeshKit.prism(_tool, Vector3(0.3, 9.7, 0.0), 1.2, 1.2, 0.35, 20, Color("e2a233"))
+	MeshKit.prism(face, Vector3(0.3, 9.5, 0.0) - neck, 1.9, 1.9, 0.16, 20, Color("2f3140"))
+	MeshKit.prism(face, Vector3(0.3, 9.6, 0.0) - neck, 1.15, 1.25, 1.6, 20, Color("2f3140"))
+	MeshKit.prism(face, Vector3(0.3, 9.7, 0.0) - neck, 1.2, 1.2, 0.35, 20, Color("e2a233"))
+	head = MeshKit.commit(face)
 
 
 func _pumpkin() -> void:

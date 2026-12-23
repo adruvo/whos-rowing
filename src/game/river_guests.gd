@@ -12,6 +12,7 @@ var gull: GullGuest = GullGuest.new()
 
 var _river: River
 var _acts: BankActs
+var _wonder: LegWonder
 var _effects: RiverEffects
 var _crew: Array[CharacterModel] = []
 
@@ -21,15 +22,19 @@ func _ready() -> void:
 	add_child(gull)
 
 
-func build(river: River, acts: BankActs, effects: RiverEffects) -> void:
+func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
 	_river = river
 	_effects = effects
-	_acts = acts
+	_acts = scenery.acts
+	_wonder = scenery.wonder
 	ducklings.build(river)
 	gull.reset()
-	acts.splashed.connect(_on_splashed)
-	acts.noticed.connect(_on_noticed)
-	acts.sounded.connect(Audio.play_sfx)
+	_acts.splashed.connect(_on_splashed)
+	_acts.noticed.connect(_on_noticed)
+	_acts.sounded.connect(Audio.play_sfx)
+	_wonder.splashed.connect(_on_splashed)
+	_wonder.noticed.connect(_on_noticed)
+	_wonder.sounded.connect(Audio.play_sfx)
 
 
 func update(
@@ -41,6 +46,8 @@ func update(
 	ducklings.update(snapshot, delta)
 	if is_instance_valid(_acts):
 		_acts.update(snapshot, boat, delta)
+	if is_instance_valid(_wonder):
+		_wonder.update(snapshot, boat, delta)
 	var calm: bool = snapshot.phase == LegSim.Phase.RIVER and wild < CALM_WATER
 	calm = calm and absf(snapshot.boat_turn) < CALM_TURN and snapshot.wisp_seat < 0
 	gull.update(crew, calm, delta)

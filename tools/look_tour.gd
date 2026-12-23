@@ -5,6 +5,7 @@ extends "res://tools/playtest_base.gd"
 ##   --look=all             every river
 ##   --look=0,4             some rivers (RiverDefs index)
 ##   --look=seq             only the sequences
+##   --look=wonders         what every leg is remembered for (LegWonders); --rivers=0,3 --legs=1,2
 ##   --look=panels          result, boatyard and end panel
 ##   --look=crew            the crew up close: a stroke in six pictures, every mood, wet and cold
 ##   --quality=0            low graphics (builds that have the setting)
@@ -36,6 +37,9 @@ func _run() -> void:
 		return
 	if _what == "crew":
 		await _crew()
+		return
+	if _what == "wonders":
+		await _wonders()
 		return
 	if _what == "panels":
 		await _panels()
@@ -92,6 +96,30 @@ func _river_moments(river: int) -> void:
 	for stop: String in names:
 		await _reach(stops[stop])
 		await _shot("river%d_c_%s" % [river, stop])
+
+
+## Every leg: the wonder ahead, right before it, and from below or behind it.
+func _wonders() -> void:
+	var list: String = DevTools.argument(OS.get_cmdline_user_args(), "--rivers")
+	var rivers: PackedInt32Array = PackedInt32Array(range(RiverDefs.count()))
+	if not list.is_empty():
+		rivers = PackedInt32Array()
+		for part: String in list.split(","):
+			rivers.append(part.to_int())
+	var legs: String = DevTools.argument(OS.get_cmdline_user_args(), "--legs")
+	for river: int in rivers:
+		for leg: int in RiverDefs.LEGS_PER_RIVER:
+			if not legs.is_empty() and not legs.contains(str(leg)):
+				continue
+			await _open(river, leg)
+			if _failed:
+				return
+			var at: float = LegWonders.place(_leg().river)
+			for before: float in [50.0, 34.0, 18.0, -4.0]:
+				await _reach(at - before)
+				await _shot(
+					"w%d%d_%s_%d" % [river, leg, LegWonders.of(river, leg), roundi(50.0 - before)]
+				)
 
 
 ## Rowing in calm water and in rapids, a crate and a person in the water, the pool of a fall.
@@ -159,6 +187,13 @@ func _open(river: int, leg_number: int) -> void:
 	GameSession.start_solo(river)
 	SceneRouter.go_to_game()
 	await _wait(1.5)
+	# A starved PC takes longer to load the scene.
+	await _until(
+		func() -> bool:
+			var opened: Game = get_tree().current_scene as Game
+			return opened != null and opened.voyage != null,
+		30.0
+	)
 	var game: Game = _game()
 	game.voyage.leg_index = leg_number
 	game.voyage.start_leg()

@@ -121,6 +121,48 @@ const LIGHTS: Array[Dictionary] = [
 	},
 ]
 
+## Legs that come later in the day than the rest of their river, because what one remembers of them
+## gives light (LegWonders): only what differs.
+const LATE: Dictionary[String, Dictionary] = {
+	"lanterns":
+	{
+		"sun": "ff9d86",
+		"power": 1.3,
+		"top": "1d2450",
+		"horizon": "b5708c",
+		"ridge": "3d3763",
+		"haze": "6f5f94",
+		"stars": 1.0,
+	},
+	"aurora":
+	{
+		"sun": "b4ccff",
+		"power": 1.0,
+		"top": "0b1a3c",
+		"horizon": "3b6794",
+		"ridge": "24416b",
+		"clouds": 0.1,
+		"fill": 1.75,
+		"haze": "41648f",
+		"thick": 0.66,
+		"rim": "8ff0d0",
+		"stars": 1.0,
+	},
+	"fireworks":
+	{
+		"sun": "b3a8ff",
+		"power": 1.0,
+		"top": "0c1238",
+		"horizon": "7a4a78",
+		"ridge": "2e2750",
+		"clouds": 0.15,
+		"fill": 2.1,
+		"haze": "584a7c",
+		"rim": "ffb890",
+		"stars": 1.0,
+	},
+}
+
 var environment: Environment = Environment.new()
 var backdrop: FogBackdrop = FogBackdrop.new()
 
@@ -190,7 +232,7 @@ func apply_quality() -> void:
 func setup(river: River, palette: PackedColorArray) -> void:
 	_river = river
 	apply_quality()
-	var light: Dictionary = LIGHTS[clampi(river.river_index, 0, LIGHTS.size() - 1)]
+	var light: Dictionary = light_of(river)
 	var pitch: float = light["pitch"]
 	var yaw: float = light["yaw"]
 	var peaks: float = light["peaks"]
@@ -231,6 +273,14 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	_fog = 0.0
 	_sight = 0.0
 	_apply()
+
+
+## The time of day of a leg.
+static func light_of(river: River) -> Dictionary:
+	var light: Dictionary = LIGHTS[clampi(river.river_index, 0, LIGHTS.size() - 1)].duplicate()
+	var late: Dictionary = LATE.get(LegWonders.of(river.river_index, river.leg_index), {})
+	light.merge(late, true)
+	return light
 
 
 ## 0 in clear air, 1 in the middle of a fog bank.

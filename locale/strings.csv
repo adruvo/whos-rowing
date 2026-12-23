@@ -645,3 +645,27 @@ POP_SHOVE,PUSH OFF!,ODRAZ!
 POP_DUCKLING,PEEP! x{count},PÍP! x{count}
 POP_DUCKLING_LOST,A duckling had enough!,Káčatko malo dosť!
 RESULT_DUCKLINGS,Lost ducklings brought home: {count},Káčatká privedené domov: {count}
+WONDER_WINDMILL,The Sheep on the Windmill,Ovca na mlyne
+WONDER_DUCK,The Great Duck,Veľká kačka
+WONDER_BELL,The Loud Bell,Hlučný zvon
+WONDER_GATE,No Way Back,Niet cesty späť
+WONDER_GHOSTS,The Ghost Crew,Posádka duchov
+WONDER_LANTERNS,Night of Lanterns,Noc lampiónov
+WONDER_TOTEMS,They Are Watching,Pozerajú sa
+WONDER_BEAM,The Keeper's Light,Strážcovo svetlo
+WONDER_CART,The Runaway Cart,Splašený vozík
+WONDER_KEYHOLE,The Keyhole,Kľúčová dierka
+WONDER_GIANT,The Sleeping Giant,Spiaci obor
+WONDER_CATAPULT,The Melon Catapult,Melónový katapult
+WONDER_BONES,The Bones,Kosti
+WONDER_KINGS,The Two Kings,Dvaja králi
+WONDER_TRAIN,The Last Train,Posledný vlak
+WONDER_DROP,The Long Drop,Veľký pád
+WONDER_SNOWMAN,The Snowman Waves,Snehuliak máva
+WONDER_CHOIR,The Penguin Choir,Tučniačí zbor
+WONDER_AURORA,Northern Lights,Polárna žiara
+WONDER_WHALE,The Whale,Veľryba
+WONDER_PUMPKIN,The Laughing Pumpkin,Smejúca sa tekvica
+WONDER_BALLOONS,A Sky Full of Balloons,Nebo plné balónov
+WONDER_FIREWORKS,Fireworks,Ohňostroj
+WONDER_KRAKEN,Something Big Below,Niečo veľké pod vodou

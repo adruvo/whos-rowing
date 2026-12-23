@@ -8,7 +8,7 @@ enum Way { BOB, JUMP, FLY, WAVE, GRAZE, FLUTTER }
 
 const SHADER: Shader = preload("res://src/game/life.gdshader")
 ## How far the landmark stands from the water and how much room it needs (m).
-const LANDMARK_OUT: float = 16.0
+const LANDMARK_OUT: float = 11.5
 const LANDMARK_ROOM: float = 8.5
 ## Houses of the hamlet: distance down the river from the dock, from the water, turn.
 const HAMLET: PackedVector3Array = [
@@ -34,6 +34,11 @@ static var _meshes: Dictionary[String, ArrayMesh] = {}
 static var _plots: Array[Vector4] = []
 static var _plots_key: Vector3i = Vector3i.MIN
 
+## The landmark, its head when it can look around, and what turns on it: LegWonder plays with them.
+var landmark: Node3D
+var head: MeshInstance3D
+var wheels: Array[Node3D] = []
+
 var _scenery: RiverScenery
 var _river: River
 ## The mesh of all houses while it is being made, a house per piece.
@@ -49,6 +54,8 @@ static func landmark_place(river: River) -> Vector2:
 
 ## True where a landmark or a house stands, so no tree grows through it or hides it.
 static func is_built_on(river: River, side: float, offset: float, y: float) -> bool:
+	if LegWonders.is_built_on(river, offset, y):
+		return true
 	for index: int in _plots_of(river).size():
 		var plot: Vector4 = _plots[index]
 		if side != plot.x:
@@ -73,7 +80,6 @@ static func _plots_of(river: River) -> Array[Vector4]:
 	_plots_key = key
 	_plots.clear()
 	var seed_value: int = river.river_index * 97 + river.leg_index * 13 + river.seed_value % 1009
-	var side: float = 1.0 if RiverScenery.hash_of(seed_value) < 0.5 else -1.0
 	var from: float = river.length * 0.3
 	var found: float = from
 	for step: int in 60:
@@ -83,6 +89,11 @@ static func _plots_of(river: River) -> Array[Vector4]:
 		if is_open(river, y, 14.0):
 			found = y
 			break
+	# On the outside of the bend: whoever comes down the river has it before the bow.
+	var bend: float = (
+		river.center_at(found) - 2.0 * river.center_at(found - 22.0) + river.center_at(found - 44.0)
+	)
+	var side: float = -1.0 if bend > 0.0 else 1.0
 	_plots.append(Vector4(side, found, LANDMARK_OUT, 0.0))
 	for house: Vector3 in HAMLET:
 		if is_open(river, River.DOCK_Y + house.x, 5.0):
@@ -141,11 +152,20 @@ func _landmark() -> void:
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = "Landmark"
 	var name_of: String = Landmarks.pick(_river)
+	if name_of.is_empty():
+		node.free()
+		return
 	node.mesh = kit.build(name_of, _scenery.river_id() == "floes")
 	node.transform = _stand(place.x, LANDMARK_OUT, place.y, 0.0)
 	# Turned a little toward the boat that comes down the river.
 	node.rotate_object_local(Vector3.UP, -place.x * (1.15 if name_of == "arch" else 0.55))
 	add_child(node)
+	landmark = node
+	if kit.head != null:
+		head = MeshInstance3D.new()
+		head.mesh = kit.head
+		head.position = kit.neck
+		node.add_child(head)
 	for part: Dictionary in kit.turning:
 		var wheel: MeshInstance3D = MeshInstance3D.new()
 		var mesh: ArrayMesh = part["mesh"]
@@ -154,6 +174,7 @@ func _landmark() -> void:
 		wheel.position = at
 		node.add_child(wheel)
 		var speed: float = part["speed"]
+		wheels.append(wheel)
 		_turning.append(wheel)
 		_speeds.append(speed)
 
@@ -420,7 +441,7 @@ static func _mesh(id: String) -> ArrayMesh:
 		"person":
 			_person(tool)
 		"sheep":
-			_sheep(tool)
+			sheep(tool)
 	_meshes[id] = tool.commit()
 	return _meshes[id]
 
@@ -486,7 +507,7 @@ static func _person(tool: SurfaceTool) -> void:
 	tool.set_uv2(Vector2.ZERO)
 
 
-static func _sheep(tool: SurfaceTool) -> void:
+static func sheep(tool: SurfaceTool) -> void:
 	for tuft: int in 9:
 		var turn: float = float(tuft) * 2.4
 		MeshKit.blob(

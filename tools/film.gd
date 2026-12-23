@@ -7,7 +7,11 @@ extends "res://tools/look_tour.gd"
 ##   --from=120 --to=260    only this stretch (m), all of it by default
 ##   --every=3              a picture every so many frames, 0 for none
 ##   --calm                 the crew rows well
+##   --fall=0               only the first (second...) waterfall of the leg, from the calm before to
+##                          the pool, whatever --from and --to say
+##   --wonder               only the one thing the leg is remembered for
 ##
+##   --bridge               only under the first bridge of the leg
 ## Run with --fixed-fps 30, so every frame is the same time however slow the PC is.
 ## Pictures and camera.csv in out/film_<river><suffix>.
 
@@ -42,6 +46,17 @@ func _run() -> void:
 		pilot.style = AutoPilot.Style.CHAOS
 	game.pilots[0] = pilot
 	var leg: LegSim = _leg()
+	var fall_text: String = DevTools.argument(words, "--fall")
+	if not fall_text.is_empty():
+		var fall_y: float = leg.river.falls[fall_text.to_int()]
+		from = fall_y - 30.0
+		to = fall_y + 24.0
+	if words.has("--wonder"):
+		from = LegWonders.place(leg.river) - 48.0
+		to = LegWonders.place(leg.river) + 10.0
+	if words.has("--bridge") and not leg.river.bridges.is_empty():
+		from = leg.river.bridges[0] - 12.0
+		to = leg.river.bridges[0] + 16.0
 	_csv.append("time,y,x,cam_x,cam_y,cam_z,pitch,yaw,roll,fov,horizon,boat_sx,boat_sy,events")
 	await _until(func() -> bool: return leg.boat.position.y >= from and leg.phase == 1, 200.0)
 	var frame: int = 0

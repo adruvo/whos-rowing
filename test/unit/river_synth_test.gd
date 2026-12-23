@@ -38,6 +38,15 @@ func test_no_river_sound_clips_or_is_silent() -> void:
 	_check("wild bed", RiverSynth.river_bed(1.0))
 
 
+func test_the_voices_of_the_wonders_are_clean() -> void:
+	var makers: Dictionary[StringName, Callable] = WonderSynth.makers()
+	assert_int(makers.size()).is_greater(12)
+	for sound: StringName in makers:
+		var stream: AudioStreamWAV = makers[sound].call()
+		_check(sound, stream)
+		assert_float(stream.get_length()).is_less(6.0)
+
+
 func test_no_tone_of_the_game_clips() -> void:
 	var sounds: Dictionary[StringName, AudioStream] = SfxSynth.game_sounds()
 	for sound: StringName in sounds:

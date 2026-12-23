@@ -447,6 +447,7 @@ func _build_world() -> void:
 	_river = RiverGen.generate(state_int("river"), state_int("leg"), state_int("seed"))
 	world.setup_leg(_river)
 	hud.set_title(RiverDefs.name_key(state_int("river")), state_int("leg"), state_int("legs"))
+	_feedback.leg_key = LegWonders.name_key(state_int("river"), state_int("leg"))
 	hud.set_marks(_river.marks())
 	if _guest != null:
 		_to = LegSnapshot.new()

@@ -62,6 +62,8 @@ static func of(river: River) -> PackedVector3Array:
 static func _has_room(river: River, y: float, side: float) -> bool:
 	if not BankLife.is_open(river, y, 5.0) or absf(y - river.finish_y()) < 10.0:
 		return false
+	if LegWonders.is_built_on(river, 0.0, y):
+		return false
 	# The jetty of the hamlet and the landmark have the place to themselves.
 	var mark: Vector2 = BankLife.landmark_place(river)
 	if side == mark.x and absf(y - mark.y) < 9.0:

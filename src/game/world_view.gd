@@ -96,7 +96,7 @@ func setup_leg(river: River) -> void:
 	if scenery.fen != null:
 		air.backdrop.dress(river, scenery.trees, scenery.fen.poles, scenery.fen.flames)
 	effects.setup(river)
-	guests.build(river, scenery.acts, effects)
+	guests.build(river, scenery, effects)
 	camera.reset()
 
 
@@ -459,6 +459,9 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	effects.follow(snapshot, _blades, _wet, delta)
 	if slot >= 0:
 		guests.update(snapshot, boat_root.position, everyone(), wildness(snapshot), delta)
+	camera.marvel_up = 0.0
+	if scenery.wonder != null:
+		camera.marvel_up = scenery.wonder.look_up(snapshot.boat_position.y)
 	camera.follow(_river, snapshot, ride.anchor, delta)
 	if snapshot.phase == LegSim.Phase.DOCK:
 		Veil.lift()

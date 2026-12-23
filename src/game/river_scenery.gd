@@ -60,6 +60,8 @@ var walls: GorgeWalls
 var life: BankLife
 ## Small scenes to laugh at (BankActs).
 var acts: BankActs
+## The one thing this leg is remembered for (LegWonders).
+var wonder: LegWonder
 
 var _river: River
 var _props: SurfaceTool
@@ -121,7 +123,8 @@ func steps(river: River) -> Array[Callable]:
 	walls = GorgeWalls.new()
 	life = BankLife.new()
 	acts = BankActs.new()
-	for part: Node in [water, land, walls, woods, life, acts]:
+	wonder = _make_wonder(LegWonders.of(river.river_index, river.leg_index))
+	for part: Node in [water, land, walls, woods, life, acts, wonder]:
 		add_child(part)
 	dress = null
 	fen = null
@@ -141,6 +144,7 @@ func steps(river: River) -> Array[Callable]:
 		list.append_array(dress.steps(self, river))
 	list.append_array(life.steps(self, river))
 	list.append_array(acts.steps(self, river))
+	list.append_array(wonder.steps(self, river))
 	list.append(_finish)
 	return list
 
@@ -173,6 +177,12 @@ func _build_falls() -> void:
 		var falls: RiverFalls = RiverFalls.new()
 		add_child(falls)
 		falls.build(_river, palette)
+
+
+static func _make_wonder(id: String) -> LegWonder:
+	if WonderSpan.PLAYS.has(id):
+		return WonderSpan.new()
+	return WonderWatcher.new() if WonderWatcher.PLAYS.has(id) else WonderShow.new()
 
 
 func _is_fen() -> bool:

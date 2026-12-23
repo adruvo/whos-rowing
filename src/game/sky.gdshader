@@ -33,9 +33,14 @@ void sky() {
 		float lit = texture(foam_map, at * 0.055 + sun_way.xz * 0.012).g;
 		vec3 puff = mix(vec3(1.0), horizon * 0.86, smoothstep(0.45, 0.85, lit)) * mix(vec3(1.0), sun_color, 0.35);
 		color = mix(color, puff, body * 0.8);
-		vec2 cell = floor(EYEDIR.xy / max(abs(EYEDIR.z), 0.2) * 90.0);
+		// One star in a cell now and then, round, never two of the same size.
+		vec2 grid = EYEDIR.xy / max(abs(EYEDIR.z), 0.2) * 70.0;
+		vec2 cell = floor(grid);
 		float dice = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5);
-		color += step(0.993, dice) * stars * up * (1.0 - body);
+		float big = fract(dice * 1571.3);
+		vec2 place = vec2(0.3) + 0.4 * vec2(fract(dice * 913.7), fract(dice * 2741.1));
+		float dot_of_light = 1.0 - smoothstep(0.02, mix(0.09, 0.2, big * big), distance(fract(grid), place));
+		color += step(0.985, dice) * dot_of_light * stars * smoothstep(0.0, 0.3, up) * (1.0 - body);
 	}
 	float turn = atan(EYEDIR.x, -EYEDIR.z) * 0.15915;
 	for (int layer = 2; layer >= 0; layer--) {
