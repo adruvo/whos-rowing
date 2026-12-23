@@ -267,6 +267,7 @@ them), `test/unit/net_test.gd` and `test/integration/game_flow_test.gd`.
 tools\net_trouble.cmd                 perfect line
 tools\net_trouble.cmd 120 20 2        round trip ms, jitter ms, loss %
 tools\net_trouble.cmd 120 20 2 "" 5   the same on the last river (port, river from 0)
+tools\net_trouble.cmd 120 20 2 "" 4 stalls    only the second act ("trouble": only the first)
 ```
 
 `tools/net_trouble_run.gd` starts six real processes of the game (`tools/net_trouble.gd`) one
@@ -277,6 +278,23 @@ Another guest joins while the boat is moving, loses the line and must come back 
 third speaks an old protocol and must be told the host's version. A fourth is thrown out and
 must stay out. At last the host leaves and all guests must be told so. Takes a little over a
 minute. The bad line is applied to the game's messages, not to the ENet handshake.
+
+The second act (`tools/net_stalls.gd`, logs in `out/stalls_<role>.log`) is a crew of four on a voyage of
+four short legs in which machines really stand still (`OS.delay_msec`), as they do on a busy PC:
+
+| Where | Who | How long |
+| --- | --- | --- |
+| dock, boatyard, the frame in which a leg changes, river | host | 8, 9, 8 and 16 s |
+| the frame in which a leg changes | all four | 6 s |
+| river | one guest, then all three | 8 s |
+| boatyard | one guest | 10 s |
+| river | one guest | 34 s |
+| the frame in which a leg changes | one guest | the line is cut |
+
+Everybody must be in the right seat and in step with the host within 6 s of the end of a stall, see the
+win, and know the same coins, hull, parts and crates at the end of every leg as the host. Only the 16 s,
+the 34 s and the cut may cost a connection, and the host may not send anything to a peer that is gone.
+Takes about four minutes.
 
 ## Balance test
 

@@ -104,14 +104,15 @@ func _host_crash(game: Game, net: NetSession) -> void:
 	var leg: LegSim = game.voyage.leg
 	await _until(func() -> bool: return leg.phase == LegSim.Phase.RIVER, 100.0)
 	var since: int = Time.get_ticks_msec()
-	await _until(func() -> bool: return net.is_away(1), 90.0)
+	# Nobody said goodbye: for the host the line is only quiet, but a duck rows at once.
+	await _until(func() -> bool: return not _is_aboard(1), 90.0)
 	if _failed:
 		return
 	var duck: bool = game.voyage.leg.is_duck_at(1)
 	_say("guest 1 gone (waited %d ms), duck rows: %s" % [Time.get_ticks_msec() - since, duck])
 	if not duck:
 		_fail("a duck should take over the oar of a lost rower")
-	await _until(func() -> bool: return not net.is_away(1), 90.0)
+	await _until(func() -> bool: return _is_aboard(1), 90.0)
 	if _failed:
 		return
 	await _wait(0.5)

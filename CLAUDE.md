@@ -46,7 +46,7 @@ godot --path . --fixed-fps 30 -- --film=N --leg=3      is the picture calm? pict
 godot --headless --path . -s res://tools/pace_probe.gd   dock, pinned and quiet seconds
 tools\deck.cmd [WxH] [evening|menus|fresh] [--lang=sk]  pad only: focus, reach, text size, prompts
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
-tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick
+tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick, frozen machines
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\look.cmd [WxH] [0,1,5|seq|panels]  same moments on each river for before and after
 tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0] [--census]  frame time of the busiest leg, triangles by kind, sim cost

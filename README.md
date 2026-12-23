@@ -54,7 +54,7 @@ tools\lint.cmd                    format check, lint, type check
 tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
 tools\net_test.cmd                host + guest processes on localhost, compared
-tools\net_trouble.cmd             crash, late guest, cut line, kick with real processes
+tools\net_trouble.cmd             crash, late guest, cut line, kick, frozen machines with real processes
 tools\autoplay.cmd                scripted playtest, screenshots in out\smoke
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\bench.cmd                   frame time of the busiest leg and sim cost per tick

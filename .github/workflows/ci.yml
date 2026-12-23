@@ -70,7 +70,10 @@ jobs:
         run: sh tools/net_test.sh 4 3 120 20 2
 
       - name: Crew trouble (crash and way back, late join, cut line, old version, kick)
-        run: sh tools/net_trouble.sh 120 20 2
+        run: sh tools/net_trouble.sh 120 20 2 "" "" trouble
+
+      - name: Frozen machines (captain and guests stand still for 6 to 34 seconds, nobody is lost)
+        run: sh tools/net_trouble.sh 120 20 2 "" "" stalls
 
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
