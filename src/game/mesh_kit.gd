@@ -8,7 +8,16 @@ const SOLID: Shader = preload("res://src/game/solid.gdshader")
 ## The widest bevel of a box (m) and its share of the thinnest side.
 const BEVEL: float = 0.035
 const BEVEL_SHARE: float = 0.22
+const BOX_FACES: int = 6
 
+## Points of a unit ball per (sides, rings): thousands of blobs are cut from a few balls.
+static var _balls: Dictionary[Vector2i, PackedVector3Array] = {}
+## The template of a box: a way out per face, where its corners begin, and the corners.
+static var _box_ways: PackedVector3Array = PackedVector3Array()
+static var _box_from: PackedInt32Array = PackedInt32Array()
+static var _box_sides: PackedVector3Array = PackedVector3Array()
+static var _box_outs: PackedVector3Array = PackedVector3Array()
+static var _kept: Dictionary[String, ArrayMesh] = {}
 static var _shared: StandardMaterial3D
 static var _solid: ShaderMaterial
 
@@ -64,6 +73,21 @@ static func instance(tool: SurfaceTool, shadows: bool = true) -> MeshInstance3D:
 	return node
 
 
+## A part that is needed again and again (the crew of every leg): built the first time, afterwards
+## only a new instance of the same mesh. key: everything its look depends on. build gets the tool.
+static func kept(key: Array, build: Callable, shadows: bool = true) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	var name_of: String = str(key)
+	if not _kept.has(name_of):
+		var tool: SurfaceTool = begin()
+		build.call(tool)
+		_kept[name_of] = commit(tool)
+	node.mesh = _kept[name_of]
+	if not shadows:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
 ## hint: a direction the face should look at (for example away from the shape's center).
 static func tri(
 	tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color, hint: Vector3
@@ -77,14 +101,11 @@ static func tri(
 		var swap: Vector3 = b
 		b = c
 		c = swap
+	# The tool keeps color and normal until told otherwise.
 	tool.set_color(color)
 	tool.set_normal(normal)
 	tool.add_vertex(a)
-	tool.set_color(color)
-	tool.set_normal(normal)
 	tool.add_vertex(b)
-	tool.set_color(color)
-	tool.set_normal(normal)
 	tool.add_vertex(c)
 
 
@@ -104,6 +125,9 @@ static func box(
 	basis: Basis = Basis.IDENTITY,
 	top_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 ) -> void:
+	if _is_plain(basis):
+		_box_fast(tool, center, size, color, basis, top_color)
+		return
 	var half: Vector3 = size * 0.5
 	var least: float = minf(half.x, minf(half.y, half.z)) * 2.0
 	var cut: float = minf(BEVEL, least * BEVEL_SHARE) if least >= 0.05 else 0.0
@@ -177,6 +201,97 @@ static func box(
 		)
 
 
+## Turned but not stretched or mirrored: the normals of a box turn along with it.
+static func _is_plain(basis: Basis) -> bool:
+	return basis == Basis.IDENTITY or (basis.is_conformal() and basis.determinant() > 0.0)
+
+
+## The same box out of a template: where every corner lies on a box of any size is always the
+## same, so it is worked out once.
+static func _box_fast(
+	tool: SurfaceTool, center: Vector3, size: Vector3, color: Color, basis: Basis, top_color: Color
+) -> void:
+	var half: Vector3 = size * 0.5
+	var least: float = minf(half.x, minf(half.y, half.z)) * 2.0
+	var cut: float = minf(BEVEL, least * BEVEL_SHARE) if least >= 0.05 else 0.0
+	if _box_ways.is_empty():
+		_plan_box()
+	var inner: Vector3 = half - Vector3.ONE * cut
+	var faces: int = _box_ways.size() if cut > 0.0 else BOX_FACES
+	var shade: Color = Color(color.darkened(0.25), color.a)
+	var lit: Color = Color(color.lightened(0.10), color.a)
+	for face: int in faces:
+		var way: Vector3 = _box_ways[face]
+		if face >= BOX_FACES:
+			if face == BOX_FACES:
+				tool.set_color(lit)
+		else:
+			if way.y < 0.0:
+				# Cheap baked shading so boxes read even in flat light.
+				tool.set_color(shade)
+			elif way.y > 0.0 and top_color.a > 0.0:
+				tool.set_color(top_color)
+			else:
+				tool.set_color(color)
+		tool.set_normal((basis * way).normalized())
+		for index: int in range(_box_from[face], _box_from[face + 1]):
+			tool.add_vertex(center + basis * (_box_sides[index] * inner + _box_outs[index] * cut))
+
+
+## Six faces, twelve edges, eight corners. A corner of a face: the inner box (sides) plus the
+## bevel (outs), both as signs.
+static func _plan_box() -> void:
+	var shapes: Array[PackedVector3Array] = []
+	for axis: int in 3:
+		for way: float in [-1.0, 1.0]:
+			var out: Vector3 = Vector3.ZERO
+			out[axis] = way
+			var u: Vector3 = Vector3.ZERO
+			u[(axis + 1) % 3] = 1.0
+			var v: Vector3 = Vector3.ZERO
+			v[(axis + 2) % 3] = 1.0
+			_box_ways.append(out)
+			shapes.append([out - u - v, out, out + u - v, out, out + u + v, out, out - u + v, out])
+	for axis: int in 3:
+		for a: float in [-1.0, 1.0]:
+			for b: float in [-1.0, 1.0]:
+				var one: Vector3 = Vector3.ZERO
+				one[(axis + 1) % 3] = a
+				var two: Vector3 = Vector3.ZERO
+				two[(axis + 2) % 3] = b
+				var run: Vector3 = Vector3.ZERO
+				run[axis] = 1.0
+				var edge: Vector3 = one + two
+				_box_ways.append(edge)
+				shapes.append([edge - run, one, edge + run, one, edge + run, two, edge - run, two])
+	for index: int in 8:
+		var way: Vector3 = Vector3(
+			-1.0 if index & 1 == 0 else 1.0,
+			-1.0 if index & 2 == 0 else 1.0,
+			-1.0 if index & 4 == 0 else 1.0
+		)
+		_box_ways.append(way)
+		shapes.append(
+			[way, Vector3(way.x, 0, 0), way, Vector3(0, way.y, 0), way, Vector3(0, 0, way.z)]
+		)
+	_box_from.append(0)
+	for face: int in shapes.size():
+		var shape: PackedVector3Array = shapes[face]
+		for third: int in range(2, shape.size() / 2):
+			var corners: PackedInt32Array = [0, third - 1, third]
+			var places: Array[Vector3] = []
+			for corner: int in corners:
+				places.append(shape[corner * 2] * 2.0 + shape[corner * 2 + 1])
+			var normal: Vector3 = (places[1] - places[0]).cross(places[2] - places[0])
+			# Front faces are clockwise, as in tri.
+			if normal.dot(_box_ways[face]) >= 0.0:
+				corners = [0, third, third - 1]
+			for corner: int in corners:
+				_box_sides.append(shape[corner * 2])
+				_box_outs.append(shape[corner * 2 + 1])
+		_box_from.append(_box_sides.size())
+
+
 ## A cone, cylinder or anything between, standing on base along +Y.
 static func prism(
 	tool: SurfaceTool,
@@ -235,8 +350,8 @@ static func _side(
 		(corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(ways[0] + ways[1]) > 0.0
 	)
 	var order: PackedInt32Array = [0, 2, 1, 0, 3, 2] if turned else [0, 1, 2, 0, 2, 3]
+	tool.set_color(color)
 	for index: int in order:
-		tool.set_color(color)
 		tool.set_normal(normals[index])
 		tool.add_vertex(corners[index])
 
@@ -280,26 +395,41 @@ static func blob(
 	sides: int = 14,
 	rings: int = 9
 ) -> void:
+	var ball: PackedVector3Array = _ball(sides, rings)
+	var row: int = sides + 1
+	var points: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	points.resize(ball.size())
+	normals.resize(ball.size())
+	colors.resize(ball.size())
+	for index: int in ball.size():
+		var unit: Vector3 = ball[index]
+		var normal: Vector3 = (basis * (unit / radii)).normalized()
+		points[index] = center + basis * (unit * radii)
+		normals[index] = normal
+		colors[index] = Color(color.darkened(0.14 * clampf(-normal.y, 0.0, 1.0)), color.a)
 	for ring: int in rings:
 		for side: int in sides:
-			var corners: Array[Vector2] = [
-				Vector2(side, ring),
-				Vector2(side + 1, ring + 1),
-				Vector2(side + 1, ring),
-				Vector2(side, ring),
-				Vector2(side, ring + 1),
-				Vector2(side + 1, ring + 1),
-			]
-			for corner: Vector2 in corners:
-				var around: float = TAU * corner.x / float(sides)
-				var down: float = PI * corner.y / float(rings)
-				var unit: Vector3 = Vector3(
-					sin(down) * cos(around), cos(down), sin(down) * sin(around)
-				)
-				var normal: Vector3 = (basis * (unit / radii)).normalized()
-				tool.set_color(Color(color.darkened(0.14 * clampf(-normal.y, 0.0, 1.0)), color.a))
-				tool.set_normal(normal)
-				tool.add_vertex(center + basis * (unit * radii))
+			var one: int = ring * row + side
+			for index: int in [one, one + row + 1, one + 1, one, one + row, one + row + 1]:
+				tool.set_color(colors[index])
+				tool.set_normal(normals[index])
+				tool.add_vertex(points[index])
+
+
+static func _ball(sides: int, rings: int) -> PackedVector3Array:
+	var key: Vector2i = Vector2i(sides, rings)
+	if _balls.has(key):
+		return _balls[key]
+	var points: PackedVector3Array = PackedVector3Array()
+	for ring: int in rings + 1:
+		for side: int in sides + 1:
+			var around: float = TAU * float(side) / float(sides)
+			var down: float = PI * float(ring) / float(rings)
+			points.append(Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around)))
+	_balls[key] = points
+	return points
 
 
 ## A weathered rock around the origin with radius about 1, shaped by a seed: a ball with
@@ -336,6 +466,10 @@ static func rock(
 			var point: Vector3 = way * far
 			point.y = point.y * 0.95 + 0.12 if way.y > -0.1 else point.y * absf(foot)
 			points.append(point)
+	var normals: PackedVector3Array = PackedVector3Array()
+	for index: int in points.size():
+		normals.append(_rock_normal(points, index, sides, rings))
+	tool.set_color(color)
 	for ring: int in rings:
 		for side: int in sides:
 			var next: int = (side + 1) % sides
@@ -346,10 +480,8 @@ static func rock(
 				(ring + 1) * sides + side
 			]
 			for index: int in [0, 2, 1, 0, 3, 2]:
-				var at: Vector3 = points[corners[index]]
-				tool.set_color(color)
-				tool.set_normal(_rock_normal(points, corners[index], sides, rings))
-				tool.add_vertex(at)
+				tool.set_normal(normals[corners[index]])
+				tool.add_vertex(points[corners[index]])
 
 
 ## A block that broke off a cliff: about 2 m long before scaling, flat faces, sharp edges.

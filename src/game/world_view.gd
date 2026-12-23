@@ -9,8 +9,6 @@ const PLAYER_ARC: float = 0.9
 const LIP_KICK: float = 4.6
 ## A world in this group is still building its leg; SceneRouter keeps the fade up for it.
 const LOADING_GROUP: StringName = &"world_loading"
-## Behind a curtain so much of a frame goes into building (ms), the rest keeps a menu alive.
-const LOADING_MSEC: float = 24.0
 ## A sunk boat goes this deep (m) over SINK_SECONDS, bow up, the crew still aboard.
 const SINK_DEPTH: float = 0.95
 const SINK_SECONDS: float = 1.6
@@ -85,7 +83,8 @@ func _ready() -> void:
 func setup_leg(river: River) -> void:
 	_river = river
 	_sink = 0.0
-	if not _loader.has_for(river):
+	# The same leg again while its very first boat is still being built: wait for the boat.
+	if not _loader.has_for(river) or (_players.is_empty() and _loader.is_building_crew()):
 		_loader.start(river, self)
 		begin_loading()
 		_rest_frame = Engine.get_process_frames()
@@ -135,12 +134,12 @@ func _exit_tree() -> void:
 	_new_ducks.clear()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _rest_frame == Engine.get_process_frames():
 		return
 	if _loader.has_work():
 		if _loading:
-			_loader.run(LOADING_MSEC)
+			_loader.run_behind_curtain(delta)
 		else:
 			_loader.step()
 	elif _loading and _river != null:

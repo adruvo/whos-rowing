@@ -4,7 +4,7 @@ extends Node3D
 ## Shows what a rower feels: effort on a pull, joy in sync, panic when the boat tips, anger at
 ## the one who got it wrong. The face looks along -Z and sits on an ellipsoid with given radii.
 
-enum Mood { HAPPY, STRAIN, CHEER, PANIC, DIZZY, SLEEPY, OOPS, ANGRY, COLD }
+enum Mood { HAPPY, STRAIN, CHEER, PANIC, DIZZY, SLEEPY, OOPS, ANGRY, COLD, HOLD }
 
 const DARK: Color = Color("2a2233")
 const LIP: Color = Color("8c2f39")
@@ -89,6 +89,14 @@ const LOOKS: PackedFloat32Array = [
 	0.8,
 	0.12,
 	1.2,
+	1.3,
+	0.0,
+	0.0,
+	0.42,
+	0.08,
+	0.6,
+	0.0,
+	2.5,
 ]
 const BLINK: float = 0.13
 
@@ -109,6 +117,7 @@ var _blink: float = 2.0
 ## The look of now, moving toward LOOKS of the mood.
 var _now: PackedFloat32Array = LOOKS.slice(0, LOOK_SIZE)
 ## Where the pupils are and where they go, -1..1; they jump and rest like real eyes.
+var _colors: PackedColorArray = PackedColorArray()
 var _gaze: Vector2 = Vector2.ZERO
 var _aim: Vector2 = Vector2.ZERO
 var _rest: float = 0.0
@@ -120,6 +129,7 @@ var _sweat: float = 0.0
 func build(radii: Vector3, duck: bool, skin: Color, hair: Color = DARK) -> void:
 	_radii = radii
 	_duck = duck
+	_colors = [skin, hair]
 	_time = randf() * 10.0
 	for side: float in [-1.0, 1.0]:
 		_build_eye(side, skin, hair)
@@ -159,7 +169,7 @@ func animate(delta: float, look: Vector2 = Vector2.INF) -> void:
 		_now[index] = lerpf(_now[index], LOOKS[int(_mood) * LOOK_SIZE + index], pace)
 	_move_gaze(delta, look)
 	var shut: float = 0.0
-	if _blink < 0.0 and _mood != Mood.PANIC:
+	if _blink < 0.0 and _mood != Mood.PANIC and _mood != Mood.HOLD:
 		shut = sin(clampf(-_blink / BLINK, 0.0, 1.0) * PI)
 	var lid: float = maxf(_now[1], shut)
 	for index: int in 2:
@@ -168,13 +178,16 @@ func animate(delta: float, look: Vector2 = Vector2.INF) -> void:
 		_pupils[index].position = _pupil_at(side)
 		_pupils[index].scale = Vector3(_now[5], _now[5], 1.0)
 		_lids[index].visible = lid > 0.04
-		_lids[index].rotation = Vector3(lerpf(1.35, -0.8, lid), 0.0, _now[3] * -side * 0.45)
+		if lid > 0.04:
+			_lids[index].rotation = Vector3(lerpf(1.35, -0.8, lid), 0.0, _now[3] * -side * 0.45)
 		_unders[index].visible = _now[2] > 0.04
-		_unders[index].rotation.x = -lerpf(1.35, -0.3, _now[2])
+		if _now[2] > 0.04:
+			_unders[index].rotation.x = -lerpf(1.35, -0.3, _now[2])
 		_brows[index].position.y = _brow_height() + _now[4] - shut * 0.02
 		_brows[index].rotation.z = _now[3] * -side
 		_cheeks[index].visible = _now[7] > 0.05
-		_cheeks[index].scale = Vector3.ONE * maxf(_now[7], 0.05)
+		if _now[7] > 0.05:
+			_cheeks[index].scale = Vector3.ONE * _now[7]
 	_animate_mouth(delta)
 	_animate_sweat(delta)
 
@@ -204,6 +217,8 @@ func _animate_sweat(delta: float) -> void:
 		var part: float = fmod(_time * 1.5 + float(index) * 0.5, 1.0)
 		var drop: Node3D = _drops[index]
 		drop.visible = _sweat > 0.4 and part < 0.8
+		if not drop.visible:
+			continue
 		drop.position = Vector3(
 			side * _radii.x * (0.92 + part * 0.55),
 			_radii.y * (0.55 + sin(part * PI) * 0.3 - part * 0.55),
@@ -246,60 +261,65 @@ func _surface(x: float, y: float) -> float:
 	return -_radii.z * sqrt(maxf(rest, 0.02))
 
 
+## One piece of the face. Every face of the same head shares its mesh.
+func _part(part: String, build: Callable) -> MeshInstance3D:
+	return MeshKit.kept(["face", part, _radii, _duck, _colors], build, false)
+
+
 func _build_eye(side: float, skin: Color, hair: Color) -> void:
 	var at: Vector2 = Vector2(side * _radii.x * 0.38, _radii.y * 0.18)
 	var eye: Node3D = Node3D.new()
 	eye.position = Vector3(at.x, at.y, _surface(at.x, at.y) + 0.035)
 	add_child(eye)
 	var size: float = _radii.x * 0.3
-	var white: SurfaceTool = MeshKit.begin()
-	var shine: Color = MeshKit.glossy(Color("fffdf6"), 0.8)
-	MeshKit.blob(white, Vector3.ZERO, Vector3(size, size * 1.14, 0.095), shine, Basis(), 18, 12)
-	eye.add_child(MeshKit.instance(white, false))
+	var white: Callable = func(tool: SurfaceTool) -> void:
+		var shine: Color = MeshKit.glossy(Color("fffdf6"), 0.8)
+		MeshKit.blob(tool, Vector3.ZERO, Vector3(size, size * 1.14, 0.095), shine, Basis(), 18, 12)
+	eye.add_child(_part("white", white))
 	var pupil: Node3D = Node3D.new()
-	var dark: SurfaceTool = MeshKit.begin()
-	var spots: Array[Array] = [
-		[Vector3(0.0, 0.0, -0.075), Vector3(size * 0.6, size * 0.68, 0.034), DARK, 14],
-		[
-			Vector3(size * 0.2, size * 0.27, -0.1),
-			Vector3(size * 0.2, size * 0.2, 0.02),
-			Color.WHITE,
-			8
-		],
-		[
-			Vector3(-size * 0.2, -size * 0.24, -0.099),
-			Vector3(size * 0.1, size * 0.1, 0.018),
-			Color("d9e6ff"),
-			6
-		],
-	]
-	for spot: Array in spots:
-		var center: Vector3 = spot[0]
-		var radii: Vector3 = spot[1]
-		var color: Color = spot[2]
-		var sides: int = spot[3]
-		MeshKit.blob(dark, center, radii, MeshKit.glossy(color, 0.9), Basis(), sides, 6)
-	pupil.add_child(MeshKit.instance(dark, false))
+	var dark: Callable = func(tool: SurfaceTool) -> void:
+		var spots: Array[Array] = [
+			[Vector3(0.0, 0.0, -0.075), Vector3(size * 0.6, size * 0.68, 0.034), DARK, 14],
+			[
+				Vector3(size * 0.2, size * 0.27, -0.1),
+				Vector3(size * 0.2, size * 0.2, 0.02),
+				Color.WHITE,
+				8
+			],
+			[
+				Vector3(-size * 0.2, -size * 0.24, -0.099),
+				Vector3(size * 0.1, size * 0.1, 0.018),
+				Color("d9e6ff"),
+				6
+			],
+		]
+		for spot: Array in spots:
+			var center: Vector3 = spot[0]
+			var radii: Vector3 = spot[1]
+			var color: Color = spot[2]
+			var sides: int = spot[3]
+			MeshKit.blob(tool, center, radii, MeshKit.glossy(color, 0.9), Basis(), sides, 6)
+	pupil.add_child(_part("dark", dark))
 	eye.add_child(pupil)
 	_lids.append(_lid(eye, size, skin.darkened(0.1), 1.0))
 	_unders.append(_lid(eye, size, skin.darkened(0.03), -1.0))
 	var brow: Node3D = Node3D.new()
 	brow.position = Vector3(at.x, _brow_height(), _surface(at.x, _brow_height()) - 0.055)
-	var line: SurfaceTool = MeshKit.begin()
-	var ink: Color = hair.darkened(0.35)
-	for part: int in 3:
-		# Thick at the nose, thin outside, a little arch.
-		var x: float = float(part - 1) * size * 0.56
-		MeshKit.blob(
-			line,
-			Vector3(side * x, -absf(float(part - 1)) * 0.012, 0.0),
-			Vector3(size * 0.5, 0.05 - 0.009 * float(part), 0.042),
-			ink,
-			Basis(Vector3.BACK, side * -0.12 * float(part - 1)),
-			10,
-			6
-		)
-	brow.add_child(MeshKit.instance(line, false))
+	var line: Callable = func(tool: SurfaceTool) -> void:
+		var ink: Color = hair.darkened(0.35)
+		for part: int in 3:
+			# Thick at the nose, thin outside, a little arch.
+			var x: float = float(part - 1) * size * 0.56
+			MeshKit.blob(
+				tool,
+				Vector3(side * x, -absf(float(part - 1)) * 0.012, 0.0),
+				Vector3(size * 0.5, 0.05 - 0.009 * float(part), 0.042),
+				ink,
+				Basis(Vector3.BACK, side * -0.12 * float(part - 1)),
+				10,
+				6
+			)
+	brow.add_child(_part("line %d" % side, line))
 	add_child(brow)
 	_eyes.append(eye)
 	_pupils.append(pupil)
@@ -309,26 +329,26 @@ func _build_eye(side: float, skin: Color, hair: Color) -> void:
 ## Half a shell that turns over the eye from above (way 1) or below (way -1).
 func _lid(eye: Node3D, size: float, color: Color, way: float) -> Node3D:
 	var lid: Node3D = Node3D.new()
-	var shell: SurfaceTool = MeshKit.begin()
-	var radii: Vector3 = Vector3(size * 1.1, size * 1.25, 0.158)
-	var sides: int = 14
-	var rings: int = 6
-	for ring: int in rings:
-		for side: int in sides:
-			var points: Array[Vector3] = []
-			for corner: Vector2i in [
-				Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)
-			]:
-				# From the top of the eye forward to its middle.
-				var down: float = PI * 0.5 * float(ring + corner.y) / float(rings)
-				var around: float = PI * float(side + corner.x) / float(sides)
-				var unit: Vector3 = Vector3(
-					cos(around), cos(down) * sin(around) * way, -sin(down) * sin(around)
-				)
-				points.append(unit * radii)
-			var out: Vector3 = (points[0] + points[2]) * Vector3(1.0, 1.0, 3.0)
-			MeshKit.quad(shell, points[0], points[1], points[2], points[3], color, out)
-	lid.add_child(MeshKit.instance(shell, false))
+	var shell: Callable = func(tool: SurfaceTool) -> void:
+		var radii: Vector3 = Vector3(size * 1.1, size * 1.25, 0.158)
+		var sides: int = 14
+		var rings: int = 6
+		for ring: int in rings:
+			for side: int in sides:
+				var points: Array[Vector3] = []
+				for corner: Vector2i in [
+					Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)
+				]:
+					# From the top of the eye forward to its middle.
+					var down: float = PI * 0.5 * float(ring + corner.y) / float(rings)
+					var around: float = PI * float(side + corner.x) / float(sides)
+					var unit: Vector3 = Vector3(
+						cos(around), cos(down) * sin(around) * way, -sin(down) * sin(around)
+					)
+					points.append(unit * radii)
+				var out: Vector3 = (points[0] + points[2]) * Vector3(1.0, 1.0, 3.0)
+				MeshKit.quad(tool, points[0], points[1], points[2], points[3], color, out)
+	lid.add_child(_part("shell %d %s" % [way, color], shell))
 	eye.add_child(lid)
 	return lid
 
@@ -338,36 +358,36 @@ func _build_cheek(side: float, skin: Color) -> void:
 	var cheek: Node3D = Node3D.new()
 	cheek.position = Vector3(at.x, at.y, _surface(at.x, at.y) + 0.012)
 	cheek.rotation.y = side * -0.72
-	var tool: SurfaceTool = MeshKit.begin()
-	var color: Color = skin.lerp(FLUSH, 0.42 if not _duck else 0.3)
-	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.085, 0.058, 0.03), color, Basis(), 12, 8)
-	cheek.add_child(MeshKit.instance(tool, false))
+	var flush: Callable = func(tool: SurfaceTool) -> void:
+		var color: Color = skin.lerp(FLUSH, 0.42 if not _duck else 0.3)
+		MeshKit.blob(tool, Vector3.ZERO, Vector3(0.085, 0.058, 0.03), color, Basis(), 12, 8)
+	cheek.add_child(_part("cheek", flush))
 	add_child(cheek)
 	_cheeks.append(cheek)
 
 
 func _build_drop(_side: float) -> void:
 	var drop: Node3D = Node3D.new()
-	var tool: SurfaceTool = MeshKit.begin()
-	(
-		CrewBody
-		. lathe(
-			tool,
-			Vector3.ZERO,
-			[
-				Vector2(-0.05, 0.004),
-				Vector2(-0.035, 0.03),
-				Vector2(-0.005, 0.038),
-				Vector2(0.035, 0.022),
-				Vector2(0.08, 0.003),
-			],
-			[MeshKit.glossy(SWEAT, 0.95)],
-			1.0,
-			Basis.IDENTITY,
-			8
+	var bead: Callable = func(tool: SurfaceTool) -> void:
+		(
+			CrewBody
+			. lathe(
+				tool,
+				Vector3.ZERO,
+				[
+					Vector2(-0.05, 0.004),
+					Vector2(-0.035, 0.03),
+					Vector2(-0.005, 0.038),
+					Vector2(0.035, 0.022),
+					Vector2(0.08, 0.003),
+				],
+				[MeshKit.glossy(SWEAT, 0.95)],
+				1.0,
+				Basis.IDENTITY,
+				8
+			)
 		)
-	)
-	drop.add_child(MeshKit.instance(tool, false))
+	drop.add_child(_part("drop", bead))
 	drop.visible = false
 	add_child(drop)
 	_drops.append(drop)
@@ -376,78 +396,78 @@ func _build_drop(_side: float) -> void:
 func _build_beak() -> void:
 	var front: Vector3 = Vector3(0.0, -_radii.y * 0.26, -_radii.z * 0.92)
 	var gloss: Color = MeshKit.glossy(BEAK, 0.5)
-	var upper: SurfaceTool = MeshKit.begin()
-	MeshKit.blob(
-		upper,
-		front + Vector3(0.0, 0.03, -0.16),
-		Vector3(0.25, 0.07, 0.27),
-		gloss,
-		Basis(Vector3.RIGHT, 0.12),
-		18,
-		10
-	)
-	for side: float in [-1.0, 1.0]:
+	var upper: Callable = func(tool: SurfaceTool) -> void:
 		MeshKit.blob(
-			upper, front + Vector3(side * 0.06, 0.09, -0.2), Vector3(0.018, 0.014, 0.03), DARK
+			tool,
+			front + Vector3(0.0, 0.03, -0.16),
+			Vector3(0.25, 0.07, 0.27),
+			gloss,
+			Basis(Vector3.RIGHT, 0.12),
+			18,
+			10
 		)
-	add_child(MeshKit.instance(upper, false))
+		for side: float in [-1.0, 1.0]:
+			MeshKit.blob(
+				tool, front + Vector3(side * 0.06, 0.09, -0.2), Vector3(0.018, 0.014, 0.03), DARK
+			)
+	add_child(_part("upper", upper))
 	_beak = Node3D.new()
 	_beak.position = front + Vector3(0.0, -0.02, 0.05)
-	var lower: SurfaceTool = MeshKit.begin()
-	MeshKit.blob(
-		lower,
-		Vector3(0.0, -0.02, -0.17),
-		Vector3(0.19, 0.045, 0.21),
-		BEAK.darkened(0.2),
-		Basis(),
-		16,
-		8
-	)
-	MeshKit.blob(lower, Vector3(0.0, 0.012, -0.19), Vector3(0.12, 0.025, 0.14), TONGUE)
-	_beak.add_child(MeshKit.instance(lower, false))
+	var lower: Callable = func(tool: SurfaceTool) -> void:
+		MeshKit.blob(
+			tool,
+			Vector3(0.0, -0.02, -0.17),
+			Vector3(0.19, 0.045, 0.21),
+			BEAK.darkened(0.2),
+			Basis(),
+			16,
+			8
+		)
+		MeshKit.blob(tool, Vector3(0.0, 0.012, -0.19), Vector3(0.12, 0.025, 0.14), TONGUE)
+	_beak.add_child(_part("lower", lower))
 	add_child(_beak)
 
 
 func _build_mouths() -> void:
-	var smile: SurfaceTool = MeshKit.begin()
-	_line_mouth(smile, 0.17, 0.085, 0.03)
+	var smile: Callable = func(tool: SurfaceTool) -> void: _line_mouth(tool, 0.17, 0.085, 0.03)
 	_add_mouth(Mood.HAPPY, smile)
-	var grit: SurfaceTool = MeshKit.begin()
-	_teeth(grit, Vector2(0.165, 0.07), 0.0)
+	var grit: Callable = func(tool: SurfaceTool) -> void: _teeth(tool, Vector2(0.165, 0.07), 0.0)
 	_add_mouth(Mood.STRAIN, grit)
-	var snarl: SurfaceTool = MeshKit.begin()
-	_teeth(snarl, Vector2(0.19, 0.075), -0.075)
+	var snarl: Callable = func(tool: SurfaceTool) -> void:
+		_teeth(tool, Vector2(0.19, 0.075), -0.075)
 	_add_mouth(Mood.ANGRY, snarl)
-	var chatter: SurfaceTool = MeshKit.begin()
-	_teeth(chatter, Vector2(0.115, 0.055), -0.03)
+	var chatter: Callable = func(tool: SurfaceTool) -> void:
+		_teeth(tool, Vector2(0.115, 0.055), -0.03)
 	_add_mouth(Mood.COLD, chatter)
-	var cheer: SurfaceTool = MeshKit.begin()
-	_grin(cheer, Vector2(0.215, 0.215))
+	var cheer: Callable = func(tool: SurfaceTool) -> void: _grin(tool, Vector2(0.215, 0.215))
 	_add_mouth(Mood.CHEER, cheer)
-	var scream: SurfaceTool = MeshKit.begin()
-	_round_mouth(scream, Vector2(0.14, 0.185), 0.0, LIP, 0.012, -0.03)
-	_round_mouth(scream, Vector2(0.115, 0.155), 0.0, LIP.darkened(0.45), 0.017, -0.03)
-	_round_mouth(scream, Vector2(0.08, 0.07), 0.0, TONGUE, 0.022, -0.105)
-	_round_mouth(scream, Vector2(0.075, 0.026), 0.0, Color.WHITE, 0.024, 0.098)
+	var scream: Callable = func(tool: SurfaceTool) -> void:
+		_round_mouth(tool, Vector2(0.14, 0.185), 0.0, LIP, 0.012, -0.03)
+		_round_mouth(tool, Vector2(0.115, 0.155), 0.0, LIP.darkened(0.45), 0.017, -0.03)
+		_round_mouth(tool, Vector2(0.08, 0.07), 0.0, TONGUE, 0.022, -0.105)
+		_round_mouth(tool, Vector2(0.075, 0.026), 0.0, Color.WHITE, 0.024, 0.098)
 	_add_mouth(Mood.PANIC, scream)
-	var wavy: SurfaceTool = MeshKit.begin()
-	_line_mouth(wavy, 0.16, -0.07, 0.03)
+	var wavy: Callable = func(tool: SurfaceTool) -> void: _line_mouth(tool, 0.16, -0.07, 0.03)
 	_add_mouth(Mood.DIZZY, wavy)
-	var small: SurfaceTool = MeshKit.begin()
-	_round_mouth(small, Vector2(0.07, 0.08), 0.0, LIP, 0.012)
-	_round_mouth(small, Vector2(0.05, 0.058), 0.0, LIP.darkened(0.45), 0.018)
+	var small: Callable = func(tool: SurfaceTool) -> void:
+		_round_mouth(tool, Vector2(0.07, 0.08), 0.0, LIP, 0.012)
+		_round_mouth(tool, Vector2(0.05, 0.058), 0.0, LIP.darkened(0.45), 0.018)
 	_add_mouth(Mood.OOPS, small)
-	var yawn: SurfaceTool = MeshKit.begin()
-	_line_mouth(yawn, 0.1, 0.012, 0.028)
+	var yawn: Callable = func(tool: SurfaceTool) -> void: _line_mouth(tool, 0.1, 0.012, 0.028)
 	_add_mouth(Mood.SLEEPY, yawn)
+	# A breath held: lips pressed together between two full cheeks.
+	var shut: Callable = func(tool: SurfaceTool) -> void:
+		_round_mouth(tool, Vector2(0.062, 0.04), 0.0, LIP, 0.016)
+		_line_mouth(tool, 0.05, 0.03, 0.013)
+	_add_mouth(Mood.HOLD, shut)
 
 
 ## The mesh hangs under a node in the middle of the mouth, so it can grow in place.
-func _add_mouth(key: Mood, tool: SurfaceTool) -> void:
+func _add_mouth(key: Mood, build: Callable) -> void:
 	var middle: Vector3 = Vector3(0.0, -_radii.y * 0.42, 0.0)
 	var node: Node3D = Node3D.new()
 	node.position = middle
-	var mesh: MeshInstance3D = MeshKit.instance(tool, false)
+	var mesh: MeshInstance3D = _part("mouth %d" % key, build)
 	mesh.position = -middle
 	node.add_child(mesh)
 	node.visible = false

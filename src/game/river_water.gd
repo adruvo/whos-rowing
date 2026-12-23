@@ -76,11 +76,7 @@ func _ribbon(part: int) -> void:
 	var grid: WaterGrid = WaterGrid.new(_river)
 	for row: int in range(from, to + 1):
 		var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
-		var center: float = _river.center_at(y)
-		var half: float = _river.half_width_at(y) + OVERLAP
-		for column: int in columns + 1:
-			var side: float = float(column) / float(columns) * 2.0 - 1.0
-			grid.add(Vector2(center + side * half, y))
+		grid.add_row(y, columns, OVERLAP)
 	grid.weave(columns + 1)
 	_add(grid.mesh(), material)
 
@@ -133,6 +129,19 @@ class WaterGrid:
 		_shore.append(
 			Vector2(_river.half_width_at(point.y) - absf(out), _river.current_at(point.y))
 		)
+
+	## A whole row across the river: everything but the place across is the same for all of it.
+	func add_row(y: float, columns: int, overlap: float) -> void:
+		var half: float = _river.half_width_at(y)
+		var middle: Vector3 = RiverScenery.to_world(_river, Vector2(_river.center_at(y), y))
+		var wild: Color = Color(WaterShape.rough_at(_river, y), WaterShape.fall_at(_river, y), 0.0)
+		var current: float = _river.current_at(y)
+		for column: int in columns + 1:
+			var out: float = (float(column) / float(columns) * 2.0 - 1.0) * (half + overlap)
+			_points.append(middle + Vector3(out, 0.0, 0.0))
+			_colors.append(wild)
+			_along.append(Vector2(out, y))
+			_shore.append(Vector2(half - absf(out), current))
 
 	func weave(wide: int) -> void:
 		for row: int in _points.size() / wide - 1:

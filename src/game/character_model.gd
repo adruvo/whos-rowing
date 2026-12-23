@@ -36,12 +36,19 @@ const FLINCH_THIN: float = 0.38
 const RELIEF_SECONDS: float = 0.9
 const SPRING: float = 190.0
 const DAMPING: float = 11.0
+## How far a head leans back to look up (rad).
+const NECK_UP: float = 0.75
 ## Half the room between the two hands on an oar.
 const GRIP: float = 0.13
+
+## Meshes of arms and legs that were built before.
+static var _limbs: Dictionary[String, Array] = {}
 
 var is_duck: bool = false
 ## Frost in the air: breath shows and whoever has nothing to do shivers.
 var cold: bool = false
+## The boat falls away under it: lets go of the oar, both hands in the air.
+var falling: bool = false
 
 var _body: Node3D
 var _chest: Node3D
@@ -118,23 +125,25 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 	_width = shape.x
 	var shirt: Color = shirt_of(slot)
 	var skin: Color = DUCK_COLOR if duck else SKINS[slot % SKINS.size()]
-	var hips: SurfaceTool = MeshKit.begin()
-	var torso: SurfaceTool = MeshKit.begin()
-	var skull: SurfaceTool = MeshKit.begin()
-	if duck:
-		CrewBody.duck_chest(torso)
-		var gloss: Color = MeshKit.glossy(DUCK_COLOR, 0.55)
-		MeshKit.blob(skull, Vector3.ZERO, DUCK_HEAD, gloss, Basis(), 24, 16)
-		HatModel.add_mood(skull, mood, Vector3(0.0, DUCK_HEAD.y, 0.0))
-	else:
-		CrewBody.hips(hips, slot, shirt)
-		CrewBody.chest(torso, slot, shirt, skin)
-		CrewBody.head(skull, slot, skin, HEAD, hat)
+	if not duck:
+		var hips: Callable = func(tool: SurfaceTool) -> void: CrewBody.hips(tool, slot, shirt)
+		_add_part(_body, ["hips", slot, shirt], hips, Vector3(shape.x, 1.0, shape.x))
+	var torso: Callable = func(tool: SurfaceTool) -> void:
+		if duck:
+			CrewBody.duck_chest(tool)
+		else:
+			CrewBody.chest(tool, slot, shirt, skin)
+	_add_part(_chest, ["torso"] if duck else ["torso", slot, shirt], torso, shape)
+	var skull: Callable = func(tool: SurfaceTool) -> void:
+		if duck:
+			var gloss: Color = MeshKit.glossy(DUCK_COLOR, 0.55)
+			MeshKit.blob(tool, Vector3.ZERO, DUCK_HEAD, gloss, Basis(), 24, 16)
+			HatModel.add_mood(tool, mood, Vector3(0.0, DUCK_HEAD.y, 0.0))
+			return
+		CrewBody.head(tool, slot, skin, HEAD, hat)
 		if not hat.is_empty() and hat != "none":
-			HatModel.add(skull, hat, Vector3(0.0, HEAD.y - 0.06, 0.0))
-		_add_part(_body, hips, Vector3(shape.x, 1.0, shape.x))
-	_add_part(_chest, torso, shape)
-	_add_part(_head, skull, Vector3.ONE)
+			HatModel.add(tool, hat, Vector3(0.0, HEAD.y - 0.06, 0.0))
+	_add_part(_head, ["skull", mood] if duck else ["skull", slot, hat], skull, Vector3.ONE)
 	_head.scale = Vector3.ONE * shape.z
 	_head.position.y *= lerpf(shape.y, 1.0, 0.25)
 	_face = FaceModel.new()
@@ -151,8 +160,8 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 		_hands[index] = Vector3(0.42 if index == 1 else -0.42, 0.0, -0.05)
 
 
-func _add_part(parent: Node3D, tool: SurfaceTool, size: Vector3) -> void:
-	var part: MeshInstance3D = MeshKit.instance(tool)
+func _add_part(parent: Node3D, key: Array, build: Callable, size: Vector3) -> void:
+	var part: MeshInstance3D = MeshKit.kept(key, build)
 	part.scale = size
 	parent.add_child(part)
 
@@ -163,15 +172,37 @@ func _add_limbs(slot: int, side: float, shirt: Color, skin: Color, shape: Vector
 	var shoulder: Vector3 = CrewBody.SHOULDER * Vector3(side * shape.x, shape.y, 1.0)
 	if is_duck:
 		shoulder = Vector3(side * 0.38, 0.24, 0.0)
-		arm.setup(shoulder, CrewBody.ARM, CrewBody.duck_arm(side))
+		arm.setup(shoulder, CrewBody.ARM, _kept_limb(["wing", side], CrewBody.duck_arm.bind(side)))
 	else:
-		arm.setup(shoulder, CrewBody.ARM, CrewBody.arm(slot, side, shirt, skin))
+		var sleeve: Callable = CrewBody.arm.bind(slot, side, shirt, skin)
+		arm.setup(shoulder, CrewBody.ARM, _kept_limb(["arm", slot, side, shirt], sleeve))
 	_arms.append(arm)
 	var leg: LimbRig = LimbRig.new()
 	_body.add_child(leg)
 	var hip: Vector3 = CrewBody.HIP * Vector3(side * shape.x, 1.0, 1.0)
-	leg.setup(hip, CrewBody.LEG, CrewBody.duck_leg() if is_duck else CrewBody.leg(slot))
+	if is_duck:
+		leg.setup(hip, CrewBody.LEG, _kept_limb(["paddle"], CrewBody.duck_leg))
+	else:
+		leg.setup(hip, CrewBody.LEG, _kept_limb(["leg", slot], CrewBody.leg.bind(slot)))
 	_legs.append(leg)
+
+
+## The three meshes of an arm or a leg, built once (MeshKit.kept).
+static func _kept_limb(key: Array, build: Callable) -> Array[MeshInstance3D]:
+	var name_of: String = str(key)
+	if not _limbs.has(name_of):
+		var made: Array[MeshInstance3D] = build.call()
+		var shapes: Array[Mesh] = []
+		for part: MeshInstance3D in made:
+			shapes.append(part.mesh)
+		_limbs[name_of] = shapes
+		return made
+	var parts: Array[MeshInstance3D] = []
+	for shape: Mesh in _limbs[name_of]:
+		var part: MeshInstance3D = MeshInstance3D.new()
+		part.mesh = shape
+		parts.append(part)
+	return parts
 
 
 ## Squash and stretch kick, for landings, grabs and bumps. Positive squashes.
@@ -210,6 +241,11 @@ func glare(at: Vector3, seconds: float = 1.4) -> void:
 func gaze(at: Vector3, seconds: float = 2.4) -> void:
 	_gaze = seconds
 	_gaze_at = at
+
+
+## Out of a wave: dripping, and it takes a while to dry.
+func soak() -> void:
+	_wet = 1.0
 
 
 ## The top of the head in the world, where a gull likes to sit.
@@ -297,15 +333,15 @@ func _is_gasping() -> bool:
 
 ## Both hands are off the oar for something more important.
 func _lets_go() -> bool:
-	return _toss > 0.0 or _is_gasping() or _relief > 0.0
+	return falling or _toss > 0.0 or _is_gasping() or _relief > 0.0
 
 
 ## What the face shows: a mishap first, then anger, joy, and what the boat makes of it.
 func _feeling(stunned: bool) -> FaceModel.Mood:
 	if stunned:
 		return FaceModel.Mood.DIZZY
-	if _slip > 0.0:
-		return _slip_mood
+	if _slip > 0.0 or _mood == FaceModel.Mood.HOLD:
+		return _slip_mood if _mood != FaceModel.Mood.HOLD else _mood
 	if _mood == FaceModel.Mood.PANIC or _is_gasping() or _toss > 0.0:
 		return FaceModel.Mood.PANIC
 	if _flinch > 0.0:
@@ -408,7 +444,7 @@ func _hand_goal(
 	state: int, side: float, walking: bool, carrying: bool, stunned: bool, feels: FaceModel.Mood
 ) -> Vector3:
 	var beat: float = sin(_time * 12.0)
-	if _toss > 0.0:
+	if _toss > 0.0 or (falling and state == CrewMember.State.SEATED):
 		return Vector3(side * (0.55 + 0.12 * beat), 0.95 + 0.1 * beat * side, -0.1)
 	if _is_gasping():
 		return Vector3(side * 0.4, 1.05 + 0.05 * sin(_time * 40.0), -0.08)
@@ -497,7 +533,10 @@ func hold(point: Vector3, along: Vector3 = Vector3.ZERO) -> void:
 ## Turns the head toward a point, as far as a neck allows (and then some). After pose.
 func look_toward(point: Vector3) -> void:
 	var local: Vector3 = _chest.global_transform.affine_inverse() * point
-	_head.rotation.y = clampf(atan2(-local.x, -local.z), -2.1, 2.1) + sin(_time * 30.0) * 0.06
+	var tremble: float = sin(_time * 30.0) * 0.06 if falling else 0.0
+	var up: float = atan2(local.y - _head.position.y, Vector2(local.x, local.z).length())
+	_head.rotation.y = clampf(atan2(-local.x, -local.z), -2.1, 2.1) + tremble
+	_head.rotation.x = clampf(up, -0.3, NECK_UP)
 
 
 ## Throws water over the side with a bucket. Call after pose while it goes on, with false

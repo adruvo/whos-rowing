@@ -44,6 +44,7 @@ const HILL_TOPS: PackedFloat32Array = [26.0, 9.0, 46.0, 58.0, 48.0, 34.0]
 const TURF: PackedFloat32Array = [1.5, 0.7, 2.6, 1.3, 1.1, 1.5]
 
 static var _noise: FastNoiseLite
+static var _woven: Dictionary[Vector2i, PackedInt32Array] = {}
 
 var _river: River
 var _rows: int = 0
@@ -146,13 +147,30 @@ func _has_walls(rows: Vector2i) -> bool:
 
 ## The bank line wanders a little, so it never looks cut with a ruler. Only away from the
 ## water: the edge itself is where the boat stops.
-func _wander(side: int, row: int, column: int) -> float:
-	var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
+func _wander(side: int, amount: float, y: float, column: int) -> float:
 	var offset: float = COLUMNS[column]
-	if offset < 0.5 or offset > 12.0:
+	if amount <= 0.0 or offset < 0.5 or offset > 12.0:
 		return 0.0
-	var amount: float = 0.7 * RiverScenery.gorge(_river, y) * (1.0 - RiverScenery.softness(_river))
 	return amount * (0.5 + 0.5 * _noise.get_noise_2d(y * 0.35, float(column) * 3.1 + float(side)))
+
+
+## The triangles of a piece: the same for every piece of a side with as many rows.
+static func _weave(side: int, rows: int) -> PackedInt32Array:
+	var key: Vector2i = Vector2i(side, rows)
+	if _woven.has(key):
+		return _woven[key]
+	var wide: int = COLUMNS.size()
+	var indices: PackedInt32Array = PackedInt32Array()
+	for row: int in rows:
+		for column: int in wide - 1:
+			var a: int = row * wide + column
+			var b: int = a + wide
+			if side == 0:
+				indices.append_array([a, a + 1, b, a + 1, b + 1, b])
+			else:
+				indices.append_array([a, b, a + 1, a + 1, b, b + 1])
+	_woven[key] = indices
+	return indices
 
 
 func _lay(side: int, part: int) -> void:
@@ -163,21 +181,24 @@ func _lay(side: int, part: int) -> void:
 	var normals: PackedVector3Array = PackedVector3Array()
 	var out: PackedVector2Array = PackedVector2Array()
 	var over: PackedVector2Array = PackedVector2Array()
-	var indices: PackedInt32Array = PackedInt32Array()
 	var heights: PackedFloat32Array = _heights[side]
+	var soft: float = RiverScenery.softness(_river)
 	for row: int in range(rows.x, rows.y + 1):
 		var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
 		var water: float = RiverScenery.surface_height(_river, y)
 		var gorge: float = RiverScenery.gorge(_river, y)
 		var edge: float = _river.center_at(y) + way * _river.half_width_at(y)
 		var middle: float = _river.half_width_at(y)
+		var wander: float = 0.7 * gorge * (1.0 - soft)
 		var before: int = maxi(row - 1, 0) * wide
 		var after: int = mini(row + 1, _rows - 1) * wide
 		for column: int in wide:
 			# The bed of both sides meets in the middle of the river.
 			var offset: float = maxf(COLUMNS[column], -middle)
 			var lift: float = heights[row * wide + column]
-			points.append(Vector3(edge + way * (offset + _wander(side, row, column)), lift, -y))
+			points.append(
+				Vector3(edge + way * (offset + _wander(side, wander, y, column)), lift, -y)
+			)
 			var inner: int = maxi(column - 1, 0)
 			var outer: int = mini(column + 1, wide - 1)
 			var slope_x: float = (
@@ -188,21 +209,13 @@ func _lay(side: int, part: int) -> void:
 			normals.append(Vector3(-slope_x * way, 1.0, slope_y).normalized())
 			out.append(Vector2(COLUMNS[column], y))
 			over.append(Vector2(lift - water, gorge))
-	for row: int in rows.y - rows.x:
-		for column: int in wide - 1:
-			var a: int = row * wide + column
-			var b: int = a + wide
-			if side == 0:
-				indices.append_array([a, a + 1, b, a + 1, b + 1, b])
-			else:
-				indices.append_array([a, b, a + 1, a + 1, b, b + 1])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = out
 	arrays[Mesh.ARRAY_TEX_UV2] = over
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = _weave(side, rows.y - rows.x)
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var node: MeshInstance3D = MeshInstance3D.new()

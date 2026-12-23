@@ -4,6 +4,7 @@ extends Node
 ## frame over LIMIT is printed with the shaders and pipelines compiled in it, and the load times.
 ##
 ## Run: tools\hitches.cmd [river] [WxH] [--quality=0]
+## --start stops when the menu river is there, --build when the first leg is.
 ## A machine that never saw the game: start it with APPDATA set to an empty folder, so there
 ## is no shader cache. The graphics driver may still keep its own.
 
@@ -19,6 +20,8 @@ var _compiled: PackedInt64Array = PackedInt64Array()
 var _long: int = 0
 var _worst: float = 0.0
 var _watching: bool = false
+## Every frame while the leg is built (ms).
+var _loading: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -68,6 +71,20 @@ func _run() -> void:
 	while game.curtain.is_down() or game.voyage.phase != VoyageSim.Phase.LEG:
 		await get_tree().process_frame
 	print("HITCH river %d shown %d ms after the click" % [river, Time.get_ticks_msec() - started])
+	var slow: int = 0
+	var longest: float = 0.0
+	for spent: float in _loading:
+		slow += 1 if spent > 25.0 else 0
+		longest = maxf(longest, spent)
+	print(
+		(
+			"HITCH leg built in %d frames, %d over 25 ms, the longest %.0f ms"
+			% [_loading.size(), slow, longest]
+		)
+	)
+	if OS.get_cmdline_user_args().has("--build"):
+		get_tree().quit(0)
+		return
 	_where = "dock"
 	game.pilots[0] = AutoPilot.new(0, 7, 0.1)
 	Engine.time_scale = 2.0
@@ -87,6 +104,8 @@ func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
 	var msec: float = float(now - _last_usec) / 1000.0
 	_last_usec = now
+	if _where == "loading":
+		_loading.append(msec)
 	var counts: PackedInt64Array = [
 		_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS),
 		_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH),

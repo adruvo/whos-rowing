@@ -5,6 +5,8 @@ extends Node3D
 ## Both follow the clock of the leg, so the host and every guest see the same door at the
 ## same moment.
 
+const SIGHT_BEHIND: float = 30.0
+const SIGHT_AHEAD: float = 170.0
 const FLOE_TOP: float = 0.32
 ## Door lamps: red shut, green open, blinking amber for the last seconds before a change.
 const LAMP_OPEN: Color = Color("5fe08a")
@@ -56,10 +58,16 @@ func update(tick: int, delta: float, boat_y: float = -INF) -> void:
 		_clock = lerpf(_clock, target, minf(delta * 4.0, 1.0))
 	_river.clock = _clock
 	if _floes != null:
-		_place_floes()
+		_place_floes(boat_y)
 		_light_lamps(boat_y)
 	for index: int in _whirls.size():
-		_turn_whirl(index, delta)
+		_turn_whirl(index, delta, _is_in_sight(_river.whirls[index].y - boat_y))
+
+
+## Far behind or far ahead nobody sees it move. ahead: meters down the river from the boat, INF
+## when nobody said where the boat is.
+static func _is_in_sight(ahead: float) -> bool:
+	return ahead == INF or (ahead > -SIGHT_BEHIND and ahead < SIGHT_AHEAD)
 
 
 ## Every gate gets room for the most floes it ever shows; floes not in use shrink away.
@@ -92,9 +100,11 @@ func _most_floes(gate: int) -> int:
 	return 2 * (ceili((half + absf(data.y)) / (River.FLOE_RADIUS * 1.9)) + 1)
 
 
-func _place_floes() -> void:
+func _place_floes(boat_y: float = -INF) -> void:
 	for gate: int in _river.floe_gates.size():
 		var data: Vector4 = _river.floe_gates[gate]
+		if not _is_in_sight(data.x - boat_y):
+			continue
 		var floes: PackedVector3Array = _river.floes_near(data.x, 0.01)
 		var first: int = _floe_slots[gate]
 		var room: int = _floe_slots[gate + 1] - first
@@ -135,9 +145,11 @@ func _build_whirl(whirl: Vector4) -> void:
 	_turns.append(RiverScenery.hash_of(roundi(whirl.y)) * TAU)
 
 
-func _turn_whirl(index: int, delta: float) -> void:
+func _turn_whirl(index: int, delta: float, seen: bool) -> void:
 	var whirl: Vector4 = _river.whirls[index]
 	_turns[index] -= whirl.w * delta * (0.35 if Juice.reduced_motion else 1.25)
+	if not seen:
+		return
 	for part: int in 2:
 		var angle: float = _turns[index] + 2.4 * float(part)
 		var away: float = whirl.z * (0.62 - 0.24 * float(part))

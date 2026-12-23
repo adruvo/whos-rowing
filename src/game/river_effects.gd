@@ -5,11 +5,6 @@ extends Node3D
 
 const CHIP_POOL: int = 6
 ## Points per strip of the wake and how long one lives.
-const WAKE_POINTS: int = 56
-const WAKE_LIFE: float = 4.2
-const WAKE_STEP: float = 0.075
-## Strips: left arm, right arm, the churned water behind the stern.
-const STRIPS: int = 3
 ## White water at rocks this far around the boat (m), in a current faster than this (m/s).
 const ROCK_REACH: float = 34.0
 const ROCK_CURRENT: float = 2.3
@@ -31,17 +26,7 @@ var _next_chip: int = 0
 var _trail: float = 0.0
 var _rock_wait: float = 0.0
 var _drip_wait: float = 0.0
-var _wake: ImmediateMesh = ImmediateMesh.new()
-var _wake_paint: ShaderMaterial = ShaderMaterial.new()
-## Per strip: positions, outward drift, age, strength and way rowed, a ring buffer.
-var _wake_at: Array[PackedVector3Array] = []
-var _wake_drift: Array[PackedVector3Array] = []
-var _wake_age: Array[PackedFloat32Array] = []
-var _wake_power: Array[PackedFloat32Array] = []
-var _wake_way: PackedFloat32Array = PackedFloat32Array()
-var _wake_next: int = 0
-var _wake_clock: float = 0.0
-var _rowed: float = 0.0
+var _wake: WakeFoam = WakeFoam.new()
 
 
 func _ready() -> void:
@@ -63,15 +48,14 @@ func _ready() -> void:
 		wood.albedo_color = Color("c98d4a")
 		chip.material = wood
 		_chips.append(_make_burst(chip, 12, 0.8))
-	_make_wake()
+	add_child(_wake)
 
 
 func setup(river: River) -> void:
 	_river = river
 	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
 		field.clear()
-	for strip: int in STRIPS:
-		_wake_age[strip].fill(WAKE_LIFE + 1.0)
+	_wake.clear()
 	if _rehearsed != int(Look.level):
 		_rehearsed = int(Look.level)
 		_rehearsal = REHEARSAL_FRAMES
@@ -93,18 +77,9 @@ func _rehearse(at: Vector3) -> void:
 		add_child(_sample)
 		chips(at + Vector3(0.0, -4.0, 0.0), 0.1)
 	_sample.position = at
-	_wake.clear_surfaces()
-	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_paint)
-	for corner: int in 4:
-		_wake.surface_set_color(Color(1.0, 1.0, 1.0, 0.0))
-		_wake.surface_set_uv(Vector2.ZERO)
-		_wake.surface_set_uv2(Vector2.ZERO)
-		_wake.surface_add_vertex(
-			at + Vector3(0.001 * float(corner % 2), 0.0, 0.001 * float(corner))
-		)
-	_wake.surface_end()
+	_wake.rehearse(at)
 	if _rehearsal <= 0:
-		_wake.clear_surfaces()
+		_wake.rest()
 		_sample.queue_free()
 		_sample = null
 
@@ -256,7 +231,8 @@ func follow(
 				Vector3(_still_at(blade), randf(), 0.0)
 			)
 	_white_water(snapshot, delta)
-	_follow_wake(snapshot, speed, floating, delta)
+	_wake.set_rough(WaterShape.rough_at(_river, snapshot.boat_position.y - 4.0))
+	_wake.follow(snapshot, floating and snapshot.phase != LegSim.Phase.DOCK, _still_at, delta)
 	for field: SprayField in [_skims, _crowns, _puffs, _drops]:
 		field.rest()
 	if _rehearsal > 0:
@@ -341,93 +317,6 @@ func _still_at(world: Vector3) -> float:
 	# In a waterfall flat foam would hang in the air: it belongs to the pool below.
 	var below: float = RiverScenery.surface_height(_river, point.y + 2.5)
 	return (below if level - below > 0.4 else level) - WaterShape.dip(_river, point)
-
-
-func _make_wake() -> void:
-	for strip: int in STRIPS:
-		var at: PackedVector3Array = PackedVector3Array()
-		at.resize(WAKE_POINTS)
-		_wake_at.append(at)
-		_wake_drift.append(at.duplicate())
-		var age: PackedFloat32Array = PackedFloat32Array()
-		age.resize(WAKE_POINTS)
-		age.fill(WAKE_LIFE + 1.0)
-		_wake_age.append(age)
-		_wake_power.append(age.duplicate())
-	_wake_way.resize(WAKE_POINTS)
-	_wake_paint.shader = preload("res://src/game/wake.gdshader")
-	_wake_paint.set_shader_parameter("foam_map", Look.FOAM)
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.mesh = _wake
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-500.0, -60.0, -2000.0), Vector3(1000.0, 120.0, 4000.0))
-	add_child(node)
-
-
-## Two arms of foam that leave the bow and spread out, and the churn behind the stern.
-func _follow_wake(snapshot: LegSnapshot, speed: float, floating: bool, delta: float) -> void:
-	_wake_clock += delta
-	_rowed += speed * delta
-	var moving: bool = floating and speed > 0.5 and snapshot.phase != LegSim.Phase.DOCK
-	if moving and _wake_clock > WAKE_STEP:
-		_wake_clock = 0.0
-		for strip: int in STRIPS:
-			var side: float = [-1.0, 1.0, 0.0][strip]
-			var local: Vector2 = Vector2(side * 1.0, 2.2) if strip < 2 else Vector2(0.0, -3.5)
-			var from: Vector2 = snapshot.local_to_world(local)
-			var out: Vector2 = snapshot.boat_right() * side * (0.55 + speed * 0.17)
-			var world: Vector3 = Vector3(from.x, 0.0, -from.y)
-			world.y = _still_at(world) + 0.04
-			_wake_at[strip][_wake_next] = world
-			_wake_drift[strip][_wake_next] = Vector3(out.x, 0.0, -out.y)
-			_wake_age[strip][_wake_next] = 0.0
-			_wake_power[strip][_wake_next] = clampf(speed / 3.6, 0.3, 1.0)
-		_wake_way[_wake_next] = _rowed
-		_wake_next = (_wake_next + 1) % WAKE_POINTS
-	_wake.clear_surfaces()
-	_wake_paint.set_shader_parameter(
-		"rough", WaterShape.rough_at(_river, snapshot.boat_position.y - 4.0)
-	)
-	for strip: int in STRIPS:
-		var at: PackedVector3Array = _wake_at[strip]
-		var age: PackedFloat32Array = _wake_age[strip]
-		for index: int in WAKE_POINTS:
-			if age[index] <= WAKE_LIFE:
-				age[index] += delta
-				at[index] += _wake_drift[strip][index] * delta
-		_wake_at[strip] = at
-		_wake_age[strip] = age
-		_draw_strip(strip)
-
-
-## One strip from the newest point to the oldest, wider and fainter as it gets older.
-func _draw_strip(strip: int) -> void:
-	var at: PackedVector3Array = _wake_at[strip]
-	var age: PackedFloat32Array = _wake_age[strip]
-	var shown: PackedInt32Array = PackedInt32Array()
-	for step: int in WAKE_POINTS:
-		var index: int = posmod(_wake_next - 1 - step, WAKE_POINTS)
-		if age[index] > WAKE_LIFE:
-			break
-		shown.append(index)
-	if shown.size() < 2:
-		return
-	_wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _wake_paint)
-	for place: int in shown.size():
-		var index: int = shown[place]
-		var part: float = age[index] / WAKE_LIFE
-		var along: Vector3 = at[shown[mini(place + 1, shown.size() - 1)]]
-		along -= at[shown[maxi(place - 1, 0)]]
-		along.y = 0.0
-		var wide: float = 0.24 + part * 0.75 if strip < 2 else 0.95 + part * 1.1
-		var across: Vector3 = Vector3(-along.z, 0.0, along.x).normalized() * wide
-		var fresh: float = _wake_power[strip][index] * pow(1.0 - part, 1.3) * minf(part * 12.0, 1.0)
-		for side: float in [-1.0, 1.0]:
-			_wake.surface_set_color(Color(1.0, 1.0, 1.0, fresh))
-			_wake.surface_set_uv(Vector2(side * 0.5 + 0.5, _wake_way[index]))
-			_wake.surface_set_uv2(Vector2(float(strip) * 0.37, 0.0))
-			_wake.surface_add_vertex(at[index] + across * side)
-	_wake.surface_end()
 
 
 ## An open tube of one meter for the sheets of water.

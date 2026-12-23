@@ -4,6 +4,10 @@ extends RefCounted
 ## behind the result panel, the first leg of a voyage behind the curtain. A new boat and crew
 ## come after it, also a piece per frame, so no frame of the game takes long.
 
+## Building behind the curtain takes at least and at most so long per frame (ms).
+const SHORTEST: float = 9.0
+const LONGEST: float = 40.0
+
 ## The scenery being built, hidden until WorldView takes it.
 var scenery: RiverScenery
 ## River, leg and seed of the leg built ahead after a result.
@@ -11,6 +15,8 @@ var key: Vector3i = Vector3i(-1, -1, -1)
 
 var _steps: Array[Callable] = []
 var _crew: Array[Callable] = []
+## What the last frame spent on building (ms).
+var _spent: float = 0.0
 
 
 ## Starts building the scenery of a river under parent, unless that one is under way.
@@ -60,6 +66,16 @@ func run(milliseconds: float) -> void:
 		step()
 		if Time.get_ticks_usec() >= until:
 			return
+
+
+## A view that nobody sees yet: takes as long as the rest of the frame took. A fast computer
+## keeps its frames short; on a busy one every frame waits for others anyway, so fewer and fuller
+## ones are done sooner. delta: how long the last frame was (s).
+func run_behind_curtain(delta: float) -> void:
+	var rest: float = delta * 1000.0 - _spent
+	var from: int = Time.get_ticks_usec()
+	run(clampf(rest, SHORTEST, LONGEST))
+	_spent = float(Time.get_ticks_usec() - from) / 1000.0
 
 
 ## Finishes the scenery at once and hands it over.

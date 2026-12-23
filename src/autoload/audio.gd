@@ -2,12 +2,14 @@ extends Node
 ## Plays sounds through pooled players on the SFX and UI buses; music is a MusicPlayer.
 ## Buttons get hover and click sounds automatically. No game rules here.
 
-const SFX_PLAYERS: int = 12
+const SFX_PLAYERS: int = 18
 const UI_PLAYERS: int = 4
+## Seconds after the start in which the sounds are made even when nobody asked.
+const MAKE_AT_LAST: float = 6.0
 const BED_SILENT_DB: float = -60.0
 ## Loud sounds that push the music down: how far (0..1) and for how many seconds.
 const DUCKS: Dictionary[StringName, Vector2] = {
-	&"splash_huge": Vector2(0.6, 0.7),
+	&"splash_huge": Vector2(0.7, 0.9),
 	&"scream": Vector2(0.5, 0.6),
 	&"hooray": Vector2(0.4, 0.5),
 	&"fanfare": Vector2(0.6, 0.8),
@@ -22,14 +24,17 @@ var _makers: Dictionary[StringName, Callable] = {}
 ## Guards _streams while the thread of _make_sounds runs.
 var _lock: Mutex = Mutex.new()
 var _task: int = -1
+var _is_made: bool = false
 var _quitting: bool = false
-## The calm and the wild river, from the thread. Read only after _finish_sounds.
+## The calm and the wild river, from the thread. Guarded by _lock as well.
 var _beds: Array[AudioStream] = [null, null]
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _ui_players: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
 var _next_ui: int = 0
 var _ui_quiet_until_msec: int = 0
+var _hush_until_msec: int = 0
+var _hushed: bool = false
 var _calm_bed: AudioStreamPlayer
 var _wild_bed: AudioStreamPlayer
 
@@ -50,8 +55,8 @@ func _ready() -> void:
 	# Without a sound device (servers, CI) nobody hears it, so nothing is rendered.
 	if AudioServer.get_driver_name() != "Dummy":
 		music.setup(MusicBook.themes())
-	# Every sound is made in code. That takes a third of a second in all: a thread does it
-	# while the menu opens, and a sound asked for before its turn is made at once.
+	# Every sound is made in code: a thread does it (make_sounds) as soon as the menu stands, so it
+	# does not take the processor from the start. A sound asked for before its turn is made at once.
 	_makers = {
 		&"ui_hover": SfxSynth.hover,
 		&"ui_click": SfxSynth.click,
@@ -64,9 +69,16 @@ func _ready() -> void:
 	_makers.merge(SfxSynth.game_makers())
 	_calm_bed = _make_player(&"SFX")
 	_wild_bed = _make_player(&"SFX")
-	_task = WorkerThreadPool.add_task(_make_sounds, false, "sounds")
+	get_tree().create_timer(MAKE_AT_LAST).timeout.connect(make_sounds)
 	get_tree().node_added.connect(_on_node_added)
 	BootClock.mark("sounds")
+
+
+## The start is over (menu) or a game begins: makes all sounds on a thread. Once is enough.
+func make_sounds() -> void:
+	if _task < 0 and not _is_made:
+		_is_made = true
+		_task = WorkerThreadPool.add_task(_make_sounds, false, "sounds")
 
 
 func _exit_tree() -> void:
@@ -97,6 +109,14 @@ func _stream_of(sound: StringName) -> AudioStream:
 
 ## Runs on a thread. Reads _makers, which nobody changes after the start.
 func _make_sounds() -> void:
+	# The river first: a leg waits for it, for nothing else.
+	for wild: int in 2:
+		if _quitting:
+			return
+		var bed: AudioStream = RiverSynth.river_bed(float(wild))
+		_lock.lock()
+		_beds[wild] = bed
+		_lock.unlock()
 	for sound: StringName in _makers:
 		if _quitting:
 			return
@@ -109,9 +129,6 @@ func _make_sounds() -> void:
 			if not _streams.has(sound):
 				_streams[sound] = stream
 			_lock.unlock()
-	for wild: int in 2:
-		if not _quitting:
-			_beds[wild] = RiverSynth.river_bed(float(wild))
 
 
 func _finish_sounds() -> void:
@@ -120,7 +137,9 @@ func _finish_sounds() -> void:
 		_task = -1
 
 
-func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
+## louder: against the usual volume (dB).
+func play_sfx(sound: StringName, pitch_variation: float = 0.0, louder: float = 0.0) -> void:
+	_sfx_players[_next_sfx].volume_db = louder
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
 	if DUCKS.has(sound):
 		music.duck(DUCKS[sound].x, DUCKS[sound].y)
@@ -129,6 +148,7 @@ func play_sfx(sound: StringName, pitch_variation: float = 0.0) -> void:
 ## Plays a sound at a fixed pitch, so voices can be told apart.
 func play_pitched(sound: StringName, pitch: float) -> void:
 	var player: AudioStreamPlayer = _sfx_players[_next_sfx]
+	player.volume_db = 0.0
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, 0.0)
 	player.pitch_scale = pitch
 
@@ -153,11 +173,14 @@ func stroke(side: int) -> void:
 func prepare_river() -> bool:
 	if _calm_bed.stream != null:
 		return true
-	if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
+	make_sounds()
+	_lock.lock()
+	var beds: Array[AudioStream] = _beds.duplicate()
+	_lock.unlock()
+	if beds[1] == null:
 		return false
-	_finish_sounds()
-	_calm_bed.stream = _beds[0]
-	_wild_bed.stream = _beds[1]
+	_calm_bed.stream = beds[0]
+	_wild_bed.stream = beds[1]
 	return true
 
 
@@ -173,8 +196,22 @@ func set_river(wild: float, delta: float) -> void:
 			bed.play()
 	var part: float = clampf(wild, 0.0, 1.0)
 	var pace: float = minf(delta * 2.5, 1.0)
+	if Time.get_ticks_msec() < _hush_until_msec:
+		pace = minf(delta * 16.0, 1.0)
+		_set_bed(_calm_bed, 0.02, pace)
+		_set_bed(_wild_bed, 0.03, pace)
+		_hushed = true
+		return
+	if _hushed:
+		_hushed = _wild_bed.volume_db < linear_to_db(part * part * 0.5)
+		pace = minf(delta * 12.0, 1.0)
 	_set_bed(_calm_bed, lerpf(0.34, 0.16, part), pace)
 	_set_bed(_wild_bed, part * part * 0.62, pace)
+
+
+## The river holds its breath for a moment, then comes back at once with full force.
+func hush(seconds: float) -> void:
+	_hush_until_msec = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
 func stop_river() -> void:

@@ -9,7 +9,7 @@ signal rooms_ready
 ## Needs nearly every script and shader of the game, so a thread loads it.
 const RIVER: String = "res://src/ui/main_menu/menu_river.gd"
 ## The menu slides in first: loading on a thread still costs a long frame now and then.
-const HOLD_SECONDS: float = 0.3
+const HOLD_SECONDS: float = 0.12
 ## A picture of this river, taken from the game (tools/build_splash.gd).
 const START: Texture2D = preload("res://assets/art/start.webp")
 
@@ -60,6 +60,7 @@ func _process(delta: float) -> void:
 	if _river != null and _river.is_shown and _cover.visible:
 		if _cover.modulate.a >= 1.0:
 			BootClock.mark("live river")
+			Audio.make_sounds()
 		var speed: float = 3.0 if not Juice.reduced_motion else 30.0
 		_cover.modulate.a = move_toward(_cover.modulate.a, 0.0, delta * speed)
 		_cover.visible = _cover.modulate.a > 0.0
