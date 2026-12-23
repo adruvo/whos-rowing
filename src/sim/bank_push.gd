@@ -34,7 +34,7 @@ const EASE_MOST: float = 0.85
 ## A push within this distance (m) of the last one is in the same corner.
 const CORNER: float = 4.0
 
-## Set by the leg: only one person is aboard.
+## Only one person is aboard (BoatSim.lone).
 var lone: bool = false
 
 var _ticks: int = 0
@@ -48,6 +48,7 @@ var _tries: int = 0
 
 ## After every step of the boat on the river.
 func step(boat: BoatSim) -> void:
+	lone = boat.lone
 	_rest = maxi(_rest - 1, 0)
 	_seen = maxi(_seen - 1, 0)
 	if boat.touch != Vector2.ZERO:

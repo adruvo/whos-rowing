@@ -48,8 +48,10 @@ const FLOE_CLOSE: float = 0.6
 const FLOE_GRACE: int = 15
 ## The current takes a slow boat along when somebody is alone in it: so much faster (m/s) runs the
 ## water for a boat that makes no way down the river, and nothing for one that makes LONE_WAY.
+## A river slower than LONE_STILL has less of it, dead water carries nobody.
 const LONE_FLOW: float = 1.7
 const LONE_WAY: float = 3.2
+const LONE_STILL: float = 0.4
 ## Rubber bumpers on the bow: bounce of a hit there.
 const BUMPER_BOUNCE: float = 0.75
 ## How hard a tiller turns the boat, and the share of it that is left at a standstill.
@@ -205,7 +207,8 @@ func _apply_forces(
 	var water: Vector2 = river.water_velocity(position)
 	if lone:
 		var down: Vector2 = river.tangent_at(position.y)
-		water += down * LONE_FLOW * (1.0 - smoothstep(0.0, LONE_WAY, velocity.dot(down)))
+		var pull: float = LONE_FLOW * clampf(river.current_at(position.y) / LONE_STILL, 0.0, 1.0)
+		water += down * pull * (1.0 - smoothstep(0.0, LONE_WAY, velocity.dot(down)))
 	var relative: Vector2 = velocity - water
 	var force: Vector2 = -ahead * relative.dot(ahead) * spec.drag_forward * mass
 	force -= side * relative.dot(side) * spec.drag_sideways * mass

@@ -190,16 +190,12 @@ func is_lone() -> bool:
 	return crew.active_count() == 1
 
 
-## True when a duck holds this oar right now: at an empty seat, for a player who dropped
-## out, and for a lone rower who left the seat to look after something.
+## A duck holds this oar: nobody's seat, a player who dropped out, a lone rower who got up.
 func is_duck_at(seat: int) -> bool:
 	var slot: int = seat_owner[seat]
-	if slot < 0:
-		return true
-	var state: CrewMember.State = crew.members[slot].state
-	if state == CrewMember.State.AWAY:
-		return true
-	return phase == Phase.RIVER and state != CrewMember.State.SEATED and crew.active_count() == 1
+	if slot < 0 or crew.is_away(slot) or phase != Phase.RIVER or not is_lone():
+		return slot < 0 or crew.is_away(slot)
+	return crew.members[slot].state != CrewMember.State.SEATED
 
 
 ## True when the duck at this seat has the bucket.
@@ -393,7 +389,6 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	var old_turn: float = boat.turn_rate
 	var old_heading: float = boat.heading
 	boat.lone = is_lone()
-	bank.lone = boat.lone
 	boat.helm = LegHazards.helm(self, inputs)
 	boat.step(river, spec, _forces, _braces, cargo.aboard_mass() + bilge.mass())
 	spun += wrapf(boat.heading - old_heading, -PI, PI)

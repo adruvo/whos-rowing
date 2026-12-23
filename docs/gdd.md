@@ -346,7 +346,7 @@ the calls and shows the way in the fog when the wisp picks it.
 One person cannot be a crew, so a boat with one person never stands for long. This holds only while nobody else
 is aboard, also when the others dropped out; from two people on nothing changes:
 
-- The current takes a slow boat along: the slower it goes down the river, the faster the water runs for it.
+- The current takes a slow boat along: the slower it goes down the river, the faster the water runs for it. Dead water carries nobody.
 - Ice gives way: a shut door is a bump and a second, no wait. The floes are shouldered aside.
 - A push off the land comes after a fifth of a second instead of half a one, and the boat goes off down the
   river instead of whirling.

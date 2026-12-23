@@ -320,11 +320,13 @@ func test_the_ice_gives_way_to_somebody_alone() -> void:
 	assert_int(_through_the_ice(2)).is_equal(-1)
 
 
-## The current takes a slow boat along, but only when one person is aboard.
+## The current takes a slow boat along, but only when one person is aboard. Dead water takes nobody.
 func test_the_current_helps_only_somebody_alone() -> void:
 	var speeds: PackedFloat32Array = PackedFloat32Array()
-	for players: int in [1, 2]:
-		var leg: LegSim = SimFixtures.leg_on_river(SimFixtures.straight(400.0, 9.5), players)
+	for case: Vector2 in [Vector2(1, 1.0), Vector2(2, 1.0), Vector2(1, 0.0)]:
+		var players: int = int(case.x)
+		var river: River = SimFixtures.straight(400.0, 9.5, case.y)
+		var leg: LegSim = SimFixtures.leg_on_river(river, players)
 		assert_bool(leg.is_lone()).is_equal(players == 1)
 		leg.boat.lone = leg.is_lone()
 		leg.boat.position = Vector2(0.0, 60.0)
@@ -333,6 +335,7 @@ func test_the_current_helps_only_somebody_alone() -> void:
 			leg.boat.step(leg.river, leg.spec, none, none, 0.0)
 		speeds.append(leg.boat.velocity.y)
 	assert_float(speeds[0]).is_greater(speeds[1] + 0.4)
+	assert_float(speeds[2]).is_equal_approx(0.0, 0.01)
 
 
 ## Alone and with a bad crew of ducks: on every river the boat makes way again within seconds.
