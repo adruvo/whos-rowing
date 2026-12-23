@@ -18,6 +18,8 @@ const CATCH_UP: float = 5.0
 ## One that had enough paddles off to the bank for so long (s), so fast (m/s).
 const FLEE_SECONDS: float = 3.0
 const FLEE_SPEED: float = 3.4
+## Water that far below it (m) is a waterfall and not a wave.
+const STEP_DOWN: float = 0.9
 
 static var _mesh: ArrayMesh
 
@@ -28,6 +30,8 @@ var _time: float = 0.0
 var _call_in: float = 0.0
 var _joined: int = 0
 var _gone: int = 0
+## How fast each one of the row falls (m/s).
+var _sinking: PackedFloat32Array = PackedFloat32Array()
 ## Seconds each one still flees.
 var _fleeing: PackedFloat32Array = PackedFloat32Array()
 
@@ -42,6 +46,8 @@ func build(river: River) -> void:
 	_gone = 0
 	_fleeing.resize(river.ducklings.size())
 	_fleeing.fill(0.0)
+	_sinking.resize(river.ducklings.size())
+	_sinking.fill(0.0)
 	for spot: Vector2 in river.ducklings:
 		var bird: MeshInstance3D = MeshInstance3D.new()
 		bird.mesh = _duckling()
@@ -106,13 +112,28 @@ func _follow(bird: MeshInstance3D, place: int, delta: float) -> void:
 	var next: Vector2 = now.lerp(goal, 1.0 - exp(-2.6 * delta))
 	next = now + (next - now).limit_length(maxf(CATCH_UP * 2.0 * delta, 0.0))
 	var way: Vector2 = next - now
-	bird.position = RiverScenery.to_world(_river, next, WaterShape.height(_river, next))
-	bird.position.y += absf(sin(_time * 9.0 + float(place))) * 0.05
+	var level: Vector3 = RiverScenery.to_world(_river, next, WaterShape.height(_river, next))
+	level.y += absf(sin(_time * 9.0 + float(place))) * 0.05
+	if bird.position.y - level.y > STEP_DOWN:
+		_dive(bird, place, level, delta)
+		return
+	_sinking[place] = 0.0
+	bird.position = level
 	if way.length() > 0.004:
 		var yaw: float = atan2(-way.x, way.y)
 		bird.rotation.y = lerp_angle(bird.rotation.y, yaw, minf(delta * 8.0, 1.0))
 	bird.rotation.z = sin(_time * 12.0 + float(place) * 1.4) * 0.13
 	bird.rotation.x = 0.0
+
+
+## After the boat, over the edge of a waterfall: head over tail, no wings to speak of.
+func _dive(bird: MeshInstance3D, place: int, level: Vector3, delta: float) -> void:
+	_sinking[place] += 9.0 * delta
+	bird.position = Vector3(
+		level.x, maxf(bird.position.y - _sinking[place] * delta, level.y), level.z
+	)
+	bird.rotation.x -= delta * 7.0
+	bird.rotation.z = sin(_time * 30.0 + float(place)) * 0.4
 
 
 ## Straight to the nearer bank with a wake of its own, then it is home.

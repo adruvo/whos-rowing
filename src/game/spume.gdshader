@@ -20,10 +20,15 @@ varying float part;
 varying float dice;
 varying float mist;
 varying float clear;
+// 1 for what climbs over the lip: it stays until it is up there.
+varying float thin;
 
 void vertex() {
 	dice = INSTANCE_CUSTOM.x;
-	mist = INSTANCE_CUSTOM.y;
+	mist = min(INSTANCE_CUSTOM.y, 1.0);
+	// A plume climbs over the lip: this many meters per second.
+	float climb = max(INSTANCE_CUSTOM.y - 1.0, 0.0);
+	thin = climb > 0.0 ? 1.0 : 0.0;
 	float round_time = INSTANCE_CUSTOM.w;
 	float turns = flow_time * motion / round_time + dice * 7.0;
 	part = fract(turns);
@@ -33,11 +38,18 @@ void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	at.x += (again - 0.5) * 2.4;
 	float up = mix(2.4 + 2.2 * again, 0.9 + 0.6 * again, mist);
-	at.y += up * age - mix(4.6, 0.16, mist) * age * age;
+	at.y += (up + climb) * age - mix(4.6, 0.16, mist) * age * age;
 	at.z -= mix(1.3 + 1.2 * dice, 0.9, mist) * age;
 	float size = INSTANCE_CUSTOM.z * mix(0.55 + 0.75 * part, 0.6 + 0.9 * part, mist);
 	float away = distance(at.xz, hull_place.xy);
 	clear = mix(0.12, 1.0, smoothstep(2.2, 5.2, away));
+	// Mist between the camera and the crew would whiten the whole landing.
+	if (eye_place.w > 0.5) {
+		vec3 line = seen_place.xyz - eye_place.xyz;
+		float along = clamp(dot(at - eye_place.xyz, line) / max(dot(line, line), 0.01), 0.0, 1.0);
+		float aside = distance(at, eye_place.xyz + line * along) - 0.55 * size;
+		clear = min(clear, mix(0.06, 1.0, smoothstep(0.8, 4.5, aside)));
+	}
 	float spin = dice * 40.0 + (dice - 0.5) * age * 1.5;
 	vec2 corner = mat2(vec2(cos(spin), sin(spin)), vec2(-sin(spin), cos(spin))) * VERTEX.xy;
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz + vec3(corner * size, 0.0);
@@ -50,7 +62,7 @@ void fragment() {
 	float cloud = texture(foam_map, UV * 0.3 + dice * 5.0).g;
 	float lace = texture(foam_map, UV * 0.55 + dice * 3.0).r;
 	float soft = round_edge * smoothstep(0.15, 0.85, cloud + round_edge * 0.3)
-			* smoothstep(0.0, 0.2, part) * (1.0 - part) * 0.72;
+			* smoothstep(0.0, 0.2, part) * mix((1.0 - part) * 0.72, (1.0 - smoothstep(0.72, 1.0, part)) * 0.55, thin);
 	float torn = smoothstep(0.42 + part * 0.35, 0.62 + part * 0.35, lace * 0.6 + cloud * 0.3 + round_edge * 0.45)
 			* smoothstep(0.0, 0.05, part) * (1.0 - smoothstep(0.75, 1.0, part)) * 0.95;
 	float amount = mix(torn, soft, mist) * clear;

@@ -5,13 +5,8 @@ extends Node3D
 
 const DOCK_TOP: float = 0.42
 const PLAYER_ARC: float = 0.9
-## Upward speed at the lip of a waterfall, in meters per flight.
-const LIP_KICK: float = 4.6
 ## A world in this group is still building its leg; SceneRouter keeps the fade up for it.
 const LOADING_GROUP: StringName = &"world_loading"
-## A sunk boat goes this deep (m) over SINK_SECONDS, bow up, the crew still aboard.
-const SINK_DEPTH: float = 0.95
-const SINK_SECONDS: float = 1.6
 ## An oar drips this long after a stroke.
 const DRIP_SECONDS: float = 0.9
 
@@ -26,6 +21,9 @@ var course: CourseLine = CourseLine.new()
 var hazards: RiverHazards = RiverHazards.new()
 var cargo: CargoView = CargoView.new()
 var guests: RiverGuests = RiverGuests.new()
+## Where the hull is and how it lies (BoatRide), and what happens around a waterfall (FallShow).
+var ride: BoatRide = BoatRide.new()
+var falls: FallShow = FallShow.new()
 ## True when the boat has a lookout perch: standing at the bow sees through the fog.
 var perch: bool = false
 ## False on a wild river and the blind daily: no arrows on the water.
@@ -36,13 +34,7 @@ var _players: Array[CharacterModel] = []
 var _ducks: Array[CharacterModel] = []
 var _wisp: WispLight = WispLight.new()
 var _time: float = 0.0
-var _jolt: float = 0.0
-var _pitch: float = 0.0
 var _joy: float = 0.0
-## The bow lifts a little on every stroke.
-var _surge: float = 0.0
-## 0 afloat, 1 sunk (only after a leg that ended with the boat sinking).
-var _sink: float = 0.0
 var _player_hops: Array[Hop] = []
 var _blades: PackedVector3Array = PackedVector3Array()
 var _wet: PackedVector3Array = PackedVector3Array()
@@ -75,6 +67,7 @@ func _ready() -> void:
 	add_child(marks)
 	add_child(course)
 	add_child(_wisp)
+	falls.beat.connect(_on_fall_beat)
 	Events.setting_changed.connect(_on_setting_changed)
 
 
@@ -82,7 +75,8 @@ func _ready() -> void:
 ## per frame from now on; is_loading() says when it is there.
 func setup_leg(river: River) -> void:
 	_river = river
-	_sink = 0.0
+	ride.reset()
+	falls.begin(river)
 	# The same leg again while its very first boat is still being built: wait for the boat.
 	if not _loader.has_for(river) or (_players.is_empty() and _loader.is_building_crew()):
 		_loader.start(river, self)
@@ -125,6 +119,17 @@ func begin_loading() -> void:
 func _on_setting_changed(key: StringName) -> void:
 	if key == &"graphics" or key == &"":
 		air.apply_quality()
+
+
+## A waterfall: the crew plays its part, and the pool stands up when the boat drops into it.
+func _on_fall_beat(beat: FallShow.Beat) -> void:
+	var lip: Vector2 = Vector2(_river.center_at(falls.lip), falls.lip + 2.0)
+	FallCrew.play(beat, everyone(), sim_to_world(lip, 0.0))
+	for model: CharacterModel in _players + _ducks:
+		model.falling = beat == FallShow.Beat.PLUNGE
+	if beat == FallShow.Beat.POOL:
+		var index: int = maxi(RiverScenery.fall_behind(_river, falls.lip + 0.5), 0)
+		effects.landing(ride.place, RiverScenery.fall_drop(_river, index))
 
 
 func _exit_tree() -> void:
@@ -257,7 +262,7 @@ func is_visible_point(point: Vector2) -> bool:
 
 ## A knock goes through the boat and its load, not through the picture.
 func add_jolt(amount: float) -> void:
-	_jolt = maxf(_jolt, amount)
+	ride.jolt = maxf(ride.jolt, amount)
 	guests.startle()
 
 
@@ -267,10 +272,10 @@ func splash(point: Vector2, size: float = 1.0) -> void:
 
 
 ## A blade digs in: the water flies the way the blade goes and the boat answers.
-func stroke(seat: int, forward: bool) -> void:
+func stroke(seat: int, forward: bool, own: bool = false) -> void:
 	var way: Vector3 = boat_root.global_transform.basis.z * (1.0 if forward else -1.0)
-	effects.splash(boat.blade_position(seat), 0.5, way)
-	_surge = 1.0 if forward else -0.6
+	effects.splash(boat.blade_position(seat), 0.66 if own else 0.45, way * (1.5 if own else 1.0))
+	ride.stroke(seat, forward, own)
 	if seat < _ducks.size() and _ducks[seat].visible:
 		_ducks[seat].squash(0.2)
 	else:
@@ -407,11 +412,12 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		return
 	_time += delta
 	WaterShape.advance(delta)
-	_jolt = move_toward(_jolt, 0.0, delta * 2.5)
+	falls.update(snapshot, delta)
 	_prepare_next(snapshot)
 	_joy = maxf(_joy - delta, 0.0)
 	var calm: bool = Juice.reduced_motion
-	_pose_boat(snapshot, calm, delta)
+	ride.pose(_river, snapshot, delta)
+	boat_root.transform = ride.place
 	var mood: FaceModel.Mood = _crew_mood(snapshot)
 	_blades.clear()
 	_wet.clear()
@@ -453,7 +459,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	effects.follow(snapshot, _blades, _wet, delta)
 	if slot >= 0:
 		guests.update(snapshot, boat_root.position, everyone(), wildness(snapshot), delta)
-	camera.follow(_river, snapshot, boat_root.position, delta)
+	camera.follow(_river, snapshot, ride.anchor, delta)
 	if snapshot.phase == LegSim.Phase.DOCK:
 		Veil.lift()
 	else:
@@ -492,49 +498,20 @@ func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta:
 	duck.hold(boat.handle_position(seat), boat.handle_way(seat))
 	duck.bail(snapshot.oar_bail[seat] == 1, delta)
 	duck.finish_pose(delta)
-	if snapshot.air_ticks > 0:
+	if falls.is_breathless():
 		duck.look_toward(camera.global_position)
-
-
-func _pose_boat(snapshot: LegSnapshot, calm: bool, delta: float) -> void:
-	# The hull rides the drawn waves: bow, stern and both sides feel the water under them.
-	var bow: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(0.0, 2.6)))
-	var stern: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(0.0, -2.6)))
-	var left: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(-1.2, 0.0)))
-	var right: float = WaterShape.height(_river, snapshot.local_to_world(Vector2(1.2, 0.0)))
-	var at: Vector3 = sim_to_world(snapshot.boat_position, (bow + stern + left + right) * 0.25)
-	_surge = move_toward(_surge, 0.0, delta * 2.6)
-	var pitch: float = (bow - stern) / 5.2 * 0.8
-	if not calm:
-		pitch += sin(_surge * PI) * 0.028
-	if snapshot.air_ticks > 0:
-		var part: float = CrewPose.flight(snapshot)
-		var lip: float = RiverScenery.surface_height(
-			_river, CrewPose.lip_of(_river, snapshot) - 2.0
-		)
-		at.y = lip + LIP_KICK * part - (LIP_KICK + River.FALL_DROP) * part * part
-		pitch = lerpf(0.42, -0.8, smoothstep(0.0, 0.9, part))
-	_pitch = lerpf(_pitch, pitch, minf(delta * 9.0, 1.0))
-	var roll: float = clampf(-snapshot.boat_turn * 0.2, -0.36, 0.36)
-	# A racing shell rocks toward the side that pulled alone.
-	roll -= snapshot.roll * 0.3
-	if not calm:
-		roll += (right - left) / 2.4 * 0.7 + sin(_time * 31.0) * _jolt * 0.08
-	var sinking: bool = (
-		snapshot.phase == LegSim.Phase.DONE and snapshot.outcome == LegResult.Outcome.SUNK
-	)
-	_sink = move_toward(_sink, 1.0 if sinking else 0.0, delta / SINK_SECONDS)
-	var down: float = smoothstep(0.0, 1.0, _sink)
-	at.y -= SINK_DEPTH * down
-	boat_root.position = at
-	boat_root.rotation = Vector3(_pitch + 0.2 * down, -snapshot.boat_heading, roll + 0.22 * down)
-	var hull: float = 0.0 if snapshot.air_ticks > 0 else 1.0 - down
-	WaterShape.tell(at, snapshot.boat_heading, hull)
 
 
 ## What the crew feels about the boat as a whole.
 func _crew_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
-	if snapshot.air_ticks > 0 or _jolt > 0.4 or absf(snapshot.boat_turn) > 0.85 or _sink > 0.0:
+	var usual: FaceModel.Mood = _everyday_mood(snapshot)
+	if falls.is_near() and ride.sink <= 0.0:
+		return FallCrew.mood(falls, usual)
+	return usual
+
+
+func _everyday_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
+	if ride.jolt > 0.4 or absf(snapshot.boat_turn) > 0.85 or ride.sink > 0.0:
 		return FaceModel.Mood.PANIC
 	if _joy > 0.0 or (snapshot.streak >= 4 and snapshot.sync_meter > 0.55):
 		return FaceModel.Mood.CHEER
@@ -591,5 +568,5 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 			model.hold(boat.handle_position(slot), boat.handle_way(slot))
 		model.bail(snapshot.player_scoop[slot] == 1, delta)
 		model.finish_pose(delta)
-		if snapshot.air_ticks > 0:
+		if falls.is_breathless():
 			model.look_toward(camera.global_position)

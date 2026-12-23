@@ -17,6 +17,10 @@ const BED_DEPTH: float = 3.1
 const BED_OUT: float = 7.0
 const BRIDGE_HEIGHT: float = 2.7
 const FALL_CLEARING: float = 12.0
+## How high the falls of each river are drawn (m). The rules only know that the boat is in the air
+## for a while; the last fall of Thunder Falls is the highest of all.
+const FALL_DROPS: PackedFloat32Array = [6.4, 6.4, 7.6, 8.0, 7.6, 7.6]
+const LONG_DROP: float = 11.5
 const LEAD_IN: float = 50.0
 const LEAD_OUT: float = 80.0
 ## Per river: water deep, water shallow, sand, grass, grass dark, cliff, tree, tree alt, sky.
@@ -64,9 +68,28 @@ var _props: SurfaceTool
 ## Height of the water surface in world units, with a short slope at every waterfall.
 static func surface_height(river: River, y: float) -> float:
 	var height: float = 0.0
-	for fall_y: float in river.falls:
-		height -= River.FALL_DROP * smoothstep(fall_y, fall_y + 1.2, y)
+	for index: int in river.falls.size():
+		var fall_y: float = river.falls[index]
+		if y > fall_y:
+			height -= fall_drop(river, index) * smoothstep(fall_y, fall_y + 1.2, y)
 	return height
+
+
+## How high the fall with this number is (m).
+static func fall_drop(river: River, index: int) -> float:
+	var thunder: bool = RiverDefs.IDS[river.river_index] == "thunder"
+	if thunder and river.leg_index == 3 and index == river.falls.size() - 1:
+		return LONG_DROP
+	return FALL_DROPS[clampi(river.river_index, 0, FALL_DROPS.size() - 1)]
+
+
+## The number of the fall whose lip was passed last, -1 before the first.
+static func fall_behind(river: River, y: float) -> int:
+	var found: int = -1
+	for index: int in river.falls.size():
+		if river.falls[index] <= y:
+			found = index
+	return found
 
 
 static func to_world(river: River, point: Vector2, lift: float = 0.0) -> Vector3:

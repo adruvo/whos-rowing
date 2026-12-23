@@ -20,6 +20,8 @@ var boat_turn: float = 0.0
 var hull: float = 100.0
 var hull_max: float = 100.0
 var air_ticks: int = 0
+## The same between two ticks, for the eye: set by blend, never sent.
+var air: float = 0.0
 var anchored: bool = false
 ## Sideways rocking of a racing shell, -1..1 (BoatSim.roll).
 var roll: float = 0.0
@@ -159,6 +161,7 @@ func copy_from(other: LegSnapshot) -> void:
 	hull = other.hull
 	hull_max = other.hull_max
 	air_ticks = other.air_ticks
+	air = float(other.air_ticks)
 	anchored = other.anchored
 	roll = other.roll
 	sync_meter = other.sync_meter
@@ -206,6 +209,10 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 	boat_position = from.boat_position.lerp(to.boat_position, t)
 	boat_heading = lerp_angle(from.boat_heading, to.boat_heading, t)
 	boat_velocity = from.boat_velocity.lerp(to.boat_velocity, t)
+	if from.air_ticks > 0 or to.air_ticks > 0:
+		var before: int = from.air_ticks if from.air_ticks > 0 else BoatSim.AIR_TICKS
+		air = lerpf(float(before), float(to.air_ticks), t)
+		air_ticks = ceili(air)
 	water = lerpf(from.water, to.water, t)
 	roll = lerpf(from.roll, to.roll, t)
 	sync_meter = lerpf(from.sync_meter, to.sync_meter, t)

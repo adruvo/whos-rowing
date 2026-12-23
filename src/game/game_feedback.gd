@@ -14,19 +14,28 @@ const SPLASH_KEYS: Array[String] = ["POP_SPLASH", "POP_SPLASH_B", "POP_SPLASH_C"
 const CLOSE_KEYS: Array[String] = ["POP_CLOSE", "POP_CLOSE_B", "POP_CLOSE_C"]
 const OVERBOARD_KEYS: Array[String] = ["POP_OVERBOARD", "POP_OVERBOARD_B"]
 
+## The same small thing is put in words at most this often.
+const SAY_AGAIN_MSEC: int = 6000
+
 var world: WorldView
 var hud: Hud
 var calls: CrewCalls
 var my_slot: int = 0
+## What this leg is called (LegWonders.name_key).
+var leg_key: String = ""
 ## Names of the crew by slot. With two or more a mishap names who did it.
 var names: PackedStringArray = PackedStringArray()
 ## Set when the leg ended on screen (arrived or sunk): the game holds the panel a moment.
 var arrived: bool = false
 
+## When each small thing was last put in words (ms).
+var _said: Dictionary[String, int] = {}
 var _turns: Dictionary[String, int] = {}
 var _gone: int = 0
 var _gone_at: int = -100000
 var _near: NearMiss = NearMiss.new()
+## Waterfalls have a show of their own, told by what is on the screen instead of by events.
+var _falls: FallFeedback
 
 
 func _init(new_world: WorldView, new_hud: Hud) -> void:
@@ -34,6 +43,8 @@ func _init(new_world: WorldView, new_hud: Hud) -> void:
 	hud = new_hud
 	if world != null:
 		world.cargo.splashed.connect(_on_crate_splashed)
+		if hud != null:
+			_falls = FallFeedback.new(world, hud)
 
 
 func _on_crate_splashed(at: Vector2) -> void:
@@ -66,27 +77,18 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 	var at: Vector2 = world.project(event.position)
 	match event.type:
 		SimEvent.Type.STROKE:
-			Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
-			Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
-			Audio.stroke(event.who % 2)
-			world.stroke(event.who, event.value > 0.0)
+			_stroke(event)
 		SimEvent.Type.SYNC:
 			Audio.play_sfx(&"sync", 0.04)
-			var text: String = hud.tr("POP_SYNC")
-			if event.value > 1.5:
-				text += " x%d" % roundi(event.value)
-			if roundi(event.value) >= CHEER_STREAK and roundi(event.value) % CHEER_STREAK == 0:
-				world.cheer(1.1)
-				Audio.play_sfx(&"hooray", 0.05)
-			hud.pop(text, world.project(snapshot.boat_position, 3.0), Palette.ACCENT, "sync")
+			_in_sync(roundi(event.value), snapshot)
 		SimEvent.Type.SLIP:
 			_slip(event)
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
 			world.fumble(event.who)
-			hud.pop(
-				_blame(hud.tr("POP_CRAB"), _rower(snapshot, event.who)), at, Palette.CORAL, "slip"
-			)
+			if _is_worth_saying("crab%d" % event.who):
+				var whose: int = _rower(snapshot, event.who)
+				hud.pop(_blame(hud.tr("POP_CRAB"), whose), at, Palette.CORAL, "slip")
 		SimEvent.Type.BUMP:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
@@ -119,6 +121,37 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		_:
 			if not _special_crate(event, at):
 				_crew(event, at, snapshot)
+
+
+## Rowing together is heard and seen in the meter with every stroke. In words only when it begins
+## and at every fifth stroke: with a line for each of them nobody read any.
+func _in_sync(streak: int, snapshot: LegSnapshot) -> void:
+	var round_number: bool = streak >= CHEER_STREAK and streak % CHEER_STREAK == 0
+	if round_number:
+		world.cheer(1.1)
+		Audio.play_sfx(&"hooray", 0.05)
+	elif streak > 1 or not _is_worth_saying("sync"):
+		return
+	var text: String = hud.tr("POP_SYNC")
+	if streak > 1:
+		text += " x%d" % streak
+	hud.pop(text, world.project(snapshot.boat_position, 3.0), Palette.ACCENT, "sync")
+
+
+## False when the same was said a moment ago: the sound and the faces tell it every time.
+func _is_worth_saying(what: String) -> bool:
+	var now: int = Time.get_ticks_msec()
+	if _said.has(what) and now - _said[what] < SAY_AGAIN_MSEC:
+		return false
+	_said[what] = now
+	return true
+
+
+func _stroke(event: SimEvent) -> void:
+	Audio.play_sfx(&"dip" if event.value > 0.0 else &"dip_back", 0.14)
+	Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16)
+	Audio.stroke(event.who % 2)
+	world.stroke(event.who, event.value > 0.0)
 
 
 ## Off the bank again, a duckling that comes along, a duck that loads at the dock.
@@ -210,7 +243,7 @@ func _slip(event: SimEvent) -> void:
 	var slip: int = clampi(roundi(event.value), 0, SLIP_KEYS.size() - 1)
 	world.blunder(event.who, slip)
 	Audio.play_sfx(&"quack_sleepy" if slip == RowBot.Slip.MISSED else &"quack_short", 0.12)
-	if slip > 0:
+	if slip > 0 and _is_worth_saying("slip"):
 		var at: Vector2 = world.project(event.position) + Vector2(120.0, 0.0)
 		hud.pop(hud.tr(SLIP_KEYS[slip]), at, Color("fff1d0"), "slip")
 
@@ -284,26 +317,11 @@ func _crew(event: SimEvent, at: Vector2, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.SIT, SimEvent.Type.STAND:
 			Audio.play_sfx(&"creak_a", 0.1)
 			world.squash_player(event.who)
-		SimEvent.Type.FALLS:
-			hud.clear_pops()
-			Audio.music.sting(MusicBook.FALLS)
-			Audio.play_sfx(&"whoosh")
-			Audio.play_sfx(&"scream", 0.06)
-			var high: Vector2 = world.project(snapshot.boat_position, 5.2)
-			hud.pop(hud.tr("POP_FALLS"), high, Palette.ACCENT, "falls")
-		SimEvent.Type.LAND:
-			Audio.play_sfx(&"splash_huge")
-			Audio.play_sfx(&"thunk_big")
-			world.add_jolt(1.0)
-			world.camera.nudge(1.0)
-			_squash_crew(0.9)
-			world.wobble_crew(0.7)
-			world.effects.landing(snapshot)
-			var high: Vector2 = world.project(snapshot.boat_position, 5.6)
-			hud.pop(hud.tr("POP_LANDING"), high, Palette.ACCENT, "falls")
 		SimEvent.Type.CAST_OFF:
 			Audio.play_sfx(&"sync")
 			hud.pop(hud.tr("POP_CAST_OFF"), at, Palette.ACCENT)
+			if not leg_key.is_empty():
+				hud.announce_leg(leg_key)
 		SimEvent.Type.FINISH:
 			# The panel opens a moment later and plays the fanfare or the sting.
 			arrived = true

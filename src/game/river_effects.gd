@@ -141,54 +141,57 @@ func splash(world: Vector3, size: float, way: Vector3 = Vector3.ZERO) -> void:
 		)
 
 
-## The boat drops into the pool of a fall: walls of water stand up on both sides, rain comes
-## down and mist rolls off. Everything starts outside the hull, so the boat stays in sight.
-func landing(snapshot: LegSnapshot) -> void:
+## The boat drops into the pool of a fall: walls of water stand up on both sides and ahead of the
+## bow, rain comes down for a while and mist rolls off. Everything starts outside the hull, so the
+## boat stays in sight. drop: how high the fall was (m).
+func landing(boat: Transform3D, drop: float) -> void:
 	if _river == null:
 		return
 	var few: float = 0.5 if Look.is_low() else 1.0
-	var middle: Vector2 = snapshot.boat_position
-	var level: float = _still_at(Vector3(middle.x, 0.0, -middle.y))
-	for side: float in [-1.0, 1.0]:
-		var right: Vector2 = snapshot.boat_right() * side
-		var way: Vector3 = Vector3(right.x, 0.0, -right.y)
-		for step: int in 6:
-			var along: float = lerpf(-3.6, 3.8, float(step) / 5.0)
-			var from: Vector2 = snapshot.local_to_world(Vector2(side * 1.75, along))
-			var at: Vector3 = Vector3(from.x, level, -from.y)
-			var strong: float = 1.0 - absf(along) * 0.12
+	var power: float = clampf(drop / 6.4, 0.9, 1.5)
+	var level: float = _still_at(boat.origin)
+	var right: Vector3 = (boat.basis.x * Vector3(1.0, 0.0, 1.0)).normalized()
+	var ahead: Vector3 = Vector3(right.z, 0.0, -right.x)
+	for step: int in 16:
+		# Around the hull from the stern on one side over the bow to the other.
+		var turn: float = lerpf(-2.5, 2.5, float(step) / 15.0)
+		var way: Vector3 = right * sin(turn) + ahead * cos(turn)
+		var at: Vector3 = boat.origin + right * sin(turn) * 1.8 + ahead * cos(turn) * 3.9
+		at.y = level
+		var strong: float = (0.85 + 0.3 * randf()) * power
+		if step % 3 != 1:
 			_crowns.emit(
-				at, way * 2.4, 0.95 + 0.25 * randf(), 1.45 * strong, Vector3(0.0, randf(), 0.0)
+				at, way * 2.6, 0.95 + 0.4 * randf(), 1.5 * strong, Vector3(0.0, randf(), 0.0)
 			)
-			for drop: int in int(44.0 * few):
-				var speed: Vector3 = way * randf_range(0.8, 4.6)
+			for drops: int in int(34.0 * few):
+				var speed: Vector3 = way * randf_range(0.8, 5.4)
 				speed += Vector3(
-					randf_range(-1.2, 1.2), randf_range(2.4, 7.2) * strong, randf_range(-1.2, 1.2)
+					randf_range(-1.2, 1.2), randf_range(3.0, 9.0) * strong, randf_range(-1.2, 1.2)
 				)
 				_drops.emit(
 					at,
 					speed,
-					randf_range(0.9, 1.6),
-					0.035 + 0.1 * pow(randf(), 2.2),
+					randf_range(1.1, 2.0),
+					0.035 + 0.11 * pow(randf(), 2.2),
 					Vector3(level, randf(), 0.0)
 				)
 			if step % 2 == 0:
 				_puffs.emit(
 					at + way * 0.9 + Vector3(0.0, 0.3, 0.0),
-					way * randf_range(1.4, 2.6) + Vector3(0.0, randf_range(0.6, 1.4), 0.0),
-					1.5,
-					1.0,
+					way * randf_range(1.8, 3.4) + Vector3(0.0, randf_range(0.8, 2.2), 0.0),
+					1.7,
+					1.15 * power,
 					Vector3(0.0, randf(), 0.0)
 				)
-			_foam(at + way * 0.8, way * randf_range(0.8, 2.2), randf_range(0.5, 0.95), 2.4)
-	for ring: int in 2:
-		_skims.emit(
-			Vector3(middle.x, level, -middle.y),
-			Vector3.ZERO,
-			1.5 + 0.4 * float(ring),
-			3.4 - 0.7 * float(ring),
-			Vector3(1.0, 0.0, randf())
-		)
+			_foam(at + way * 0.8, way * randf_range(1.2, 3.2), randf_range(0.6, 1.2), 3.0)
+		for ring: int in 3:
+			_skims.emit(
+				Vector3(boat.origin.x, level, boat.origin.z),
+				Vector3.ZERO,
+				1.5 + 0.5 * float(ring),
+				(4.4 - 0.9 * float(ring)) * power,
+				Vector3(1.0, 0.0, randf())
+			)
 
 
 func chips(world: Vector3, size: float) -> void:

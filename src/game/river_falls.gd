@@ -9,6 +9,8 @@ const COLUMNS: int = 26
 const ROWS: int = 12
 
 var _river: River
+## Height of the fall being built.
+var _drop: float = 0.0
 
 
 func build(river: River, palette: PackedColorArray) -> void:
@@ -19,7 +21,9 @@ func build(river: River, palette: PackedColorArray) -> void:
 	sheet.set_shader_parameter("foam_map", Look.FOAM)
 	sheet.set_shader_parameter("motion", 0.0 if Juice.reduced_motion else 1.0)
 	var stones: Array[Transform3D] = []
-	for fall_y: float in river.falls:
+	for index: int in river.falls.size():
+		var fall_y: float = river.falls[index]
+		_drop = RiverScenery.fall_drop(river, index)
 		_sheet(fall_y, sheet)
 		_stones(fall_y, stones)
 		add_child(_spume(fall_y))
@@ -51,7 +55,7 @@ func _stones(y: float, stones: Array[Transform3D]) -> void:
 			if along > 1.0:
 				# Below the fall the camera swings past: low stones only.
 				size *= 0.6
-				height = top - River.FALL_DROP - 0.1
+				height = top - _drop - 0.1
 			var out: float = half + 1.1 + RiverScenery.hash_of(seed_value + 1) * 1.5
 			stones.append(
 				Transform3D(
@@ -78,7 +82,7 @@ func _sheet(y: float, material: ShaderMaterial) -> void:
 			var bulge: float = 0.26 * sin(across * 23.0) + 0.16 * sin(across * 41.0 + 2.0)
 			var out: float = y - 0.9 + sqrt(down) * (3.0 + bulge)
 			var x: float = _river.center_at(y) + (across * 2.0 - 1.0) * half
-			points.append(Vector3(x, top - (River.FALL_DROP + 0.1) * pow(down, 1.7), -out))
+			points.append(Vector3(x, top - (_drop + 0.1) * pow(down, 1.7), -out))
 			var lean: float = lerpf(1.0, 0.25, down)
 			normals.append(Vector3(0.0, lean, -(1.0 - lean * 0.6)).normalized())
 			uvs.append(Vector2((across * 2.0 - 1.0) * half, down))
@@ -107,16 +111,18 @@ func _spume(y: float) -> MultiMeshInstance3D:
 	var few: int = 2 if Look.is_low() else 1
 	var clumps: int = 110 / few
 	var clouds: int = 34 / few
+	# What stands over the lip and tells from far away what comes.
+	var plumes: int = 18 / few
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE * 2.0
 	var crowd: MultiMesh = MultiMesh.new()
 	crowd.transform_format = MultiMesh.TRANSFORM_3D
 	crowd.use_custom_data = true
 	crowd.mesh = quad
-	crowd.instance_count = clumps + clouds
+	crowd.instance_count = clumps + clouds + plumes
 	var pool: float = RiverScenery.surface_height(_river, y + 3.0)
 	var half: float = _river.half_width_at(y + 2.0) + 0.4
-	for index: int in clumps + clouds:
+	for index: int in clumps + clouds + plumes:
 		var h1: float = RiverScenery.hash_of(index * 13 + 1)
 		var h2: float = RiverScenery.hash_of(index * 29 + 5)
 		var h3: float = RiverScenery.hash_of(index * 43 + 9)
@@ -127,9 +133,14 @@ func _spume(y: float) -> MultiMeshInstance3D:
 			index, Transform3D(Basis(), Vector3(x, pool - (0.0 if cloud else 0.15), -y - ahead))
 		)
 		var size: float = lerpf(1.1, 2.3, h3) if cloud else lerpf(0.22, 0.62, h3 * h3)
+		var kind: float = 1.0 if cloud else 0.0
 		var seconds: float = lerpf(2.6, 4.2, h2) if cloud else lerpf(0.75, 1.15, h2)
+		if index >= clumps + clouds:
+			size = lerpf(2.4, 3.6, h3)
+			seconds = 4.4 + h2
+			kind = 1.0 + (_drop + 3.2) / seconds
 		crowd.set_instance_custom_data(
-			index, Color(RiverScenery.hash_of(index * 7), 1.0 if cloud else 0.0, size, seconds)
+			index, Color(RiverScenery.hash_of(index * 7), kind, size, seconds)
 		)
 	var paint: ShaderMaterial = Look.paint(SPUME)
 	paint.render_priority = 2
@@ -138,6 +149,6 @@ func _spume(y: float) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = crowd
 	node.material_override = paint
-	node.extra_cull_margin = 5.0
+	node.extra_cull_margin = 12.0
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node

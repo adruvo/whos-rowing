@@ -14,15 +14,20 @@ static func perched(snapshot: LegSnapshot, slot: int) -> bool:
 
 ## Part of a waterfall flight that is over, 0..1.
 static func flight(snapshot: LegSnapshot) -> float:
-	return clampf(1.0 - float(snapshot.air_ticks) / float(BoatSim.AIR_TICKS), 0.0, 1.0)
+	var left: float = snapshot.air if snapshot.air > 0.0 else float(snapshot.air_ticks)
+	return clampf(1.0 - left / float(BoatSim.AIR_TICKS), 0.0, 1.0)
 
 
-## How far things lift off the deck while the boat drops away under them.
+## How far things lift off the deck: a little while the boat hangs over the edge, then it drops
+## away under them.
 static func float_up(snapshot: LegSnapshot, index: int, height: float) -> float:
 	if snapshot.air_ticks <= 0:
 		return 0.0
 	var own: float = 0.6 + 0.4 * absf(sin(float(index) * 2.4 + 1.0))
-	return sin(flight(snapshot) * PI) * height * own
+	var part: float = flight(snapshot)
+	var light: float = 0.16 * smoothstep(0.0, FallShow.HANG, part)
+	var down: float = FallShow.plunge_at(part)
+	return maxf(sin(sqrt(down) * PI), light * (1.0 - down)) * height * own
 
 
 static func seat_mood(crew: FaceModel.Mood, phase: int) -> FaceModel.Mood:
