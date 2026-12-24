@@ -151,12 +151,12 @@ const LATE: Dictionary[String, Dictionary] = {
 	"fireworks":
 	{
 		"sun": "b3a8ff",
-		"power": 1.0,
-		"top": "0c1238",
-		"horizon": "7a4a78",
+		"power": 1.25,
+		"top": "0f1745",
+		"horizon": "8a5a8c",
 		"ridge": "2e2750",
 		"clouds": 0.15,
-		"fill": 2.1,
+		"fill": 2.9,
 		"haze": "584a7c",
 		"rim": "ffb890",
 		"stars": 1.0,

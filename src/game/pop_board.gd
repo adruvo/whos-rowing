@@ -19,6 +19,8 @@ class Pop:
 var pops: Array[Pop] = []
 ## Where the crew sits on the screen: no text covers it. Empty for no such place.
 var keep_clear: Rect2 = Rect2()
+## Lines the game itself is showing (the advice, the name of the leg): no text covers them.
+var lines: Array[Rect2] = []
 
 
 ## Forgets texts that have faded out.
@@ -55,7 +57,7 @@ func add(key: String, at: Vector2, size: Vector2, area: Rect2, now_msec: int) ->
 		start = _beside(pop.rect, area)
 		pop.rect.position = start
 	var step: float = size.y + GAP
-	for ring: int in 16:
+	for ring: int in 32:
 		# Up first, then down when there is no room above.
 		for way: float in [-1.0, 1.0]:
 			var tried: Rect2 = Rect2(start + Vector2(0.0, way * step * 0.5 * float(ring)), size)
@@ -82,6 +84,9 @@ func _beside(rect: Rect2, area: Rect2) -> Vector2:
 func _is_taken(rect: Rect2) -> bool:
 	if keep_clear.intersects(rect):
 		return true
+	for line: Rect2 in lines:
+		if line.intersects(rect):
+			return true
 	for pop: Pop in pops:
 		if pop.rect.grow(GAP * 0.5).intersects(rect):
 			return true

@@ -44,3 +44,17 @@ func test_no_text_covers_the_crew() -> void:
 			var pop: PopBoard.Pop = board.add("text %d" % index, at, SIZE, AREA, index * 1600)
 			assert_bool(pop.rect.intersects(crew)).is_false()
 			assert_bool(AREA.encloses(pop.rect)).is_true()
+
+
+func test_a_text_never_covers_the_line_with_the_advice() -> void:
+	var board: PopBoard = PopBoard.new()
+	board.lines = [Rect2(300.0, 100.0, 400.0, 90.0)]
+	for index: int in 3:
+		var pop: PopBoard.Pop = board.add(
+			"text %d" % index,
+			Vector2(500.0, 150.0),
+			Vector2(200.0, 50.0),
+			Rect2(0, 80, 1000, 600),
+			0
+		)
+		assert_bool(pop.rect.intersects(board.lines[0])).is_false()

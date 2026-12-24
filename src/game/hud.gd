@@ -164,8 +164,8 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 
 
 ## Where the own oar is on the screen: the button that moves it floats there.
-func place_ring(at: Vector2) -> void:
-	_ring.place(at, size)
+func place_ring(at: Vector2, crew: Rect2 = Rect2()) -> void:
+	_ring.place(at, size, crew)
 
 
 ## The own blade bites.
@@ -299,6 +299,10 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String =
 	var area: Rect2 = Rect2(20.0, 166.0, size.x - 40.0, size.y - 336.0)
 	# Room for the counter, so a growing text does not run into its neighbour.
 	var room: Vector2 = label.size + Vector2(64.0, 0.0)
+	_board.lines.clear()
+	for line: Control in [_banner_plate, _card]:
+		if line.is_visible_in_tree():
+			_board.lines.append(line.get_global_rect())
 	var place: PopBoard.Pop = _board.add(group, at, room, area, now)
 	_retire_pops()
 	_pops[place] = label

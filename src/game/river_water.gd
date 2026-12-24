@@ -46,6 +46,7 @@ func steps(river: River, palette: PackedColorArray) -> Array[Callable]:
 	var still: bool = RiverDefs.IDS[river.river_index] == "murmur"
 	material.set_shader_parameter("liveliness", 0.6 if still else 1.0)
 	material.set_shader_parameter("dip", WaterShape.DIP)
+	material.set_shader_parameter("night", RiverAir.light_of(river)["stars"])
 	var holes: Array[Vector4] = []
 	for index: int in MOST_WHIRLS:
 		var hole: Vector4 = Vector4.ZERO

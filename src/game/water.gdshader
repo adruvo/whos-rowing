@@ -27,6 +27,9 @@ uniform float murk = 0.5;
 uniform float glints = 1.0;
 uniform float liveliness = 1.0;
 uniform float motion = 1.0;
+// 0 by day, 1 at night: then the water glows a little where it is stirred, as it does in summer.
+uniform float night = 0.0;
+uniform vec3 glow_color : source_color = vec3(0.32, 0.93, 0.86);
 // A whirlpool: x, z, radius, spin. Radius 0 is the ribbon of the river.
 uniform vec4 eye = vec4(0.0);
 uniform vec4 holes[8];
@@ -191,6 +194,7 @@ void fragment() {
 	line *= (1.0 - swirl) * smoothstep(0.2, 1.6, shore);
 	color *= 1.0 - (0.10 + 0.12 * pace) * smoothstep(0.52, 0.30, cloud);
 	color = mix(color, shallow_color * 1.12, line * (0.16 + 0.26 * pace));
+	float stirred = 0.0;
 	float foam = line * smoothstep(0.30, 0.75, froth) * (0.10 + 0.34 * pace + 0.5 * rough);
 	// White caps on the crests of rapids.
 	foam += smoothstep(0.62, 1.05, rough * 0.56 + crest * 3.0 * rough + cloud * 0.46 - 0.12)
@@ -219,6 +223,7 @@ void fragment() {
 		foam += wide * smoothstep(0.1, 0.42, froth) * 1.5;
 		float ring = smoothstep(0.045, 0.02, abs(r - 0.97)) * smoothstep(-0.2, 0.3, sin(turn * 16.0 - t * 1.6));
 		foam += ring * 0.85;
+		stirred = max(wide * 0.9, ring) + smoothstep(1.0, 0.3, r) * 0.22;
 		foam += smoothstep(0.12, 0.05, abs(r - 0.1)) * 0.45 * smoothstep(0.1, 0.5, froth);
 	}
 	foam = clamp(foam, 0.0, 1.0);
@@ -227,6 +232,8 @@ void fragment() {
 	white = mix(white, foam_color * mix(vec3(0.46, 0.66, 0.74), vec3(1.05), smoothstep(0.28, 0.78, froth * 0.55 + boil * 0.6)), wild.y);
 	ALBEDO = calm(mix(color * (1.0 - clear * 0.85), white, foam));
 	EMISSION = under * clear * shallow_color * 1.25 * (1.0 - foam);
+	stirred = clamp(stirred + churn * 0.55 + wild.y * 0.15, 0.0, 1.2);
+	EMISSION += night * (glow_color * stirred * (0.20 + 0.34 * foam) + color * 0.10);
 	float pit = swirl * smoothstep(1.0, 0.7, r);
 	ROUGHNESS = mix(0.09 + rough * 0.05 + pit * 0.3, 0.7, foam);
 	// A steep little wave would mirror the banks as a green line.

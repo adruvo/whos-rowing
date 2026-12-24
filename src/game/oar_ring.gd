@@ -55,9 +55,17 @@ func is_teaching() -> bool:
 	return _strokes < LESSON_STROKES or _idle > IDLE_SECONDS
 
 
-## Puts the middle of the ring at a place on the screen, never under the panels.
-func place(at: Vector2, area: Vector2) -> void:
-	var corner: Vector2 = at - Vector2(size.x * 0.5, 54.0)
+## Puts the middle of the ring at a place on the screen, never under the panels and never in front
+## of the crew: a rower in the bow of a turned boat has the others beside the own blade.
+func place(at: Vector2, area: Vector2, crew: Rect2 = Rect2()) -> void:
+	var middle: Vector2 = at
+	var room: float = RADIUS + 14.0
+	if crew.has_area() and at.y > crew.position.y - room:
+		if side < 0:
+			middle.x = minf(at.x, crew.position.x - room)
+		else:
+			middle.x = maxf(at.x, crew.end.x + room)
+	var corner: Vector2 = middle - Vector2(size.x * 0.5, 54.0)
 	position = corner.clamp(Vector2(44.0, 190.0), area - size - Vector2(44.0, 120.0))
 
 
