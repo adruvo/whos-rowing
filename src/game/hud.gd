@@ -18,7 +18,7 @@ var _progress: MeterBar
 var _hull: MeterBar
 var _hull_label: Label
 ## The key over the own head (TroubleCue): no text covers it either.
-var key: Control
+var cue_cap: Control
 
 var _water: MeterBar
 var _water_panel: PanelContainer
@@ -303,7 +303,7 @@ func pop(text: String, at: Vector2, color: Color = Palette.ACCENT, key: String =
 	# Room for the counter, so a growing text does not run into its neighbour.
 	var room: Vector2 = label.size + Vector2(64.0, 0.0)
 	_board.lines.clear()
-	for line: Control in [_banner_plate, _card, key]:
+	for line: Control in [_banner_plate, _card, cue_cap]:
 		if line != null and line.is_visible_in_tree():
 			_board.lines.append(line.get_global_rect())
 	var place: PopBoard.Pop = _board.add(group, at, room, area, now)
