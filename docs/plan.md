@@ -15,7 +15,7 @@ first playthrough and at least ten more hours, that is what the next steps are f
 | Contracts | 25 | 25 |
 | Difficulties | 3 and high water | 3, and seven steps of high water |
 | Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
-| Cosmetics | 40 | 41: 22 hats, 12 paints, 7 pennants |
+| Cosmetics | 40 | 43: 24 hats, 12 paints, 7 pennants |
 | Achievements | 40 | 40, local; Steam writes wait for the own app |
 | Crew: reconnect, late join, kick, saved voyage | yes | done, see below |
 | Calls without voice, voice over Steam | yes | done, voice untested between people |
@@ -51,11 +51,32 @@ Milestones:
    0.15.0 is water that behaves like water, a line that forgives a freeze, and a boat alone that never stands.
    0.16.0 is a crew that rows on when its captain is gone, a wake that tells the speed, a quick dock and seven steps of high water.
    0.17.0 is a boat that never stops while the helm changes hands, a night one can read, and controls for more hands and eyes.
+   0.18.0 is a secret errand for somebody, hands on friends, a court after the leg that asks whose fault it was, and a tune for every river.
 
 ## Next: content first
 
 An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acts, and beside rowing nearly everything is
-optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season.
+optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
+was it came first (0.18.0).
+
+## Done in the round of whose fault it was (0.18.0)
+
+Protocol 14 (it was 13): letters, stolen hats and the court. 0.17.0 and 0.18.0 do not row together, everybody needs the new build. Old saves load. Design and
+rules: [whose-fault.md](whose-fault.md).
+
+**A secret errand** for one or two players on nearly every leg from the second on, 21 of them, told only to their holder, also in the packets. **Hands on friends**: a hat
+taken, a crate put on a head, a flight to the bench, a horn in the ear, at most three a leg for each. **The river court** between the arrival and the pay slip:
+photographs of the leg, everybody points, the bucket falls, the letters are opened. A leg is about 14 s longer with it. The captain can switch it off.
+
+**Jokes one can see.** From the river camera a prank was as big as a thumb nail. Now the props are too big on purpose, a word stands beside the boat, both rowers have
+a voice, and the photograph hangs in the corner for two and a half seconds. The camera stands still. **Photographs** without a face or without the
+thing itself are not taken. **Dark and wet faces** no longer turn black in the marsh and in the evening, in pictures and in the game.
+
+**A tune for each river**, and a sleepy version of it for the dock and the yard (`music.md`).
+
+**Found on the way**: the pennant with waves had no colors and stopped the drawing of the boat of whoever had earned it.
+
+Not known: whether four people laugh about it, and whether they read their letter without being told how. Nobody has listened to the new sounds and tunes.
 
 ## Done in the round of the whole crew (0.17.0)
 

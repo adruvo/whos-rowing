@@ -20,6 +20,8 @@ weak: [docs/plan.md](docs/plan.md).
   servers.
 - Murmur Marsh: one rower sees the way through the fog and has to say it. Call wheel,
   pointing, optional push to talk voice over Steam.
+- Secret errands, hands on friends (hats, crates on heads, a horn in the ear) and after the leg the river court:
+  up to three photographs, everybody points at somebody, the guilty one rows on with a bucket on the head.
 - Living cargo (goat, soda, ice, egg, bowling balls), water to bail, contracts.
 - English and Slovak, keyboard + mouse and gamepad.
 
@@ -36,6 +38,7 @@ weak: [docs/plan.md](docs/plan.md).
 | Look there | C or middle mouse button | right stick click |
 | Talk (when voice is on) | V | left stick click |
 | Shout / honk | H | RB |
+| Read the secret letter (hold) | Tab | View |
 | Pause | Esc | Start |
 
 ## Requirements

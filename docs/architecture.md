@@ -130,6 +130,10 @@ CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew scre
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
 
+**Secrets, stolen hats and the court** (protocol 14): `SnapshotCodec` version 7 says in two bits per player who wears the hat, `PRANK` is a new event,
+LETTER brings everybody the own errand and nothing else, POINT is a new command, and the voyage state carries `court` and `bucket`. A guest predicts an
+empty bucket too.
+
 **What the crew does together** (protocol 13): `SnapshotCodec` version 6 carries the state of the deeds of a leg in two more bytes
 (`DeedSim.packed`), `DEED` and `HEAVE` are new events, and everybody keeps the own seat when the captain changes.
 

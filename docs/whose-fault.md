@@ -185,3 +185,9 @@ while there are others. Two incidents of the same face within two seconds are on
 
 See [testing.md](testing.md), `tools/fault_probe.gd`: how often an errand can be done, what it costs in
 crates, how long the court takes, how many bytes it sends.
+
+0.18.0, bots, 72 legs each with four and with three players: an errand on 82 and 85 % of the legs, at least one done
+on 98 and 97 % of those. It costs 1.6 and 7.2 % of the crates. The court comes after 94 % of the legs with about
+one and a half pictures and takes 13 s, 14.2 s at most; its state is 612 bytes. Errands that needed somebody
+else's bad luck are gone (lifeguard was done in none of 12): the castaway was done 5 of 5 times, the bucket 11 of 11,
+"Nice one!" 5 of 9. Too rare here to judge: the bridge, the fisher, the crate overboard and the swim with a pet.
