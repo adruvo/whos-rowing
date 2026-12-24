@@ -5,7 +5,7 @@ extends "res://tools/crew_evening.gd"
 ##   --meet=goose           TroubleDefs id, or two with a + for a pair
 ## Options: --river=N (2) --leg=N (2), --twist=N (0), --mood=N (TroubleRecord.Mood, 0: first time),
 ##   --rowers=well|crates|never (well), --crew=N (4), --every=N (3 frames), --at=N (m, 62),
-##   --quality=N (the graphics level).
+##   --quality=N (the graphics level), --caught (they row into the net beside its gap).
 ## Run with --fixed-fps 30, so every frame is the same time however slow the PC is.
 
 const ANSWERS: PackedStringArray = ["well", "crates", "never"]
@@ -58,6 +58,16 @@ func _film(game: Game, leg: LegSim, every: int) -> void:
 	if TroubleDefs.HAS_PLACE[roundi(leg.river.troubles[0].x)] == 1:
 		from -= 40.0
 	await _until(func() -> bool: return leg.boat.position.y >= from or leg.is_done(), 300.0)
+	if OS.get_cmdline_user_args().has("--caught"):
+		var record: TroubleRecord = TroubleRecord.new()
+		record.twist = roundi(leg.river.troubles[0].y)
+		record.place.y = leg.river.troubles[0].z
+		record.way = TroubleNet.gap(leg.river, record, record.place.y)
+		for tick: int in 2000:
+			await get_tree().process_frame
+			if leg.boat.position.y > record.place.y - 9.0:
+				break
+		leg.boat.position.x = TroubleNet.gap_x(leg.river, record) - record.side() * 4.6
 	var kinds: int = leg.river.troubles.size()
 	var frame: int = 0
 	var after: float = AFTER

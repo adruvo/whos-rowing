@@ -80,28 +80,28 @@ static func _skull(tool: SurfaceTool, index: int) -> void:
 			9,
 			7
 		)
-	# A sou'wester, brim down the neck.
+	# A sou'wester, far back on the head: the river is seen from above, and so are they.
 	var hat: Color = MeshKit.glossy(OIL, 0.5)
 	(
 		CrewBody
 		. lathe(
 			tool,
-			Vector3(0.0, 0.13, 0.02),
+			Vector3(0.0, 0.12, 0.09),
 			[
-				Vector2(-0.03, 0.49),
-				Vector2(0.0, 0.5),
-				Vector2(0.03, 0.37),
+				Vector2(-0.03, 0.44),
+				Vector2(0.0, 0.45),
+				Vector2(0.03, 0.36),
 				Vector2(0.14, 0.33),
 				Vector2(0.24, 0.2),
 				Vector2(0.27, 0.02),
 			],
 			[hat],
 			1.08,
-			Basis(Vector3.RIGHT, 0.14),
+			Basis(Vector3.RIGHT, 0.55),
 			20
 		)
 	)
-	MeshKit.blob(tool, Vector3(0.0, 0.26, -0.33), Vector3(0.09, 0.07, 0.03), Color("2fa8e0"))
+	MeshKit.blob(tool, Vector3(0.0, 0.36, -0.2), Vector3(0.09, 0.07, 0.03), Color("2fa8e0"))
 
 
 ## A washtub with opinions: staves, two hoops, a patch, a flag with a fish bone.
@@ -170,26 +170,30 @@ static func tub(tool: SurfaceTool) -> void:
 
 
 static func hook(tool: SurfaceTool) -> void:
-	var iron: Color = MeshKit.glossy(Color("59636f"), 0.85)
 	# Along -Z, one meter long: the actor stretches it to the crate.
 	MeshKit.prism_along(
 		tool,
 		Vector3.ZERO,
 		Basis(Vector3.RIGHT, -PI * 0.5),
-		Vector2(0.045, 0.04),
+		Vector2(0.06, 0.055),
 		1.0,
-		Color("a97a45")
+		Color("e5383f")
 	)
-	for step: int in 7:
-		var turn: float = -0.4 + 3.6 * float(step) / 6.0
+
+
+## What bites into the crate, too big for any fish.
+static func claw(tool: SurfaceTool) -> void:
+	var iron: Color = MeshKit.glossy(Color("dfe6ec"), 0.85)
+	for step: int in 13:
+		var turn: float = -0.6 + 4.1 * float(step) / 12.0
 		MeshKit.blob(
 			tool,
-			Vector3(0.0, 0.14 * cos(turn) - 0.14, -1.0 - 0.05 * sin(turn)),
-			Vector3(0.05, 0.05, 0.03),
+			Vector3(0.0, 0.3 * cos(turn) - 0.1, -0.3 * sin(turn)),
+			Vector3.ONE * lerpf(0.085, 0.045, float(step) / 12.0),
 			iron,
 			Basis(),
-			8,
-			6
+			9,
+			7
 		)
 
 
@@ -260,8 +264,8 @@ static func ring(tool: SurfaceTool) -> void:
 ## A float of the net with a knot on it.
 static func float_of(tool: SurfaceTool, color: Color) -> void:
 	var paint: Color = MeshKit.glossy(color, 0.7)
-	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.26, 0.22, 0.26), paint, Basis(), 14, 9)
-	MeshKit.prism(tool, Vector3(0.0, -0.03, 0.0), 0.268, 0.268, 0.07, 14, Color("fff4e4"))
+	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.34, 0.3, 0.34), paint, Basis(), 14, 9)
+	MeshKit.prism(tool, Vector3(0.0, -0.03, 0.0), 0.35, 0.35, 0.09, 14, Color("fff4e4"))
 	MeshKit.prism(tool, Vector3(0.0, 0.18, 0.0), 0.05, 0.04, 0.12, 7, Color("3b4250"))
 
 

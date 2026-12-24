@@ -6,9 +6,9 @@ extends TroubleActor
 
 const FLOAT_STEP: float = 1.05
 const COLORS: PackedColorArray = [Color("e5383f"), Color("ff8a2b")]
-## Where Gill waits: so far from the bank, and before the net.
-const FROM_BANK: float = 1.7
-const BEFORE: float = 1.4
+## Where Gill waits: so far from the gate on the closed side, and before the net.
+const FROM_GATE: float = 2.6
+const BEFORE: float = 1.7
 
 var _gill: Puppet
 var _ring: Node3D
@@ -56,9 +56,11 @@ func _build() -> void:
 		post.position = RiverScenery.to_world(
 			stage.river, Vector2(_gap + side * TroubleNet.GAP, _y), 0.0
 		)
+		post.scale = Vector3.ONE * 1.35
 		_posts.append(post)
 	_ring = Node3D.new()
 	add_child(_ring)
+	_ring.scale = Vector3.ONE * 1.3
 	_ring.add_child(MeshKit.kept(["gill ring"], HaddockKit.ring))
 	_gill = HaddockKit.brother(2)
 	_gill.position.y = -0.42
@@ -80,8 +82,7 @@ func _many(shape: Mesh, count: int) -> MultiMeshInstance3D:
 
 func _home() -> Vector3:
 	var side: float = -signf(now.way) if now.way != 0.0 else 1.0
-	var out: float = stage.river.half_width_at(_y) - FROM_BANK
-	return on_water(Vector2(_center + side * out, _y - BEFORE))
+	return on_water(Vector2(_gap + side * (TroubleNet.GAP + FROM_GATE), _y - BEFORE))
 
 
 func hear(beat: Trouble.Beat, _who: int, _by: int, _at: Vector2) -> void:

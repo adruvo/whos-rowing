@@ -7,10 +7,13 @@ extends TroubleActor
 const HOOK_FROM: Vector3 = Vector3(0.0, 1.0, -0.35)
 const LOOT_AT: Vector3 = Vector3(0.0, 0.62, -0.75)
 
+const SIZE: float = 1.25
+
 var _tub: Node3D
 var _finn: Puppet
 var _cod: Puppet
 var _hook: Node3D
+var _claw: Node3D
 var _paddles: Array[Node3D] = []
 var _loot: CrateModel
 var _seat: CrateModel
@@ -28,15 +31,21 @@ func spot() -> Vector3:
 func _build() -> void:
 	_tub = Node3D.new()
 	add_child(_tub)
+	_tub.scale = Vector3.ONE * SIZE
 	_tub.add_child(MeshKit.kept(["haddock tub"], HaddockKit.tub))
 	_cod = HaddockKit.brother(1)
 	_tub.add_child(_cod)
 	_cod.position = Vector3(0.0, 0.0, 0.5)
+	# He rows as everybody does: backwards, with his face to the ones they rob.
+	_cod.rotation.y = PI
 	_finn = HaddockKit.brother(0)
 	_tub.add_child(_finn)
 	_finn.position = Vector3(0.0, 0.0, -0.32)
 	_hook = MeshKit.kept(["haddock hook"], HaddockKit.hook)
 	add_child(_hook)
+	_claw = MeshKit.kept(["haddock claw"], HaddockKit.claw)
+	add_child(_claw)
+	_claw.scale = Vector3.ONE * SIZE
 	for side: float in [-1.0, 1.0]:
 		var paddle: Node3D = MeshKit.kept(["haddock paddle"], HaddockKit.paddle)
 		_tub.add_child(paddle)
@@ -161,16 +170,24 @@ func _carry_hook(to: Vector3) -> void:
 		return
 	var up: Vector3 = Vector3.UP if absf(way.normalized().y) < 0.95 else Vector3.RIGHT
 	_hook.visible = true
+	_claw.visible = true
+	_claw.position = to
+	_claw.rotation.y = atan2(-way.x, -way.z)
 	_hook.transform = Transform3D(
 		Basis.looking_at(way, up).scaled_local(Vector3(1.0, 1.0, way.length())), from
 	)
+
+
+func _drop_hook() -> void:
+	_hook.visible = false
+	_claw.visible = false
 
 
 ## Away with it. Finn has time for gestures.
 func _flee(delta: float) -> void:
 	_row(15.0)
 	_show_loot(delta)
-	_hook.visible = false
+	_drop_hook()
 	_cod.mood = FaceModel.Mood.STRAIN
 	_cod.look_at_point(_tub.to_global(Vector3(0.0, 1.0, -4.0)))
 	_finn.mood = FaceModel.Mood.CHEER
@@ -206,7 +223,7 @@ func _whirl(delta: float, is_swimming: bool) -> void:
 	outlasts = 5.0
 	if cue(&"hit", 0.0):
 		_from = _tub.position
-		_hook.visible = false
+		_drop_hook()
 		if _loot != null:
 			_loot.visible = false
 		_finn.kick(0.9)
