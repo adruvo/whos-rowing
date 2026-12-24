@@ -1,0 +1,86 @@
+# Trouble on the river
+
+A rock asks one rower to steer. Trouble asks the crew to talk: somebody has to leave the oar, somebody
+has to say who. Five characters live on the rivers and all of them want something from this boat.
+
+Two rules hold for every one of them, so a crew that has met one can guess the next:
+
+- **A crate over the rail buys everybody off.** One person can do that alone, at once, and everybody
+  sees who threw what.
+- **The better answer takes two jobs at the same time** and costs nothing but talking.
+
+Whoever does nothing loses something anyway, and it looks like a joke, not like a number.
+
+## Who comes
+
+| | The crew sees | It has to decide | Two jobs | One crate | Nobody does anything |
+| --- | --- | --- | --- | --- | --- |
+| **Nibble & Sons**, beavers | heads with yellow teeth swim across from the bank | who gets up, who rows on | one honks: they freeze with their paws on their ears. One throws them out while they do. A beaver that is not frozen slips away and slaps | they jump after it and thank you | halfway the crate cracks, then they carry it off, and it floats down the river as a lodge with a smoking chimney |
+| **Lady Gertrude**, a goose | a shadow circles over one bench | who distracts, who grabs | she stares at whoever honked last and bites whoever stands before her. Grab her from behind | put it on the deck beside her: she hatches it and the bench is free | she rows. Backwards. Then she leaves with the lightest crate and drops it in the river far ahead |
+| **Bartholomew**, the toll troll | a rope with flags from bank to bank, a troll on a stone with a baton | sing, pay or ram | he points at one of the crew: that one honks, all others are quiet, then all together at the end. A wrong voice costs a note | he waves you through | he takes the dearest crate himself and hands over a receipt |
+| **the Haddock brothers**, a rival tub | a horn from behind, a tub with a hook comes up on one side | hold on to the crate or steer into them | one tears the hook off the crate, or the others ram the tub. Once they flee with the crate: catch them up, stroke by stroke | hit the tub with it: both crates swim | they wave with it, and next time they sit on it |
+| **the Haddocks' net** | a row of floats with a gap on one side | round it, or through it | all row back until it hangs loose, one at the bow unhooks. Forward strokes pull it tight | they haul in their catch and forget the boat | a brother paddles up, picks a crate, lifts the net and tips his hat |
+| **Auntie**, the kraken | the water goes dark, bubbles, one very large eye | who helps whom | an arm holds one oar. The rower alone can only hold it, strokes in sync with a second one win it back, a third may tickle the arm | she eats it, burps, and a crate that was lost today comes up again | the oar snaps. Half strength until the yard, and Auntie has a toothpick |
+
+**Merged:** the snag was only an obstacle, nobody was behind it. It is the Haddocks' net now: the same
+rule (row back, unhook), but somebody sits beside it with popcorn. **Dropped:** hull damage as the price
+of beavers, holding the boat still for the troll (eight seconds of nothing), throwing back at the kraken.
+
+## By number of players
+
+- **1:** the ducks do the second job. A duck quacks at the goose so that she looks away, the ducks sing
+  the troll's notes in between, they stop rowing in the net, they pull with you against the kraken.
+  Timers are a third longer, one beaver, no pair of troubles ever.
+- **2:** exactly one for each job. The boat stands still or turns meanwhile, that is the price.
+- **3, 4:** two do it, the others keep the boat off the rocks and know better. The troll points at
+  anybody, three beavers instead of two.
+
+## What changes
+
+- **By river** (`TroubleDefs.WEIGHTS`): beavers, goose and troll are at home on Mellow and Gravel, the
+  net lies in the fog of Murmur, the tub likes the fast water of Thunder. In the cold of the Floes
+  beavers stay frozen longer. On Corkscrew Auntie waits before the end.
+- **By twist** (two per character): beavers go for a crate or for the plug in the hull; the goose
+  comes alone or with a gosling that must go out too; the troll points or wants all at once; the tub
+  hooks from the left or the right and flees or dives behind the boat; the net's gap is near or far; Auntie wants an
+  oar or the heaviest crate.
+- **By memory.** Everybody remembers how it ended the last time, also in the next voyage of the same
+  captain. Beavers who were honked out come with ear muffs (deaf: grab them from any side). A goose
+  that was thrown wears a colander, one that hatched well is friendlier, one that got away wears a
+  captain's hat. The troll who was sung to has a bow tie and needs a note less; rammed, he has a chain
+  for a rope; paid, he sits on your crate. Auntie keeps the toothpick, or a napkin.
+
+That is the fifth voyage: the same six, in another order, with another twist, and with a grudge.
+
+## The dealer
+
+`TroubleDealer` places them when the river is made, from the seed of the voyage, so every machine knows
+the places and only the captain's rules know the rest.
+
+- It looks for stretches without a waterfall, a bridge, a jam, fog gates, floes or a whirlpool and fills
+  every one that is longer than a crew needs for 45 seconds.
+- Never the same character twice in a row, not over a yard either. Never two at once: one that is due
+  while another is aboard waits, and the troll falls asleep with the rope down. After each the river
+  is quiet for eight seconds.
+- One pair is meant: from the third river on, on a last leg, the goose may come while the troll wants
+  his song.
+- The first leg has one little beaver, the second the goose, the third and fourth the troll. Haddocks
+  from Murmur on. A first meeting is a third slower, and shows one picture of a key over the person who can act.
+- Auntie comes on the last leg of Corkscrew Run, and otherwise once in about eight voyages from Gravel
+  on, never twice in one.
+- Nothing begins on the last 40 meters.
+
+## How it is built
+
+`TroubleDefs` is the table, `Trouble` the base of the rules, `TroubleSim` steps at most two of them.
+Every trouble writes its whole state into the same record: kind, twist, phase, place, way, whom it
+means, a crate, a count, progress, and how it ended last time. The snapshot carries zero to two of these
+records, ten bytes each, and one general event. A new trouble is a row in the table, a rule file, a view file and its words:
+no new packet, no new protocol. A guest who takes the helm goes on from the record.
+
+## What it feeds
+
+Every trouble names two people: whom it happened to and who did something about it, or something
+stupid. The court gets a photograph of it (bitten, slapped, singing the wrong note, the crate that was thrown),
+and the errands get new material: buy somebody off, sing when it is not your turn, be bitten.
+Doing nothing is never a photograph of one person: the character is in the picture.
