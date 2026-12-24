@@ -67,6 +67,7 @@ func test_troublemakers_have_errands_too() -> void:
 		[ErrandDefs.Errand.BRIBE, TroubleDefs.Kind.GOOSE, Trouble.Beat.PLEASED, -1, 1],
 	]
 	for case: Array in cases:
+		var errand: int = case[0]
 		var kind: int = case[1]
 		var beat: int = case[2]
 		var who: int = case[3]
@@ -75,7 +76,7 @@ func test_troublemakers_have_errands_too() -> void:
 		var made: Trouble = leg.troubles.start(leg, Vector4(float(kind), 0.0, 60.0, 0.0))
 		made.now.goods = 0
 		var errands: ErrandSim = ErrandSim.new(2)
-		errands.give(1, case[0] as int)
+		errands.give(1, errand)
 		_event(leg, SimEvent.Type.TROUBLE, Trouble.pack_who(who, by), Trouble.pack(kind, beat))
 		errands.watch(leg)
 		assert_bool(errands.is_done(1)).is_true()
