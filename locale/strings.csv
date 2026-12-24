@@ -320,6 +320,7 @@ LOBBY_STEAM_FAILED,Steam did not answer. Is it online? Host again to play over t
 LOBBY_NO_ANSWER,Nobody answered. Is your friend still on the crew screen? Try again or ask for a new invite.,Nikto neodpovedal. Je kamarát ešte na obrazovke posádky? Skús to znova alebo ho popros o novú pozvánku.
 LOBBY_NO_ADDRESS,Type the address your friend sees on their crew screen.,"Napíš adresu, ktorú vidí kamarát na obrazovke posádky."
 SHOP_MORE,All parts,Všetky diely
+END_NEW_TIDE,{tide} is open: {what},{tide} je otvorená: {what}
 END_NEW_RIVER,New river: {river}!,Nová rieka: {river}!
 END_NEXT_HAT,Next hat: {hat}. {what} {now}/{goal},Ďalší klobúk: {hat}. {what} {now}/{goal}
 STAT_CRATES_DELIVERED,Crates delivered,Doručené debny
@@ -371,6 +372,20 @@ END_DAILY_NEW_BEST,Your best daily river today!,Váš dnešný rekord na dennej 
 END_TRY_AGAIN,Try again,Skúsiť znova
 MENU_DAILY,Daily river,Denná rieka
 MENU_BOAT,Boat,Loď
+DIFFICULTY_TIDE1,High water 1,Veľká voda 1
+DIFFICULTY_TIDE1_DESC,"The dock bell rings after 25 seconds. Pays 5 percent more.","Zvon v prístave zvoní po 25 sekundách. Platí o 5 percent viac."
+DIFFICULTY_TIDE2,High water 2,Veľká voda 2
+DIFFICULTY_TIDE2_DESC,"Rocks bite harder, and the dock is short. Pays 10 percent more.","Skaly hryzú viac a čas v prístave je krátky. Platí o 10 percent viac."
+DIFFICULTY_TIDE3,High water 3,Veľká voda 3
+DIFFICULTY_TIDE3_DESC,"The hull leaks: somebody has to bail. Hard rocks, short dock. Pays 15 percent more.","Trup preteká: niekto musí vylievať vodu. Tvrdé skaly, krátky prístav. Platí o 15 percent viac."
+DIFFICULTY_TIDE4,High water 4,Veľká voda 4
+DIFFICULTY_TIDE4_DESC,"No free patch in the yard any more. The hull leaks, rocks bite, the dock is short. Pays 20 percent more.","Lodenica už nič nezaplátá zadarmo. Trup preteká, skaly hryzú, prístav je krátky. Platí o 20 percent viac."
+DIFFICULTY_TIDE5,High water 5,Veľká voda 5
+DIFFICULTY_TIDE5_DESC,"All cargo is alive, melts or fizzes, and all of the rest stays. Pays 25 percent more.","Všetok náklad žije, topí sa alebo šumí a zvyšok ostáva. Platí o 25 percent viac."
+DIFFICULTY_TIDE6,High water 6,Veľká voda 6
+DIFFICULTY_TIDE6_DESC,"No arrows on the water: read the river. All of the rest stays. Pays 30 percent more.","Žiadne šípky na vode: čítaj rieku. Zvyšok ostáva. Platí o 30 percent viac."
+DIFFICULTY_TIDE7,High water 7,Veľká voda 7
+DIFFICULTY_TIDE7_DESC,"Only strokes in rhythm pull with full power. The highest water there is. Pays 40 percent more.","Naplno ťahajú iba zábery v rytme. Vyššia voda už nie je. Platí o 40 percent viac."
 MENU_DIFFICULTY,River,Rieka
 MENU_LOGBOOK,Logbook,Denník
 MENU_NEW_VOYAGE,New voyage,Nová plavba
@@ -549,6 +564,8 @@ PENNANT_DUCK,Duck,Kačka
 PENNANT_SKULL,Skull,Lebka
 PENNANT_STAR,Star,Hviezda
 PENNANT_CHECKER,Checkers,Šachovnica
+PENNANT_WAVES,Waves,Vlny
+STAT_TIDE,High water won,Zdolaná veľká voda
 MENU_PAINT,Paint,Farba
 MENU_PENNANT,Pennant,Vlajka
 END_NEW_LOOKS,New for the boat: {list},Nové pre loď: {list}

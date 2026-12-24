@@ -41,8 +41,8 @@ func _run() -> void:
 
 
 ## A veteran: half of the logbook, every river open. The logbook to its end, the voyage and
-## settings screens, then the last two legs of Icebell Inlet and Corkscrew Run on wild with a
-## late contract taken in the yard between them, and the end of the river.
+## settings screens, then the last legs of Icebell Inlet and Corkscrew Run on wild and high water
+## with a late contract taken in the yard between them, and the end of the river.
 func _late() -> void:
 	await _wait(1.0)
 	var veteran: Dictionary = {}
@@ -52,6 +52,7 @@ func _late() -> void:
 		var value: int = goal if index % 2 == 0 else goal / 2
 		var stat: String = AchievementDefs.stat(id)
 		veteran[stat] = maxi(Loose.number(veteran, stat), value)
+	veteran["tide"] = 2
 	SaveProfile.add_stats(Save.data, veteran)
 	for voyage: int in 6:
 		SaveProfile.record_voyage(Save.data, 1480, 40, 1, 420, true, 5)
@@ -79,6 +80,11 @@ func _late() -> void:
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
 	await _shot("voyage_looks")
+	await _focus("Difficulty")
+	await _key(KEY_LEFT)
+	await _key(KEY_LEFT)
+	await _wait(0.3)
+	await _shot("voyage_tide")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	await _focus("Settings")
@@ -93,16 +99,17 @@ func _late() -> void:
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	for river: int in [4, 5]:
-		await _late_river(river)
+		# The second one on high water: the hull leaks, and a win opens the next step.
+		await _late_river(river, DifficultyDefs.Level.WILD if river == 4 else 5)
 		if _failed:
 			return
 
 
 ## Legs three and four of a river on wild, a contract between them, the end panel.
-func _late_river(river: int) -> void:
+func _late_river(river: int, level: int) -> void:
 	GameSession.seed_value = SEED + river
 	GameSession.start_solo(river)
-	GameSession.choose(0, DifficultyDefs.Level.WILD)
+	GameSession.choose(0, level)
 	SceneRouter.go_to_game()
 	await _wait(1.5)
 	await _expect_scene("Game")

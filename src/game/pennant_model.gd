@@ -81,6 +81,13 @@ static func _figure(tool: SurfaceTool, flag: Flag, name: String, field: Color, i
 						var u0: float = 0.08 + 0.13 * float(along)
 						var s0: float = -1.0 + float(across)
 						flag.patch(tool, u0, u0 + 0.13, s0, s0 + 1.0, ink)
+		"waves":
+			for row: int in 3:
+				var low: float = -0.72 + 0.56 * float(row)
+				for step: int in 6:
+					var u: float = 0.1 + 0.075 * float(step)
+					var up: float = 0.16 if step % 2 == 0 else -0.16
+					flag.bar(tool, Vector2(u, low - up), Vector2(u + 0.075, low + up), 0.22, ink)
 		"star":
 			var points: PackedVector2Array = []
 			for corner: int in 10:

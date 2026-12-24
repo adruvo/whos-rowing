@@ -51,7 +51,7 @@ func setup(river: int, today: int) -> void:
 	_boat.name = "Boat"
 	_boat_row = _boat.get_parent()
 	var level_names: PackedStringArray = PackedStringArray()
-	for level: int in DifficultyDefs.count():
+	for level: int in DifficultyDefs.open_count(stats, full):
 		level_names.append(DifficultyDefs.name_key(level))
 	_level = _option("MENU_LEVEL", level_names, SaveProfile.difficulty(Save.data))
 	_level.name = "Difficulty"

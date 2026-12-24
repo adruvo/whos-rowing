@@ -67,7 +67,8 @@ func setup(
 		for id: String in keeper.new_achievements:
 			entries.append(tr(AchievementDefs.name_key(id)))
 		_add_news("END_NEW_LOG", entries, "NewLog")
-	_add_goal(won)
+	if not _add_tide(state, won):
+		_add_goal(won)
 	add_gap(6.0)
 	if won and demo:
 		var wishlist: Button = add_button("END_WISHLIST", true)
@@ -195,6 +196,26 @@ func _add_river_choice(won: bool) -> void:
 ## True when the last won voyage is the one that opened the last river of the list.
 static func _has_opened_one(rivers: PackedInt32Array, wins: int) -> bool:
 	return rivers.size() > 1 and wins == rivers.size() - 1
+
+
+## The high water rose: the next step is open, and what it changes. That is what the crew comes back
+## for once it has seen every river.
+func _add_tide(state: Dictionary, won: bool) -> bool:
+	var stats: Dictionary = SaveProfile.stats(Save.data)
+	var open: int = DifficultyDefs.open_count(stats, Platform.entitlements.is_full_game()) - 1
+	var rowed: int = VoyageState.number(state, "difficulty")
+	var is_first: bool = Loose.number(stats, "voyages_won") == DifficultyDefs.TIDE_FROM
+	var is_new: bool = is_first if DifficultyDefs.tide(rowed) == 0 else open == rowed + 1
+	if not won or not is_new or DifficultyDefs.tide(open) == 0:
+		return false
+	var text: String = tr("END_NEW_TIDE").format(
+		{
+			"tide": tr(DifficultyDefs.name_key(open)),
+			"what": tr(DifficultyDefs.description_key(open))
+		}
+	)
+	_side_label(text, "AccentLabel").name = "NextGoal"
+	return true
 
 
 ## What the next voyage is good for: the river that just opened, or the closest thing to

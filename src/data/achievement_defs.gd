@@ -132,7 +132,7 @@ const GOALS: PackedInt32Array = [
 	1500,
 ]
 ## Stats that keep the highest value instead of adding up.
-const MAX_STATS: PackedStringArray = ["best_streak", "best_voyage"]
+const MAX_STATS: PackedStringArray = ["best_streak", "best_voyage", "tide"]
 
 
 static func count() -> int:

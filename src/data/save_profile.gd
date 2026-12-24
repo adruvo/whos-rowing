@@ -113,6 +113,8 @@ static func voyage_facts(
 	if won:
 		facts["won_" + HullDefs.id_at(boat)] = 1
 		facts["won_" + DifficultyDefs.IDS[DifficultyDefs.clamp_level(level)]] = 1
+		if DifficultyDefs.tide(level) > 0:
+			facts["tide"] = DifficultyDefs.tide(level)
 	return facts
 
 

@@ -455,7 +455,7 @@ func test_the_guest_sees_the_paint_and_the_pennant() -> void:
 
 
 func test_forty_cosmetics_are_earned_by_play() -> void:
-	assert_int(CosmeticDefs.total()).is_equal(40)
+	assert_int(CosmeticDefs.total()).is_equal(41)
 	assert_int(CosmeticDefs.count(CosmeticDefs.Kind.HAT)).is_equal(HatDefs.count())
 	var fresh: Dictionary = {}
 	var paints: PackedStringArray = CosmeticDefs.unlocked(CosmeticDefs.Kind.PAINT, fresh, true)

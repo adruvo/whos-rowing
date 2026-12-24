@@ -387,6 +387,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	spun += wrapf(boat.heading - old_heading, -PI, PI)
 	hull_lost += boat.damage
 	bilge.add(boat.damage * Bilge.PER_DAMAGE + boat.landing * Bilge.PER_LANDING)
+	bilge.add(DifficultyDefs.leak(difficulty) * BoatSim.DT)
 	bilge.step()
 	LegHazards.after_boat(self)
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)

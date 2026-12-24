@@ -139,6 +139,8 @@ func start_leg() -> void:
 	var spec: BoatSpec = spec_for(player_count)
 	var types: PackedInt32Array = PackedInt32Array()
 	var weights: PackedFloat32Array = DailyDefs.weights(twist)
+	if weights.is_empty() and DifficultyDefs.is_alive(difficulty):
+		weights = DailyDefs.weights("zoo")
 	if weights.is_empty():
 		weights = CrateDefs.weights(river_index, leg_index)
 	for index: int in RiverDefs.crate_count(leg_index, player_count):
@@ -149,6 +151,7 @@ func start_leg() -> void:
 	leg = LegSim.new(river, spec, player_count, types, rng, hull)
 	leg.contract = contract
 	leg.difficulty = difficulty
+	leg.dock_ticks_left = DifficultyDefs.dock_seconds(difficulty) * LegSim.TICKS_PER_SECOND
 	offers = PackedStringArray()
 	for slot: int in player_count:
 		if away[slot] == 1:

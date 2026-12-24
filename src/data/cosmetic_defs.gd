@@ -77,11 +77,11 @@ const PAINT_PATTERNS: PackedStringArray = [
 	"rivets",
 	"waves",
 ]
-const PENNANTS: PackedStringArray = ["none", "stripes", "duck", "skull", "star", "checker"]
+const PENNANTS: PackedStringArray = ["none", "stripes", "duck", "skull", "star", "checker", "waves"]
 const PENNANT_STATS: PackedStringArray = [
-	"", "voyages_won", "delivered_ducks", "won_raft", "daily_done", "contract_kinds"
+	"", "voyages_won", "delivered_ducks", "won_raft", "daily_done", "contract_kinds", "tide"
 ]
-const PENNANT_VALUES: PackedInt32Array = [0, 2, 30, 1, 3, 12]
+const PENNANT_VALUES: PackedInt32Array = [0, 2, 30, 1, 3, 12, 3]
 
 
 static func ids(kind: Kind) -> PackedStringArray:
