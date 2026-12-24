@@ -20,8 +20,11 @@ const HIT_SPEED: float = 0.55
 const HIT_FLEEING: float = 0.2
 ## Where the bank leaves no room beside the boat they go on before its bow.
 const AHEAD: float = 6.4
-## Their flight: so much faster than the water (m/s), for so many seconds.
-const FLIGHT: float = 1.25
+## Their flight: so much faster than the water (m/s), for so many seconds. First they push off,
+## faster and out of reach for a moment.
+const FLIGHT: float = 1.75
+const PUSH: float = 2.6
+const PUSH_TICKS: int = 48
 const FLIGHT_SECONDS: float = 17.0
 const WEAVE: float = 1.7
 ## A thrown crate hits them this near (m).
@@ -111,7 +114,8 @@ func _flee(leg: LegSim) -> void:
 	var goal: Vector2 = Vector2(
 		leg.river.lane_x_at(ahead) + sin(float(ticks) * 0.06) * WEAVE, ahead
 	)
-	_move(leg, goal, leg.river.current_at(now.place.y) + FLIGHT)
+	var push: float = PUSH if ticks < PUSH_TICKS else 0.0
+	_move(leg, goal, leg.river.current_at(now.place.y) + FLIGHT + push)
 	if now.progress >= 1.0 or now.place.y > leg.river.finish_y() - 4.0:
 		finish(leg, TroubleRecord.Phase.WON)
 
@@ -146,6 +150,8 @@ func _move(leg: LegSim, goal: Vector2, speed: float) -> void:
 
 
 func _touches(leg: LegSim) -> bool:
+	if now.phase == TroubleRecord.Phase.BUSY and ticks < PUSH_TICKS:
+		return false
 	var local: Vector2 = leg.boat.to_local(now.place)
 	if absf(local.x) > TOUCH.x or absf(local.y) > TOUCH.y:
 		return false

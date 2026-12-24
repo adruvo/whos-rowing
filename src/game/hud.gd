@@ -10,6 +10,8 @@ const FALLS: String = "falls"
 
 ## Contract of the leg (ContractDefs id), "" for none.
 var contract: String = ""
+## The key over the own head (TroubleCue): no text covers it either.
+var cue_cap: Control
 
 var _coins: Label
 var _crates: Label
@@ -17,9 +19,6 @@ var _title: Label
 var _progress: MeterBar
 var _hull: MeterBar
 var _hull_label: Label
-## The key over the own head (TroubleCue): no text covers it either.
-var cue_cap: Control
-
 var _water: MeterBar
 var _water_panel: PanelContainer
 var _contract: Label

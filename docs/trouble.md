@@ -67,7 +67,7 @@ the places and only the captain's rules know the rest.
   is quiet for eight seconds.
 - One pair is meant: from the third river on, on a last leg, the goose may come while the troll wants
   his song.
-- The first leg has one little beaver, the second the goose, the third and fourth the troll. Haddocks
+- The first leg begins with one little beaver and has the goose, the second brings the troll. Haddocks
   from Murmur on. A first meeting is a third slower, and shows one picture of a key over the person who can act.
 - Auntie comes on the last leg of Corkscrew Run, and otherwise once in about eight voyages from Gravel
   on, never twice in one.
