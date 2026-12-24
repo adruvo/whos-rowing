@@ -15,6 +15,8 @@ const BUSES: Array[StringName] = [&"Cue", &"SFX", &"Music", &"UI", &"Master"]
 ## Not worth a line.
 const QUIET: Array[SimEvent.Type] = [SimEvent.Type.QUACK]
 
+## The name of the folder in out/ and of the files of this run.
+var _title: String = "evening"
 var _minutes: float = 0.0
 var _guests: Array[NetSession] = []
 var _host: NetSession
@@ -27,7 +29,7 @@ var _records: Dictionary[StringName, AudioEffectRecord] = {}
 
 func _ready() -> void:
 	_minutes = maxf(argument.to_float(), 0.5)
-	argument = "evening"
+	argument = _title
 	process_priority = 1000
 	super()
 
