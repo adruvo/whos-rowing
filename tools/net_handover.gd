@@ -8,6 +8,8 @@ extends "res://tools/net_trouble.gd"
 ##   --handover=bob     the first guest, captain after ann. Dies when ann is back aboard
 ##   --handover=cid, --handover=dan   more guests
 ##   --handover=annback the first captain starts the game again: "Back to your crew"
+## With --eyes (a window, tools/net_trouble_run.gd with the environment variable EYES=cid) a picture
+## every half second from the river on goes to out/<role>, named by the clock of the machine.
 ## Options: --moment=dock|river|yard|join|leave|close, --crew=N, and those of tools/net_trouble.gd.
 ##
 ## Every player writes what it sees with the clock of the machine, so the director can tell how
@@ -16,19 +18,24 @@ extends "res://tools/net_trouble.gd"
 const ORDER: PackedStringArray = ["ann", "bob", "cid", "dan"]
 ## The crew is on the river for so long before the captain goes.
 const RIVER_SECONDS: float = 6.0
+const LOOK_MSEC: int = 500
 
 var _moment: String = ""
 var _size: int = 2
-## The scene this player already rows in, another one after every change of captain.
+## The scene this player already rows in, and whether as the captain.
 var _seated: Game = null
+var _was_captain: bool = false
 var _told_term: int = 0
 var _seen_tick: int = 0
 var _saw_third: bool = false
+var _has_eyes: bool = false
+var _next_look: int = 0
 
 
 func _ready() -> void:
 	# The captain who comes back is the one who died: the same settings and save.
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	_has_eyes = arguments.has("--eyes")
 	_moment = DevTools.argument(arguments, "--moment")
 	_size = clampi(DevTools.argument(arguments, "--crew").to_int(), 2, 4)
 	argument = DevTools.argument(arguments, "--handover")
@@ -52,14 +59,28 @@ func _process(delta: float) -> void:
 	super(delta)
 	var game: Game = _game()
 	var net: NetSession = GameSession.net
-	if game == null or net == null or game == _seated or SceneRouter.is_transitioning:
+	if _has_eyes and game != null and Time.get_ticks_msec() >= _next_look:
+		_next_look = Time.get_ticks_msec() + LOOK_MSEC
+		_look()
+	if game == null or net == null or SceneRouter.is_transitioning:
+		return
+	if game == _seated and net.is_host() == _was_captain:
 		return
 	if net.is_host() and game.voyage != null:
 		_seated = game
-		game.pilots[0] = AutoPilot.new(0, 7, 0.05)
+		_was_captain = true
+		game.pilots[net.my_slot] = AutoPilot.new(net.my_slot, 7, 0.05)
 	elif not net.is_host() and game.guest_view() != null:
 		_seated = game
+		_was_captain = false
 		game.set_input_source(_hands)
+
+
+func _look() -> void:
+	await RenderingServer.frame_post_draw
+	var clock: int = int(Time.get_unix_time_from_system() * 1000.0)
+	var file: String = ProjectSettings.globalize_path("%s/%d.jpg" % [_out_dir, clock])
+	get_viewport().get_texture().get_image().save_jpg(file, 0.85)
 
 
 func _say(text: String) -> void:
@@ -183,8 +204,8 @@ func _come_back() -> void:
 	var net: NetSession = GameSession.net
 	net.helm_taken.connect(func() -> void: _say("takes the helm"))
 	_say("back in seat %d after %d ms" % [net.my_slot, Time.get_ticks_msec() - from])
-	if net.my_slot != 1:
-		_fail("the seat of the new captain is free for the old one")
+	if net.my_slot != 0:
+		_fail("everybody finds the own seat again")
 	await _see_the_third()
 
 
@@ -208,7 +229,7 @@ func _see_the_third() -> void:
 
 func _is_ann_back() -> bool:
 	var net: NetSession = GameSession.net
-	return net.is_host() and net.player_count() > 1 and not net.is_away(1)
+	return net.is_host() and not net.is_away(0)
 
 
 ## This player rows (or shops) under the captain with this number and sees the voyage move.
@@ -219,8 +240,8 @@ func _is_under_way(term: int) -> bool:
 		return false
 	if not net.is_host() and (not net.is_joined() or net.is_rejoining()):
 		return false
-	# The state has to come from this captain (Game.publish counts the starts from its term on).
-	if game.state_int("start") < term * 1000:
+	# The state has to come from this captain.
+	if game.state_int("term") < term:
 		return false
 	if game.state_int("phase") != VoyageSim.Phase.LEG:
 		return true
@@ -241,7 +262,7 @@ func _tell_voyage(moment: String) -> void:
 		aboard += 1 if zone == CrateState.Zone.DECK or zone == CrateState.Zone.HELD else 0
 	_say(
 		(
-			"%s: term %d seat %d phase %d leg %d y %.1f aboard %d coins %d horn %d"
+			"%s: term %d seat %d phase %d leg %d y %.1f docked %d crates %d aboard %d coins %d horn %d"
 			% [
 				moment,
 				GameSession.net.term(),
@@ -249,6 +270,8 @@ func _tell_voyage(moment: String) -> void:
 				game.state_int("phase"),
 				game.state_int("leg"),
 				picture.boat_position.y,
+				int(picture.phase == LegSim.Phase.DOCK),
+				picture.crate_zone.size(),
 				aboard,
 				game.state_int("coins"),
 				VoyageState.number(VoyageState.dictionary(game.state, "upgrades"), "horn")

@@ -122,6 +122,18 @@ func advance(delta: float) -> void:
 		play_tick = minf(play_tick + ticks * clampf(1.0 + behind * 0.08, 0.5, 1.3), last)
 
 
+## The picture has gone on as far as it can be guessed: from here on it would stand still.
+func is_dry() -> bool:
+	return not _frames.is_empty() and play_tick >= float(_frames[-1].tick) + MAX_GUESS - 0.1
+
+
+## Straight to where the playback belongs now, for somebody who looked at something else meanwhile.
+func jump() -> void:
+	if not _frames.is_empty():
+		var newest: float = float(_frames[-1].tick)
+		play_tick = clampf(_clock + _offset - delay(), newest - delay(), newest)
+
+
 ## Writes the moment at play_tick into out. Returns false with nothing to show.
 func sample(out: LegSnapshot) -> bool:
 	if _frames.is_empty():

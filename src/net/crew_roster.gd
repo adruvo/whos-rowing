@@ -63,8 +63,13 @@ func open(id: String, player_name: String, hat: int) -> void:
 	seats.append(_entry(HOST_PEER, key_of(id), player_name, hat))
 
 
-## This guest takes the helm of a crew whose captain is gone. It sits down in the first seat and
-## the old captain gets its place, all others keep theirs. Nobody is here yet.
+## The seat of the captain. Not always the first one: whoever takes the helm stays where it sits.
+func captain() -> int:
+	return maxi(slot_of_peer(HOST_PEER), 0)
+
+
+## This guest takes the helm of a crew whose captain is gone. Everybody keeps the own seat.
+## Nobody is here yet.
 func inherit(will: CrewWill, slot: int, now_msec: int) -> void:
 	clear()
 	sailing = will.sailing
@@ -80,12 +85,9 @@ func inherit(will: CrewWill, slot: int, now_msec: int) -> void:
 		seat["at"] = left["at"]
 		seat["gone"] = now_msec
 		seats.append(seat)
-	var mine: Dictionary = seats[slot]
-	seats[slot] = seats[0]
-	seats[0] = mine
-	mine["peer"] = HOST_PEER
+	seats[slot]["peer"] = HOST_PEER
 	if not sailing:
-		seats.resize(1)
+		seats = [seats[slot]]
 
 
 ## What every guest has to know to take the helm. The caller fills in term, token and port.
@@ -94,6 +96,7 @@ func will(accepting: bool) -> CrewWill:
 	left.sailing = sailing
 	left.accepting = accepting
 	left.banned = _banned.duplicate()
+	left.captain = captain()
 	for seat: Dictionary in seats:
 		var entry: Dictionary = {"here": seat["peer"] != 0}
 		for key: String in ["name", "hat", "key", "door", "at"]:
@@ -120,7 +123,7 @@ func slot_of_id(id: String) -> int:
 ## The connection a known player has now, 0 for nobody, a stranger and somebody who is away.
 func peer_of_id(id: String) -> int:
 	var slot: int = slot_of_id(id)
-	return seats[slot]["peer"] if slot > 0 else 0
+	return seats[slot]["peer"] if slot >= 0 and slot != captain() else 0
 
 
 func is_banned(id: String) -> bool:
@@ -151,8 +154,8 @@ func guests() -> PackedInt32Array:
 
 ## The guest who takes the helm when the captain goes, "" when nobody else is here.
 func heir_key() -> String:
-	for slot: int in range(1, seats.size()):
-		if not is_away(slot):
+	for slot: int in seats.size():
+		if not is_away(slot) and slot != captain():
 			return seats[slot]["key"]
 	return ""
 
@@ -163,10 +166,10 @@ func claim(peer: int, id: String, player_name: String, hat: int, now_msec: int) 
 	var slot: int = slot_of_id(id)
 	if slot < 0 and seats.size() < MAX_SEATS:
 		slot = seats.size()
-		seats.append({})
+		seats.append({"peer": 0})
 	elif slot < 0:
 		slot = _given_up_seat(now_msec)
-	if slot <= 0:
+	if slot < 0 or slot == captain():
 		return -1
 	seats[slot] = _entry(peer, key_of(id), _free_name(player_name, slot), hat)
 	return slot
@@ -178,9 +181,9 @@ func objection(id: String, accepting: bool, welcome: bool) -> String:
 	if is_banned(id):
 		return "NET_KICKED"
 	var known: int = slot_of_id(id)
-	if id.is_empty() or known == 0:
+	if id.is_empty() or (known >= 0 and known == captain()):
 		return "NET_NOT_INVITED"
-	if known > 0 or _doors.has(key_of(id)):
+	if known >= 0 or _doors.has(key_of(id)):
 		return ""
 	if not accepting:
 		return "NET_NOT_ACCEPTING"
@@ -191,7 +194,7 @@ func objection(id: String, accepting: bool, welcome: bool) -> String:
 ## the seat disappears, later it waits.
 func drop(peer: int, now_msec: int) -> int:
 	var slot: int = slot_of_peer(peer)
-	if slot <= 0:
+	if slot < 0 or slot == captain():
 		return -1
 	if sailing:
 		seats[slot]["peer"] = 0
@@ -203,7 +206,7 @@ func drop(peer: int, now_msec: int) -> int:
 
 ## Throws a player out for the rest of this session. The seat is free at once.
 func ban(slot: int) -> void:
-	if slot <= 0 or slot >= seats.size():
+	if slot < 0 or slot >= seats.size() or slot == captain():
 		return
 	var key: String = seats[slot]["key"]
 	if not key.is_empty() and not _banned.has(key):
@@ -213,7 +216,7 @@ func ban(slot: int) -> void:
 
 ## Removes the seats nobody came back to, between two voyages.
 func prune() -> void:
-	for slot: int in range(seats.size() - 1, 0, -1):
+	for slot: int in range(seats.size() - 1, -1, -1):
 		if is_away(slot):
 			seats.remove_at(slot)
 
@@ -250,7 +253,7 @@ func _free_name(wanted: String, slot: int) -> String:
 
 
 func _given_up_seat(now_msec: int) -> int:
-	for slot: int in range(1, seats.size()):
+	for slot: int in seats.size():
 		var gone: int = seats[slot]["gone"]
 		var thrown_out: bool = seats[slot]["key"] == ""
 		if is_away(slot) and (thrown_out or now_msec - gone >= RESERVE_MSEC):

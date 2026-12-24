@@ -12,6 +12,8 @@ var term: int = 1
 var token: String = ""
 ## The port of the first captain. Everybody has a door number of their own to add to it.
 var port: int = 0
+## The seat of the captain who left it.
+var captain: int = 0
 var sailing: bool = false
 var accepting: bool = true
 var banned: PackedStringArray = PackedStringArray()
@@ -25,6 +27,7 @@ func to_bytes() -> PackedByteArray:
 			"term": term,
 			"token": token,
 			"port": port,
+			"captain": captain,
 			"sailing": sailing,
 			"accepting": accepting,
 			"banned": banned,
@@ -56,6 +59,7 @@ static func read(body: PackedByteArray) -> CrewWill:
 			if entry is Dictionary:
 				var seat: Dictionary = entry
 				will.seats.append(_seat(seat))
+	will.captain = clampi(Loose.number(data, "captain"), 0, maxi(will.seats.size() - 1, 0))
 	return will if will.term > 0 and not will.seats.is_empty() else null
 
 
@@ -73,8 +77,8 @@ func is_here(slot: int) -> bool:
 ## How many guests come before this one when the captain is gone.
 func rank_of(slot: int) -> int:
 	var before: int = 0
-	for other: int in range(1, slot):
-		before += 1 if is_here(other) else 0
+	for other: int in slot:
+		before += 1 if is_here(other) and other != captain else 0
 	return before
 
 

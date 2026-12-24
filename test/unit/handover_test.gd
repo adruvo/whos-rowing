@@ -101,7 +101,8 @@ func test_a_captain_who_leaves_hands_the_helm_to_the_first_guest() -> void:
 	var rest: Array[NetSession] = [_crew[1], _crew[2]]
 	assert_bool(await _until(func() -> bool: return _is_one_crew(bob, rest))).is_true()
 	assert_int(Time.get_ticks_msec() - from).is_less(3000)
-	assert_array(_names(bob)).is_equal(["Bob", "Ann (away)", "Cid", "Dan"])
+	assert_array(_names(bob)).is_equal(["Ann (away)", "Bob", "Cid", "Dan"])
+	assert_int(bob.my_slot).is_equal(1)
 	assert_int(_crew[1].my_slot).is_equal(2)
 	assert_int(_crew[2].my_slot).is_equal(3)
 	assert_int(bob.term()).is_equal(2)
@@ -121,7 +122,7 @@ func test_a_captain_whose_game_dies_is_replaced_in_a_few_seconds() -> void:
 	var from: int = Time.get_ticks_msec()
 	assert_bool(await _until(func() -> bool: return _is_one_crew(bob, [cid]))).is_true()
 	assert_int(Time.get_ticks_msec() - from).is_less(7000)
-	assert_array(_names(cid)).is_equal(["Bob", "Ann (away)", "Cid"])
+	assert_array(_names(cid)).is_equal(["Ann (away)", "Bob", "Cid"])
 
 
 ## Cid came aboard in the very moment in which the captain's game died and never heard its heart.
@@ -148,7 +149,7 @@ func test_two_left_and_then_one() -> void:
 	_crew.erase(bob)
 	bob.close()
 	assert_bool(await _until(func() -> bool: return cid.is_host())).is_true()
-	assert_array(_names(cid)).is_equal(["Cid", "Ann (away)", "Bob (away)"])
+	assert_array(_names(cid)).is_equal(["Ann (away)", "Bob (away)", "Cid"])
 	assert_int(cid.term()).is_equal(3)
 
 
@@ -159,7 +160,7 @@ func test_the_next_one_takes_over_when_the_first_is_gone_too() -> void:
 	_kill(_crew[1])
 	_kill(_crew[0])
 	assert_bool(await _until(func() -> bool: return _is_one_crew(cid, [dan]), 15.0)).is_true()
-	assert_array(_names(cid)).is_equal(["Cid", "Bob (away)", "Ann (away)", "Dan"])
+	assert_array(_names(cid)).is_equal(["Ann (away)", "Bob (away)", "Cid", "Dan"])
 
 
 ## A frozen captain still has a heartbeat: nobody takes the helm, everybody is back afterwards.
@@ -184,8 +185,8 @@ func test_the_old_captain_joins_the_new_one() -> void:
 	var back: Callable = func() -> bool: return _is_one_crew(rest[0], [ann, rest[1]])
 	assert_bool(await _until(back, 12.0)).is_true()
 	assert_array(_log).contains(["Ann steps down", "Ann is back"])
-	assert_array(_names(rest[0])).is_equal(["Bob", "Ann", "Cid"])
-	assert_int(ann.my_slot).is_equal(1)
+	assert_array(_names(rest[0])).is_equal(["Ann", "Bob", "Cid"])
+	assert_int(ann.my_slot).is_equal(0)
 
 
 ## Two people, two boats: the voyage that never stopped goes on.
@@ -224,7 +225,7 @@ func test_a_player_who_restarted_finds_the_new_captain() -> void:
 	again.identity = identity
 	assert_int(again.join(found[0], "Ann", 0)).is_equal(OK)
 	assert_bool(await _until(func() -> bool: return again.is_joined())).is_true()
-	assert_int(again.my_slot).is_equal(1)
+	assert_int(again.my_slot).is_equal(0)
 	assert_int(bob.player_count()).is_equal(3)
 
 

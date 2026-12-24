@@ -23,7 +23,7 @@ func _picture(voyage: VoyageSim) -> LegSnapshot:
 	return picture
 
 
-func test_the_boat_goes_on_near_the_place_where_it_was() -> void:
+func test_the_boat_goes_on_exactly_where_it_was() -> void:
 	var old: VoyageSim = _rowed(30)
 	var picture: LegSnapshot = _picture(old)
 	assert_int(old.leg.phase).is_equal(LegSim.Phase.RIVER)
@@ -36,15 +36,19 @@ func test_the_boat_goes_on_near_the_place_where_it_was() -> void:
 	assert_int(voyage.level("keel")).is_equal(1)
 	var leg: LegSim = voyage.leg
 	var y: float = old.leg.boat.position.y
-	assert_float(leg.boat.position.y).is_equal_approx(y - LegResume.STEP_BACK, 0.01)
-	assert_float(leg.boat.position.x).is_equal_approx(leg.river.lane_x_at(y - 5.0), 0.01)
+	assert_float(leg.boat.position.y).is_equal_approx(y, 0.01)
+	assert_float(leg.boat.position.x).is_equal_approx(old.leg.boat.position.x, 0.01)
+	assert_float(leg.boat.heading).is_equal_approx(old.leg.boat.heading, 0.001)
+	for seat: int in leg.oars.size():
+		assert_int(leg.oars[seat].phase).is_equal(old.leg.oars[seat].phase)
 	assert_int(leg.phase).is_equal(LegSim.Phase.RIVER)
 	assert_int(leg.river_ticks).is_between(old.leg.river_ticks - 2, old.leg.river_ticks + 2)
 	assert_int(leg.cargo.aboard_count()).is_equal(old.leg.cargo.aboard_count())
 	assert_int(leg.loaded).is_equal(old.leg.loaded)
 	assert_float(leg.bilge.level).is_equal_approx(0.4, 0.001)
 	assert_int(leg.ducklings).is_equal(5 & Ducklings.ALL)
-	assert_bool(leg.crew.all_seated()).is_true()
+	for member: CrewMember in leg.crew.members:
+		assert_int(member.state).is_equal(old.leg.crew.members[member.slot].state)
 	assert_array(leg.river.rocks).is_equal(old.leg.river.rocks)
 
 
@@ -55,7 +59,24 @@ func test_at_the_dock_the_load_and_the_time_stay() -> void:
 	assert_int(voyage.leg.phase).is_equal(LegSim.Phase.DOCK)
 	assert_int(voyage.leg.dock_ticks_left).is_equal(old.leg.dock_ticks_left)
 	assert_int(voyage.leg.cargo.aboard_count()).is_equal(old.leg.cargo.aboard_count())
-	assert_int(voyage.leg.cargo.count_in(CrateState.Zone.HELD)).is_equal(0)
+	var held: int = old.leg.cargo.count_in(CrateState.Zone.HELD)
+	assert_int(voyage.leg.cargo.count_in(CrateState.Zone.HELD)).is_equal(held)
+
+
+func test_who_stands_or_carries_goes_on_standing_and_carrying() -> void:
+	var old: VoyageSim = _rowed(30)
+	var picture: LegSnapshot = _picture(old)
+	picture.player_state[1] = CrewMember.State.STANDING
+	picture.player_position[1] = Vector2(0.2, 1.0)
+	picture.player_held[1] = 0
+	picture.crate_zone[0] = CrateState.Zone.HELD
+	picture.crate_zone[1] = CrateState.Zone.HELD
+	var leg: LegSim = VoyageSim.handed_over(old.to_dict(), 2, 0, true, picture).leg
+	assert_int(leg.crew.members[1].state).is_equal(CrewMember.State.STANDING)
+	assert_int(leg.crew.members[1].held).is_equal(0)
+	assert_int(leg.cargo.crates[0].holder).is_equal(1)
+	# Nobody in the picture has the other one: it lies on the deck.
+	assert_int(leg.cargo.crates[1].zone).is_equal(CrateState.Zone.DECK)
 
 
 func test_the_yard_is_handed_over_as_a_yard_and_a_foreign_picture_is_not_used() -> void:

@@ -8,6 +8,7 @@ extends CanvasLayer
 ## Above the HUD and the panels, below the scene fade and the toasts of SceneRouter.
 const LAYER: int = 90
 const LIFT_SPEED: float = 4.0
+const PLATE_TOP: float = 170.0
 ## A guest who waits for its first picture reads why after so many seconds.
 const WAIT_SECONDS: float = 1.0
 
@@ -40,7 +41,9 @@ func _ready() -> void:
 	_cover.visible = false
 	add_child(_cover)
 	_plate.theme_type_variation = &"HudPanel"
-	_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	# Above the boat, where the hints are: the crew rows on under it.
+	_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_plate.offset_top = PLATE_TOP
 	_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.visible = false
@@ -67,7 +70,7 @@ func is_down() -> bool:
 	return _cover.visible
 
 
-## A calm line in the middle, for things that stop the game. "" hides it.
+## A calm line over the boat, for what happens to the connection. "" hides it.
 func set_notice(text: String) -> void:
 	_notice = text
 	_show_words()

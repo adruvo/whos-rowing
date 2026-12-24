@@ -54,7 +54,7 @@ func _tell_who_leads() -> void:
 	var is_new: bool = _term > 0 and _net.term() > _term
 	_term = maxi(_term, _net.term())
 	if is_new and not _net.roster.is_empty():
-		var captain: String = str(_net.roster[0].get("name", ""))
+		var captain: String = str(_net.roster[_net.captain_slot()].get("name", ""))
 		Events.toast_requested.emit(_curtain.tr("NET_NEW_CAPTAIN").format({"name": captain}))
 	else:
 		Events.toast_requested.emit("NET_REJOINED")

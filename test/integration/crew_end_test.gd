@@ -190,19 +190,54 @@ func test_the_crew_stays_at_the_end_panel_when_the_captain_leaves() -> void:
 	assert_object(_guest_game.current_panel()).is_instanceof(EndPanel)
 	assert_bool(SceneRouter.is_transitioning).is_false()
 	assert_int(GameSession.mode).is_equal(GameSession.Mode.HOST)
-	assert_array(_guest_game.state["names"]).is_equal(["Guest", "Host"])
-	assert_array(_guest_game.state["away"]).is_equal([0, 1])
+	assert_array(_guest_game.state["names"]).is_equal(["Host", "Guest"])
+	assert_array(_guest_game.state["away"]).is_equal([1, 0])
 
 
 ## In the middle of a leg the guest gets everything a captain needs: river, purchases, picture.
 func test_the_voyage_of_a_guest_is_enough_to_go_on_with() -> void:
 	await _sail()
 	await _until(func() -> bool: return _guest_game.snapshot().tick > 30)
-	GameSession.hand_over(_guest, _guest_game.state, _guest_game.snapshot())
-	assert_int(GameSession.mode).is_equal(GameSession.Mode.HOST)
-	var voyage: VoyageSim = GameSession.take_resume(0)
+	var state: Dictionary = _guest_game.state
+	var voyage: VoyageSim = VoyageSim.handed_over(
+		VoyageState.dictionary(state, "save"), 2, 0, true, _guest_game.snapshot()
+	)
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 	assert_int(voyage.seed_value).is_equal(4242)
 	assert_int(voyage.leg.tick).is_equal(_guest_game.snapshot().tick)
 	assert_int(voyage.leg.cargo.aboard_count()).is_equal(_guest_game.snapshot().aboard_count())
-	assert_object(GameSession.take_resume(0)).is_null()
+
+
+## The captain's game is gone: the guest rows on in the same scene, in the same world, and is the
+## captain of it a few seconds later.
+func test_the_heir_rows_on_without_a_new_scene() -> void:
+	await _sail()
+	_host_game.voyage.leg.dock_ticks_left = 1
+	await _until(func() -> bool: return _guest_game.shown().phase == LegSim.Phase.RIVER, 10.0)
+	await _until(func() -> bool: return _guest_game.snapshot().tick > 90, 10.0)
+	GameSession.mode = GameSession.Mode.CLIENT
+	GameSession.net = _guest
+	var key: String = VoyageState.leg_key(_guest_game.state)
+	var game: Game = _guest_game
+	_host_game.queue_free()
+	_host._watch.stop()
+	_host.peer().close()
+	var before: float = game.shown().boat_position.y
+	var hands: PlayerInput = PlayerInput.new()
+	game.set_input_source(
+		func(seen: LegSnapshot) -> PlayerInput:
+			hands.row = 1.0 if seen.tick % 36 < 14 else 0.0
+			return hands
+	)
+	var keeper: Caretaker = game.guest_view().caretaker
+	assert_bool(await _until(func() -> bool: return keeper.is_rowing(), 3.0)).is_true()
+	assert_bool(await _until(func() -> bool: return game.voyage != null, 15.0)).is_true()
+	assert_bool(SceneRouter.is_transitioning).is_false()
+	assert_int(GameSession.mode).is_equal(GameSession.Mode.HOST)
+	assert_int(game.my_slot()).is_equal(1)
+	assert_str(VoyageState.leg_key(game.state)).is_equal(key)
+	assert_array(game.state["away"]).is_equal([1, 0])
+	assert_float(game.shown().boat_position.y).is_greater(before + 1.5)
+	assert_object(game.guest_view()).is_null()
+	var tick: int = game.voyage.leg.tick
+	assert_bool(await _until(func() -> bool: return game.voyage.leg.tick > tick + 20)).is_true()

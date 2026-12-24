@@ -19,7 +19,7 @@ signal plan_changed
 signal seat_taken(slot: int)
 signal seat_dropped(slot: int)
 ## Somebody stands still: nothing was heard of them for a while, or they are heard again. The
-## connection holds. Host: the slot of a guest. Guest: always 0, the captain.
+## connection holds. Host: the slot of a guest. Guest: the one of the captain.
 signal seat_quiet(slot: int)
 signal seat_heard(slot: int)
 ## Guest only: the connection broke and the session tries to get it back, or has it back.
@@ -66,6 +66,7 @@ var _rejoin_until: int = 0
 
 func _init() -> void:
 	_lines.quiet_changed.connect(_on_quiet_changed)
+	NetLog.follow(self)
 
 
 func host(transport: NetTransport, player_name: String, hat: int) -> Error:
@@ -133,8 +134,8 @@ func term() -> int:
 ## Who has the helm when this guest looks for it: the name of the first in line.
 func heir_name() -> String:
 	if _watch.can_follow():
-		for slot: int in range(1, _watch.will.seats.size()):
-			if _watch.will.is_here(slot):
+		for slot: int in _watch.will.seats.size():
+			if _watch.will.is_here(slot) and slot != _watch.will.captain:
 				return _watch.will.name_at(slot)
 	return ""
 
@@ -142,6 +143,13 @@ func heir_name() -> String:
 ## True while the captain is known to be gone and nobody has the helm yet.
 func is_captain_gone() -> bool:
 	return is_rejoining() and _watch.gone_at > 0
+
+
+## The captain's game stands still, but somebody is there.
+func is_captain_frozen() -> bool:
+	var now: int = Time.get_ticks_msec()
+	var silence: int = _lines.watch.silence_of(HOST_PEER, now)
+	return silence > CaptainWatch.SUSPECT_MSEC and _watch.captain_answers(now)
 
 
 ## How to come back to this crew after a crash, for the save. {} when there is no way.
@@ -162,7 +170,7 @@ func set_sailing(sailing: bool) -> void:
 
 ## Throws a guest out. They cannot come back into this crew.
 func kick(slot: int) -> void:
-	if role != Role.HOST or slot <= 0 or slot >= _crew.seats.size():
+	if role != Role.HOST or slot < 0 or slot == my_slot or slot >= _crew.seats.size():
 		return
 	var guest: int = _crew.seats[slot]["peer"]
 	_crew.ban(slot)
@@ -175,7 +183,7 @@ func kick(slot: int) -> void:
 func set_hat(hat: int) -> void:
 	_hat = hat
 	if role == Role.HOST:
-		_crew.seats[0]["hat"] = hat
+		_crew.seats[my_slot]["hat"] = hat
 		_send_roster()
 	elif role == Role.CLIENT and _said_hello:
 		_send_hello()
@@ -250,7 +258,7 @@ func _part() -> void:
 ## This player is the captain of the crew in _crew, on the open _peer.
 func _begin_command(new_term: int, token: String, port: int) -> void:
 	role = Role.HOST
-	my_slot = 0
+	my_slot = _crew.captain()
 	_rejoin_until = 0
 	_lines.use(_peer)
 	_lines.watch.lost_msec = LinkWatch.HOST_LOST_MSEC
@@ -377,7 +385,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 
 func _on_quiet_changed(peer_id: int, is_now_quiet: bool) -> void:
-	var slot: int = _crew.slot_of_peer(peer_id) if role == Role.HOST else 0
+	var slot: int = _crew.slot_of_peer(peer_id) if role == Role.HOST else captain_slot()
 	if slot >= 0:
 		(seat_quiet if is_now_quiet else seat_heard).emit(slot)
 
@@ -487,7 +495,7 @@ func _handle_as_host(from: int, type: int, body: PackedByteArray) -> void:
 		_welcome(from, NetWire.read_hello(body))
 		return
 	var slot: int = _crew.slot_of_peer(from)
-	if slot <= 0:
+	if slot < 0 or slot == my_slot:
 		return
 	match type:
 		NetWire.Message.INPUT:

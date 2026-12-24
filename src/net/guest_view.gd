@@ -11,6 +11,8 @@ var buffer: SnapshotBuffer = SnapshotBuffer.new()
 var predictor: GuestPredictor = GuestPredictor.new()
 ## The newest snapshot that arrived, not the one on screen.
 var newest: LegSnapshot = LegSnapshot.new()
+## Rows on while nothing comes.
+var caretaker: Caretaker = Caretaker.new()
 
 var _leg: int = -1
 ## The leg of the last picture that was on screen.
@@ -42,6 +44,25 @@ func receive(bytes: PackedByteArray) -> bool:
 	return true
 
 
+## The line to the captain is new, the leg is the same: whoever rows on meanwhile goes on.
+func begin_again(slot: int) -> void:
+	begin_leg(_leg, slot, predictor.river, predictor.has_horn)
+
+
+## The state of a leg that has just begun, or goes on under this captain: from it this machine
+## could row on alone.
+func remember(state: Dictionary, players: int, limit: int) -> void:
+	caretaker.prepare(state, players, limit, predictor.slot)
+
+
+## Call once per input tick with the own input. Returns what happened, while nobody else tells.
+func row_on(input: PlayerInput) -> Array[SimEvent]:
+	if not caretaker.is_rowing():
+		caretaker.watch(input)
+		return []
+	return caretaker.step(input)
+
+
 ## Whether no picture of this leg was ever on screen. After a lost line the last one stays.
 func is_blind() -> bool:
 	return _seen_leg != _leg
@@ -56,6 +77,28 @@ func pass_time(seconds: float) -> void:
 ## tick that has passed. Returns false before the first snapshot.
 func show(shown: LegSnapshot, delta: float, alpha: float) -> bool:
 	buffer.advance(delta)
+	if caretaker.is_rowing():
+		if buffer.is_empty() or buffer.is_dry():
+			caretaker.show(shown, alpha)
+			caretaker.ease_back(shown, delta)
+			return true
+		buffer.jump()
+		_seen_seq = maxi(_seen_seq, newest.event_seq if newest.phase != LegSim.Phase.DONE else 0)
+		caretaker.stop()
+		_fill(shown, delta, alpha)
+		caretaker.ease_from(shown)
+		return true
+	if buffer.is_dry() and _seen_leg == _leg and caretaker.start(newest, shown, buffer.play_tick):
+		caretaker.show(shown, alpha)
+		caretaker.ease_from(shown)
+		return true
+	if not _fill(shown, delta, alpha):
+		return false
+	caretaker.ease_back(shown, delta)
+	return true
+
+
+func _fill(shown: LegSnapshot, delta: float, alpha: float) -> bool:
 	if not buffer.sample(shown):
 		return false
 	_seen_leg = _leg

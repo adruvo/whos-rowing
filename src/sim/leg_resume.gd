@@ -1,15 +1,11 @@
 class_name LegResume
 extends RefCounted
-## Goes on with a leg from the last picture a guest had of it, when that guest takes the helm.
-## The river comes from the seed, the rest from the picture: the boat, the cargo, the water in it
-## and the time that has passed. A picture knows nothing of the plans of the ducks or of what each
-## rower did, so those begin again, and nobody is left in the water: all sit at their oars.
+## Goes on with a leg from a picture of it: when a guest takes the helm, and before that on every
+## guest's own machine while nobody has it (Caretaker). The river comes from the seed, the rest from
+## the picture: the boat, the crew, the cargo, the water in it and the time that has passed. A
+## picture knows nothing of the plans of the ducks or of what each rower did, so those begin again.
 
-## The boat begins a little before the place where it was, in the lane: the new crew needs a
-## moment before the next rock.
-const STEP_BACK: float = 5.0
-const SPEED: float = 1.0
-## Not behind the start and not past the finish: that line is crossed once more.
+## Not past the finish: that line is crossed once more.
 const LAST_METERS: float = 3.0
 
 
@@ -23,45 +19,82 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 		picture.dock_ticks_left, 1, LegSim.DOCK_SECONDS * LegSim.TICKS_PER_SECOND
 	)
 	_load(leg, picture)
+	_seat(leg, picture)
+	_put_down(leg, picture)
 	if picture.phase == LegSim.Phase.DOCK:
 		return true
 	leg.phase = LegSim.Phase.RIVER
 	var docked: int = LegSim.DOCK_SECONDS * LegSim.TICKS_PER_SECOND - picture.dock_ticks_left
 	leg.river_ticks = maxi(picture.tick - docked, 0)
 	leg.loaded = maxi(picture.loaded, leg.cargo.aboard_count())
-	leg.crew.seat_all(leg.cargo)
 	_float(leg, picture)
 	leg.bilge.level = clampf(picture.water, 0.0, 1.0)
+	leg.deeds.adopt(picture.deeds)
 	leg.ducklings = picture.ducklings & Ducklings.ALL
 	if picture.contract == Contract.State.FAILED:
 		leg.contract = ""
 	leg.rhythm.meter = clampf(picture.sync_meter, 0.0, 1.0)
+	leg.rhythm.streak = picture.streak
 	return true
 
 
 static func _float(leg: LegSim, picture: LegSnapshot) -> void:
 	var river: River = leg.river
 	var boat: BoatSim = leg.boat
-	var y: float = clampf(
-		picture.boat_position.y - STEP_BACK, River.DOCK_Y, river.finish_y() - LAST_METERS
-	)
-	boat.position = Vector2(river.lane_x_at(y), y)
-	var ahead: Vector2 = Vector2(river.lane_x_at(y + 4.0), y + 4.0) - boat.position
-	boat.heading = atan2(ahead.x, ahead.y)
-	boat.velocity = boat.forward() * SPEED
+	var at: Vector2 = picture.boat_position
+	at.y = clampf(at.y, River.DOCK_Y, river.finish_y() - LAST_METERS)
+	var half: float = river.half_width_at(at.y)
+	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
+	boat.put_at(river, at)
+	boat.heading = picture.boat_heading
+	boat.velocity = picture.boat_velocity.limit_length(BoatSim.MAX_SPEED)
+	boat.turn_rate = clampf(picture.boat_turn, -4.0, 4.0)
+	boat.air_ticks = clampi(picture.air_ticks, 0, BoatSim.AIR_TICKS)
+	boat.roll = clampf(picture.roll, -0.9, 0.9)
 	# A boat that was about to sink gets the chance to be bailed out.
 	boat.hull = clampf(picture.hull, 1.0, leg.spec.hull_max)
-	while leg.next_bridge < river.bridges.size() and river.bridges[leg.next_bridge] <= y:
+	leg.next_bridge = 0
+	while leg.next_bridge < river.bridges.size() and river.bridges[leg.next_bridge] <= at.y:
 		leg.next_bridge += 1
 
 
-## The crates as they were. What somebody carried lies on the deck, as long as there is room.
+## Everybody where they were: at the oar, on their feet or in the water, and the oars too.
+static func _seat(leg: LegSim, picture: LegSnapshot) -> void:
+	for member: CrewMember in leg.crew.members:
+		var slot: int = member.slot
+		if slot >= picture.player_state.size():
+			continue
+		member.position = picture.player_position[slot]
+		member.facing = picture.player_facing[slot]
+		member.stun = picture.player_stun[slot]
+		member.state = CrewMember.State.STANDING
+		match picture.player_state[slot]:
+			CrewMember.State.SEATED, CrewMember.State.AWAY:
+				member.state = CrewMember.State.SEATED
+				member.position = BoatSpec.seat_position(member.seat)
+				member.facing = 0.0
+			CrewMember.State.SWIMMING:
+				member.state = CrewMember.State.SWIMMING
+				member.position += picture.boat_position
+		var held: int = picture.player_held[slot]
+		if held >= 0 and held < leg.cargo.crates.size():
+			if leg.cargo.crates[held].zone == CrateState.Zone.HELD:
+				member.held = held
+				leg.cargo.crates[held].holder = slot
+	for seat: int in mini(leg.oars.size(), picture.oar_phase.size()):
+		leg.oars[seat].restore(
+			picture.oar_phase[seat] as OarSim.Phase,
+			picture.oar_progress[seat],
+			picture.oar_direction[seat],
+			false
+		)
+
+
 static func _load(leg: LegSim, picture: LegSnapshot) -> void:
 	var types: PackedInt32Array = PackedInt32Array()
 	for type: int in picture.crate_type:
 		types.append(clampi(type, 0, CrateDefs.count() - 1))
 	leg.cargo.setup(types)
-	var carried: Array[CrateState] = []
 	for crate: CrateState in leg.cargo.crates:
 		var id: int = crate.id
 		crate.zone = clampi(picture.crate_zone[id], 0, CrateState.Zone.LOST) as CrateState.Zone
@@ -71,9 +104,13 @@ static func _load(leg: LegSim, picture: LegSnapshot) -> void:
 		crate.stress = clampf(picture.crate_stress[id], 0.0, 1.0)
 		if crate.zone == CrateState.Zone.WATER:
 			crate.position += picture.boat_position
-		elif crate.zone == CrateState.Zone.HELD:
-			carried.append(crate)
-	for crate: CrateState in carried:
+
+
+## What was in hands that are gone.
+static func _put_down(leg: LegSim, picture: LegSnapshot) -> void:
+	for crate: CrateState in leg.cargo.crates:
+		if crate.zone != CrateState.Zone.HELD or crate.holder >= 0:
+			continue
 		var spot: Vector2 = leg.cargo.free_spot(0.0)
 		if spot.is_finite() and leg.cargo.place_on_deck(crate, spot):
 			continue

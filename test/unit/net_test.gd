@@ -481,3 +481,25 @@ func test_game_session_makes_the_voyage_it_was_asked_for() -> void:
 	GameSession.seed_value = 0
 	assert_int(GameSession.new_voyage(0, true).seed_value).is_greater_equal(0)
 	GameSession.leave()
+
+
+func test_the_log_tells_seats_and_times_but_nobodys_name() -> void:
+	assert_str(NetLog.line_of("seat 2 is quiet", 3661.25)).is_equal(
+		"CREW 01:01:01.250 UTC seat 2 is quiet"
+	)
+
+
+func test_the_picture_carries_what_the_crew_did_together() -> void:
+	var sim: LegSim = VoyageSim.create(3, 2, 5).leg
+	sim.deeds.done = 1
+	sim.deeds.progress = 2
+	var picture: LegSnapshot = LegSnapshot.new()
+	var none: Array[SimEvent] = []
+	picture.capture(sim, none, 0)
+	var read: LegSnapshot = SnapshotCodec.decode(SnapshotCodec.encode(picture))
+	assert_bool(DeedSim.was_done(read.deeds, 0)).is_true()
+	assert_bool(DeedSim.is_over(read.deeds, 1)).is_false()
+	assert_int(DeedSim.progress_of(read.deeds)).is_equal(2)
+	var next: DeedSim = DeedSim.new()
+	next.adopt(read.deeds)
+	assert_int(next.done).is_equal(1)

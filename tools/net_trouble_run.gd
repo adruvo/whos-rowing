@@ -189,7 +189,11 @@ func _compare(who: String, role: String, before: String, after: String) -> void:
 		return
 	if _value(before, "y") - _value(after, "y") > LOST_METERS:
 		_problems.append("%s: the boat lost its way: %s | %s" % [role, before, after])
-	if absf(_value(before, "aboard") - _value(after, "aboard")) > 1.0:
+	if not is_equal_approx(_value(before, "crates"), _value(after, "crates")):
+		_problems.append("%s: crates came or went: %s | %s" % [role, before, after])
+	# At the dock the crew goes on loading while nobody is captain, so there it may only be more.
+	var more: float = _value(after, "aboard") - _value(before, "aboard")
+	if more < -1.0 or (more > 1.0 and _value(before, "docked") < 1.0):
 		_problems.append("%s: the cargo changed: %s | %s" % [role, before, after])
 
 
@@ -270,11 +274,17 @@ func _number_of(option: String) -> int:
 func _start(role: String, port: int = 0) -> void:
 	if FileAccess.file_exists(_log_path(role)):
 		DirAccess.remove_absolute(_log_path(role))
-	var line: PackedStringArray = ["--headless", "--path", ProjectSettings.globalize_path("res://")]
+	var eyes: bool = OS.get_environment("EYES").split(",").has(role)
+	var line: PackedStringArray = ["--headless"]
+	if eyes:
+		line = ["--resolution", "1280x720"]
+	line.append_array(["--path", ProjectSettings.globalize_path("res://")])
 	line.append_array(["--log-file", _log_path(role), "--", "--%s=%s" % [_act, role], "--speed=1"])
 	if _act == "stalls":
 		line.append("--out=_stalls")
 	line.append_array(_extra)
+	if eyes:
+		line.append("--eyes")
 	for option: String in _options:
 		line.append("--port=%d" % port if port > 0 and option.begins_with("--port=") else option)
 	_pids[role] = OS.create_process(OS.get_executable_path(), line)

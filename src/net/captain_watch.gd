@@ -41,7 +41,12 @@ func learn(new_will: CrewWill, key: String) -> void:
 
 ## True when somebody of this crew could go on without the captain.
 func can_follow() -> bool:
-	return _follows and will != null and my_slot > 0
+	return _follows and will != null and my_slot >= 0 and my_slot != will.captain
+
+
+## True when the captain's machine answers although its game says nothing.
+func captain_answers(_now: int) -> bool:
+	return false
 
 
 func goodbye(now: int) -> void:
@@ -63,8 +68,8 @@ func look(now: int, _silence: int, _is_lost: bool) -> Verdict:
 ## this captain, port: where it listens.
 func command(new_will: CrewWill) -> void:
 	will = new_will
-	my_slot = 0
-	my_door = will.seats[0]["door"]
+	my_slot = will.captain
+	my_door = will.seats[my_slot]["door"]
 	gone_at = 0
 
 

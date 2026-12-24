@@ -44,7 +44,7 @@ func _init(captain: EnetTransport) -> void:
 func learn(new_will: CrewWill, key: String) -> void:
 	super(new_will, key)
 	_captain = way if _dialed_at > 0 else _captain
-	will.seats[0]["at"] = _captain.address
+	will.seats[will.captain]["at"] = _captain.address
 	if _round.token != will.token:
 		_round = PulseRound.new(will.token)
 	_dialed_at = 0
@@ -84,6 +84,10 @@ func look(now: int, silence: int, is_lost: bool) -> Verdict:
 	return Verdict.WAIT
 
 
+func captain_answers(now: int) -> bool:
+	return will != null and _heard_captain() >= 0 and now - _heard_captain() < ASK_MSEC * 4
+
+
 func command(new_will: CrewWill) -> void:
 	var is_first: bool = will == null or will.term != new_will.term
 	super(new_will)
@@ -102,8 +106,8 @@ func find_better(now: int, here: int) -> NetTransport:
 		return null
 	if now >= _next_ask:
 		_next_ask = now + RIVAL_ASK_MSEC
-		for slot: int in range(1, will.seats.size()):
-			if not will.is_here(slot):
+		for slot: int in will.seats.size():
+			if slot != my_slot and not will.is_here(slot):
 				_ask(slot)
 	var found: Dictionary = _round.best(now)
 	var mine: Dictionary = {"here": here, "term": will.term, "door": my_door}
@@ -184,11 +188,11 @@ func _look_while_healthy(now: int) -> void:
 	if not _hears_heart and _healthy_asks < HEALTHY_ASKS and now >= _next_ask:
 		_next_ask = now + HEALTHY_ASK_MSEC
 		_healthy_asks += 1
-		_ask(0)
+		_ask(will.captain)
 
 
 func _heard_captain() -> int:
-	return _round.heard(VoyageState.number(will.seats[0], "door"))
+	return _round.heard(VoyageState.number(will.seats[will.captain], "door"))
 
 
 func _is_gone(now: int, silence: int, is_lost: bool) -> bool:
@@ -234,10 +238,10 @@ func _way_to_door(door: int) -> EnetTransport:
 ## Null when nobody knows where a seat's player is. A guest on the captain's own computer is
 ## there for everybody else, too.
 func _way_to(slot: int) -> EnetTransport:
-	if slot == 0 and my_slot != 0:
+	if slot == will.captain and my_slot != slot:
 		return _captain
 	var at: String = will.seats[slot]["at"]
-	if my_slot > 0 and at == "127.0.0.1":
+	if my_slot != will.captain and at == "127.0.0.1":
 		at = _captain.address
 	if at.is_empty():
 		return null

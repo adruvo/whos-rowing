@@ -116,7 +116,7 @@ func test_the_new_captain_leaves_too_and_the_old_one_comes_back() -> void:
 	assert_bool(await _until(func() -> bool: return _lobbies[0].is_in_lobby())).is_true()
 	_crew[0].join(LobbyTransport.new(_lobbies[0]), "P0", 0)
 	assert_bool(await _until(func() -> bool: return _is_one_crew(1, [0, 2]))).is_true()
-	assert_int(_crew[0].my_slot).is_equal(1)
+	assert_int(_crew[0].my_slot).is_equal(0)
 	_crew[1].close()
 	_lobbies[1].leave()
 	_crew[1] = null

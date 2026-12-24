@@ -49,6 +49,11 @@ func is_host() -> bool:
 	return role == Role.HOST
 
 
+## The seat of whoever is captain now, 0 before anybody knows.
+func captain_slot() -> int:
+	return my_slot if role == Role.HOST else maxi(CrewRoster.seat_in(roster, HOST_PEER), 0)
+
+
 func player_count() -> int:
 	return roster.size()
 
@@ -57,19 +62,19 @@ func is_away(slot: int) -> bool:
 	return slot >= 0 and slot < roster.size() and roster[slot].get("peer", 0) == 0
 
 
-## slot: only this guest, 0 for everybody.
-func send_voyage(state: Dictionary, slot: int = 0) -> void:
+## slot: only this guest, -1 for everybody.
+func send_voyage(state: Dictionary, slot: int = -1) -> void:
 	_send_seat(NetWire.Message.VOYAGE, var_to_bytes(state), slot)
 
 
 func send_snapshot(bytes: PackedByteArray) -> void:
-	_send_seat(NetWire.Message.SNAPSHOT, bytes, 0)
+	_send_seat(NetWire.Message.SNAPSHOT, bytes, -1)
 
 
 ## A snapshot after which no other one follows (the end of a leg, a boatyard): it has to
 ## arrive, so it is sent reliably.
 func send_still(bytes: PackedByteArray) -> void:
-	_send_seat(NetWire.Message.STILL, bytes, 0)
+	_send_seat(NetWire.Message.STILL, bytes, -1)
 
 
 func send_input(input: PlayerInput) -> void:
@@ -137,7 +142,7 @@ func _send_around(type: NetWire.Message, body: PackedByteArray) -> void:
 
 
 func _send_seat(type: NetWire.Message, body: PackedByteArray, slot: int) -> void:
-	if slot <= 0:
+	if slot < 0:
 		_send_all(type, body)
 	elif slot < _crew.seats.size() and not _crew.is_away(slot):
 		var guest: int = _crew.seats[slot]["peer"]
@@ -164,6 +169,8 @@ func _send_hello() -> void:
 
 func _send_roster() -> void:
 	roster = _crew.public_list()
+	# Seats before the own one may have been given up between two voyages.
+	my_slot = _crew.captain()
 	_send_all(NetWire.Message.ROSTER, var_to_bytes(roster))
 	_send_will()
 	roster_changed.emit()

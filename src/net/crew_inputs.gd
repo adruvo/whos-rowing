@@ -27,7 +27,7 @@ func has_guest(slot: int) -> bool:
 func push(
 	slot: int, number: int, input: PlayerInput, inputs: Array[PlayerInput], leg: LegSim
 ) -> void:
-	if slot <= 0 or slot >= inputs.size():
+	if slot < 0 or slot >= inputs.size():
 		return
 	if not _queues.has(slot):
 		_queues[slot] = InputQueue.new()
