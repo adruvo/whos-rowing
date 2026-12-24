@@ -242,6 +242,8 @@ func _refresh_best_score() -> void:
 	var best: int = SaveProfile.best_score(Save.data)
 	_best_score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_best_score.text = tr("MENU_BEST_SCORE").format({"score": best}) if best > 0 else ""
+	# Nothing to press: in a small window its line belongs to the prompts below.
+	_best_score.visible = not SettingsData.is_small(Vector2(get_tree().root.size))
 
 
 func _on_hat(index: int) -> void:

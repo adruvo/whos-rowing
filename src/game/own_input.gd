@@ -3,7 +3,14 @@ extends RefCounted
 ## What the player at this screen does: keyboard, mouse, gamepad, or a script in
 ## automated playtests. Held buttons are read once per tick, presses are counted.
 
+## With hold_to_row: ticks the blade pulls and ticks it comes back, a calm and even stroke.
+const HOLD_PULL: int = OarSim.PULL_TICKS + 2
+const HOLD_REST: int = OarSim.RECOVER_TICKS + 2
+
 var input: PlayerInput = PlayerInput.new()
+
+## Ticks an oar button has been down, 0 when none is.
+var _held: int = 0
 
 var _source: Callable = Callable()
 var _urgent: Callable = Callable()
@@ -40,6 +47,8 @@ func is_stroke_waiting(blocked: bool) -> bool:
 	if blocked:
 		return false
 	var limit: float = OarSim.HOLD_THRESHOLD
+	if Settings.data.hold_to_row and _held > 0:
+		return false
 	if input.row <= limit and Input.get_action_strength(&"action_primary") > limit:
 		return true
 	return input.back <= limit and Input.get_action_strength(&"action_secondary") > limit
@@ -53,8 +62,21 @@ func read(snapshot: LegSnapshot, blocked: bool, still: bool) -> void:
 		return
 	input.row = 0.0 if blocked else Input.get_action_strength(&"action_primary")
 	input.back = 0.0 if blocked else Input.get_action_strength(&"action_secondary")
+	if Settings.data.hold_to_row:
+		pace(maxf(input.row, input.back) > OarSim.HOLD_THRESHOLD)
 	input.move = (
 		Vector2.ZERO
 		if blocked or still
 		else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	)
+
+
+## Lets the oar go in between for a hand that keeps the button down, once per tick.
+func pace(is_down: bool) -> void:
+	if not is_down:
+		_held = 0
+		return
+	if _held % (HOLD_PULL + HOLD_REST) >= HOLD_PULL:
+		input.row = 0.0
+		input.back = 0.0
+	_held += 1

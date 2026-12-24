@@ -26,6 +26,7 @@ func test_defaults() -> void:
 	assert_float(data.screen_shake).is_equal(1.0)
 	assert_bool(data.color_safe_palette).is_false()
 	assert_bool(data.flashes).is_true()
+	assert_bool(data.hold_to_row).is_false()
 	assert_bool(data.welcomed).is_false()
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
 	assert_int(data.voice_mode).is_equal(SettingsData.VoiceMode.OFF)
@@ -52,6 +53,7 @@ func test_round_trip_of_every_value() -> void:
 	data.screen_shake = 0.25
 	data.color_safe_palette = true
 	data.flashes = false
+	data.hold_to_row = true
 	data.welcomed = true
 	data.voice_mode = SettingsData.VoiceMode.PUSH_TO_TALK
 	data.voice_volume = 0.45
@@ -70,6 +72,7 @@ func test_round_trip_of_every_value() -> void:
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
 	assert_bool(loaded.flashes).is_false()
+	assert_bool(loaded.hold_to_row).is_true()
 	assert_bool(loaded.welcomed).is_true()
 	assert_int(loaded.voice_mode).is_equal(SettingsData.VoiceMode.PUSH_TO_TALK)
 	assert_float(loaded.voice_volume).is_equal_approx(0.45, 0.0001)
@@ -163,3 +166,13 @@ func test_resolve_language() -> void:
 	data.language = "xx"
 	assert_str(data.resolve_language("en_US", supported)).is_equal("en")
 	assert_str(data.resolve_language("en_US", PackedStringArray())).is_equal("en")
+
+
+func test_a_small_window_gets_a_bigger_interface() -> void:
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(1280, 800), Vector2(2560, 1440)]:
+		assert_float(SettingsData.scale_in(1.0, size)).is_equal(1.0)
+	var small: float = SettingsData.scale_in(1.0, Vector2(1024, 600))
+	# The smallest text (26 in the design) stays at 16 pixels.
+	assert_float(26.0 * small * 1024.0 / 1920.0).is_greater_equal(16.0)
+	assert_float(SettingsData.scale_in(1.5, Vector2(1024, 600))).is_equal(1.5)
+	assert_float(SettingsData.scale_in(1.25, Vector2.ZERO)).is_equal(1.25)

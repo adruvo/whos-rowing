@@ -85,7 +85,7 @@ static func apply(
 				labels = ["HINT_HOIST", "HINT_STAND"]
 			else:
 				actions = [&"action_primary", &"action_secondary"]
-				labels = ["HINT_LET_GO" if stuck else "HINT_ROW", "HINT_BACK_PADDLE"]
+				labels = ["HINT_LET_GO" if stuck else row_key(), "HINT_BACK_PADDLE"]
 				if not first or wet:
 					actions.append(&"interact")
 					labels.append("HINT_STAND_BAIL" if wet else "HINT_STAND")
@@ -183,3 +183,7 @@ static func dock_text(
 	elif waits:
 		key = "DOCK_MORE"
 	return hud.tr(key).format({"seconds": seconds, "name": who})
+
+
+static func row_key() -> String:
+	return "HINT_ROW_HOLD" if Settings.data.hold_to_row else "HINT_ROW"

@@ -74,7 +74,7 @@ func add_gap(height: float = 10.0) -> void:
 
 ## The row of prompts under the buttons, in the glyphs of the device used last.
 func add_hints(actions: Array[StringName], labels: Array[String]) -> HintBar:
-	var hints: HintBar = HintBar.new()
+	var hints: HintBar = HintBar.new(true)
 	hints.name = "Hints"
 	hints.set_hints(actions, labels)
 	column.add_child(hints)

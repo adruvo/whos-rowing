@@ -4,6 +4,13 @@ extends HBoxContainer
 
 var _actions: Array[StringName] = []
 var _labels: Array[String] = []
+var _gives_way: bool = false
+
+
+## gives_way: in a small window the row leaves, where the buttons above it say the same and need
+## its room.
+func _init(gives_way: bool = false) -> void:
+	_gives_way = gives_way
 
 
 func _ready() -> void:
@@ -11,6 +18,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Events.input_device_changed.connect(_on_device_changed)
 	Events.setting_changed.connect(_on_setting_changed)
+	if _gives_way:
+		get_tree().root.size_changed.connect(_make_room)
+		_make_room()
 	_rebuild()
 
 
@@ -39,6 +49,10 @@ func _on_device_changed(_device: int) -> void:
 func _on_setting_changed(key: StringName) -> void:
 	if key == &"input_bindings" or key == &"":
 		_rebuild()
+
+
+func _make_room() -> void:
+	visible = not SettingsData.is_small(Vector2(get_tree().root.size))
 
 
 func _rebuild() -> void:

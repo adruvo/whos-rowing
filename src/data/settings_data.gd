@@ -18,6 +18,10 @@ const SECTION_GAME: String = "game"
 const SECTION_INPUT: String = "input"
 const UI_SCALE_MIN: float = 0.8
 const UI_SCALE_MAX: float = 1.5
+## The interface is drawn for this size. In a window smaller than SMALL_WINDOW of it the text would
+## fall below 16 pixels, so everything grows with what is missing.
+const DESIGN: Vector2 = Vector2(1920.0, 1080.0)
+const SMALL_WINDOW: float = 0.625
 
 var master_volume: float = 1.0
 var music_volume: float = 0.8
@@ -35,10 +39,30 @@ var screen_shake: float = 1.0
 var color_safe_palette: bool = false
 ## Off: no blinking lamps, no bright bursts.
 var flashes: bool = true
+## Holding the key rows stroke after stroke, for hands that cannot tap for an evening.
+var hold_to_row: bool = false
 ## The first-launch questions were answered.
 var welcomed: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
 var input_bindings: Dictionary[String, Array] = {}
+
+
+## How big a window is, measured on what the interface is drawn for.
+static func share_of(window: Vector2) -> float:
+	return minf(window.x / DESIGN.x, window.y / DESIGN.y)
+
+
+## A window where every line counts.
+static func is_small(window: Vector2) -> bool:
+	return share_of(window) < SMALL_WINDOW
+
+
+## The scale of the interface in a window of this size, for a chosen one.
+static func scale_in(chosen: float, window: Vector2) -> float:
+	var share: float = share_of(window)
+	if share <= 0.0:
+		return chosen
+	return clampf(maxf(chosen, chosen * SMALL_WINDOW / share), UI_SCALE_MIN, UI_SCALE_MAX)
 
 
 func reset() -> void:
@@ -57,6 +81,7 @@ func reset() -> void:
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
 	flashes = fresh.flashes
+	hold_to_row = fresh.hold_to_row
 	input_bindings = {}
 
 
@@ -95,6 +120,7 @@ func read_config(config: ConfigFile) -> void:
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	flashes = _bool(config.get_value(SECTION_GAME, "flashes", true), true)
+	hold_to_row = _bool(config.get_value(SECTION_GAME, "hold_to_row", false), false)
 	welcomed = _bool(config.get_value(SECTION_GAME, "welcomed", false), false)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
@@ -120,6 +146,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	config.set_value(SECTION_GAME, "flashes", flashes)
+	config.set_value(SECTION_GAME, "hold_to_row", hold_to_row)
 	config.set_value(SECTION_GAME, "welcomed", welcomed)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])

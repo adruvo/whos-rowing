@@ -165,6 +165,11 @@ func set_color_safe_palette(enabled: bool) -> void:
 	_changed(&"color_safe_palette")
 
 
+func set_hold_to_row(enabled: bool) -> void:
+	data.hold_to_row = enabled
+	_changed(&"hold_to_row")
+
+
 ## Language in use right now ("en", "sk").
 func current_language() -> String:
 	return data.resolve_language(OS.get_locale(), GameConfig.SUPPORTED_LOCALES)
@@ -180,12 +185,17 @@ func rebind(action: StringName, event: InputEvent) -> StringName:
 	var replace_pad: bool = _is_pad(event)
 	var events: Array[InputEvent] = []
 	var old: Array[InputEvent] = []
+	var sticks: Array[InputEvent] = []
 	for existing: InputEvent in InputMap.action_get_events(action):
-		if _is_pad(existing) != replace_pad:
+		if _is_stick(existing):
+			sticks.append(existing)
+		elif _is_pad(existing) != replace_pad:
 			events.append(existing)
 		else:
 			old.append(existing)
 	events.append(event)
+	# Behind the button, which is the one that the screens name.
+	events.append_array(sticks)
 	var swapped: StringName = &""
 	for other: StringName in REMAPPABLE_ACTIONS:
 		if other == action or not InputMap.has_action(other):
@@ -281,7 +291,12 @@ func _window_is_embedded() -> bool:
 
 
 func _apply_ui_scale() -> void:
-	get_tree().root.content_scale_factor = data.ui_scale
+	var root: Window = get_tree().root
+	if not root.size_changed.is_connected(_apply_ui_scale):
+		root.size_changed.connect(_apply_ui_scale)
+	var wanted: float = SettingsData.scale_in(data.ui_scale, Vector2(root.size))
+	if not is_equal_approx(root.content_scale_factor, wanted):
+		root.content_scale_factor = wanted
 
 
 func _apply_language() -> void:
@@ -299,6 +314,12 @@ func _apply_bindings() -> void:
 			if item is InputEvent:
 				var event: InputEvent = item
 				InputMap.action_add_event(action, event)
+
+
+## The left stick always walks, whatever button does it too.
+static func _is_stick(event: InputEvent) -> bool:
+	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	return motion != null and motion.axis <= JOY_AXIS_LEFT_Y
 
 
 static func _is_pad(event: InputEvent) -> bool:

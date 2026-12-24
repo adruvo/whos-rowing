@@ -59,20 +59,19 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _listening_action == &"":
 		return
-	var is_key: bool = event is InputEventKey
-	var is_pad: bool = event is InputEventJoypadButton
-	if not (is_key or is_pad) or not event.is_pressed() or event.is_echo():
+	var pressed: InputEvent = InputGlyphs.binding_of(event)
+	if pressed == null:
 		return
 	get_viewport().set_input_as_handled()
 	var action: StringName = _listening_action
 	_listening_action = &""
 	if not event.is_action(&"ui_cancel"):
-		var swapped: StringName = Settings.rebind(action, _clean_event(event))
+		var swapped: StringName = Settings.rebind(action, pressed)
 		Audio.play_ui(&"ui_confirm")
 		if swapped != &"":
 			Events.toast_requested.emit(
 				tr("TOAST_CONTROLS_SWAPPED").format(
-					{"key": InputGlyphs.event_text(event), "action": tr(_action_key(swapped))}
+					{"key": InputGlyphs.event_text(pressed), "action": tr(_action_key(swapped))}
 				)
 			)
 	_refresh_bindings()
@@ -132,6 +131,7 @@ func _build_rows() -> void:
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
 	_switch("SETTINGS_FLASHES", data.flashes, Settings.set_flashes)
+	_switch("SETTINGS_HOLD_TO_ROW", data.hold_to_row, Settings.set_hold_to_row)
 
 	_section("SETTINGS_CONTROLS")
 	_binding_heads()
@@ -370,20 +370,3 @@ static func _nearest_scale(value: float) -> int:
 		if absf(UI_SCALES[index] - value) < absf(UI_SCALES[best] - value):
 			best = index
 	return best
-
-
-## Copy with only what identifies the binding, so the saved file stays small and stable.
-static func _clean_event(event: InputEvent) -> InputEvent:
-	if event is InputEventKey:
-		var source: InputEventKey = event
-		var key: InputEventKey = InputEventKey.new()
-		key.physical_keycode = source.physical_keycode
-		if key.physical_keycode == KEY_NONE:
-			key.keycode = source.keycode
-		return key
-	if event is InputEventJoypadButton:
-		var pad_source: InputEventJoypadButton = event
-		var pad: InputEventJoypadButton = InputEventJoypadButton.new()
-		pad.button_index = pad_source.button_index
-		return pad
-	return event

@@ -185,3 +185,24 @@ func test_a_cap_makes_room_for_its_word() -> void:
 	var long: GlyphCap = auto_free(GlyphCap.new("Space"))
 	assert_float(short.custom_minimum_size.x).is_equal(short.tall)
 	assert_float(long.custom_minimum_size.x).is_greater(short.custom_minimum_size.x)
+
+
+func test_everything_a_hand_can_press_can_be_bound() -> void:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	assert_object(InputGlyphs.binding_of(click)).is_null()
+	click.pressed = true
+	assert_bool(InputGlyphs.same_input(InputGlyphs.binding_of(click), click)).is_true()
+	click.button_index = MOUSE_BUTTON_WHEEL_UP
+	assert_object(InputGlyphs.binding_of(click)).is_null()
+	var trigger: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value = 0.3
+	assert_object(InputGlyphs.binding_of(trigger)).is_null()
+	trigger.axis_value = 0.8
+	var bound: InputEventJoypadMotion = InputGlyphs.binding_of(trigger)
+	assert_float(bound.axis_value).is_equal(1.0)
+	assert_bool(InputGlyphs.same_input(bound, trigger)).is_true()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	assert_bool(InputGlyphs.same_input(bound, trigger)).is_false()
+	assert_object(InputGlyphs.binding_of(InputEventMouseMotion.new())).is_null()

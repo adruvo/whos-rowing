@@ -63,11 +63,14 @@ func test_volume_settings_reach_the_buses() -> void:
 
 func test_simple_settings_apply() -> void:
 	Settings.set_ui_scale(1.25)
-	assert_float(get_tree().root.content_scale_factor).is_equal_approx(1.25, 0.001)
+	var root: Window = get_tree().root
+	# In a small window the text is kept readable, whatever was chosen.
+	var wanted: float = SettingsData.scale_in(1.25, Vector2(root.size))
+	assert_float(root.content_scale_factor).is_equal_approx(wanted, 0.001)
 	Settings.set_ui_scale(1.0)
 	Settings.set_graphics(SettingsData.Graphics.LOW)
 	assert_int(Look.level).is_equal(Look.Level.LOW)
-	assert_float(get_tree().root.scaling_3d_scale).is_less(1.0)
+	assert_float(root.scaling_3d_scale).is_less(1.0)
 	Settings.set_graphics(SettingsData.Graphics.HIGH)
 	assert_int(Look.level).is_equal(Look.Level.HIGH)
 	assert_float(get_tree().root.scaling_3d_scale).is_equal(1.0)
@@ -126,6 +129,17 @@ func test_rebind_replaces_only_the_same_device_kind() -> void:
 		"K"
 	)
 	Settings.rebind(&"no_such_action", key)
+
+
+func test_a_pad_button_for_walking_leaves_the_stick_alone() -> void:
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	Settings.rebind(&"move_left", pad)
+	var has_stick: bool = false
+	for event: InputEvent in InputMap.action_get_events(&"move_left"):
+		has_stick = has_stick or event is InputEventJoypadMotion
+	assert_bool(has_stick).is_true()
+	Settings.reset_bindings()
 
 
 func test_rebinding_to_a_used_key_swaps_the_two_actions() -> void:

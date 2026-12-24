@@ -87,7 +87,7 @@ func _ready() -> void:
 	var back: Button = _button(column, "COMMON_BACK", false)
 	back.name = "Back"
 	back.pressed.connect(close)
-	_hints = HintBar.new()
+	_hints = HintBar.new(true)
 	column.add_child(_hints)
 	Events.game_closing.connect(_session.close)
 	_session.roster_changed.connect(_refresh)

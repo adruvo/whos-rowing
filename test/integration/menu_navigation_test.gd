@@ -167,7 +167,7 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	var heads: Control = runner.find_child("BindingHeads")
 	assert_bool(heads.visible and heads.size.y > 20.0).is_true()
-	for step: int in 13:
+	for step: int in 14:
 		await _key(runner, KEY_DOWN)
 	# The pad button stands beside the key, whatever device was used last; the focus comes
 	# down from the switches on the right into the pad column.

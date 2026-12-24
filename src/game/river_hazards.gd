@@ -8,10 +8,12 @@ extends Node3D
 const SIGHT_BEHIND: float = 30.0
 const SIGHT_AHEAD: float = 170.0
 const FLOE_TOP: float = 0.32
-## Door lamps: red shut, green open, blinking amber for the last seconds before a change.
+## Door lamps, two on every post: the upper one says shut, the lower one open, and the one that is
+## lit blinks amber for the last seconds. So the place tells it as well as the color.
 const LAMP_OPEN: Color = Color("5fe08a")
 const LAMP_SHUT: Color = Color("ff5a4f")
 const LAMP_SOON: Color = Color("ffc94a")
+const LAMP_DARK: Color = Color("2b3238")
 const LAMP_WARN_TICKS: float = 45.0
 ## The bell rings for an opening door this far ahead of the boat (m).
 const BELL_REACH: float = 45.0
@@ -22,6 +24,7 @@ var _floe_slots: PackedInt32Array = PackedInt32Array()
 var _whirls: Array[Node3D] = []
 var _turns: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
+## Two per door, the upper lamp first.
 var _lamps: Array[StandardMaterial3D] = []
 var _was_open: Array[bool] = []
 ## The middles of the hull as the sim knows it. Ice that gives way to a boat (BoatSim.FLOE_YIELD)
@@ -188,10 +191,12 @@ func _turn_whirl(index: int, delta: float, seen: bool) -> void:
 ## A post with a lamp on each bank: the door is read from far away, before its ice is.
 func _build_lamps(gate: int) -> void:
 	var data: Vector4 = _river.floe_gates[gate]
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.emission_enabled = true
-	material.emission_energy_multiplier = 1.5
-	material.roughness = 0.3
+	for lamp_index: int in 2:
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.emission_enabled = true
+		material.emission_energy_multiplier = 1.5
+		material.roughness = 0.3
+		_lamps.append(material)
 	var lamp: SphereMesh = SphereMesh.new()
 	lamp.radius = 0.36
 	lamp.height = 0.78
@@ -200,7 +205,7 @@ func _build_lamps(gate: int) -> void:
 	var tool: SurfaceTool = MeshKit.begin()
 	MeshKit.prism(tool, Vector3.ZERO, 0.16, 0.12, 1.5, 6, Color("5b4636"))
 	MeshKit.prism(tool, Vector3(0.0, 1.45, 0.0), 0.42, 0.36, 0.12, 6, Color("2f3a44"))
-	# A cage of iron over the light.
+	# A cage of iron over the lights.
 	for bar: int in 4:
 		var turn: float = TAU * float(bar) / 4.0
 		MeshKit.prism(
@@ -208,11 +213,11 @@ func _build_lamps(gate: int) -> void:
 			Vector3(cos(turn) * 0.37, 1.55, sin(turn) * 0.37),
 			0.035,
 			0.035,
-			0.75,
+			1.6,
 			5,
 			Color("2f3a44")
 		)
-	MeshKit.prism(tool, Vector3(0.0, 2.27, 0.0), 0.48, 0.08, 0.28, 10, Color("2f3a44"))
+	MeshKit.prism(tool, Vector3(0.0, 3.12, 0.0), 0.48, 0.08, 0.28, 10, Color("2f3a44"))
 	var post: Mesh = MeshKit.commit(tool)
 	for side: float in [-1.0, 1.0]:
 		var x: float = _river.center_at(data.x) + side * (_river.half_width_at(data.x) + 0.4)
@@ -221,25 +226,33 @@ func _build_lamps(gate: int) -> void:
 		pole.mesh = post
 		pole.position = at
 		add_child(pole)
-		var bulb: MeshInstance3D = MeshInstance3D.new()
-		bulb.mesh = lamp
-		bulb.material_override = material
-		bulb.position = at + Vector3(0.0, 1.9, 0.0)
-		add_child(bulb)
-	_lamps.append(material)
+		for place: int in 2:
+			var bulb: MeshInstance3D = MeshInstance3D.new()
+			bulb.mesh = lamp
+			bulb.material_override = _lamps[gate * 2 + place]
+			bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			bulb.position = at + Vector3(0.0, 2.72 - 0.82 * float(place), 0.0)
+			add_child(bulb)
 	_was_open.append(_river.floe_open(gate, _clock))
 
 
 func _light_lamps(boat_y: float) -> void:
 	var blink: bool = fmod(_clock, 12.0) < 6.0
-	for gate: int in _lamps.size():
+	for gate: int in _was_open.size():
 		var open: bool = _river.floe_open(gate, _clock)
 		var soon: bool = _river.floe_open(gate, _clock + LAMP_WARN_TICKS) != open
-		var color: Color = LAMP_OPEN if open else LAMP_SHUT
+		var color: Color = Palette.positive() if Palette.color_safe else LAMP_OPEN
+		if not open:
+			color = Palette.negative() if Palette.color_safe else LAMP_SHUT
 		if soon and (blink or Juice.reduced_motion or Juice.calm_flashes):
 			color = LAMP_SOON
-		_lamps[gate].albedo_color = color
-		_lamps[gate].emission = color
+		for place: int in 2:
+			var shown: Color = color if (place == 1) == open else LAMP_DARK
+			var lamp: StandardMaterial3D = _lamps[gate * 2 + place]
+			# Every write sends the whole material to the renderer again.
+			if lamp.albedo_color != shown:
+				lamp.albedo_color = shown
+				lamp.emission = shown if shown != LAMP_DARK else Color.BLACK
 		var ahead: float = _river.floe_gates[gate].x - boat_y
 		if open and not _was_open[gate] and ahead > 0.0 and ahead < BELL_REACH:
 			Audio.play_sfx(&"bell", 0.05)

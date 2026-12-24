@@ -95,6 +95,14 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 ## a PlayStation pad and the Deck, and "L3 Walk" sent players clicking the stick.
 const LEFT_STICK: String = "LS"
 const RIGHT_STICK: String = "RS"
+## A trigger or a stick has to be pushed so far to be meant.
+const BIND_PUSH: float = 0.6
+const WHEEL: Array[MouseButton] = [
+	MOUSE_BUTTON_WHEEL_UP,
+	MOUSE_BUTTON_WHEEL_DOWN,
+	MOUSE_BUTTON_WHEEL_LEFT,
+	MOUSE_BUTTON_WHEEL_RIGHT
+]
 
 ## The style of the pad used last, set by InputHints.
 static var pad_style: PadStyle = PadStyle.XBOX
@@ -123,6 +131,42 @@ static func device_for_event(event: InputEvent) -> int:
 	return -1
 
 
+## What a player pressed to bind it to something: a key, a mouse button, a pad button, a trigger or
+## a stick pushed far. Only what tells it apart is kept, so the saved file stays small. Null for
+## everything else (a moving mouse, a stick at rest, the wheel).
+static func binding_of(event: InputEvent) -> InputEvent:
+	if event is InputEventJoypadMotion:
+		var push: InputEventJoypadMotion = event
+		if absf(push.axis_value) < BIND_PUSH:
+			return null
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = push.axis
+		motion.axis_value = signf(push.axis_value)
+		return motion
+	if not event.is_pressed() or event.is_echo():
+		return null
+	if event is InputEventKey:
+		var source: InputEventKey = event
+		var key: InputEventKey = InputEventKey.new()
+		key.physical_keycode = source.physical_keycode
+		if key.physical_keycode == KEY_NONE:
+			key.keycode = source.keycode
+		return key
+	if event is InputEventMouseButton:
+		var click: InputEventMouseButton = event
+		if click.button_index in WHEEL:
+			return null
+		var mouse: InputEventMouseButton = InputEventMouseButton.new()
+		mouse.button_index = click.button_index
+		return mouse
+	if event is InputEventJoypadButton:
+		var pad_source: InputEventJoypadButton = event
+		var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+		pad.button_index = pad_source.button_index
+		return pad
+	return null
+
+
 ## True when two bindings are the same key or the same pad button. A key bound by its
 ## physical place and one bound by its label count as the same when the codes agree.
 static func same_input(a: InputEvent, b: InputEvent) -> bool:
@@ -140,6 +184,14 @@ static func same_input(a: InputEvent, b: InputEvent) -> bool:
 		var first: InputEventJoypadButton = a
 		var second: InputEventJoypadButton = b
 		return first.button_index == second.button_index
+	if a is InputEventMouseButton and b is InputEventMouseButton:
+		var click: InputEventMouseButton = a
+		var other_click: InputEventMouseButton = b
+		return click.button_index == other_click.button_index
+	if a is InputEventJoypadMotion and b is InputEventJoypadMotion:
+		var push: InputEventJoypadMotion = a
+		var other_push: InputEventJoypadMotion = b
+		return push.axis == other_push.axis and push.axis_value * other_push.axis_value > 0.0
 	return false
 
 
@@ -199,7 +251,7 @@ static func action_text(action: StringName, device: int) -> String:
 		var is_pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 		if device == Device.GAMEPAD and is_pad:
 			return event_text(event)
-		if device == Device.KEYBOARD and event is InputEventKey:
+		if device == Device.KEYBOARD and (event is InputEventKey or event is InputEventMouseButton):
 			return event_text(event)
 	return ""
 

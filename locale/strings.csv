@@ -78,6 +78,7 @@ ACTION_INTERACT,Sit or stand,Sadnúť / vstať
 ACTION_GRAB,Grab or drop,Chytiť / položiť
 ACTION_HONK,Honk or shout,Trúbiť / kričať
 HINT_ROW,"Row: tap, do not hold","Vesluj: stláčaj, nedrž"
+HINT_ROW_HOLD,"Row: hold, let go to rest","Vesluj: drž, pusti a oddychuješ"
 HINT_BACK_PADDLE,Row backwards,Vesluj dozadu
 HINT_STAND,Stand up,Vstať
 HINT_SIT,Sit at your oar,Sadni si k veslu
@@ -604,10 +605,11 @@ POP_SOGGY,SOGGY!,NAMOKLO!
 POP_FLAP,FLAP FLAP!,TREP TREP!
 POP_PARROT,SQUAWK! {call}!,KRÁ! {call}!
 POP_TIP,OVER SHE GOES!,PREVRÁTILO SA!
-HINT_FLOE,"Ice! Green: row on. Red: stop, go on the bell.","Ľad! Zelená: veslujte. Červená: stojte, na zvonček ďalej."
+HINT_FLOE,"Ice! Lower lamp: row on. Upper lamp: stop, go on the bell.","Ľad! Dolné svetlo: veslujte. Horné: stojte, na zvonček ďalej."
 HINT_FLOE_ALONE,"Ice! It gives way to a boat with one rower: just row on.","Ľad! Lodi s jedným veslárom ustúpi: len vesluj ďalej."
 HINT_WHIRL,"Whirlpool! One side back, one side pulls.","Vír! Jedna strana späť, druhá ťahá."
 SETTINGS_FLASHES,Flashes and freezes,Záblesky a zamrznutia
+SETTINGS_HOLD_TO_ROW,Hold the key to keep rowing,Veslovať držaním klávesu
 MENU_CREDITS,Credits,Autori
 CREDITS_TITLE,Credits,Autori
 CREDITS_MADE,"Design, code, models, sounds and music were made for this game, all of it in code. These parts come from others:","Návrh, kód, modely, zvuky a hudba vznikli pre túto hru, všetko v kóde. Tieto časti sú od iných:"
