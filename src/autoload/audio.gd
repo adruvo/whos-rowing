@@ -75,6 +75,7 @@ func _ready() -> void:
 	_makers.merge(SfxSynth.game_makers())
 	_makers.merge(WonderSynth.makers())
 	_makers.merge(PrankSynth.makers())
+	_makers.merge(TroubleSynth.makers())
 	_calm_bed = _make_player(&"SFX")
 	_wild_bed = _make_player(&"SFX")
 	get_tree().create_timer(MAKE_AT_LAST).timeout.connect(make_sounds)
