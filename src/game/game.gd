@@ -84,6 +84,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	add_child(tags)
 	tags.setup(world)
+	hud.key = tags.cue.cap
 	add_child(hud)
 	add_child(calls)
 	await get_tree().process_frame

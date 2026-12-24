@@ -47,13 +47,9 @@ static func deal(river: River) -> PackedVector4Array:
 	var last: float = river.finish_y() - LAST
 	while y < last:
 		var is_opener: bool = before == TroubleDefs.Kind.NONE
-		# Whoever opens the next leg does not close this one.
 		var not_them: PackedInt32Array = PackedInt32Array([before])
-		if y + step + PATIENCE >= last and after != TroubleDefs.Kind.NONE:
-			not_them.append(after)
-			if TroubleDefs.HAS_PLACE[after] == 1:
-				# Beavers come instead of whoever finds no place there.
-				not_them.append(TroubleDefs.Kind.BEAVERS)
+		if y + step + PATIENCE >= last:
+			not_them.append_array(_next_door(after))
 		if not is_opener:
 			kind = _draw(river.river_index, stage, not_them, rng)
 		# Whoever opens is known to the leg before this one, so there the search goes on longer.
@@ -71,12 +67,45 @@ static func deal(river: River) -> PackedVector4Array:
 		# No leg without anybody: a boarder comes wherever there is no waterfall.
 		var middle: float = lerpf(FIRST, last, 0.6)
 		found.append(Vector4(float(openers[leg]), 0.0, middle, 0.0))
+	_part(found, after, stage, rng)
 	_meet_the_kraken(river, stage, found)
 	_pair(river, found)
 	for place: Vector4 in found:
 		if TroubleDefs.HAS_PLACE[roundi(place.x)] == 1:
 			clear(river, place.z)
 	return found
+
+
+## Who may not close a leg, because they open the next one: beavers come instead of whoever finds
+## no place there.
+static func _next_door(after: int) -> PackedInt32Array:
+	var them: PackedInt32Array = PackedInt32Array()
+	if after != TroubleDefs.Kind.NONE:
+		them.append(after)
+		if TroubleDefs.HAS_PLACE[after] == 1:
+			them.append(TroubleDefs.Kind.BEAVERS)
+	return them
+
+
+## The last one of a leg is only known when all have their places: if it opens the next leg as
+## well, somebody else comes, or nobody.
+static func _part(found: PackedVector4Array, after: int, stage: int, rng: SimRng) -> void:
+	if found.size() < 2:
+		return
+	var last: Vector4 = found[-1]
+	var is_same: bool = false
+	for other: int in _next_door(after):
+		var mine: int = TroubleDefs.FAMILIES[roundi(last.x)]
+		is_same = is_same or mine == TroubleDefs.FAMILIES[other]
+	if not is_same:
+		return
+	var not_them: PackedInt32Array = _next_door(after)
+	not_them.append(roundi(found[-2].x))
+	var kind: int = _boarder(not_them, rng, stage)
+	if kind == TroubleDefs.Kind.NONE:
+		found.remove_at(found.size() - 1)
+	else:
+		found[-1] = Vector4(float(kind), last.y, last.z, 0.0)
 
 
 ## Who opens each leg of a voyage: whoever is new there, else somebody who did not open the leg

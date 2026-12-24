@@ -6,9 +6,10 @@ extends TroubleActor
 
 const FLOAT_STEP: float = 1.05
 const COLORS: PackedColorArray = [Color("e5383f"), Color("ff8a2b")]
-## Where Gill waits: so far from the gate on the closed side, and before the net.
+## Where Gill waits: so far from the gate on the closed side, and behind the net, so
+## that he looks at the boat and at us.
 const FROM_GATE: float = 2.6
-const BEFORE: float = 1.7
+const BEHIND: float = 1.2
 
 var _gill: Puppet
 var _ring: Node3D
@@ -82,7 +83,7 @@ func _many(shape: Mesh, count: int) -> MultiMeshInstance3D:
 
 func _home() -> Vector3:
 	var side: float = -signf(now.way) if now.way != 0.0 else 1.0
-	return on_water(Vector2(_gap + side * (TroubleNet.GAP + FROM_GATE), _y - BEFORE))
+	return on_water(Vector2(_gap + side * (TroubleNet.GAP + FROM_GATE), _y + BEHIND))
 
 
 func hear(beat: Trouble.Beat, _who: int, _by: int, _at: Vector2) -> void:
@@ -178,7 +179,7 @@ func _guard() -> void:
 ## They hang! He has to see this from near by.
 func _enjoy(delta: float) -> void:
 	var side: float = signf(_home().x - _hung_at.x)
-	var beside: Vector3 = _hung_at + Vector3(side * 2.1, 0.0, 0.6)
+	var beside: Vector3 = _hung_at + Vector3(side * 2.2, 0.0, -1.1)
 	var near: Vector3 = _home().lerp(beside, float(now.count) / 15.0)
 	near.y = on_water(Vector2(near.x, -near.z)).y
 	_sit_at(_ring.position.lerp(near, minf(delta * 2.0, 1.0)))

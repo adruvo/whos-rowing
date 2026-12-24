@@ -8,7 +8,7 @@ const LIFT: float = 3.5
 ## It stays a moment, so it does not flicker when two are equally near.
 const HOLD: float = 0.35
 
-var _cap: GlyphCap = GlyphCap.new()
+var cap: GlyphCap = GlyphCap.new()
 var _action: StringName = TroubleAdvice.NOTHING
 var _age: float = 0.0
 var _left: float = 0.0
@@ -17,14 +17,14 @@ var _left: float = 0.0
 func _init() -> void:
 	name = "TroubleCue"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cap.tall = TALL
-	_cap.visible = false
-	add_child(_cap)
+	cap.tall = TALL
+	cap.visible = false
+	add_child(cap)
 
 
 ## The action it shows, "" for none.
 func shown() -> StringName:
-	return _action if _cap.visible else TroubleAdvice.NOTHING
+	return _action if cap.visible else TroubleAdvice.NOTHING
 
 
 func update(snapshot: LegSnapshot, slot: int, world: WorldView, delta: float) -> void:
@@ -35,15 +35,15 @@ func update(snapshot: LegSnapshot, slot: int, world: WorldView, delta: float) ->
 		if advice != _action:
 			_action = advice
 			_age = 0.0
-			_cap.text = InputHints.glyph(advice)
+			cap.text = InputHints.glyph(advice)
 		_left = HOLD
-	_cap.visible = _left > 0.0 and world.is_visible_point(snapshot.player_world(slot))
-	if not _cap.visible:
+	cap.visible = _left > 0.0 and world.is_visible_point(snapshot.player_world(slot))
+	if not cap.visible:
 		_action = TroubleAdvice.NOTHING
 		return
 	var at: Vector2 = world.project(snapshot.player_world(slot), LIFT)
 	var pop: float = 1.0 + 0.45 * exp(-_age * 9.0)
 	var press: float = 0.0 if Juice.reduced_motion else maxf(sin(_age * 7.0), 0.0) * 7.0
-	_cap.pivot_offset = _cap.size * 0.5
-	_cap.scale = Vector2.ONE * pop
-	_cap.position = at + Vector2(-_cap.size.x * 0.5, -_cap.size.y - 30.0 + press)
+	cap.pivot_offset = cap.size * 0.5
+	cap.scale = Vector2.ONE * pop
+	cap.position = at + Vector2(-cap.size.x * 0.5, -cap.size.y - 30.0 + press)

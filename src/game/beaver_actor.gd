@@ -64,6 +64,9 @@ func _build() -> void:
 		var gold: Node3D = one.wear(one.head, "beaver gold", _helmet.bind(Color("ffe27a"), 0.9))
 		var plain: Node3D = one.wear(one.head, "beaver helmet", _helmet.bind(HELMET, 0.55))
 		var bib: Node3D = one.wear(one.body, "beaver bib", _bib)
+		# Pushed back: the river is seen from above, and their eyes are half the joke.
+		gold.rotation.x = 0.42
+		plain.rotation.x = 0.42
 		_hats.append([muffs, gold, plain, bib])
 
 
@@ -154,8 +157,9 @@ func _work(index: int, one: Puppet, delta: float) -> void:
 	var to: Vector2 = now.place - at
 	if to.length() < 0.15:
 		to = Vector2(0.0, -1.0)
-	one.rotation.y = lerp_angle(one.rotation.y, facing(atan2(to.x, to.y)), 0.25)
 	var ears: int = roundi(now.way)
+	if ears != TroubleBeavers.Ears.SHUT:
+		one.rotation.y = lerp_angle(one.rotation.y, facing(atan2(to.x, to.y)), 0.25)
 	one.is_stiff = ears == TroubleBeavers.Ears.SHUT
 	if ears == TroubleBeavers.Ears.SHUT:
 		_freeze(one)
@@ -176,6 +180,8 @@ func _perch(index: int) -> Vector3:
 func _freeze(one: Puppet) -> void:
 	one.mood = FaceModel.Mood.PANIC
 	one.lean = Vector2(-0.18, 0.0)
+	# Caught: they turn around to whoever honked, and to the stern.
+	one.rotation.y = lerp_angle(one.rotation.y, stage.boat_root.rotation.y + PI, 0.35)
 	for index: int in 2:
 		var side: float = -1.0 if index == 0 else 1.0
 		one.hands[index] = Vector3(side * 0.34, 0.92, -0.04)
