@@ -28,6 +28,14 @@ func spot() -> Vector3:
 	return _tub.global_position + Vector3.UP * 1.2
 
 
+func bodies() -> PackedVector3Array:
+	var all: PackedVector3Array = PackedVector3Array()
+	for one: Node3D in [_finn, _cod]:
+		all.append(one.to_global(Vector3(0.0, 0.9, 0.0)))
+		all.append(one.to_global(Vector3(0.0, 0.3, 0.0)))
+	return all
+
+
 func _build() -> void:
 	_tub = Node3D.new()
 	add_child(_tub)

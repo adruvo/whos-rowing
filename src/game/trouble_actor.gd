@@ -59,6 +59,11 @@ func spot() -> Vector3:
 	return place()
 
 
+## The middles of what a camera has to look around: heads and bellies half a meter wide.
+func bodies() -> PackedVector3Array:
+	return PackedVector3Array([spot()])
+
+
 func _build() -> void:
 	pass
 

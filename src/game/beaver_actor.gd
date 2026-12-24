@@ -36,6 +36,15 @@ func spot() -> Vector3:
 	return place(1.0)
 
 
+func bodies() -> PackedVector3Array:
+	var all: PackedVector3Array = PackedVector3Array()
+	for one: Puppet in _crew:
+		if one != null:
+			all.append(one.to_global(Vector3(0.0, 0.8, 0.0)))
+			all.append(one.to_global(Vector3(0.0, 0.3, 0.0)))
+	return all
+
+
 func _build() -> void:
 	for index: int in 3:
 		if now.count & (1 << index) == 0:

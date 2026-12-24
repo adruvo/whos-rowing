@@ -77,6 +77,14 @@ func find(kind: int) -> TroubleActor:
 	return null
 
 
+## What stands in the way of a camera.
+func bodies() -> PackedVector3Array:
+	var all: PackedVector3Array = PackedVector3Array()
+	for actor: TroubleActor in actors:
+		all.append_array(actor.bodies())
+	return all
+
+
 ## The goose sits where this duck did: it stands on the other side of the deck and says so. False
 ## when the bench is its own, and then it goes back to it.
 static func shoo(duck: CharacterModel, snapshot: LegSnapshot, seat: int, delta: float) -> bool:

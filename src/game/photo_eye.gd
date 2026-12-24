@@ -12,6 +12,7 @@ const EDGE: float = 0.84
 ## Distances to try: of a face or two, and of the whole boat (m).
 const NEAR: PackedFloat32Array = [2.3, 2.9, 3.6, 4.4]
 const FAR: PackedFloat32Array = [4.6, 5.8]
+const WITH_GUEST: PackedFloat32Array = [2.6, 3.4, 4.4, 5.4]
 const WAYS: int = 14
 const LIFTS: PackedFloat32Array = [0.1, 0.35, 0.7]
 ## How much a face has to look at the camera: whoever it happened to, and whoever did it.
@@ -34,6 +35,7 @@ const BRIDGE: float = 2.2
 const UNDER_BRIM: float = 0.5
 ## So much of the way from a face to a guest far away belongs to the picture (m).
 const ROOM: float = 1.5
+const GUEST_ALONG: float = 1.3
 
 
 class Place:
@@ -53,6 +55,8 @@ var _thing: Vector3 = Vector3.INF
 var _thing_crate: int = -1
 ## Whoever makes the trouble the picture is about, INF for nobody. May be far behind the faces.
 var _guest: Vector3 = Vector3.INF
+## All who make trouble right now, to look around them.
+var _bodies: PackedVector3Array = PackedVector3Array()
 
 
 func begin(river: River) -> void:
@@ -75,6 +79,7 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 	if incident.by != incident.who:
 		joker = _of(all, incident.by, crew)
 	_guest = Vector3.INF
+	_bodies = world.guests.troubles.bodies()
 	var guest: TroubleDefs.Kind = Incident.guest_of(incident.kind)
 	if guest != TroubleDefs.Kind.NONE:
 		var actor: TroubleActor = world.guests.troubles.find(guest)
@@ -157,7 +162,7 @@ func _portrait(kind: Incident.Kind, victim: CharacterModel, joker: CharacterMode
 	for point: Vector3 in points:
 		middle += point / float(points.size())
 	var best: Place = Place.new()
-	for away: float in NEAR:
+	for away: float in NEAR if not _guest.is_finite() else WITH_GUEST:
 		for way: Vector3 in _ways():
 			var from: Vector3 = middle + way * away
 			var seen: float = look_of(victim).dot((from - face).normalized())
@@ -173,6 +178,9 @@ func _portrait(kind: Incident.Kind, victim: CharacterModel, joker: CharacterMode
 				worth -= 0.6 * along
 				if kind == Incident.Kind.EAR and along > ALONG:
 					continue
+			if _guest.is_finite():
+				# A guest from behind is a back: from the side, as with a friend.
+				worth -= GUEST_ALONG * maxf(way.dot((_guest - face).normalized()), 0.0)
 			if worth <= best.worth or not _shows(from, middle, points, victim, joker):
 				continue
 			var clutter: float = _clutter(_view(from, middle), away, victim, joker)
@@ -197,7 +205,7 @@ func _group_picture() -> Place:
 			if not _stands_free(from):
 				continue
 			var view: Transform3D = _view(from, middle)
-			if _guest.is_finite() and not _is_inside(view * _guest):
+			if _guest.is_finite() and not _sees_guest(view, from):
 				continue
 			var faces: int = 0
 			var worth: float = -0.05 * away - 0.2 * way.y
@@ -228,7 +236,7 @@ func _shows(
 	for point: Vector3 in points:
 		if not _is_inside(view * point):
 			return false
-	if _guest.is_finite() and not _is_inside(view * _guest):
+	if _guest.is_finite() and not _sees_guest(view, from):
 		return false
 	if not _is_whole(view, victim) or (joker != null and not _is_whole(view, joker)):
 		return false
@@ -241,6 +249,20 @@ func _shows(
 	if joker != null and _is_hidden(points[1], from, joker):
 		return false
 	return not _is_full(view, victim, joker)
+
+
+## The one who makes the trouble is in the picture and not behind somebody.
+func _sees_guest(view: Transform3D, from: Vector3) -> bool:
+	if not _is_inside(view * _guest):
+		return false
+	for index: int in _crates.size():
+		if _is_between(_crates[index], CRATE * 0.8, _guest, from):
+			return false
+	for model: CharacterModel in _people:
+		for low: float in [0.0, 0.55, 1.2]:
+			if _is_between(model.crown() - Vector3(0.0, low, 0.0), HEAD, _guest, from):
+				return false
+	return true
 
 
 ## Directions to look from, all around and from three heights.
@@ -316,6 +338,9 @@ func _is_hidden(face: Vector3, from: Vector3, owner: CharacterModel) -> bool:
 	for rider: Vector3 in _riders:
 		if _is_between(rider, RIDER, face, from):
 			return true
+	for body: Vector3 in _bodies:
+		if _is_between(body, HEAD, face, from):
+			return true
 	for model: CharacterModel in _people:
 		if model == owner:
 			continue
@@ -338,6 +363,9 @@ static func _is_between(thing: Vector3, radius: float, face: Vector3, from: Vect
 func _is_full(view: Transform3D, victim: CharacterModel, joker: CharacterModel) -> bool:
 	for index: int in _crates.size():
 		if _fills(view * _crates[index], CRATE, FILLS if index != _thing_crate else TOO_CLOSE):
+			return true
+	for body: Vector3 in _bodies:
+		if _fills(view * body, HEAD, TOO_CLOSE):
 			return true
 	for model: CharacterModel in _people:
 		var is_shown: bool = model == victim or model == joker
