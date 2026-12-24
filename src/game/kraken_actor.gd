@@ -11,6 +11,10 @@ const CURLS: int = 5
 const TEA_PIECES: int = 7
 const LOW: float = -2.4
 const CHEW: float = 1.95
+const SIZE: float = 1.25
+## Off the bow (boat axes, on the side of the oar): there the crew has her before them, and whoever
+## looks over their shoulders sees her eye.
+const BEFORE: Vector2 = Vector2(4.1, 5.4)
 
 var _root: Node3D
 var _eye: Node3D
@@ -40,6 +44,7 @@ func spot() -> Vector3:
 func _build() -> void:
 	_root = Node3D.new()
 	add_child(_root)
+	_root.scale = Vector3.ONE * SIZE
 	_root.add_child(MeshKit.kept(["auntie head"], KrakenKit.head))
 	_eye = Node3D.new()
 	_eye.position = Vector3(0.0, 0.62, -0.78)
@@ -92,7 +97,7 @@ func hear(beat: Trouble.Beat, _who: int, by: int, _at: Vector2) -> void:
 func _play(delta: float) -> void:
 	_laugh = maxf(_laugh - delta, 0.0)
 	var side: float = 1.0 if now.place.x >= 0.0 else -1.0
-	var at: Vector2 = Vector2(now.place.x + side * 2.5, now.place.y - 0.2)
+	var at: Vector2 = BEFORE * Vector2(side, 1.0)
 	var high: float = 0.0
 	match now.phase:
 		TroubleRecord.Phase.COMING:
@@ -104,11 +109,15 @@ func _play(delta: float) -> void:
 			high = _go_down()
 	_up = lerpf(_up, high, minf(delta * 3.4, 1.0))
 	var base: Vector3 = stage.boat_root.to_global(Vector3(at.x, 0.0, -at.y))
+	var half: float = stage.river.half_width_at(-base.z) - 1.9
+	var middle: float = stage.river.center_at(-base.z)
+	base.x = clampf(base.x, middle - half, middle + half)
 	base.y = on_water(Vector2(base.x, -base.z)).y
 	var bob: float = 0.0 if Juice.reduced_motion else 0.08 * sin(_time * 1.6)
 	_root.position = base + Vector3.UP * (lerpf(LOW, 0.12, _up) + bob)
 	var shake: float = 0.07 * sin(_time * 34.0) * minf(_laugh * 2.0, 1.0)
-	_root.rotation = Vector3(0.0, stage.boat_root.rotation.y + side * (PI * 0.5 - 0.35), shake)
+	var to: Vector3 = stage.middle() - _root.position
+	_root.rotation = Vector3(0.12, atan2(-to.x, -to.z), shake)
 	_look(delta)
 	_grip(side)
 	_drink_tea(side)
@@ -208,12 +217,12 @@ func _grip(side: float) -> void:
 		var shaft: Vector3 = (blade - handle).normalized()
 		var out: Vector3 = shaft.cross(Vector3.UP).normalized()
 		var up: Vector3 = out.cross(shaft)
-		var squeeze: float = 0.2 + 0.03 * sin(_time * 9.0)
+		var squeeze: float = 0.26 + 0.03 * sin(_time * 9.0)
 		for curl: int in CURLS:
 			var turn: float = 1.5 * float(curl + 1)
 			var ring: Vector3 = (up * cos(turn) + out * sin(turn)) * squeeze
 			points.append(hold + ring + shaft * (0.13 * float(curl) - 0.2))
-	_lay(_arm, points, 0.5, 0.17)
+	_lay(_arm, points, 0.62, 0.25)
 
 
 ## Puts the pieces of an arm between points, thick at the first one.

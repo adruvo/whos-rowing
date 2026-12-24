@@ -66,6 +66,8 @@ func _answer(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 				return _doer(leg, at) == slot and _reach(me, at, 1.1, true)
 		TroubleDefs.Kind.NET:
 			return _net(leg, me, now)
+		TroubleDefs.Kind.KRAKEN:
+			return _pull_together(leg, me, now)
 	return false
 
 
@@ -165,6 +167,16 @@ func _net(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 	var beat: int = leg.tick % AutoPilot.BEAT
 	if now.progress > TroubleNet.LOOSE * 0.6 and beat < OarSim.PULL_TICKS:
 		_input.back = 1.0
+	return true
+
+
+## The one she holds and the one across from it pull on the same beat, the others row on.
+func _pull_together(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	var across: int = now.who ^ 1
+	if me.state != CrewMember.State.SEATED or not me.seat in [now.who, across]:
+		return false
+	if leg.tick % AutoPilot.BEAT < OarSim.PULL_TICKS:
+		_input.row = 1.0
 	return true
 
 

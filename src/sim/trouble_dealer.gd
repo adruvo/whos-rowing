@@ -8,7 +8,7 @@ extends RefCounted
 const FIRST: float = 40.0
 ## Meters from the beginning of one to the next, per river: what a crew rows in about 45 seconds.
 ## The first river is gentle, and its first leg has more room still.
-const STEP: PackedFloat32Array = [112.0, 104.0, 98.0, 96.0, 94.0, 94.0]
+const STEP: PackedFloat32Array = [112.0, 102.0, 92.0, 92.0, 90.0, 90.0]
 const STEP_FIRST_LEG: float = 150.0
 const LAST: float = 62.0
 const SEARCH: float = 3.0
