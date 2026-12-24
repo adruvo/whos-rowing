@@ -195,7 +195,7 @@ func test_gentle_ducks_keep_their_heads() -> void:
 	SimFixtures.cast_off(leg, SimFixtures.inputs(1))
 	for tick: int in 10:
 		leg.step(SimFixtures.inputs(1))
-	assert_float(leg._bots[1].focus).is_greater_equal(LegSim.GUIDE_FOCUS)
+	assert_float(leg.bots[1].focus).is_greater_equal(LegSim.GUIDE_FOCUS)
 
 
 # Daily river

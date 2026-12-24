@@ -57,6 +57,7 @@ func update(state: Dictionary) -> void:
 	var copy: int = [saved, names].hash()
 	if not saved.is_empty() and copy != _written:
 		_written = copy
+		SaveProfile.set_moods(Save.data, VoyageState.dictionary(saved, "moods"))
 		_keep(saved, names)
 		Save.save_game()
 

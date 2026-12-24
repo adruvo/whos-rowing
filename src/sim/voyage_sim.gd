@@ -64,6 +64,9 @@ var last_buyer: int = 0
 var last_bought: String = ""
 ## Errands, the river court and the bucket.
 var fault: WhoseFault = WhoseFault.new()
+## How each kind of trouble parted from this crew (TroubleRecord.Mood by TroubleDefs id): they come
+## back and remember.
+var moods: Dictionary = {}
 ## Seconds until the crew moves on without those who are not ready, -1 while nobody hurries them.
 var hurry: float = -1.0
 
@@ -135,6 +138,13 @@ func is_daily() -> bool:
 	return day >= 0
 
 
+## A new voyage of people who have met before.
+func remember(saved: Dictionary) -> void:
+	moods = TroubleDefs.moods_to(TroubleDefs.moods_from(saved))
+	if leg != null:
+		leg.troubles.memory = TroubleDefs.moods_from(moods)
+
+
 func start_leg() -> void:
 	var river: River = RiverGen.generate(river_index, leg_index, seed_value)
 	var rng: SimRng = SimRng.new(RiverGen.leg_seed(river_index, leg_index, seed_value) + 1)
@@ -152,6 +162,7 @@ func start_leg() -> void:
 		types[index] = ContractDefs.extra_type(contract)
 	leg = LegSim.new(river, spec, player_count, types, rng, hull)
 	leg.contract = contract
+	leg.troubles.memory = TroubleDefs.moods_from(moods)
 	leg.difficulty = difficulty
 	leg.dock_ticks_left = DifficultyDefs.dock_seconds(difficulty) * LegSim.TICKS_PER_SECOND
 	offers = PackedStringArray()
@@ -388,6 +399,7 @@ func to_dict() -> Dictionary:
 		"twist": twist,
 		"tally": tally.duplicate(),
 		"fault": fault.to_dict(),
+		"moods": moods.duplicate(),
 	}
 
 
@@ -431,6 +443,10 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 		var saved_fault: Dictionary = raw_fault
 		voyage.fault.from_dict(saved_fault)
 	voyage.leg_index = clampi(Loose.number(data, "leg"), 0, voyage.leg_total - 1)
+	var raw_moods: Variant = data.get("moods", {})
+	if raw_moods is Dictionary:
+		var saved_moods: Dictionary = raw_moods
+		voyage.moods = TroubleDefs.moods_to(TroubleDefs.moods_from(saved_moods))
 	var is_first: bool = Loose.number(data, "leg") < 0
 	if voyage.is_last_leg() and not is_first:
 		return null
@@ -517,6 +533,7 @@ func _finish_leg() -> void:
 	leg_crew = leg.crew_log
 	voyage_crew.merge(leg.crew_log)
 	hull = leg.boat.hull
+	moods = TroubleDefs.moods_to(leg.troubles.memory)
 	contracts_done += 1 if last_result.contract_pay > 0 else 0
 	add_tally(leg.tally())
 	if last_result.contract_pay > 0:

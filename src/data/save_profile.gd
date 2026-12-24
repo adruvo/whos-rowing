@@ -233,6 +233,17 @@ static func set_pennant(data: Dictionary, id: String) -> void:
 	data["profile"] = profile
 
 
+## How the troublemakers of the river parted from this player (VoyageSim.moods).
+static func moods(data: Dictionary) -> Dictionary:
+	return _child(_profile(data), "moods")
+
+
+static func set_moods(data: Dictionary, saved: Dictionary) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["moods"] = saved
+	data["profile"] = profile
+
+
 ## The voyage in progress (VoyageSim.to_dict), empty when there is none.
 static func voyage(data: Dictionary) -> Dictionary:
 	return _child(data, "voyage")

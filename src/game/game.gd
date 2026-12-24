@@ -389,6 +389,7 @@ func _start_voyage() -> void:
 	_keeper.begin(voyage == null)
 	if voyage == null:
 		voyage = GameSession.new_voyage(limit, Platform.entitlements.is_full_game())
+		voyage.remember(SaveProfile.moods(Save.data))
 	CrewInputs.fit(_inputs, voyage.player_count)
 	if voyage.phase == VoyageSim.Phase.LEG:
 		_begin_leg()
