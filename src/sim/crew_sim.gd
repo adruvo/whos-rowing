@@ -20,6 +20,8 @@ const CLIMB_TICKS: int = 18
 const RESCUE_DISTANCE: float = 38.0
 const RESCUE_TICKS: int = 45
 const STUN_TICKS: int = 16
+## Value of a BAIL event with nothing in the bucket.
+const DRY_BUCKET: float = -1.0
 const STUN_KNOCK: float = 1.1
 const PLACE_DISTANCE: float = 0.75
 ## A crate is thrown aboard from so far off the rail (m) by somebody who looks at the boat.
@@ -304,9 +306,10 @@ func _step_standing(
 
 
 func _bail(member: CrewMember, input: PlayerInput, boat: BoatSim, bilge: Bilge) -> void:
-	if CrewMotion.bail(member, input.row, bilge.level > 0.0):
-		bilge.scoop()
-		_emit(SimEvent.Type.BAIL, member.slot, bilge.level, boat.to_world(member.position))
+	if CrewMotion.bail(member, input.row):
+		# Nobody stops anybody from emptying a dry boat (ErrandDefs.Errand.BUCKET).
+		var level: float = bilge.level if bilge.scoop() else DRY_BUCKET
+		_emit(SimEvent.Type.BAIL, member.slot, level, boat.to_world(member.position))
 
 
 func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:

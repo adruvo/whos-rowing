@@ -35,10 +35,9 @@ func test_the_table_is_whole() -> void:
 
 func test_events_finish_the_right_errand_of_the_right_player() -> void:
 	var cases: Array[Array] = [
-		[ErrandDefs.Errand.LIFEGUARD, SimEvent.Type.PULL, 2, 1.0],
+		[ErrandDefs.Errand.CASTAWAY, SimEvent.Type.PULL, 1, 2.0],
 		[ErrandDefs.Errand.EAR, SimEvent.Type.PRANK, 0, Pranks.pack(Pranks.Trick.EAR, 1)],
 		[ErrandDefs.Errand.HEAD, SimEvent.Type.PRANK, 0, Pranks.pack(Pranks.Trick.HEAD, 1)],
-		[ErrandDefs.Errand.DELIVERY, SimEvent.Type.PRANK, 0, Pranks.pack(Pranks.Trick.TOSS, 1)],
 		[ErrandDefs.Errand.OVERBOARD, SimEvent.Type.PLACE, 1, Incident.OVER_THE_RAIL],
 	]
 	for case: Array in cases:
@@ -54,6 +53,34 @@ func test_events_finish_the_right_errand_of_the_right_player() -> void:
 		errands.watch(leg)
 		assert_bool(errands.is_done(1)).is_true()
 		assert_bool(errands.is_done(2)).is_false()
+
+
+func test_praise_counts_right_after_a_knock() -> void:
+	var leg: LegSim = _leg()
+	var errands: ErrandSim = _errands(leg, 0, ErrandDefs.Errand.NICE)
+	errands.heard(0, CallDefs.Call.NICE, leg)
+	assert_bool(errands.is_done(0)).is_false()
+	_event(leg, SimEvent.Type.BUMP, -1)
+	errands.watch(leg)
+	errands.heard(0, CallDefs.Call.OOPS, leg)
+	assert_bool(errands.is_done(0)).is_false()
+	leg.tick += ErrandSim.APPLAUSE + 1
+	errands.heard(0, CallDefs.Call.NICE, leg)
+	assert_bool(errands.is_done(0)).is_false()
+	leg.tick -= 60
+	errands.heard(0, CallDefs.Call.NICE, leg)
+	assert_bool(errands.is_done(0)).is_true()
+
+
+func test_a_castaway_is_done_after_a_while_or_when_pulled_out() -> void:
+	var leg: LegSim = _leg()
+	var errands: ErrandSim = _errands(leg, 0, ErrandDefs.Errand.CASTAWAY)
+	leg.crew.members[0].state = CrewMember.State.SWIMMING
+	for tick: int in ErrandSim.SECOND * 8 - 1:
+		errands.watch(leg)
+	assert_bool(errands.is_done(0)).is_false()
+	errands.watch(leg)
+	assert_bool(errands.is_done(0)).is_true()
 
 
 func test_a_bath_counts_only_without_help() -> void:
@@ -175,9 +202,7 @@ func test_a_whole_leg_finds_the_last_seat_and_the_finish_on_foot() -> void:
 func test_only_what_can_be_done_is_asked_for() -> void:
 	var leg: LegSim = _leg(2)
 	assert_bool(ErrandSim.fits(ErrandDefs.Errand.UNDER_BRIDGE, leg, 2)).is_false()
-	assert_bool(ErrandSim.fits(ErrandDefs.Errand.LIFEGUARD, leg, 2)).is_false()
 	leg.river.bridges = [100.0]
-	assert_bool(ErrandSim.fits(ErrandDefs.Errand.LIFEGUARD, leg, 2)).is_true()
 	assert_bool(ErrandSim.fits(ErrandDefs.Errand.UNDER_BRIDGE, leg, 2)).is_true()
 	assert_bool(ErrandSim.fits(ErrandDefs.Errand.PET_SWIM, leg, 2)).is_true()
 	assert_bool(ErrandSim.fits(ErrandDefs.Errand.PET_SWIM, _leg(2, [0, 1, 3]), 2)).is_false()

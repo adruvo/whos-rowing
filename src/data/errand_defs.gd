@@ -8,10 +8,10 @@ enum Errand {
 	HAT,
 	EAR,
 	HEAD,
-	DELIVERY,
+	NICE,
 	STARE,
 	CHORUS,
-	LIFEGUARD,
+	CASTAWAY,
 	WRONG_WAY,
 	STANDSTILL,
 	OVERBOARD,
@@ -35,10 +35,10 @@ const IDS: PackedStringArray = [
 	"hat",
 	"ear",
 	"head",
-	"delivery",
+	"nice",
 	"stare",
 	"chorus",
-	"lifeguard",
+	"castaway",
 	"wrong_way",
 	"standstill",
 	"overboard",
@@ -58,7 +58,7 @@ const KINDS: PackedByteArray = [
 	Kind.FRIEND,
 	Kind.VOICE,
 	Kind.CARGO,
-	Kind.FRIEND,
+	Kind.VOICE,
 	Kind.FRIEND,
 	Kind.VOICE,
 	Kind.WATER,
@@ -79,9 +79,9 @@ const KINDS: PackedByteArray = [
 ## The smallest crew (people) it works in.
 const CREW: PackedByteArray = [2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1]
 ## How much of it there is to do: times, or seconds.
-const GOALS: PackedByteArray = [1, 1, 1, 1, 1, 6, 3, 1, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5]
+const GOALS: PackedByteArray = [1, 1, 1, 1, 1, 6, 3, 8, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5]
 ## For the first errands of a voyage: nobody gets wet and nothing is lost.
-const EASY: PackedByteArray = [1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1]
+const EASY: PackedByteArray = [1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1]
 ## Crates that must stand on the dock before one of them may go overboard.
 const SPARE_CRATES: int = 3
 ## Those that cost the crew a crate come half as often.
@@ -107,7 +107,17 @@ static func text_key(errand: int) -> String:
 
 ## True for goals in seconds.
 static func is_timed(errand: int) -> bool:
-	return errand in [Errand.STARE, Errand.CUDDLE, Errand.FIGUREHEAD, Errand.NAP, Errand.STANDSTILL]
+	return (
+		errand
+		in [
+			Errand.STARE,
+			Errand.CASTAWAY,
+			Errand.CUDDLE,
+			Errand.FIGUREHEAD,
+			Errand.NAP,
+			Errand.STANDSTILL
+		]
+	)
 
 
 static func is_animal(crate_type: int) -> bool:

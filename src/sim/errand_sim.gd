@@ -6,6 +6,8 @@ extends RefCounted
 
 const NONE: int = -1
 const SECOND: int = LegSim.TICKS_PER_SECOND
+## Praise counts so long after a knock (ticks).
+const APPLAUSE: int = 150
 ## A friend honks back within this time (ticks).
 const ANSWER: int = 60
 ## The river bends this much (steer_hint) for a wrong call to be wrong.
@@ -25,6 +27,7 @@ var _seated: PackedInt32Array = PackedInt32Array()
 ## Fell in and nobody has helped since.
 var _alone_in: PackedByteArray = PackedByteArray()
 var _bridge: int = 0
+var _knocked_at: int = -1000
 var _honked_at: PackedInt32Array = PackedInt32Array()
 var _stop_at: PackedInt32Array = PackedInt32Array()
 
@@ -84,9 +87,6 @@ static func fits(errand: int, leg: LegSim, people: int) -> bool:
 	match errand:
 		ErrandDefs.Errand.UNDER_BRIDGE:
 			return not leg.river.bridges.is_empty()
-		ErrandDefs.Errand.LIFEGUARD:
-			# Somebody has to fall in first: a bridge or an edge sees to that.
-			return not leg.river.bridges.is_empty() or not leg.river.falls.is_empty()
 		ErrandDefs.Errand.PET_SWIM:
 			for crate: CrateState in leg.cargo.crates:
 				if ErrandDefs.is_animal(crate.type):
@@ -108,6 +108,9 @@ func heard(slot: int, call: int, leg: LegSim) -> void:
 		var left: bool = call == CallDefs.Call.LEFT and bend > BEND
 		var right: bool = call == CallDefs.Call.RIGHT and bend < -BEND
 		if left or right:
+			_add(slot)
+	elif errands[slot] == ErrandDefs.Errand.NICE and call == CallDefs.Call.NICE:
+		if leg.tick - _knocked_at <= APPLAUSE:
 			_add(slot)
 	elif errands[slot] == ErrandDefs.Errand.STANDSTILL and call == CallDefs.Call.STOP:
 		_stop_at[slot] = leg.tick
@@ -146,6 +149,8 @@ func _look_at(member: CrewMember, leg: LegSim, under: bool) -> void:
 				_add(slot)
 		ErrandDefs.Errand.NAP:
 			_time(slot, sits)
+		ErrandDefs.Errand.CASTAWAY:
+			_time(slot, member.state == CrewMember.State.SWIMMING)
 		ErrandDefs.Errand.FIGUREHEAD:
 			_time(slot, stands and CrewMotion.is_at_bow(member.position))
 		ErrandDefs.Errand.CUDDLE:
@@ -174,6 +179,8 @@ func _read(event: SimEvent, leg: LegSim) -> void:
 			_cast_off(leg)
 		SimEvent.Type.STROKE:
 			_stroke(who, event.value, leg)
+		SimEvent.Type.BUMP:
+			_knocked_at = leg.tick
 		SimEvent.Type.HONK:
 			_honk(who, leg.tick)
 		SimEvent.Type.BAIL:
@@ -185,7 +192,9 @@ func _read(event: SimEvent, leg: LegSim) -> void:
 			_alone_in[who] = 0
 		SimEvent.Type.PULL:
 			_alone_in[who] = 0
-			_count(roundi(event.value), ErrandDefs.Errand.LIFEGUARD)
+			# Helpless enough for somebody to get up for it: that is all it takes.
+			if has(who) and errands[who] == ErrandDefs.Errand.CASTAWAY:
+				done[who] = 1
 		SimEvent.Type.CLIMB:
 			if _alone_in[who] == 1:
 				_count(who, ErrandDefs.Errand.BATH)
@@ -257,8 +266,6 @@ func _prank(event: SimEvent) -> void:
 			_count(by, ErrandDefs.Errand.EAR)
 		Pranks.Trick.HEAD:
 			_count(by, ErrandDefs.Errand.HEAD)
-		Pranks.Trick.TOSS:
-			_count(by, ErrandDefs.Errand.DELIVERY)
 
 
 ## One more when the slot has this errand.

@@ -34,10 +34,10 @@ ones only.
 | hat | you cross the finish with somebody else's hat on | 2, a hat |
 | ear | you honk in somebody's ear | 2 |
 | crate on a head | you put a crate on somebody's head | 2 |
-| home delivery | you throw somebody onto their own bench | 2 |
+| nice one | the boat hits something and you call "Nice one!" within five seconds | 2 |
 | stare | you stand in front of a rower and look at them for six seconds | 2 |
 | chorus | three times somebody honks back within two seconds | 2 |
-| lifeguard | you pull somebody out of the water | 2, a bridge or a fall |
+| castaway | you fall off the stern (over the side the boat is back in reach at once) and stay in for eight seconds, or a friend pulls you out sooner | 2 |
 | wrong way | you call left where the river goes right, or right where it goes left | 2 |
 | traffic jam | you call stop and the boat stands still | easy |
 | overboard | a crate goes over the rail out of your hands | 3 crates |
@@ -50,11 +50,13 @@ ones only.
 | standing finish | you cross the finish on your feet | - |
 | nap | you sit at the oar and do not row for eight seconds | 3 |
 | backwards | four strokes backwards without one forwards | 3 |
-| bucket | you empty five buckets | - |
+| bucket | you empty five buckets, with water in them or without | - |
 
 They are of five kinds on purpose: with a friend, with the cargo, with the water, with the voice,
-with the oar. Two look helpful (lifeguard, bucket): a crew that learns to watch for mischief should
-also distrust the one who suddenly bails.
+with the oar. Two look innocent (castaway, bucket): a crew that learns to watch for mischief should
+also distrust the one who bails a dry boat, and the one who cannot swim today. An errand never waits for
+luck: "pull somebody out" and "throw somebody who stands" needed a friend to make a mistake first, and
+were done in none and in a third of the legs.
 
 **Told secretly.** The letter lies folded in the corner. It opens only while its owner holds a key
 (Tab, View on a pad, a finger on the letter) and folds again when the key is let go. It never opens by
