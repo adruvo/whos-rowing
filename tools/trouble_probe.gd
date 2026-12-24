@@ -146,6 +146,7 @@ func _row(river: int, answer: TroublePilot.Answer) -> void:
 			]
 		)
 	)
+	print("    slowest tick %.1f ms" % _of(sums, "slowest"))
 	var names: Array = ends.keys()
 	names.sort()
 	for id: String in names:
@@ -186,7 +187,9 @@ func _voyage(
 		var aboard: int = leg.cargo.aboard_count()
 		var hull: float = leg.boat.hull
 		var there: Trouble = leg.troubles.active[0] if not leg.troubles.active.is_empty() else null
+		var began: int = Time.get_ticks_usec()
 		voyage.step(inputs)
+		sums["slowest"] = maxf(_of(sums, "slowest"), float(Time.get_ticks_usec() - began) / 1000.0)
 		# Every crate that goes, and who was there meanwhile.
 		if leg.phase == LegSim.Phase.RIVER and leg.cargo.aboard_count() < aboard:
 			var cost: String = (
