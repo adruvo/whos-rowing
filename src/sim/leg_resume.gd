@@ -31,6 +31,7 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 	_float(leg, picture)
 	leg.bilge.level = clampf(picture.water, 0.0, 1.0)
 	leg.deeds.adopt(picture.deeds)
+	leg.troubles.adopt(leg, picture.troubles, picture.broken)
 	leg.ducklings = picture.ducklings & Ducklings.ALL
 	if picture.contract == Contract.State.FAILED:
 		leg.contract = ""

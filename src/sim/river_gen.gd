@@ -63,6 +63,7 @@ static func generate(river_index: int, leg_index: int, seed_value: int) -> River
 	_shape(river, rng, samples)
 	_obstacles(river, rng, seg_kinds, seg_lengths)
 	river.deeds = Deeds.place(river)
+	river.troubles = TroubleDealer.deal(river)
 	river.ducklings = Ducklings.place(river, leg_seed(river_index, leg_index, seed_value))
 	return river
 

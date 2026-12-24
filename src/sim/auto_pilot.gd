@@ -45,6 +45,9 @@ var talks: bool = true
 var hoists: bool = false
 var input: PlayerInput = PlayerInput.new()
 
+## What this one does about trouble (TroublePilot).
+var trouble: TroublePilot
+
 var _rng: SimRng
 var _task: Task = Task.FETCH
 var _target_slot: int = -1
@@ -65,6 +68,7 @@ func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> v
 	slot = new_slot
 	sloppy = new_sloppy
 	_rng = SimRng.new(seed_value + new_slot * 7919)
+	trouble = TroublePilot.new(new_slot, input)
 
 
 ## Reads the leg and returns this tick's input for the slot.
@@ -90,6 +94,10 @@ func step(leg: LegSim) -> PlayerInput:
 		_go_to_the_bow(me)
 		return input
 	_hanging = 0
+	if trouble.act(leg, me):
+		_hold = 0
+		_rest = 0
+		return input
 	match me.state:
 		CrewMember.State.SEATED:
 			if leg.phase == LegSim.Phase.RIVER:

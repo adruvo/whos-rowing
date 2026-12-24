@@ -127,6 +127,22 @@ static func _scare_a_duckling(leg: LegSim) -> void:
 		return
 
 
+## The ducks who have the bucket.
+static func duck_buckets(leg: LegSim) -> void:
+	for seat: int in leg.bots.size():
+		if not leg.is_duck_bailing(seat):
+			continue
+		leg.duck_scoop[seat] += 1
+		if leg.bilge.level <= 0.0:
+			leg.bots[seat].stop_order()
+		elif leg.duck_scoop[seat] >= Bilge.DUCK_SCOOP_TICKS:
+			leg.duck_scoop[seat] = 0
+			leg.bilge.scoop()
+			var at: Vector2 = leg.boat.to_world(BoatSpec.seat_position(seat))
+			var who: int = seat + SimEvent.DUCK
+			leg.events.append(SimEvent.create(SimEvent.Type.BAIL, who, leg.bilge.level, at))
+
+
 ## The racing shell rocked over: whoever stands goes into the river, the top of every stack
 ## too, the rest slides to the low side.
 static func tip(leg: LegSim) -> void:

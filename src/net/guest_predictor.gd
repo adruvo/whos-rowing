@@ -212,7 +212,9 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 				member.state = CrewMember.State.SWIMMING
 				member.position = _boat_to_world(member.position + push)
 				member.stun = 0
-			elif interact and CrewMotion.can_sit(member, docked):
+			elif (
+				interact and CrewMotion.can_sit(member, docked) and not _base.is_taken(member.seat)
+			):
 				member.state = CrewMember.State.SEATED
 				member.position = BoatSpec.seat_position(member.seat)
 				member.facing = 0.0

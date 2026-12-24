@@ -89,6 +89,8 @@ func start(newest: LegSnapshot, shown: LegSnapshot, at: float) -> bool:
 		last.oar_direction[_slot] = shown.oar_direction[_slot]
 	if not LegResume.apply(leg, last):
 		return false
+	# Nobody makes trouble while nobody can answer. Whoever takes the helm lets them go on.
+	leg.troubles.is_paused = true
 	pilots.clear()
 	_inputs.clear()
 	CrewInputs.fit(_inputs, _players)
@@ -157,6 +159,8 @@ func stop() -> void:
 ## This player has the helm: the leg is the real one from now on. Null when there is none.
 func hand_over() -> VoyageSim:
 	var mine: VoyageSim = voyage if _is_rowing else null
+	if mine != null:
+		mine.leg.troubles.is_paused = false
 	_is_rowing = false
 	voyage = null
 	return mine

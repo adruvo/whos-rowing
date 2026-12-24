@@ -38,6 +38,8 @@ var has_hook: bool = false
 
 var members: Array[CrewMember] = []
 var events: Array[SimEvent] = []
+## One bit per seat somebody else sits on right now (TroubleSim).
+var taken_seats: int = 0
 ## Crates taken out of the water on this leg.
 var fished: int = 0
 ## Hands on friends.
@@ -270,7 +272,7 @@ func _stand_up(member: CrewMember, boat: BoatSim) -> void:
 
 func _try_sit(member: CrewMember, boat: BoatSim, docked: bool) -> void:
 	var seat_at: Vector2 = BoatSpec.seat_position(member.seat)
-	if not CrewMotion.can_sit(member, docked):
+	if not CrewMotion.can_sit(member, docked) or taken_seats & (1 << member.seat):
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, boat.to_world(member.position))
 		return
 	member.state = CrewMember.State.SEATED

@@ -34,6 +34,9 @@ var water: float = 0.0
 var ducklings: int = 0
 ## What the crew did together so far, see DeedSim.packed.
 var deeds: int = 0
+## Who makes trouble right now, two at most, and the oars the kraken broke (one bit per seat).
+var troubles: Array[TroubleRecord] = []
+var broken: int = 0
 ## The boat leans on a bank or a rock and the next stroke pushes it off.
 var leaning: bool = false
 ## Seat that sees in the fog, -1 in clear air.
@@ -117,6 +120,8 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	water = leg.bilge.level
 	ducklings = leg.ducklings
 	deeds = leg.deeds.packed()
+	troubles = leg.troubles.records()
+	broken = leg.troubles.broken
 	leaning = leg.phase == LegSim.Phase.RIVER and leg.bank.is_leaning()
 	wisp_seat = leg.wisp_seat
 	contract = leg.contract_state()
@@ -177,6 +182,8 @@ func copy_from(other: LegSnapshot) -> void:
 	water = other.water
 	ducklings = other.ducklings
 	deeds = other.deeds
+	troubles = other.troubles
+	broken = other.broken
 	leaning = other.leaning
 	wisp_seat = other.wisp_seat
 	contract = other.contract
@@ -232,6 +239,10 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 		if from.player_state[slot] == to.player_state[slot]:
 			player_position[slot] = from.player_position[slot].lerp(to.player_position[slot], t)
 			player_facing[slot] = lerp_angle(from.player_facing[slot], to.player_facing[slot], t)
+	if from.troubles.size() == to.troubles.size():
+		troubles = []
+		for index: int in to.troubles.size():
+			troubles.append(TroubleRecord.blend(from.troubles[index], to.troubles[index], t))
 	for id: int in crate_zone.size():
 		if from.crate_zone[id] == to.crate_zone[id]:
 			crate_position[id] = from.crate_position[id].lerp(to.crate_position[id], t)
@@ -264,6 +275,14 @@ func crate_world(id: int) -> Vector2:
 ## Whether the rower in this seat sees through the fog.
 func sees(seat: int) -> bool:
 	return wisp_seat < 0 or wisp_seat == seat
+
+
+## Somebody sits on this bench who does not belong there.
+func is_taken(seat: int) -> bool:
+	for record: TroubleRecord in troubles:
+		if Trouble.is_taken(record, seat):
+			return true
+	return false
 
 
 func aboard_count() -> int:

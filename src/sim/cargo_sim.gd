@@ -90,7 +90,7 @@ func nearest(zone: CrateState.Zone, point: Vector2, reach: float) -> CrateState:
 			continue
 		var distance: float = crate.position.distance_to(point)
 		# Prefer the top of a stack: you cannot pull a crate from under another.
-		if zone == CrateState.Zone.DECK and _has_crate_on_top(crate):
+		if zone == CrateState.Zone.DECK and is_covered(crate):
 			continue
 		if distance <= best_distance:
 			best_distance = distance
@@ -334,7 +334,8 @@ func _settle() -> void:
 			events.append(SimEvent.create(SimEvent.Type.CRATE_DROP, crate.id, 0.0, Vector2.ZERO))
 
 
-func _has_crate_on_top(crate: CrateState) -> bool:
+## Something stands on it.
+func is_covered(crate: CrateState) -> bool:
 	for other: CrateState in crates:
 		if other.zone != CrateState.Zone.DECK or other.level != crate.level + 1:
 			continue

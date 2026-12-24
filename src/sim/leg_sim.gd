@@ -83,17 +83,21 @@ var ducklings: int = 0
 var scared: int = 0
 ## What only the whole crew can do.
 var deeds: DeedSim = DeedSim.new()
+## Who makes trouble on this leg.
+var troubles: TroubleSim = TroubleSim.new()
 ## The way off a bank.
 var bank: BankPush = BankPush.new()
 ## What each player did on this leg, for the crew awards.
 var crew_log: CrewLog
 var events: Array[SimEvent] = []
+## The duck of every seat, and how long it is at its bucket.
+var bots: Array[RowBot] = []
+var duck_scoop: PackedInt32Array = PackedInt32Array()
 ## The low bridge that comes next.
 var next_bridge: int = 0
 
 var _rng: SimRng
 var _dock_hand: DockHand = DockHand.new()
-var _bots: Array[RowBot] = []
 var _forces: PackedFloat32Array = PackedFloat32Array()
 var _braces: PackedFloat32Array = PackedFloat32Array()
 var _idle_input: PlayerInput = PlayerInput.new()
@@ -101,7 +105,6 @@ var _fog: int = -1
 var _wisp_turn: int = 0
 var _quack_in: int = 0
 var _quack_last: int = -1
-var _duck_scoop: PackedInt32Array = PackedInt32Array()
 
 
 func _init(
@@ -120,15 +123,16 @@ func _init(
 		oars.append(OarSim.new())
 		sides.append(BoatSpec.seat_side(seat))
 		seat_owner.append(seat if seat < players else -1)
-		_bots.append(_new_bot(seat))
+		bots.append(_new_bot(seat))
 	rhythm = RhythmMeter.new(sides)
 	_forces.resize(spec.seat_count)
 	_braces.resize(spec.seat_count)
-	_duck_scoop.resize(spec.seat_count)
+	duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
 	cargo.is_merciful = river.leg_index == 0
 	crew.setup(players)
 	crew_log = CrewLog.new(players)
+	troubles.setup(river.seed_value + river.leg_index)
 	LegHazards.fit_crew(self)
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
 	boat.position = dock_position(river)
@@ -155,10 +159,10 @@ func add_player(new_spec: BoatSpec) -> int:
 		var seat: int = oars.size()
 		oars.append(OarSim.new())
 		seat_owner.append(-1)
-		_bots.append(_new_bot(seat))
+		bots.append(_new_bot(seat))
 		_forces.append(0.0)
 		_braces.append(0.0)
-		_duck_scoop.append(0)
+		duck_scoop.append(0)
 		rhythm.add_seat(BoatSpec.seat_side(seat))
 	spec = new_spec
 	LegHazards.fit_crew(self)
@@ -203,7 +207,7 @@ func is_duck_at(seat: int) -> bool:
 
 ## True when the duck at this seat has the bucket.
 func is_duck_bailing(seat: int) -> bool:
-	return is_duck_at(seat) and _bots[seat].is_bailing()
+	return is_duck_at(seat) and bots[seat].is_bailing()
 
 
 func is_foggy() -> bool:
@@ -243,10 +247,10 @@ func hear(slot: int, call: int) -> void:
 		if not is_duck_at(seat):
 			continue
 		if call != CallDefs.Call.BAIL:
-			_bots[seat].obey(call)
+			bots[seat].obey(call)
 		elif bilge.level > 0.0:
-			_bots[seat].obey(call)
-			_duck_scoop[seat] = 0
+			bots[seat].obey(call)
+			duck_scoop[seat] = 0
 			return
 
 
@@ -349,7 +353,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
 			crew.pranks.startle(member, self)
-			for bot: RowBot in _bots:
+			for bot: RowBot in bots:
 				bot.shout()
 			for crate: CrateState in cargo.crates:
 				if CrateDefs.nature(crate.type) == CrateDefs.Nature.HOPS:
@@ -381,7 +385,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	river_ticks += 1
 	_step_fog()
 	_step_oars(inputs)
-	_step_duck_buckets()
+	LegHazards.duck_buckets(self)
 	var old_velocity: Vector2 = boat.velocity
 	var old_turn: float = boat.turn_rate
 	var old_heading: float = boat.heading
@@ -394,6 +398,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	bilge.add(DifficultyDefs.leak(difficulty) * BoatSim.DT)
 	bilge.step()
 	LegHazards.after_boat(self)
+	troubles.step(self, inputs)
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
 	var felt: float = WHIRL_KNOCK if boat.whirl > 0.0 else 1.0
 	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity) * felt
@@ -430,7 +435,7 @@ func _parrot_says(call: int) -> void:
 	last_call_tick = tick
 	for seat: int in oars.size():
 		if is_duck_at(seat) and call != CallDefs.Call.BAIL:
-			_bots[seat].obey(call)
+			bots[seat].obey(call)
 
 
 ## Who sees what: at the edge of a fog bank the wisp picks a seat. With several players it
@@ -490,22 +495,6 @@ func _quack() -> void:
 	events.append(SimEvent.create(SimEvent.Type.QUACK, wisp_seat, float(call), boat.position))
 
 
-func _step_duck_buckets() -> void:
-	for seat: int in _bots.size():
-		if not is_duck_bailing(seat):
-			continue
-		_duck_scoop[seat] += 1
-		if bilge.level <= 0.0:
-			_bots[seat].stop_order()
-		elif _duck_scoop[seat] >= Bilge.DUCK_SCOOP_TICKS:
-			_duck_scoop[seat] = 0
-			bilge.scoop()
-			var at: Vector2 = boat.to_world(BoatSpec.seat_position(seat))
-			events.append(
-				SimEvent.create(SimEvent.Type.BAIL, seat + SimEvent.DUCK, bilge.level, at)
-			)
-
-
 func _step_oars(inputs: Array[PlayerInput]) -> void:
 	var lead_started: bool = false
 	var lead_bracing: bool = false
@@ -522,7 +511,10 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 		var oar: OarSim = oars[seat]
 		var owner: int = seat_owner[seat]
 		var change: OarSim.Change = OarSim.Change.NONE
-		if not is_duck_at(seat):
+		var driven: float = troubles.oar(seat)
+		if driven != Trouble.FREE:
+			change = oar.step(maxf(driven, 0.0), maxf(-driven, 0.0))
+		elif not is_duck_at(seat):
 			var input: PlayerInput = inputs[owner]
 			if crew.members[owner].state != CrewMember.State.SEATED or boat.is_airborne():
 				input = _idle_input
@@ -530,11 +522,11 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			lead_started = lead_started or change == OarSim.Change.STARTED
 			lead_bracing = lead_bracing or oar.phase == OarSim.Phase.BRACE
 		else:
-			var bot: RowBot = _bots[seat]
+			var bot: RowBot = bots[seat]
 			bot.alone = alone
 			bot.drum = spec.has_drum
 			bot.drum_tick = tick
-			bot.quiet = deeds.hanging
+			bot.quiet = deeds.hanging or troubles.keeps_ducks_still(self)
 			if hold and bot.order != CallDefs.Call.STOP:
 				bot.obey(CallDefs.Call.STOP)
 			if guide:
@@ -544,11 +536,11 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			var ready: bool = oar.phase == OarSim.Phase.READY
 			var power: float = bot.decide(lead_started, lead_bracing, steer, _rng, ready)
 			change = oar.step(maxf(power, 0.0), maxf(-power, 0.0))
-			var slip: RowBot.Slip = _bots[seat].slip
+			var slip: RowBot.Slip = bots[seat].slip
 			if slip != RowBot.Slip.NONE:
 				events.append(SimEvent.create(SimEvent.Type.SLIP, seat, float(slip), boat.position))
 		_oar_changed(seat, change)
-		_forces[seat] = oar.force_factor()
+		_forces[seat] = oar.force_factor() * troubles.strength(seat)
 		_braces[seat] = oar.brace_factor()
 
 

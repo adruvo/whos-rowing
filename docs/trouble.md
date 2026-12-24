@@ -20,7 +20,7 @@ Whoever does nothing loses something anyway, and it looks like a joke, not like 
 | **Bartholomew**, the toll troll | a rope with flags from bank to bank, a troll on a stone with a baton | sing, pay or ram | he points at one of the crew: that one honks, all others are quiet, then all together at the end. A wrong voice costs a note | he waves you through | he takes the dearest crate himself and hands over a receipt |
 | **the Haddock brothers**, a rival tub | a horn from behind, a tub with a hook comes up on one side | hold on to the crate or steer into them | one tears the hook off the crate, or the others ram the tub. Once they flee with the crate: catch them up, stroke by stroke | hit the tub with it: both crates swim | they wave with it, and next time they sit on it |
 | **the Haddocks' net** | a row of floats with a gap on one side | round it, or through it | all row back until it hangs loose, one at the bow unhooks. Forward strokes pull it tight | they haul in their catch and forget the boat | a brother paddles up, picks a crate, lifts the net and tips his hat |
-| **Auntie**, the kraken | the water goes dark, bubbles, one very large eye | who helps whom | an arm holds one oar. The rower alone can only hold it, strokes in sync with a second one win it back, a third may tickle the arm | she eats it, burps, and a crate that was lost today comes up again | the oar snaps. Half strength until the yard, and Auntie has a toothpick |
+| **Auntie**, the kraken | the water goes dark, bubbles, one very large eye | who helps whom | an arm holds one oar. The rower alone can only hold it, strokes in sync with a second one win it back, a third may tickle the arm | she eats it, burps, and a crate that was lost today comes up again | the oar snaps. Half its strength until the yard, and Auntie has a toothpick |
 
 **Merged:** the snag was only an obstacle, nobody was behind it. It is the Haddocks' net now: the same
 rule (row back, unhook), but somebody sits beside it with popcorn. **Dropped:** hull damage as the price
@@ -41,14 +41,16 @@ of beavers, holding the boat still for the troll (eight seconds of nothing), thr
   net lies in the fog of Murmur, the tub likes the fast water of Thunder. In the cold of the Floes
   beavers stay frozen longer. On Corkscrew Auntie waits before the end.
 - **By twist** (two per character): beavers go for a crate or for the plug in the hull; the goose
-  comes alone or with a gosling that must go out too; the troll points or wants all at once; the tub
-  hooks from the left or the right and flees or dives behind the boat; the net's gap is near or far; Auntie wants an
-  oar or the heaviest crate.
+  stays on her bench or tries another one every nine seconds; the troll points at one after the other
+  or begins with a chord; the tub hooks from the left or the right; the net's gap is near the middle
+  or hard at the bank. Auntie takes the oar of anybody.
 - **By memory.** Everybody remembers how it ended the last time, also in the next voyage of the same
-  captain. Beavers who were honked out come with ear muffs (deaf: grab them from any side). A goose
-  that was thrown wears a colander, one that hatched well is friendlier, one that got away wears a
-  captain's hat. The troll who was sung to has a bow tie and needs a note less; rammed, he has a chain
-  for a rope; paid, he sits on your crate. Auntie keeps the toothpick, or a napkin.
+  captain (`SaveProfile.moods`). Beavers who were thrown out come with ear muffs (deaf: grab them at
+  once, from any side), fed ones with a bib, after a win with golden helmets. A goose that was thrown
+  wears a colander, one that hatched well brings a gosling, one that got away wears a captain's hat.
+  The troll who got his song or his crate has a bow tie, sits on it and needs a note less; rammed, he
+  has a bandage and a chain for a rope; after a win a crown. The brothers have plasters, cooking pots
+  or your crate as a bench. Auntie keeps a napkin or the oar as a toothpick.
 
 That is the fifth voyage: the same six, in another order, with another twist, and with a grudge.
 
@@ -57,8 +59,9 @@ That is the fifth voyage: the same six, in another order, with another twist, an
 `TroubleDealer` places them when the river is made, from the seed of the voyage, so every machine knows
 the places and only the captain's rules know the rest.
 
-- It looks for stretches without a waterfall, a bridge, a jam, fog gates, floes or a whirlpool and fills
-  every one that is longer than a crew needs for 45 seconds.
+- One comes about every hundred meters, that is what a crew rows in 45 seconds; the first river has
+  more room. Never before a waterfall, in its pool or before a jam, and rocks around those who stand
+  in the river are cleared away.
 - Never the same character twice in a row, not over a yard either. Never two at once: one that is due
   while another is aboard waits, and the troll falls asleep with the rope down. After each the river
   is quiet for eight seconds.

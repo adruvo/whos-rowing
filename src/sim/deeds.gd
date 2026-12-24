@@ -97,14 +97,15 @@ static func _search(river: River, y: float, fastest: float) -> float:
 	for step: int in 90:
 		for way: float in [1.0, -1.0]:
 			var at: float = y + way * float(step) * STEP
-			if at <= FIRST or at >= river.finish_y() - LAST or not _is_free(river, at):
+			if at <= FIRST or at >= river.finish_y() - LAST or not is_open_water(river, at):
 				continue
 			if river.current_at(at) <= fastest and river.current_at(at + CLEAR) <= fastest:
 				return at
 	return -1.0
 
 
-static func _is_free(river: River, y: float) -> bool:
+## No bend of rocks, fog, bridge, fall, floes or whirlpool near: somebody can stand here.
+static func is_open_water(river: River, y: float) -> bool:
 	for near: float in [-CLEAR, 0.0, CLEAR]:
 		if river.half_width_at(y + near) < NARROW or river.fog_at(y + near) >= 0:
 			return false

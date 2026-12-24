@@ -72,6 +72,8 @@ enum Type {
 	HEAVE,
 	## A hand on a friend: who had it done to them, value the trick and who did it (Pranks.pack).
 	PRANK,
+	## Somebody makes trouble or is through with it: who is Trouble.pack_who, value Trouble.pack.
+	TROUBLE,
 }
 
 ## Added to who when a duck did it.
