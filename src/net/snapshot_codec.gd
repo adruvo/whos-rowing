@@ -3,7 +3,7 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 7
+const VERSION: int = 8
 const MAX_EVENTS: int = 10
 ## State number of a standing player with the bucket. Only on the wire.
 const BAILING: int = 5
