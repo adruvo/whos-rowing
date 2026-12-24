@@ -17,7 +17,9 @@ slams into rocks and the cargo flies overboard.
    stacked on the deck and they slide. Everybody hurries at the dock (40 percent faster), a crate
    can be thrown aboard from the edge, and one press sits down from anywhere on it. A duck in the crew
    throws a crate aboard every two seconds until eight are there. Sit at your oar to say you are
-   ready; when every human sits, a short countdown casts off. Whatever is still on the pier stays.
+   ready; **whoever sits already hoists**: two strokes swing a crate aboard, so a full crew loads twice as fast as one
+   that waits (up to eight crates, more only by hand). When every human sits and nobody hoists, a short countdown casts off. When half of
+   the crew sits, the others have 20 seconds. Whatever is still on the pier stays.
 2. **River.** Row down a river built from seeded segments: calm water, rock garden,
    rapids, narrow gorge, low bridge, waterfall. Hits damage the hull and throw cargo
    overboard. Crates float for a while and can be fished out by a swimmer.
@@ -27,7 +29,8 @@ slams into rocks and the cargo flies overboard.
    then the pay slip comes with up to three crew awards that name players: who swam, who
    rowed too fast, who met the bridge, who pulled a friend out, who kept the beat, who rowed
    most and who enjoyed the view. The end of a voyage names the crew of the whole voyage.
-4. **Boatyard.** Spend the coins on a boat part or a silly add-on, then the next leg.
+4. **Boatyard.** Spend the coins on a boat part or a silly add-on, then the next leg. The first who is ready starts a clock for the
+   others (5 s on the pay slip, 15 s in the yard, 8 s more after a purchase), so nobody waits for a sleepy friend.
 5. A voyage is 4 legs (2 in the demo), about 15 to 20 minutes. The hull carries over
    between legs. A sunk boat ends the voyage; coins and stats earned so far count.
 
@@ -99,6 +102,9 @@ Picked with the boat. Every step changes what the crew does, not only numbers:
 - **Wild**: no arrows on the water, so the crew reads the river itself; rocks bite harder, the yard
   patches nothing, and a stroke that nobody matches pulls with 80 percent. Every leg pays a
   quarter more.
+- **High water 1 to 7**: opens after three won voyages, a won step opens the next one for everybody aboard. Each step keeps the rules before
+  it and adds one: short dock, hard rocks, a leaking hull, no free patch, living cargo only, no arrows, only strokes in rhythm pull fully.
+  Why this and not something else: `third-evening.md`.
 
 ## Daily river
 
@@ -290,7 +296,7 @@ capitals; none is sent while the game runs as the Steam test app.
 
 ## Cosmetics
 
-Forty things to wear or fly, all earned by play, never sold, nothing random:
+Forty-one things to wear or fly, all earned by play, never sold, nothing random:
 
 - 22 hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
   strokes in sync, voyages won, calls, waterfalls, ice, honey, eggs and parrots delivered, a
@@ -298,11 +304,10 @@ Forty things to wear or fly, all earned by play, never sold, nothing random:
   ones need the full game.
 - 12 paints for the whole boat: the hull's own colors and eleven more, from deliveries, legs,
   rhythm, rivers, boats, bumped floes and a big payday.
-- 6 pennants at the stern (none, stripes, duck, skull, star, checkers) from won voyages,
-  rubber ducks, the raft, daily rivers and kinds of contracts.
+- 7 pennants at the stern (none, stripes, duck, skull, star, checkers, waves) from won voyages,
+  rubber ducks, the raft, daily rivers, kinds of contracts and the third step of the high water.
 
 Paint and pennant are picked with the boat; guests see them. Cosmetics and stats are the
-only things kept between voyages, plus one saved solo voyage and one saved crew voyage. Hats and stats are the
 only things kept between voyages, plus one saved solo voyage and one saved crew voyage.
 There is no lasting power: friends of different hours can always row together.
 
@@ -333,7 +338,10 @@ Host-authoritative, 1 to 4 players, no own servers.
   90 seconds, after that also when nobody else took it.
 - **Late guests** come in at the dock, on the river or in the boatyard.
 - The host can throw a player out; they stay out until the crew ends.
-- Every end has a reason on the screen: captain left, line lost, thrown out, other version
+- **The captain may leave.** The crew stays together: a guest takes the helm by itself, a duck takes the empty seat, and the voyage goes on from
+  the place where the boat was (at the dock, in the boatyard and at the end, too). Nobody presses anything. When the old captain comes
+  back it is with the same crew, as a guest.
+- Every end has a reason on the screen: line lost, thrown out, other version
   (with the number of the captain's version), crew full, closed.
 - **The voyage is saved by everybody** after each leg. Whoever hosts next can go on with it,
   with more or fewer players.

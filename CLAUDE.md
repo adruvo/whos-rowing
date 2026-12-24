@@ -45,9 +45,11 @@ godot --path . -- --voyage=N [--speed=3] [--album=8]   a whole voyage of river N
 godot --path . --fixed-fps 30 -- --film=N --leg=3      is the picture calm? pictures and camera.csv
 godot --path . --fixed-fps 30 -- --film=N --leg=3 --calm --fall=0   only that waterfall (or --wonder, --bridge)
 godot --headless --path . -s res://tools/pace_probe.gd   dock, pinned and quiet seconds
+godot --headless --path . -s res://tools/dock_probe.gd   dock only, by crew and how many hoist (tide_probe.gd: the steps of high water)
 tools\deck.cmd [WxH] [evening|menus|fresh] [--lang=sk]  pad only: focus, reach, text size, prompts
 tools\net_test.cmd [--headless] [speed] [guests] [rtt ms] [jitter ms] [loss %]   real processes
-tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick, frozen machines
+tools\net_trouble.cmd [rtt ms] [jitter ms] [loss %]   crash, way back, late join, cut line, kick, frozen machines, captain gone
+tools\net_trouble.cmd 120 20 2 "" 0 handover river,dock,yard,join,leave,close 2,3,4   every way to lose a captain, 18 crews
 tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x1080
 tools\look.cmd [WxH] [0,1,5|seq|panels|wonders]  same moments on each river for before and after
 tools\bench.cmd [frames] [WxH] [--river=N] [--quality=0] [--census]  frame time of the busiest leg, triangles by kind, sim cost

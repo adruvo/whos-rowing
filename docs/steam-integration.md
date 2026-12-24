@@ -293,6 +293,12 @@ a lobby type back, so the lobby also carries it as data (`access`) together with
 `version`. The check reads that data and the answer of `setLobbyType`; it cannot see the type
 itself.
 
+**When the captain is gone** the lobby stays, and Steam gives it a new owner. That owner is the new captain (`LobbyWatch`), hosts a new
+`SteamMultiplayerPeer` in the same lobby and everybody else connects to the owner; nobody has to be invited again. A captain who leaves
+through the menu names the first guest with `setLobbyOwner` before it goes (`SteamLobby.give_to`). Tested with a lobby that is made up
+(`test/fixtures/fake_steam_room.gd`): one account cannot change the owner of a real one, so **the first evening with two accounts has to
+look at this** (playtest.md).
+
 Voice: GodotSteam 4.24 has `startVoiceRecording`, `getVoice`, `decompressVoice` and
 `getVoiceOptimalSampleRate`. `SteamVoice` wraps them, the pieces travel in the game's own VOICE
 message. The check asks only whether the calls are there and never opens the microphone.

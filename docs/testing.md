@@ -306,6 +306,21 @@ win, and know the same coins, hull, parts and crates at the end of every leg as 
 the 34 s and the cut may cost a connection, and the host may not send anything to a peer that is gone.
 Takes about four minutes.
 
+The third act (`tools/net_handover.gd`, logs in `out/handover_<role>.log`) loses the captain, once by default and in every
+combination on request:
+
+```
+tools\net_trouble.cmd 120 20 2 "" 0 handover river,dock,yard,join,leave,close 2,3,4
+```
+
+The captain ends its own process without a word (on the river, at the dock, in the boatyard right after a purchase, in the moment in
+which the last guest comes aboard) leaves through the menu or closes the window (its process must end without an error). The others must row on under the first guest within 10 s (6 s after a
+goodbye) at the same leg, with the same coins, parts and load and at most 14 m further back. Then the first captain starts the game
+again, takes "Back to your crew" and must get its seat, and then the second captain dies, too. What each player saw has the clock of
+the machine, so the seconds in the report are from the last word of the old captain to the first new picture of the last guest.
+`test/unit/handover_test.gd` has the same in one process, with a frozen captain and two boats of one crew,
+`test/unit/lobby_handover_test.gd` the Steam way with a lobby that is made up.
+
 ## Balance test
 
 `test/unit/balance_test.gd` plays seeded voyages with `AutoPilot` crews. Good crews win,

@@ -58,7 +58,8 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     Bilge            water in the boat: mass, grip, damage, buckets
     RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
     BankPush         notices a boat that leans on the land; the next stroke pushes it off
-    DockHand         ducks throw crates aboard at the dock
+    DockHand         ducks throw and seated players hoist crates aboard, says when the boat casts off
+    LegResume        a leg that goes on from its last picture, for a guest who becomes captain
     Ducklings        where the lost ducklings sit, who joins, a bit per duckling in LegSim
   LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
                      what the lookout and stern first contracts watch
@@ -118,6 +119,9 @@ number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, 
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**The crew has a plan for a captain who is gone** (protocol 12): WILL is new (see "When the captain is gone"), HELLO and ROSTER carry the
+door of a player, the voyage state carries `hurry`, and `HOIST` is a new event.
 
 **A boat with one person** (protocol 11): no packet changed, the rules did (`LegSim.is_lone`, see `gdd.md`), so a
 crew never has two opinions about where the boat should be.
@@ -183,6 +187,33 @@ VoyageKeeper   saves the solo or crew voyage in the own profile, on every machin
 - Who may come in is a property of the platform lobby (`PlatformLobby.Visibility`, data key
   `access`), read by `CrewDoor` in the crew screen and the pause menu.
 
+### When the captain is gone
+
+```
+CrewWill       what everybody has to know beforehand: who sits where, which door each one has, the term of this captain
+CaptainWatch   says WAIT, DIAL (somebody else is captain, there) or TAKE (it is your turn). Two kinds:
+  DoorWatch      by direct address: silence, no heartbeat, then the guests take turns by seat
+  LobbyWatch     over Steam: the owner of the lobby is the captain, Steam names a new one
+Pulse          the heartbeat of a captain, a thread of its own, on the hosting port + 100
+PulseRound     asks the doors of the crew who is captain there
+CrewSearch     the way back after a restart: all doors of the last crew at once
+HelmChange     the game scene: a guest's scene becomes the captain's, or the other way round
+```
+
+- **Dead or only frozen?** The heartbeat runs in a thread that no long frame can stop. No packets and no heartbeat for 4.5 s: gone. No packets but
+  a heartbeat: it stands still, everybody waits as before (28 s at most). A captain that leaves says so and nobody waits at all.
+- **A crew ends with the game.** Closing the window sends `Events.game_closing` while platform and sockets still work, and the session says goodbye. It
+  also has to stop the heartbeat there: a script on a thread that is still running while the engine takes the scripts apart brings the process down.
+- **One new captain.** The guests take turns by seat, 2.5 s each, and look at every door before they open their own. Should two boats of one crew
+  exist (the old captain was cut off, not dead), the one with more people stays, then the lower term, then the lower door; the other
+  captain steps down and rows there as a guest.
+- **The voyage goes on from the last picture** every guest has (`LegResume`): place, speed, hull, crates, crew. Not in a snapshot and so
+  new: random numbers, the plans of the ducks and what was counted for the awards of this leg.
+- The new captain takes seat 0 and the old one the seat that is free now, with a duck in it. The save of every guest holds the way to all doors.
+- **What it cannot do**: a guest behind another router cannot be reached by direct address, then the others end in the menu with "Take the helm" as before.
+  By direct address everybody in the crew learns the addresses of the others, there is no other way to find each other without the captain.
+  Over Steam there are no addresses. A guest who came in less than a moment ago has no will yet.
+
 ### Calls and voice
 
 `CrewCalls` turns the wheel, the walk keys and pointing into a call (`CallDefs`), sends it
@@ -214,6 +245,7 @@ guest  FrameClock        the true length of a frame: the engine cuts the delta o
   the host's copy arrives.
 - A fresh press of an oar button starts the next input tick early (`FixedTick.rush`), so
   the answer takes at most 2 frames at any frame rate, not a whole 30 Hz tick.
+- The own oar is predicted at the dock too, where it hoists crates.
 - Only the own oar and character are predicted. The boat is not, and that was measured (`tools/stroke_probe.gd`: a leg is rowed twice,
   the second time without one stroke). About 250 ms pass at 120 ms round trip before a guest sees the captain's answer. In that time
   the own stroke has moved a boat of four by 1 cm (3 cm at most) and 0.4 to 0.8 degrees, a boat of two by 2 cm (4 at most) and 1.2 degrees
@@ -270,13 +302,15 @@ laid on top of it: `WaterMarks` paints the wake, the rings, the whirl an oar lea
 the boat, seen from above (40 m wide, 640 pixels, 384 in Low; red is air in the water, green and blue which way it leans), and
 `water.gdshader` reads it. So a wave of the wake bends the light like every other wave, and foam tears into lace, then threads, in the
 texture the rest of the foam uses. The map moves in whole pixels (or it would shimmer), its place is the shader global `marks_place`,
-and it is drawn only while a mark is alive. `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
+and it is drawn only while a mark is alive. The wake is one piece (`WakeRibbon`): the last places of the boat, moved on with the current, are the
+spine of two waves that open from the bow and of the churned trail, so its length, width and foam tell the speed through the water. It is worked out at most every
+14 ms (`REDRAW`); a faster screen only moves it with the map in between. `CharacterModel` animates the crew: `CrewBody` shapes one of four builds and the clothes, `CrewHair`
 the hair and beards, `LimbRig` bends arms and legs of two bones so that hands hold the oar and feet
 stand on the stretcher, `FaceModel` blinks, looks and changes between moods, `CrewExtras` adds stars,
 steam, breath, drips and the wet or frosted clothes (poses in `CrewPose`; the
 hats are modelled in `HatModel` and `RiverHats` with the shapes of `HatKit`), `Hop`
 carries crates and people in an arc when their state changes, `CargoView` the crates, `PopBoard` places floating
-texts and keeps them off the crew (`WorldView.crew_on_screen`). `RiverAir` sets light and fog per river,
+texts and keeps them off the crew (`WorldView.crew_on_screen`). `RiverAir` sets light and fog per river and keeps a third of the light in the shadows of a night,
 `FogBackdrop` paints what is behind the solid fog (a wall around the camera that covers
 everything farther away, then shapes that come only from the banks),
 `CourseLine` draws the way of the boat (`BoatCourse` in the sim folder computes it),
@@ -406,7 +440,8 @@ took over two seconds. `MenuBackdrop` knows the river only as `MenuLive` and let
 `MenuRiver`; the buttons go through `MenuDoors`, which loads `MenuRooms` (the screens, the rules, the
 net) after the river, or at the first press. `test/unit/menu_start_test.gd` fails when the menu names a
 class that needs the game. `Audio` makes its sounds on
-a worker thread; one that is asked for before its turn is made at once (`Audio._stream_of`). While
+a worker thread; one that is asked for before its turn is made at once (`Audio._stream_of`). `SoundCrowd` keeps
+four oars, ducks and a crash from being one noise: the same sound twice at once is one, and a loud one is alone for a moment. While
 nobody sees the world, `LegLoader.run_behind_curtain` builds for most of every frame instead of one piece: the more
 the PC is busy elsewhere, the bigger the share it takes. Meshes that are always the same (parts of the crew, faces)
 are kept (`MeshKit.kept`). The first seconds of the menu river are rowed on a thread while the scenery is

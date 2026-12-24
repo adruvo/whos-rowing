@@ -12,9 +12,9 @@ should find 8 to 12 hours in the whole game.
 | Hulls | 5 | 5 |
 | Add-ons in the boatyard | 18 | 18 |
 | Contracts | 25 | 25 |
-| Difficulties | 3 | 3 |
+| Difficulties | 3 and high water | 3, and seven steps of high water |
 | Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
-| Cosmetics | 40 | 40: 22 hats, 12 paints, 6 pennants |
+| Cosmetics | 40 | 41: 22 hats, 12 paints, 7 pennants |
 | Achievements | 40 | 40, local; Steam writes wait for the own app |
 | Crew: reconnect, late join, kick, saved voyage | yes | done, see below |
 | Calls without voice, voice over Steam | yes | done, voice untested between people |
@@ -48,6 +48,109 @@ Milestones:
    0.13.1 is a crew that stays together when a machine stands still.
    0.14.0 is a waterfall worth a clip, one thing to remember on every leg, and nothing between you and the boat.
    0.15.0 is water that behaves like water, a line that forgives a freeze, and a boat alone that never stands.
+   0.16.0 is a crew that rows on when its captain is gone, a wake that tells the speed, a quick dock and seven steps of high water.
+
+## Done in the round of the third evening (0.16.0)
+
+Protocol 12 (it was 11): new messages, new rules at the dock, on the ice and for the washtub. 0.15.0 and 0.16.0 do not row together, everybody
+needs the new build. Old saves load.
+
+**The captain leaves or its game dies, and the crew rows on** (how it works: `architecture.md`, "When the captain is gone"). Real processes over a line of
+120 ms, 20 ms jitter and 2 percent loss; the captain kills its own process. Seconds until the last guest sees the boat move again, first captain / the
+second one afterwards; in between the first one starts the game again and gets back in as a guest:
+
+   | The captain | 2 players | 3 players | 4 players |
+   | --- | --- | --- | --- |
+   | dies on the river | 5.6 / 5.5 | 5.6 / 5.5 | 5.6 / 5.5 |
+   | dies at the dock | 5.6 / 5.5 | 5.6 / 5.4 | 5.5 / 5.5 |
+   | dies in the boatyard | 5.0 / 5.2 | 5.0 / 5.2 | 5.0 / 5.2 |
+   | dies while somebody comes aboard | 5.6 / 5.4 | 5.6 / 5.5 | 5.6 / 5.5 |
+   | leaves through the menu | 1.1 / 5.5 | 1.1 / 5.5 | 1.2 / 5.5 |
+   | closes the window | 1.1 / 5.5 | 1.1 / 5.5 | 1.1 / 5.5 |
+
+Found on the way: somebody who came aboard in the very moment of the crash waited 20 s, because it had never heard the old captain's heart. Now an open
+door of the same crew is enough. And a captain who closed the window crashed on the way out in four of seven runs, because its heartbeat was still beating
+while the engine took the scripts apart: the session now ends first and says goodbye, so the crew rows on after a second. A guest who hoisted at the dock saw the
+own stroke only after a round trip; it is predicted there too now.
+
+**A wake that tells the speed.** The new water of 0.15.0 had lost it: a wave made of single pieces was carried away by the current, and its strength was set for
+4.6 m/s through the water while a good crew makes 2. Now it is one ribbon (`WakeRibbon`) of up to 25 m: two waves that open like a V, foam on their
+crests and a churned trail. Judged in films by day, night, on ice, in fast water and on Low. The current no longer draws threads: flecks and slicks ride on it
+exactly as fast as the water and bend with the waves.
+
+**The dock.** Whoever sits works the crane: two strokes hoist a crate. With half of the crew seated the rest has 20 s (it was 75), on the pay slip 5 s after the
+first press and in the yard 15 s after half of the crew (it was as long as the slowest took). Bots, seconds at the dock per leg:
+
+   | Crew | 0.15.0 | 0.16.0 |
+   | --- | --- | --- |
+   | four, all carry | 5.9 | 5.9 to 6.0 |
+   | four, two of them hoist | | 5.9 to 6.4 |
+   | four, all hoist | | 5.4 |
+   | two | not measured | 6.8 to 9.3 |
+   | one | not measured | 6.3 to 9.5 |
+   | longest wait for somebody who dawdles | 75 | 20 after half of the crew sits |
+
+**Icebell Inlet.** The gap of 2.26 m was no network matter: a door of ice that shut on the boat was pushed out by every part of the hull at once, 4.6 m
+in 8 ticks (up to 27 m/s). All pushes of a tick together now move it with 3.5 m/s at most.
+
+   Four players at real speed, 120 ms, 20 ms jitter, 2 percent loss, whole rivers. Worst distance between the boat of the captain and the one a guest sees, limit 2.40 m:
+
+   | River | 0.15.0 | 0.16.0 |
+   | --- | --- | --- |
+   | Mellow Creek | 1.63 | 1.01 |
+   | Murmur Marsh | 0.94 | 0.95 |
+   | Gravel Gorge | 0.94 | 1.02 |
+   | Thunder Falls | 1.33 | 1.51 |
+   | Icebell Inlet | 2.26 | 1.00 |
+   | Corkscrew Run | 0.98 | 1.18 |
+
+**The third evening**: seven steps of high water, chosen among five ideas in `third-evening.md`. Four bots win every step on all six rivers, with 148 of 192 crates
+on step 1 and 106 on step 7.
+
+**A plucked string without a click.** Pluck and banjo began with a burst of noise within one sample. As in Plumbline they are now plucked from their own overtones,
+rise in 5 ms (mallets 3, drums 2.5), and two tests watch the biggest single step. `MusicCache.VERSION` is 2: every machine renders the music once more.
+
+   | Biggest step between two samples | 0.15.0 | 0.16.0 |
+   | --- | --- | --- |
+   | banjo, against its own peak | 1.79 | 0.31 |
+   | pluck, against its own peak | 0.94 | 0.31 |
+   | `mooring` (menu), full mix | 0.134 | 0.035 |
+   | `crooked` (voyage), full mix | 0.269 | 0.083 |
+   | `falls`, full mix | 0.259 | 0.085 |
+   | `won`, `lost` (no strings in them) | 0.107, 0.056 | the same |
+
+What is left in `crooked` and `falls` is the bright overtone of the xylophone, a smooth wave. The loudness of every theme is within 0.2 dB of before (the renderer
+sets it), the loudest half second of a loop is 20.6 dB below full scale and a normal effect 10 to 20 dB, so nothing had to be turned up or down. Nobody has
+listened to it yet.
+
+**Tests that depend on nobody.** `game_flow_test` alone failed since 0.14.0 because its first test counted ten frames while a thread still made the sounds of
+the river. It waits for them now. Every suite was run alone in its own process, all green, this one seven times.
+
+**The ten worst things** from the first launch to the last river, alone and as four:
+
+   | # | What | |
+   | --- | --- | --- |
+   | 1 | The washtub, the first boat one earns, lost five of six crates alone although its text says they sit tight | fixed: alone 8 of 56 crates before and 31 now, as four 24 of 64 and 58 |
+   | 2 | At night the shadows of the trees were black holes in the water | fixed |
+   | 3 | Four oars, ducks and a crash were one noise | fixed (`SoundCrowd`): the same sound at once is one sound, a loud one is alone for a moment |
+   | 4 | Lawns next to the water were one plain green | fixed: clumps, light tips, worn earth |
+   | 5 | "The whole load" was lost by the crew's own helpers, who stopped at eight crates | fixed: with that contract they hoist all |
+   | 6 | The barge alone brings home a third of its crates | open |
+   | 7 | The racing shell sinks one voyage in three on the easiest river, also with four | open |
+   | 8 | In a window of 1024x600 the small text has 14 pixels | open, the interface size in the settings helps |
+   | 9 | A captain who comes back always sits on the other side of the boat | open, on purpose for now |
+   | 10 | Whoever swam or carried something when the captain vanished sits at the oar afterwards | open |
+
+**Bench** at 1920x1080 without a frame limit, old and new in turns, three rounds (Low four, Compatibility two), ms per frame. Other programs used
+2 to 49 % of the processor and 3 to 47 % of the graphics card meanwhile, so differences under 0.2 ms mean little:
+
+   | | 0.15.0 mean / p95 / worst | 0.16.0 mean / p95 / worst |
+   | --- | --- | --- |
+   | High, six rivers | 4.46 / 5.50 / 6.68 | 4.43 / 5.60 / 6.80 |
+   | Low, three rivers | 2.45 / 3.56 / 5.59 | 2.44 / 3.48 / 5.11 |
+   | Compatibility, two rivers | 3.48 / 4.67 / 8.22 | 3.44 / 4.26 / 7.09 |
+
+On Low the new version was the slower one in 9 of 12 direct pairs, by 0.07 ms on average: the wake costs a little processor time.
 
 ## Done in the sixth round (0.15.0)
 
@@ -959,9 +1062,8 @@ From the second round, not repeated for this milestone:
 - Characters have moods and squash, but no hand made animation. Collisions are 2D.
 - Voice was never heard by two people: the codec and the sending are tested with a fake
   Steam, the microphone was never opened by a test. Echo, loudness and delay are unknown.
-- The host is still the crew: when the captain's machine crashes everybody goes to the menu. Since 0.15.0 one press there
-  ("Take the helm") hosts the same voyage at the leg it was on, but the others must be invited again. The design
-  of a handover without the menu is under "Next".
+- When the captain's machine crashes the crew rows on (0.16.0), but by direct address only where a guest can be reached: two homes behind two routers
+  end in the menu with "Take the helm", unless both forward the port. Over Steam it was tested with a made-up lobby only.
 - A saved crew voyage starts at the boatyard or dock before the leg, not in the middle of the river.
 - Solo is sound but thinner than a crew. On Murmur Marsh a careful bot wins every voyage with
   about 8 bumps per leg; a careless one arrives with a fraction of the cargo. Half of the
@@ -983,18 +1085,3 @@ From the second round, not repeated for this milestone:
 2. Verify Steam guest join and invites with a second account; move to an own app id. Then the
    achievements and the daily board are written (the code is there, app 480 refuses).
 3. Milestone 4: balance from playtests, store page, demo on Steam, Steam Deck check.
-4. **A handover when the captain's game ends** (designed, not built). Everybody already holds what is needed: the voyage from the start of
-   the leg (`save` in the voyage state, kept by `VoyageKeeper`) and the roster with its order. What is missing is one agreed way to the new
-   captain:
-   - *Who*: the lowest slot that is still there. Every guest knows the roster, but not who is still there, so nobody may decide alone. Over
-     Steam the lobby outlives the captain and Steam names one new owner: that owner is the captain. By direct address there is no such
-     judge, so the captain hands out the addresses of the guests in the roster (new field, protocol up) and the guests try the slots in order,
-     3 s each. A guest behind a router cannot be reached that way: then it stays with "Take the helm".
-   - *When*: only after a goodbye or after the 12 s in which a guest looks for the old captain. A captain that was only frozen (34 s
-     were measured) must not find a second boat: the new captain counts the *term* up by one, it stands in the greeting, and whoever hears a
-     higher term than its own steps down and joins as a guest.
-   - *What*: the new captain runs `VoyageSim.from_dict(save)` and starts the leg again. Going on in the middle of the river is not planned: a
-     snapshot has no random numbers, no plans of the ducks and no crew log.
-   - *Proof before it ships*: a third act of `net_trouble` that kills the captain on the river, at the dock and in the yard, freezes it for 34 s
-     and lets it come back, always with one captain and one voyage at the end; and Steam with two accounts, which is why it was not
-     built now: with one account the owner change of a lobby cannot be tested.
