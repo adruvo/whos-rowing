@@ -7,7 +7,7 @@ const LossyRelay: GDScript = preload("res://tools/lossy_relay.gd")
 ## How long a machine stands still here (s). The relay takes 4 s of silence for that.
 const FREEZE: float = 4.6
 
-static var _next_port: int = 25210
+static var _next_port: int = 0
 
 var _host: NetSession
 var _guest: NetSession
@@ -17,7 +17,7 @@ var _news_at: int = 0
 
 
 func before_test() -> void:
-	_next_port += 2
+	_next_port = EnetTransport.free_port()
 	_host = NetSession.new()
 	_guest = NetSession.new()
 	_relay = LossyRelay.new(_next_port + 1, _next_port, 0.0)

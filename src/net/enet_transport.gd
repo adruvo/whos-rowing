@@ -8,12 +8,20 @@ const DEFAULT_PORT: int = 24642
 const MAX_CLIENTS: int = 8
 ## So far above the port of a captain its heart beats (Pulse).
 const PULSE_OFFSET: int = 100
+## Where free_port looks: above the ports of the games, below those the system gives away.
+const FREE_FROM: int = 27000
+const FREE_COUNT: int = 20000
+
+## The door of this machine. Tests and tools open another one, so that a game that runs beside them
+## (or another test) never holds it.
+static var usual_port: int = DEFAULT_PORT
+static var _last_free: int = 0
 
 var address: String = "127.0.0.1"
-var port: int = DEFAULT_PORT
+var port: int = usual_port
 
 
-func _init(new_address: String = "127.0.0.1", new_port: int = DEFAULT_PORT) -> void:
+func _init(new_address: String = "127.0.0.1", new_port: int = usual_port) -> void:
 	address = new_address
 	port = new_port
 
@@ -45,6 +53,26 @@ func captain_watch() -> CaptainWatch:
 
 func listening_port() -> int:
 	return port
+
+
+## A port nobody uses right now, with a free one for the pulse and one for a relay beside it. Every
+## process looks in a place of its own and never gives the same one twice.
+static func free_port() -> int:
+	if _last_free == 0:
+		_last_free = FREE_FROM + (OS.get_process_id() * 7919) % FREE_COUNT
+	for attempt: int in 200:
+		_last_free = FREE_FROM + (_last_free - FREE_FROM + 3) % FREE_COUNT
+		if _is_free(_last_free) and _is_free(_last_free + 1):
+			if _is_free(_last_free + PULSE_OFFSET):
+				return _last_free
+	return DEFAULT_PORT
+
+
+static func _is_free(number: int) -> bool:
+	var probe: PacketPeerUDP = PacketPeerUDP.new()
+	var is_free: bool = probe.bind(number) == OK
+	probe.close()
+	return is_free
 
 
 ## The address friends in the same house type, "" when there is none.

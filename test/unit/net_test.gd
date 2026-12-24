@@ -2,19 +2,17 @@ extends GdUnitTestSuite
 ## SnapshotCodec, NetTransport, EnetTransport, LobbyTransport, NetSession and GameSession.
 ## The sessions talk over real ENet on localhost inside this one process.
 
-const PORT: int = 24790
-
 var _host: NetSession
 var _guest: NetSession
 var _log: Array[String] = []
-var _next_port: int = PORT
+var _next_port: int = 0
 
 
 func before_test() -> void:
 	_host = NetSession.new()
 	_guest = NetSession.new()
 	_log = []
-	_next_port += 1
+	_next_port = EnetTransport.free_port()
 
 
 func after_test() -> void:
@@ -168,7 +166,7 @@ func test_enet_transport_makes_peers() -> void:
 	assert_object(client).is_not_null()
 	client.close()
 	server.close()
-	assert_int(EnetTransport.new().port).is_equal(EnetTransport.DEFAULT_PORT)
+	assert_int(EnetTransport.new().port).is_equal(EnetTransport.usual_port)
 	assert_bool(transport.can_invite()).is_false()
 
 
@@ -367,7 +365,7 @@ func test_guest_leaving_frees_the_seat_before_the_voyage_and_keeps_it_after() ->
 			break
 	assert_int(_host.player_count()).is_equal(1)
 	# Second crew: the voyage starts, then the guest drops.
-	_next_port += 100
+	_next_port = EnetTransport.free_port()
 	_host.close()
 	await _connect_pair()
 	_host.set_sailing(true)

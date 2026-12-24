@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## NetSession when things go wrong: dropped guests, late guests, unwanted guests and other
 ## versions. Real ENet on localhost, three sessions in one process.
 
-static var _next_port: int = 24850
+static var _next_port: int = 0
 
 var _host: NetSession
 var _guest: NetSession
@@ -12,7 +12,7 @@ var _log: Array[String] = []
 
 
 func before_test() -> void:
-	_next_port += 1
+	_next_port = EnetTransport.free_port()
 	_transport = EnetTransport.new("127.0.0.1", _next_port)
 	_host = NetSession.new()
 	_guest = NetSession.new()

@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 const GAME: String = "res://src/game/game.tscn"
 
-static var _next_port: int = 24970
+static var _next_port: int = 0
 
 var _dir: String
 var _host: NetSession
@@ -20,7 +20,7 @@ func before() -> void:
 
 
 func before_test() -> void:
-	_next_port += 1
+	_next_port = EnetTransport.free_port()
 	Settings.use_path(_dir.path_join("settings.cfg"))
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)

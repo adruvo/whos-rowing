@@ -13,7 +13,7 @@ var river: int = 0
 var invite: String = ""
 ## The crew to go back to (SaveProfile.last_crew or TAKE_HELM), joined as soon as the screen opens.
 var rejoin: Dictionary = {}
-var port: int = EnetTransport.DEFAULT_PORT
+var port: int = EnetTransport.usual_port
 
 var _session: NetSession = NetSession.new()
 var _transport: NetTransport

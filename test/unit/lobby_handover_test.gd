@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## The captain of a Steam crew is gone. Several Steam players in one process (FakeSteamRoom):
 ## what the platform would do is played, the lobby code, the session and the lines are real.
 
-static var _next_port: int = 25500
+static var _next_port: int = 0
 
 var _room: FakeSteamRoom
 var _steam: Array[FakeSteamRoom.Seat] = []
@@ -11,7 +11,7 @@ var _crew: Array[NetSession] = []
 
 
 func before_test() -> void:
-	_next_port += 10
+	_next_port = EnetTransport.free_port()
 	_room = FakeSteamRoom.new(_next_port)
 	_steam = []
 	_lobbies = []

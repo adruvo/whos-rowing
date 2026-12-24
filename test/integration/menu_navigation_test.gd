@@ -268,7 +268,7 @@ func test_friends_opens_the_crew_screen_and_hosting_lists_the_player() -> void:
 	var screen: LobbyScreen = runner.find_child("LobbyScreen")
 	assert_object(screen).is_not_null()
 	assert_str(_focused()).is_equal("Host")
-	screen.port = 24717
+	screen.port = EnetTransport.free_port()
 	assert_bool(screen.host_direct()).is_true()
 	await runner.simulate_frames(3)
 	assert_int(screen.session().player_count()).is_equal(1)
@@ -288,7 +288,7 @@ func test_a_crew_ends_with_the_game() -> void:
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: LobbyScreen = runner.find_child("LobbyScreen")
-	screen.port = 24720
+	screen.port = EnetTransport.free_port()
 	assert_bool(screen.host_direct()).is_true()
 	var session: NetSession = screen.session()
 	assert_bool(session.is_active()).is_true()
@@ -321,7 +321,7 @@ func test_joining_nobody_reports_a_failure_and_stays_usable() -> void:
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: LobbyScreen = runner.find_child("LobbyScreen")
-	screen.port = 24718
+	screen.port = EnetTransport.free_port()
 	assert_bool(screen.join_direct("not an address at all")).is_false()
 	assert_bool(screen.session().is_active()).is_false()
 	screen.close()
@@ -334,7 +334,7 @@ func test_an_invite_counts_while_the_crew_screen_is_open() -> void:
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: LobbyScreen = runner.find_child("LobbyScreen")
-	screen.port = 24719
+	screen.port = EnetTransport.free_port()
 	assert_bool(screen.host_direct()).is_true()
 	await runner.simulate_frames(3)
 	# The crew of the invite is gone: out of the own crew, and the screen says why.
@@ -354,7 +354,7 @@ func test_a_guest_who_never_picked_a_hat_does_not_look_like_the_captain() -> voi
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: LobbyScreen = runner.find_child("LobbyScreen")
-	screen.port = 24720
+	screen.port = EnetTransport.free_port()
 	screen.join_direct("127.0.0.1")
 	assert_str(SaveProfile.hat(Save.data)).is_equal(LobbyScreen.GUEST_HAT)
 	screen.close()
@@ -448,6 +448,7 @@ func test_first_launch_asks_once_and_credits_open() -> void:
 
 ## The captain's game ended: a guest hosts the saved voyage with one press, at the leg it was on.
 func test_a_guest_takes_the_helm_of_the_saved_voyage() -> void:
+	EnetTransport.usual_port = EnetTransport.free_port()
 	var before: Dictionary = Save.data.duplicate(true)
 	SaveProfile.set_crew_voyage(Save.data, VoyageSim.new(0, 2, 5).to_dict(), ["Ann", "Bob"])
 	var runner: GdUnitSceneRunner = scene_runner(MENU)

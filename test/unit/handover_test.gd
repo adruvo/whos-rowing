@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## ENet on localhost, up to four sessions in one process. Polling only some of them is how a
 ## machine stands still or a game is gone here.
 
-static var _next_port: int = 25200
+static var _next_port: int = 0
 
 var _crew: Array[NetSession] = []
 var _transport: EnetTransport
@@ -11,7 +11,7 @@ var _log: Array[String] = []
 
 
 func before_test() -> void:
-	_next_port += 10
+	_next_port = EnetTransport.free_port()
 	_transport = EnetTransport.new("127.0.0.1", _next_port)
 	_crew = []
 	_log = []
@@ -255,7 +255,7 @@ func test_a_will_is_checked() -> void:
 
 func test_a_heart_answers_only_its_own_crew() -> void:
 	var pulse: Pulse = Pulse.new()
-	_next_port += 1
+	_next_port = EnetTransport.free_port()
 	assert_bool(pulse.start(_next_port + EnetTransport.PULSE_OFFSET, "ours", 2, 3)).is_true()
 	pulse.beat(4)
 	var ours: PulseRound = PulseRound.new("ours")

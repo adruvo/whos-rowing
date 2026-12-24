@@ -21,7 +21,8 @@ var _out_dir: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
 var _speed: float = 4.0
-var _port: int = EnetTransport.DEFAULT_PORT
+## --port, else one that nobody uses.
+var _port: int = 0
 var _frames: PackedFloat32Array = PackedFloat32Array()
 var _measure: bool = false
 var _last_usec: int = 0
@@ -44,6 +45,8 @@ func _ready() -> void:
 	var port: String = DevTools.argument(arguments, "--port")
 	if not port.is_empty():
 		_port = port.to_int()
+	else:
+		_port = EnetTransport.free_port()
 	_album = DevTools.argument(arguments, "--album").to_float()
 	_cheap = arguments.has("--cheap") and DisplayServer.get_name() != "headless"
 	RenderingServer.render_loop_enabled = not _cheap
