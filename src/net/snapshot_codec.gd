@@ -3,7 +3,7 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 5
+const VERSION: int = 6
 const MAX_EVENTS: int = 10
 ## State number of a standing player with the bucket. Only on the wire.
 const BAILING: int = 5
@@ -38,6 +38,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	out.put_u8(clampi(roundi(snapshot.water * 31.0), 0, 31) | ((snapshot.wisp_seat + 1) << 5))
 	var brood: int = snapshot.ducklings & Ducklings.ALL
 	out.put_u16(brood | (LEANING if snapshot.leaning else 0))
+	out.put_u16(snapshot.deeds & 0x1FFF)
 	var oars: int = snapshot.oar_phase.size()
 	var players: int = snapshot.player_state.size()
 	var crates: int = snapshot.crate_zone.size()
@@ -78,7 +79,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 ## Returns null for data that is too short or from another version. Every index in the
 ## result is safe to use: values a broken or hostile sender made up are clamped.
 static func decode(bytes: PackedByteArray) -> LegSnapshot:
-	if bytes.size() < 34 or bytes[0] != VERSION:
+	if bytes.size() < 36 or bytes[0] != VERSION:
 		return null
 	var data: StreamPeerBuffer = StreamPeerBuffer.new()
 	data.data_array = bytes
@@ -111,6 +112,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	var brood: int = data.get_u16()
 	snapshot.ducklings = brood & Ducklings.ALL
 	snapshot.leaning = brood & LEANING != 0
+	snapshot.deeds = data.get_u16() & 0x1FFF
 	var sizes: int = data.get_u8()
 	var oars: int = sizes & 15
 	var players: int = sizes >> 4
