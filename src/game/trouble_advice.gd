@@ -1,0 +1,119 @@
+class_name TroubleAdvice
+extends RefCounted
+## Which key would help one player against whoever makes trouble right now (TroubleCue shows it over
+## the head). Only a picture and only for those who need it: at a first meeting, or when a good part
+## of the time is gone and nobody has done anything.
+
+const NOTHING: StringName = &""
+const WASTED: float = 0.45
+## Somebody has to be this near before a key for the hands makes sense (m).
+const HANDS: float = 1.7
+
+
+static func key(picture: LegSnapshot, slot: int) -> StringName:
+	if slot < 0 or slot >= picture.player_state.size() or picture.phase != LegSim.Phase.RIVER:
+		return NOTHING
+	for record: TroubleRecord in picture.troubles:
+		if record.phase != TroubleRecord.Phase.HERE or not _is_needed(record):
+			continue
+		var found: StringName = _for_kind(picture, record, slot)
+		if found != NOTHING:
+			return found
+	return NOTHING
+
+
+static func _is_needed(record: TroubleRecord) -> bool:
+	if record.mood == TroubleRecord.Mood.FIRST:
+		return true
+	# The arm of the kraken wins downward, a net has its time in the brother that comes.
+	match record.kind:
+		TroubleDefs.Kind.KRAKEN:
+			return record.progress < WASTED
+		TroubleDefs.Kind.NET:
+			return float(record.count) / 15.0 > WASTED
+	return record.progress > WASTED
+
+
+static func _for_kind(picture: LegSnapshot, now: TroubleRecord, slot: int) -> StringName:
+	match now.kind:
+		TroubleDefs.Kind.BEAVERS:
+			var is_awake: bool = roundi(now.way) == TroubleBeavers.Ears.OPEN
+			return _hands_or_voice(picture, slot, _beaver_near(picture, now, slot), is_awake)
+		TroubleDefs.Kind.GOOSE:
+			var to: Vector2 = picture.player_position[slot] - now.place
+			var off: float = absf(wrapf(atan2(to.x, to.y) - now.way, -PI, PI))
+			return _hands_or_voice(picture, slot, now.place, off < TroubleGoose.BEHIND)
+		TroubleDefs.Kind.TROLL:
+			var is_me: bool = now.who == slot or now.who == TroubleTroll.ALL
+			return &"honk" if is_me else NOTHING
+		TroubleDefs.Kind.HADDOCK:
+			if now.goods >= 0 and doer(picture, picture.crate_position[now.goods]) == slot:
+				return _hands(picture, slot, picture.crate_position[now.goods])
+		TroubleDefs.Kind.NET:
+			if doer(picture, TroubleNet.BOW) != slot:
+				return &"action_secondary" if now.progress > TroubleNet.LOOSE else NOTHING
+			if _is_seated(picture, slot):
+				return &"interact"
+			return &"grab" if now.progress <= TroubleNet.LOOSE else NOTHING
+		TroubleDefs.Kind.KRAKEN:
+			return &"action_primary" if _is_seated(picture, slot) else &"grab"
+	return NOTHING
+
+
+## The one for the hands gets up and takes hold, the others make noise while it is awake.
+static func _hands_or_voice(
+	picture: LegSnapshot, slot: int, spot: Vector2, is_awake: bool
+) -> StringName:
+	var hands: int = doer(picture, spot)
+	if hands != slot:
+		var is_there: bool = picture.player_position[hands].distance_to(spot) < HANDS * 1.4
+		return &"honk" if is_awake and is_there else NOTHING
+	var is_near: bool = picture.player_position[slot].distance_to(spot) < HANDS
+	if is_awake and is_near and not _is_seated(picture, slot):
+		return &"honk" if _people(picture) == 1 else NOTHING
+	return _hands(picture, slot, spot)
+
+
+static func _hands(picture: LegSnapshot, slot: int, spot: Vector2) -> StringName:
+	if _is_seated(picture, slot):
+		return &"interact"
+	if picture.player_position[slot].distance_to(spot) < HANDS:
+		return &"grab"
+	return InputHints.MOVE
+
+
+## Who is best placed to do something with the hands there: whoever is on their feet, then whoever
+## sits nearest.
+static func doer(picture: LegSnapshot, spot: Vector2) -> int:
+	var best: int = 0
+	var least: float = INF
+	for slot: int in picture.player_state.size():
+		var state: int = picture.player_state[slot]
+		if state == CrewMember.State.AWAY or state == CrewMember.State.SWIMMING:
+			continue
+		var cost: float = picture.player_position[slot].distance_to(spot) + 0.01 * float(slot)
+		cost += 0.0 if state == CrewMember.State.STANDING else 6.0
+		if cost < least:
+			least = cost
+			best = slot
+	return best
+
+
+static func _beaver_near(picture: LegSnapshot, now: TroubleRecord, slot: int) -> Vector2:
+	var best: Vector2 = now.place
+	var least: float = INF
+	for index: int in TroubleBeavers.SPOTS.size():
+		var at: Vector2 = TroubleBeavers.spot(now, index)
+		var away: float = at.distance_to(picture.player_position[slot])
+		if now.count & (1 << index) and away < least:
+			least = away
+			best = at
+	return best
+
+
+static func _is_seated(picture: LegSnapshot, slot: int) -> bool:
+	return picture.player_state[slot] == CrewMember.State.SEATED
+
+
+static func _people(picture: LegSnapshot) -> int:
+	return picture.player_state.size() - picture.player_state.count(CrewMember.State.AWAY)

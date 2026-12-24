@@ -144,6 +144,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		_:
 			var is_told: bool = DeedFeedback.handle(event, world, hud, snapshot.boat_position)
 			is_told = is_told or _prank(event)
+			is_told = is_told or TroubleFeedback.handle(event, world, hud, _blame)
 			if not is_told and not _special_crate(event, at):
 				_crew(event, at, snapshot)
 

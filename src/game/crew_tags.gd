@@ -12,6 +12,8 @@ const LONGEST: int = 14
 ## Between two plates that would cover each other.
 const GAP: float = 6.0
 
+var cue: TroubleCue = TroubleCue.new()
+
 var _world: WorldView
 var _snapshot: LegSnapshot
 var _slot: int = 0
@@ -26,6 +28,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cue)
 
 
 func setup(world: WorldView) -> void:
@@ -39,6 +42,7 @@ func update(
 	_slot = slot
 	_names = names
 	_full = clampf(NAMES_SECONDS - river_seconds, 0.0, 1.0)
+	cue.update(snapshot, slot, _world, get_process_delta_time())
 	queue_redraw()
 
 

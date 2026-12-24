@@ -1,0 +1,89 @@
+class_name TroubleFeedback
+extends RefCounted
+## What the crew makes of the trouble on the river: words, faces and bruises. The troublemakers
+## have voices of their own (TroubleActor). Part of GameFeedback.
+
+## Beats with a word, as the end of the key POP_TROUBLE_<ID>_<BEAT>.
+const WORDS: Dictionary[int, String] = {
+	Trouble.Beat.HURT: "HURT",
+	Trouble.Beat.SLIP: "SLIP",
+	Trouble.Beat.BEATEN: "BEATEN",
+	Trouble.Beat.PLEASED: "PLEASED",
+	Trouble.Beat.WON: "WON",
+}
+
+
+## The key of the word for an event, "" for none.
+static func word_of(kind: int, beat: Trouble.Beat) -> String:
+	if not WORDS.has(beat) or kind == TroubleDefs.Kind.NONE:
+		return ""
+	return "POP_%s_%s" % [TroubleDefs.name_key(kind), WORDS[beat]]
+
+
+## blame puts the name of a player in front of a word (GameFeedback). False for other events.
+static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable) -> bool:
+	if event.type != SimEvent.Type.TROUBLE:
+		return false
+	world.guests.troubles.hear(event)
+	var kind: int = Trouble.kind_of(event.value)
+	var beat: Trouble.Beat = Trouble.beat_of(event.value)
+	var who: int = Trouble.who_of(event.who)
+	var by: int = Trouble.by_of(event.who)
+	var at: Vector2 = world.project(event.position, 2.4)
+	match beat:
+		Trouble.Beat.HERE:
+			hud.pop(hud.tr(TroubleDefs.name_key(kind)), at, Color("fff1d0"), "trouble")
+			_everybody_looks(world, event.position)
+		Trouble.Beat.HURT:
+			_hurt(world, kind, who)
+			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, who)
+		Trouble.Beat.SLIP:
+			Audio.play_sfx(&"slap" if kind == TroubleDefs.Kind.BEAVERS else &"deny", 0.1)
+			_hurt(world, kind, who)
+			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, who)
+		Trouble.Beat.HIT, Trouble.Beat.HELP:
+			if by >= 0 and by < world.guests.troubles.stage.players.size():
+				world.guests.troubles.stage.players[by].squash(-0.2)
+		Trouble.Beat.BEATEN:
+			Audio.play_sfx(&"hooray", 0.05)
+			world.cheer(1.6)
+			_say(hud, word_of(kind, beat), at, Palette.positive(), blame, by)
+		Trouble.Beat.PLEASED:
+			Audio.play_sfx(&"relief", 0.05)
+			world.cheer(0.9)
+			_say(hud, word_of(kind, beat), at, Palette.ACCENT, blame, by)
+		Trouble.Beat.WON:
+			for model: CharacterModel in world.everyone():
+				model.blunder(FaceModel.Mood.OOPS, 1.1)
+				model.gaze(world.sim_to_world(event.position, 1.0), 2.4)
+			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, -1)
+	return true
+
+
+static func _say(
+	hud: Hud, key: String, at: Vector2, color: Color, blame: Callable, who: int
+) -> void:
+	var text: String = blame.call(hud.tr(key), who)
+	hud.pop(text, at, color, "trouble")
+
+
+## A slap, a bite or a wrong note: whoever it was shows it, the others have an opinion.
+static func _hurt(world: WorldView, kind: int, who: int) -> void:
+	var model: CharacterModel = world.guests.troubles.stage.player(who)
+	if model == null:
+		return
+	if kind == TroubleDefs.Kind.TROLL or kind == TroubleDefs.Kind.NET:
+		model.blunder(FaceModel.Mood.OOPS)
+		for other: CharacterModel in world.everyone():
+			if other != model:
+				other.glare(model.crown())
+		return
+	Audio.play_sfx(&"scream", 0.2)
+	model.blunder(FaceModel.Mood.PANIC, 0.9)
+	model.toss(0.5)
+	model.wobble(0.8)
+
+
+static func _everybody_looks(world: WorldView, at: Vector2) -> void:
+	for model: CharacterModel in world.everyone():
+		model.gaze(world.sim_to_world(at, 1.0), 1.6)
