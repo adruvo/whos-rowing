@@ -40,6 +40,7 @@ func test_no_river_sound_clips_or_is_silent() -> void:
 
 func test_the_voices_of_the_wonders_are_clean() -> void:
 	var makers: Dictionary[StringName, Callable] = WonderSynth.makers()
+	makers.merge(PrankSynth.makers())
 	assert_int(makers.size()).is_greater(12)
 	for sound: StringName in makers:
 		var stream: AudioStreamWAV = makers[sound].call()

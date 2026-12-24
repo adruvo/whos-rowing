@@ -40,6 +40,7 @@ var _gone_at: int = -100000
 var _near: NearMiss = NearMiss.new()
 ## Waterfalls have a show of their own, told by what is on the screen instead of by events.
 var _falls: FallFeedback
+var _pranks: PrankFeedback
 
 
 func _init(new_world: WorldView, new_hud: Hud) -> void:
@@ -49,6 +50,20 @@ func _init(new_world: WorldView, new_hud: Hud) -> void:
 		world.cargo.splashed.connect(_on_crate_splashed)
 		if hud != null:
 			_falls = FallFeedback.new(world, hud)
+			_pranks = PrankFeedback.new(world, hud)
+
+
+## Takes pictures for the river court, and shows those of a prank at once.
+func watch_booth(new_booth: PhotoBooth) -> void:
+	booth = new_booth
+	booth.developed.connect(
+		func(incident: Incident, picture: Texture2D) -> void:
+			_pranks.develop(incident, picture, names)
+	)
+
+
+func _prank(event: SimEvent) -> bool:
+	return _pranks != null and _pranks.handle(event)
 
 
 func _on_crate_splashed(at: Vector2) -> void:
@@ -127,7 +142,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
 		_:
-			if not PrankFeedback.handle(event, world, hud) and not _special_crate(event, at):
+			if not _prank(event) and not _special_crate(event, at):
 				_crew(event, at, snapshot)
 
 

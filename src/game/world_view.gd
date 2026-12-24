@@ -24,6 +24,7 @@ var guests: RiverGuests = RiverGuests.new()
 ## Where the hull is and how it lies (BoatRide), and what happens around a waterfall (FallShow).
 var ride: BoatRide = BoatRide.new()
 var falls: FallShow = FallShow.new()
+var rack: HatRack = HatRack.new()
 ## True when the boat has a lookout perch: standing at the bow sees through the fog.
 var perch: bool = false
 ## False on a wild river and the blind daily: no arrows on the water.
@@ -36,7 +37,6 @@ var _wisp: WispLight = WispLight.new()
 var _time: float = 0.0
 var _joy: float = 0.0
 var _player_hops: Array[Hop] = []
-var _rack: HatRack = HatRack.new()
 var _blades: PackedVector3Array = PackedVector3Array()
 var _wet: PackedVector3Array = PackedVector3Array()
 ## Seconds since a seat's blade left the water, for the drops that run off it.
@@ -206,7 +206,7 @@ func _put_crew_in(
 ) -> void:
 	perch = VoyageState.number(levels, "perch") > 0
 	boat.build(seat_count, levels, hats.size(), hull, paint, pennant)
-	_rack.begin(hats)
+	rack.begin(hats)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
 	_players = _new_people.duplicate()
@@ -537,14 +537,8 @@ func _everyday_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
 
 
 func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) -> void:
-	var under: PackedInt32Array = PackedInt32Array()
-	for slot: int in snapshot.player_state.size():
-		if (
-			snapshot.player_state[slot] == CrewMember.State.SEATED
-			and snapshot.player_held[slot] >= 0
-		):
-			under.append(slot)
-	_rack.show(snapshot.player_hat, _players, under)
+	var under: PackedInt32Array = HatRack.in_crates(snapshot)
+	rack.show(snapshot.player_hat, _players, under, PrankShow.FLIGHT)
 	for slot: int in mini(_players.size(), snapshot.player_state.size()):
 		var model: CharacterModel = _players[slot]
 		var state: int = snapshot.player_state[slot]
