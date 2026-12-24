@@ -6,8 +6,10 @@ extends Node3D
 const PUFFS: int = 4
 const DRIPS: int = 5
 const BREATH_SECONDS: float = 1.5
+const FACE_LIGHT: float = 0.3
 
 static var _mist: StandardMaterial3D
+static var _person: ShaderMaterial
 
 var _model: CharacterModel
 var _time: float = 0.0
@@ -22,6 +24,19 @@ var _anger: float = 0.0
 
 func watch(model: CharacterModel) -> void:
 	_model = model
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node
+		if part.mesh != null and part.mesh.surface_get_material(0) == MeshKit.solid():
+			part.set_surface_override_material(0, person())
+
+
+## What people are made of: like everything else, but a face that looks at the camera is never
+## black, whatever light there is (dark skin in an evening, with the sun behind it).
+static func person() -> ShaderMaterial:
+	if _person == null:
+		_person = MeshKit.solid().duplicate()
+		_person.set_shader_parameter("face_light", FACE_LIGHT)
+	return _person
 
 
 func show_state(mood: FaceModel.Mood, stunned: bool, delta: float) -> void:
@@ -42,7 +57,7 @@ func _soak() -> void:
 	var needed: bool = wet > 0.0 or _chill > 0.0
 	if needed:
 		if _paint == null:
-			_paint = MeshKit.solid().duplicate()
+			_paint = person().duplicate()
 		_paint.set_shader_parameter("wet", wet)
 		_paint.set_shader_parameter("chill", _chill)
 	if needed == _painted:
@@ -158,13 +173,13 @@ func _make_stars() -> Node3D:
 	for star: int in 3:
 		var angle: float = TAU * float(star) / 3.0
 		var center: Vector3 = Vector3(cos(angle) * 0.42, float(star % 2) * 0.07, sin(angle) * 0.42)
-		_star(tool, center, 0.11, Color("ffd23f") if star != 1 else Color("fff6e0"))
+		star(tool, center, 0.11, Color("ffd23f") if star != 1 else Color("fff6e0"))
 	ring.add_child(MeshKit.instance(tool, false))
 	return ring
 
 
 ## A flat five pointed star facing out of the ring, lit from both sides.
-static func _star(tool: SurfaceTool, center: Vector3, radius: float, color: Color) -> void:
+static func star(tool: SurfaceTool, center: Vector3, radius: float, color: Color) -> void:
 	var out: Vector3 = Vector3(center.x, 0.0, center.z).normalized()
 	var up: Vector3 = Vector3.UP
 	var across: Vector3 = up.cross(out)
