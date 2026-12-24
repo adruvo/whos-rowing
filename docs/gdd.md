@@ -395,9 +395,10 @@ ducklings in the air, into a ring of water. All of it without shaking the pictur
 
 Floating texts never overlap: equal ones count up ("CRACK! x3"), others move aside.
 Sounds are synthesized (dipping blades, creaking wood, thunks, four sizes of splash,
-quacking ducks, a screaming crew, a river bed that grows in rapids). The band is a tuba that is
-always a little late, banjo, squeezebox and xylophone; one bar is one good stroke, the drums
-get louder with the crew's rhythm and rapids add rolling toms (`docs/music.md`). Splashes and coin
+quacking ducks, a screaming crew, a river bed that grows in rapids). Every river has a band
+and a tune of its own, from a tuba that is always a little late to bells under the ice; one bar is
+one good stroke, the drums get louder with the crew's rhythm, rapids add rolling toms, and at the
+dock the tune is half asleep (`docs/music.md`). Splashes and coin
 pops. A knock jolts the boat, the crew and the load, never the picture: the camera makes one
 soft swing after a waterfall or when the boat tips over, and nothing freezes the game (0.12.1).
 The own stroke is always heard: a wooden knock of its own that

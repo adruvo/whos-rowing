@@ -30,6 +30,9 @@ var loudness: float = 0.075
 var room: float = 1.6
 ## Seconds a layer needs from silent to full.
 var layer_fade: float = 2.5
+## Big themes that are not always needed: rendered only when somebody asks for them, and out of the
+## memory again when another theme plays (the file in the cache stays).
+var on_demand: bool = false
 
 
 static func create(new_id: StringName, new_root: int, new_scale: PackedInt32Array) -> MusicTheme:

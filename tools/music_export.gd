@@ -28,6 +28,9 @@ func _init() -> void:
 		memory += bytes
 		time += spent
 		_report(theme, stems, spent, bytes)
+		if theme.on_demand:
+			_voyage(theme, stems)
+			continue
 		_export(theme, stems)
 	print("TOTAL render %d ms, memory %.1f MB" % [time, float(memory) / 1048576.0])
 	quit()
@@ -78,6 +81,55 @@ func _export(theme: MusicTheme, stems: Array[MusicStem]) -> void:
 	tour.left = _tour(stems, false)
 	tour.right = _tour(stems, true)
 	tour.to_stream(false, false).save_to_wav(path + "_tour.wav")
+
+
+## A river as a crew hears it: the dock, four legs of half a loop, a panel after each of them.
+func _voyage(theme: MusicTheme, stems: Array[MusicStem]) -> void:
+	var half: int = stems[0].frames() / 2
+	var bar: int = half * 2 / theme.bar_count
+	var plan: Array[Dictionary] = [RiverMood.levels(RiverMood.Place.DOCK, 0, 0.0, 0.0)]
+	var lengths: PackedInt32Array = [bar * 8]
+	for leg: int in RiverMood.FIRST.size():
+		for part: int in 4:
+			var sync: float = [0.2, 0.6, 1.0, 0.7][part]
+			var wild: float = 1.0 if part == 3 and leg > 0 else 0.0
+			plan.append(RiverMood.levels(RiverMood.Place.RIVER, leg, sync, wild))
+			lengths.append(half / 4)
+		plan.append(RiverMood.levels(RiverMood.Place.PANEL, leg, 0.0, 0.0))
+		lengths.append(bar * 8)
+	var both: MusicStem = MusicStem.new()
+	both.left = _played(theme, stems, plan, lengths, false)
+	both.right = _played(theme, stems, plan, lengths, true)
+	var path: String = OUT_DIR.path_join(String(theme.id))
+	both.to_stream(false, false).save_to_wav(path + ".wav")
+	MusicAnalysis.picture(both.left, MusicVoices.RATE).save_png(path + ".png")
+	_measure("as heard", both.left, false)
+
+
+func _played(
+	theme: MusicTheme,
+	stems: Array[MusicStem],
+	plan: Array[Dictionary],
+	lengths: PackedInt32Array,
+	right: bool
+) -> PackedFloat32Array:
+	var total: int = 0
+	for length: int in lengths:
+		total += length
+	var sum: PackedFloat32Array = PackedFloat32Array()
+	sum.resize(total)
+	var step: float = 1.0 / (theme.layer_fade * float(MusicVoices.RATE))
+	for stem: MusicStem in stems:
+		var samples: PackedFloat32Array = stem.right if right and stem.is_stereo() else stem.left
+		var level: float = plan[0][stem.id]
+		var at: int = 0
+		for index: int in plan.size():
+			var target: float = plan[index][stem.id]
+			for frame: int in range(at, at + lengths[index]):
+				level = move_toward(level, target, step)
+				sum[frame] += samples[frame % samples.size()] * level
+			at += lengths[index]
+	return sum
 
 
 ## Two loops: layer n starts to fade in after n parts of the first one and a half loops.

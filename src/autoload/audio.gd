@@ -176,7 +176,7 @@ func quiet_ui(seconds: float = 0.15) -> void:
 
 ## The drum of an oar stroke, on the next line of the music's grid. side 0 left, 1 right.
 func stroke(side: int) -> void:
-	music.hit(MusicBook.STROKES[clampi(side, 0, 1)], MusicBook.STROKE_GRID)
+	music.hit(MusicBook.STROKES[clampi(side, 0, 1)], music.steps() * MusicBook.LINES_PER_STEP)
 
 
 ## Puts the river beds in when the thread has made them. True when both are there.

@@ -86,15 +86,14 @@ func setup(themes: Array[MusicTheme]) -> void:
 
 
 ## Makes this the theme that plays. Does nothing when it already plays, so every screen can
-## ask for its theme without restarting it.
+## ask for its theme without restarting it. The old theme plays on until this one is ready.
 func play(id: StringName, fade_seconds: float = 1.6) -> void:
 	if id == _wanted or not _themes.has(id):
 		return
 	_wanted = id
 	_wanted_fade = fade_seconds
 	_levels.clear()
-	_retire(fade_seconds)
-	if _return_to(id, fade_seconds):
+	if _is_on_deck() or _return_to(id, fade_seconds):
 		return
 	if _streams.has(id):
 		_start(id)
@@ -114,13 +113,18 @@ func current() -> StringName:
 
 ## True when the current theme can be heard (its stems are ready).
 func is_sounding() -> bool:
-	return _deck != null and _deck.player.playing
+	return _is_on_deck() and _deck.player.playing
+
+
+## Steps in a bar of the theme that is heard: the lines something played by hand falls on.
+func steps() -> int:
+	return _deck.theme.steps_per_bar if _deck != null else 1
 
 
 ## Loudness 0..1 a layer of the current theme fades to.
 func set_level(layer: StringName, level: float) -> void:
 	_levels[layer] = level
-	if _deck != null:
+	if _is_on_deck():
 		_deck.set_level(layer, level)
 
 
@@ -131,7 +135,7 @@ func set_levels(levels: Dictionary[StringName, float]) -> void:
 
 ## The level a layer has at the moment, or the one it fades to.
 func level(layer: StringName, wanted: bool = false) -> float:
-	if _deck == null:
+	if not _is_on_deck():
 		return _levels.get(layer, 0.0) if wanted else 0.0
 	return _deck.level(layer, wanted)
 
@@ -156,7 +160,7 @@ func hit(id: StringName, grid_parts: int) -> void:
 		prepare(id)
 		return
 	var wait: float = 0.0
-	if is_sounding():
+	if _deck != null and _deck.player.playing:
 		var grid: float = _deck.theme.bar_seconds / float(maxi(grid_parts, 1))
 		var since: float = _deck.since_grid(grid_parts)
 		wait = grid - since if since > GRID_SLACK else 0.0
@@ -197,7 +201,7 @@ func prepare(id: StringName) -> void:
 		_queue.push_front(id)
 		_asked[id] = true
 	for other: StringName in _order:
-		if not _asked.has(other):
+		if not _asked.has(other) and not _themes[other].on_demand:
 			_queue.append(other)
 			_asked[other] = true
 	var start_thread: bool = not _busy and not _queue.is_empty()
@@ -229,6 +233,7 @@ func advance(delta: float) -> void:
 		else:
 			old.player.queue_free()
 			_leaving.remove_at(index)
+			_forget(old.theme)
 
 
 func _play_waiting(delta: float) -> void:
@@ -252,6 +257,21 @@ static func _curve(fade: float) -> float:
 	return sin(fade * PI * 0.5)
 
 
+## False while the theme before the wanted one plays on because the wanted one is not ready.
+func _is_on_deck() -> bool:
+	return _deck != null and _deck.theme.id == _wanted
+
+
+## Takes the stems of a big theme that has faded out from the memory.
+func _forget(theme: MusicTheme) -> void:
+	if not theme.on_demand or theme.id == _wanted:
+		return
+	_streams.erase(theme.id)
+	_lock.lock()
+	_asked.erase(theme.id)
+	_lock.unlock()
+
+
 func _retire(fade_seconds: float) -> void:
 	if _deck == null:
 		return
@@ -264,6 +284,7 @@ func _retire(fade_seconds: float) -> void:
 func _return_to(id: StringName, fade_seconds: float) -> bool:
 	for old: MusicDeck in _leaving:
 		if old.theme.id == id:
+			_retire(fade_seconds)
 			_leaving.erase(old)
 			_deck = old
 			_deck.fade_to(1.0, fade_seconds)
@@ -272,6 +293,7 @@ func _return_to(id: StringName, fade_seconds: float) -> bool:
 
 
 func _start(id: StringName) -> void:
+	_retire(_wanted_fade)
 	var player: AudioStreamPlayer = _make_player()
 	player.volume_linear = 0.0
 	_deck = MusicDeck.new(_themes[id], streams_of(id), player)
@@ -327,6 +349,6 @@ func _on_loaded(
 ) -> void:
 	_streams[id] = streams
 	last_load = {"id": id, "ms": milliseconds, "cached": cached}
-	if id == _wanted and _deck == null:
+	if id == _wanted and not _is_on_deck():
 		_start(id)
 	theme_ready.emit(id)

@@ -87,7 +87,6 @@ func _ready() -> void:
 	add_child(hud)
 	add_child(calls)
 	await get_tree().process_frame
-	Audio.music.play(MusicBook.GAME)
 	while not Audio.prepare_river():
 		await get_tree().process_frame
 	await get_tree().process_frame
@@ -188,8 +187,8 @@ func _process(delta: float) -> void:
 		_sailed = _sailed + delta if _shown.phase == LegSim.Phase.RIVER else 0.0
 	var wild: float = world.wildness(_shown)
 	Audio.set_river(wild, delta)
-	var rowing: bool = _shown.phase == LegSim.Phase.RIVER and _panel == null
-	Audio.music.set_levels(RiverMood.levels(rowing, _shown.sync_meter, wild))
+	var at: RiverMood.Place = RiverMood.place_of(_shown.phase == LegSim.Phase.RIVER, _panel != null)
+	Audio.music.set_levels(RiverMood.levels(at, _shown.leg, _shown.sync_meter, wild))
 	_feedback.watch(_river, _shown, delta)
 	_hud_feed.show(_shown, my_slot(), _sailed, _panel != null, _arrival.is_holding(), _is_calling())
 	if _voice != null:
@@ -509,6 +508,7 @@ func _build_world() -> void:
 	hud.set_title(RiverDefs.name_key(state_int("river")), state_int("leg"), state_int("legs"))
 	_feedback.leg_key = LegWonders.name_key(state_int("river"), state_int("leg"))
 	hud.set_marks(_river.marks())
+	Audio.music.play(MusicBook.river(state_int("river")))
 	if _guest != null:
 		_to = LegSnapshot.new()
 		_begin_guest_leg()
