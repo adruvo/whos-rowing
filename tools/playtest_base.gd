@@ -9,6 +9,8 @@ const HITCH: int = 50
 
 ## Scenario name from the command line.
 var argument: String = "smoke"
+## Most scripts press the pay slip away and know nothing of the river court that sits before it.
+var has_court: bool = false
 
 ## Name of the settings and save files, the scenario name when empty.
 var profile: String = ""
@@ -59,6 +61,7 @@ func _ready() -> void:
 	Settings.use_path(settings_path)
 	# Tools play a returning player; the first-launch questions have their own check.
 	Settings.set_welcomed()
+	Settings.set_whose_fault(has_court)
 	var language: String = DevTools.argument(arguments, "--lang")
 	Settings.set_language(language if not language.is_empty() else "en")
 	Settings.set_music_volume(0.3)

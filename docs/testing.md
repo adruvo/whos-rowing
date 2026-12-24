@@ -197,6 +197,13 @@ text under 16 px on the real screen, a price or level that covers the name on it
 moves to a button along the shortest way the engine offers, so a control that cannot be
 reached fails the run. Pictures in `out\deck_<scenario>`, the issues as `DECK ISSUE` lines.
 
+The river court has its own film (`tools/court_film.gd`), because all other scripts switch it off
+(`has_court` in `playtest_base.gd`): four rowers with chosen errands, a leg, the court. Pictures in `out\court`:
+
+```
+godot --path . -- --court=<river> --errands=head,hat,ear,delivery --every=6
+```
+
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
 (a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
 options show what a guest sees on the first evening. The run ends with the number of frames
@@ -379,6 +386,13 @@ before it (each leg alone from a bare boat, and inside whole voyages with the bo
 
 ```
 godot --headless --path . -s res://tools/leg_probe.gd -- [runs] [river id] [gentle|normal|wild] [careful|clumsy]
+```
+
+Whose fault was it, without a picture: how often an errand can be done, what errands and pranks cost in crates,
+how long the court takes and how many bytes it sends (`ErrandPilot` does the errands, the others point):
+
+```
+godot --headless --path . -s res://tools/fault_probe.gd -- [runs] [players]
 ```
 
 Numbers of 0.9.6 are in `docs/plan.md`.
