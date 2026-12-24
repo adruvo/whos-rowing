@@ -11,6 +11,8 @@ var secret: int = 0
 var is_on: bool = true
 ## Per slot 1 for a bare head, there is no hat to steal. The game tells, the rules know no hats.
 var bare: PackedByteArray = PackedByteArray()
+## func(incident: Incident) -> bool: is there a good photograph of it? The game knows.
+var has_picture: Callable = Callable()
 var errands: ErrandSim = ErrandSim.new()
 var diary: IncidentLog = IncidentLog.new()
 var court: CourtSim
@@ -134,7 +136,7 @@ func end_leg(arrived: bool, away: PackedByteArray) -> void:
 		# Somebody alone has enough to learn on the first leg.
 		return
 	var limit: int = CourtSim.PICTURES if here.size() > 1 else CourtSim.PICTURES_ALONE
-	var pictures: Array[Incident] = diary.choose(limit, here, worn)
+	var pictures: Array[Incident] = diary.choose(limit, here, worn, has_picture)
 	# Without a picture there is nothing to ask, but somebody may have been very quiet.
 	if pictures.is_empty() and errands.done.count(1) == 0:
 		return

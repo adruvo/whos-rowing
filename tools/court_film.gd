@@ -5,10 +5,33 @@ extends "res://tools/playtest_base.gd"
 ##
 ##   --court=0              the river
 ##   --leg=2                the leg (1)
-##   --errands=head,hat,ear,delivery   who gets what, by slot, "" for nothing; as drawn without it
+##   --errands=head,hat,ear,toss   who gets what, by slot, "" for nothing; as drawn without it. toss
+##                         is no errand, only somebody who throws whoever stands about
 ##   --crew=4 --every=3     players, and a picture every so many frames (0 for only the court)
+##   --from=2600           no pictures of the way before that frame
 ##   --quality=0
-## Run with --fixed-fps 30 for a film. Pictures in out/court<suffix>.
+## Run with --fixed-fps 30 for a film. Pictures in out/court<suffix>, every photograph as it was
+## taken in shot_<number>_<river>_<what>.png.
+
+
+## Throws a friend who stands in the way, every now and then.
+class Thrower:
+	extends ErrandPilot
+
+	func step(leg: LegSim) -> PlayerInput:
+		var friend: int = _friend_in(leg, CrewMember.State.STANDING)
+		if leg.phase != LegSim.Phase.RIVER or friend < 0 or leg.tick % 900 > 450:
+			return super(leg)
+		input.row = 0.0
+		input.back = 0.0
+		input.move = Vector2.ZERO
+		var me: CrewMember = leg.crew.members[slot]
+		if me.state == CrewMember.State.SEATED:
+			_press_interact(leg)
+		elif me.state == CrewMember.State.STANDING:
+			_go_to_friend(leg, me, friend)
+		return input
+
 
 const NAMES: PackedStringArray = ["Ann", "Bob", "Cid", "Dan"]
 const HATS: PackedInt32Array = [1, 5, 7, 12]
@@ -18,7 +41,10 @@ var _guests: Array[NetSession] = []
 var _host: NetSession
 var _letters: Dictionary[int, PackedByteArray] = {}
 var _every: int = 3
+var _from: int = 0
 var _frame: int = 0
+var _shots: int = 0
+var _spoiled: int = 0
 
 
 func _ready() -> void:
@@ -43,6 +69,7 @@ func _run() -> void:
 		Settings.set_graphics(quality.to_int() + 1)
 	var every: String = DevTools.argument(words, "--every")
 	_every = every.to_int() if not every.is_empty() else 3
+	_from = DevTools.argument(words, "--from").to_int()
 	GameSession.seed_value = 4242
 	var crew_text: String = DevTools.argument(words, "--crew")
 	var crew: int = clampi(crew_text.to_int(), 1, 4) if not crew_text.is_empty() else 4
@@ -69,12 +96,33 @@ func _run() -> void:
 			game.voyage.fault.errands.give(slot, ErrandDefs.IDS.find(ids[slot]))
 	game.play_leg_again()
 	for slot: int in crew:
+		var throws: bool = "toss" in wanted and wanted.split(",").find("toss") == slot
 		var pilot: ErrandPilot = ErrandPilot.new(slot, 7 + slot, 0.1)
+		if throws:
+			pilot = Thrower.new(slot, 7 + slot, 0.1)
 		pilot.take(game.voyage.fault.errands.errands[slot])
 		pilot.say = func(call: int) -> void: game.voyage.hear(slot, call)
 		game.pilots[slot] = pilot
+	game.fault.booth.developed.connect(_keep)
+	game.fault.booth.spoiled.connect(
+		func(incident: Incident) -> void:
+			_spoiled += 1
+			print("COURT no picture of %s" % Incident.IDS[incident.kind])
+	)
 	await _film_leg(game)
+	print("COURT %d photographs, %d not taken" % [_shots, _spoiled])
 	await _film_court(game)
+
+
+## Every photograph, in the order they were taken.
+func _keep(incident: Incident, picture: Texture2D) -> void:
+	_shots += 1
+	var path: String = (
+		"%s/shot_%02d_%d_%s.png" % [_out_dir, _shots, _river, Incident.IDS[incident.kind]]
+	)
+	for frame: int in 3:
+		await get_tree().process_frame
+	picture.get_image().save_png(path)
 
 
 func _gather(crew: int) -> void:
@@ -100,7 +148,7 @@ func _gather(crew: int) -> void:
 func _next() -> void:
 	await get_tree().process_frame
 	_frame += 1
-	if _every > 0 and _frame % _every == 0:
+	if _every > 0 and _frame >= _from and _frame % _every == 0:
 		await _shot("f_%05d" % _frame)
 
 

@@ -388,7 +388,9 @@ river (`_rehearse`): the first drop used to stop the game while its pipeline was
 `PhotoBooth` has six small `SubViewport`s that share the world of the game and draw a single frame each: when
 an event of the leg may become a picture (`Incident.of`) a second camera close to the face takes it a moment
 later. Nothing is drawn between two pictures. Every machine takes its own; the court only says what, who and
-when, and `picture()` finds it. `CourtPanel` shows them, `CourtStage` the row of the accused, `HatRack` who wears
+when, and `picture()` finds it. `PhotoEye` looks for the place of the camera and refuses a bad picture; the captain
+asks the booth (`WhoseFault.has_picture`) which moments have one. A picture of a prank is also shown at once:
+`PrankFeedback` gives it to `PrankPoster`, and `PrankShow` holds the big props in the boat. `CourtPanel` shows them, `CourtStage` the row of the accused, `HatRack` who wears
 whose hat, `PrankHint` what the grab key would do, `ErrandNote` the letter in the corner. The court sits
 in front of the pay slip: `GamePanels.phase_of` gives it a phase of its own, the voyage already stands in
 RESULT or ENDED.

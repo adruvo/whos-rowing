@@ -82,6 +82,12 @@ closer to your hands than any crate.
 | a crate in the hands | sits | the crate is on their head for five seconds, or until a knock or a bridge |
 | honk, close by | sits | right into the ear: the stroke they are pulling is gone |
 
+A joke nobody sees is none, and from the river camera a head is as big as a thumb nail. So the props are
+too big (the hat flies in an arc at twice its size, the horn is as long as an arm), a word stands beside the
+boat in the color of whom it happened to, both are heard in their own voice, and the photograph of it hangs in the
+corner for two and a half seconds with both names. The camera does not move, nothing covers the river ahead
+and no oar stops for it. The same photograph comes back in the court.
+
 The hat goes home by itself when the thief falls into the water, and after the leg.
 
 What friends would do with that, and why it does not work:
@@ -133,11 +139,38 @@ often somebody was guilty.
 are taken, of three different people and three different kinds as far as there are, in the order they
 happened. Somebody the bucket has just visited counts less. The photograph is made in the moment itself, by a
 second camera close to the face, on every machine for itself; only what, who and when are sent.
+**A bad photograph is none.** The camera looks for a place from which the face is seen from the front and with
+nothing before it, the thing itself is in the picture (the crate, the stolen hat, whoever flies) and no back or crate
+fills it. If there is no such place, it tries again for as long as the moment lasts, and then lets it go. The
+captain chooses among moments that have a photograph.
 
 **Alone** the duck is the prosecutor: at most two pictures, it points at you, always, and you may point back.
 Seven seconds. If your errand was done and the duck looked the other way, there are tickets.
 
 An errand pays only when the boat arrives.
+
+## How something new hands a picture and a culprit to the court
+
+For everything that may happen on the river later (a trouble, a new prank). The court needs no change:
+
+1. **The simulation says it happened.** One `SimEvent` in the tick of the moment itself: `who` is the slot whose face
+   belongs in the picture, `value` may carry the slot of whoever did it (as in PULL, or packed as in PRANK),
+   `position` is where. Events reach every machine, so every machine takes its own photograph. A new event type
+   or a new meaning of `value` raises `NetWire.PROTOCOL`.
+2. **`Incident` makes a picture of it.** Append a `Kind` at the end (the number travels in the state of the court), with a
+   weight in `WEIGHTS` (a wet foot 5, a swept head 9), a name in `IDS`, and a line in `Incident.of` that returns
+   `create(kind, who, by, now)`. `who` is in the picture, **`by` is the culprit**, `NOBODY` for an accident. For something that
+   happens to the whole boat use `_near` and add the kind to `names_someone`: the picture shows everybody, and the
+   line names nobody. The duck breaks a tie at whoever is in most pictures, as `who` or as `by`.
+3. **One line** `COURT_PHOTO_<NAME>` with `{name}` and, when there is a culprit, `{by}`.
+4. **When to press the button.** One number each in `PhotoBooth.DELAYS` (seconds from the event to the best look) and
+   `PhotoBooth.PATIENCE` (how long afterwards it can still be shown).
+5. **What has to be in the picture besides the face.** A case in `PhotoEye._find_thing`: set `_thing` to a point in the world
+   or `_thing_crate` to a crate, and return false when it is not there any more. Without a case the face is enough.
+
+Never an incident out of a missed stroke or a late start, and nothing that only the captain's machine
+knows: an incident that comes from no event has no photograph. A moment without a good photograph is not chosen
+while there are others. Two incidents of the same face within two seconds are one, the heavier wins.
 
 ## Who comes, who goes
 

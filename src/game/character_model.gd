@@ -41,9 +41,6 @@ const NECK_UP: float = 0.75
 ## Half the room between the two hands on an oar.
 const GRIP: float = 0.13
 
-## Meshes of arms and legs that were built before.
-static var _limbs: Dictionary[String, Array] = {}
-
 var is_duck: bool = false
 ## Frost in the air: breath shows and whoever has nothing to do shivers.
 var cold: bool = false
@@ -78,6 +75,7 @@ var _glare: float = 0.0
 var _glare_at: Vector3 = Vector3.ZERO
 var _flinch: float = 0.0
 var _toss: float = 0.0
+var _flail: float = 0.0
 var _toss_high: float = 0.0
 var _sunk_in: float = 0.0
 var _flinch_side: float = 1.0
@@ -173,37 +171,21 @@ func _add_limbs(slot: int, side: float, shirt: Color, skin: Color, shape: Vector
 	var shoulder: Vector3 = CrewBody.SHOULDER * Vector3(side * shape.x, shape.y, 1.0)
 	if is_duck:
 		shoulder = Vector3(side * 0.38, 0.24, 0.0)
-		arm.setup(shoulder, CrewBody.ARM, _kept_limb(["wing", side], CrewBody.duck_arm.bind(side)))
+		arm.setup(
+			shoulder, CrewBody.ARM, LimbRig.kept(["wing", side], CrewBody.duck_arm.bind(side))
+		)
 	else:
 		var sleeve: Callable = CrewBody.arm.bind(slot, side, shirt, skin)
-		arm.setup(shoulder, CrewBody.ARM, _kept_limb(["arm", slot, side, shirt], sleeve))
+		arm.setup(shoulder, CrewBody.ARM, LimbRig.kept(["arm", slot, side, shirt], sleeve))
 	_arms.append(arm)
 	var leg: LimbRig = LimbRig.new()
 	_body.add_child(leg)
 	var hip: Vector3 = CrewBody.HIP * Vector3(side * shape.x, 1.0, 1.0)
 	if is_duck:
-		leg.setup(hip, CrewBody.LEG, _kept_limb(["paddle"], CrewBody.duck_leg))
+		leg.setup(hip, CrewBody.LEG, LimbRig.kept(["paddle"], CrewBody.duck_leg))
 	else:
-		leg.setup(hip, CrewBody.LEG, _kept_limb(["leg", slot], CrewBody.leg.bind(slot)))
+		leg.setup(hip, CrewBody.LEG, LimbRig.kept(["leg", slot], CrewBody.leg.bind(slot)))
 	_legs.append(leg)
-
-
-## The three meshes of an arm or a leg, built once (MeshKit.kept).
-static func _kept_limb(key: Array, build: Callable) -> Array[MeshInstance3D]:
-	var name_of: String = str(key)
-	if not _limbs.has(name_of):
-		var made: Array[MeshInstance3D] = build.call()
-		var shapes: Array[Mesh] = []
-		for part: MeshInstance3D in made:
-			shapes.append(part.mesh)
-		_limbs[name_of] = shapes
-		return made
-	var parts: Array[MeshInstance3D] = []
-	for shape: Mesh in _limbs[name_of]:
-		var part: MeshInstance3D = MeshInstance3D.new()
-		part.mesh = shape
-		parts.append(part)
-	return parts
 
 
 ## Squash and stretch kick, for landings, grabs and bumps. Positive squashes.
@@ -254,11 +236,27 @@ func crown() -> Vector3:
 	return _head.global_transform * Vector3(0.0, (DUCK_HEAD.y if is_duck else HEAD.y) + 0.14, 0.0)
 
 
+func hands() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for arm: LimbRig in _arms:
+		found.append(arm.tip.global_position)
+	return found
+
+
+func is_tossed() -> bool:
+	return _toss > 0.0
+
+
 ## Thrown off the bench: up in the air with both arms, let go of the oar, back down with a bump.
 func toss(amount: float) -> void:
 	if _toss <= 0.0:
 		_toss = TOSS_SECONDS
 		_toss_high = amount
+
+
+## Both arms in the air, whatever they held.
+func flail(seconds: float) -> void:
+	_flail = maxf(_flail, seconds)
 
 
 ## Shrinks away from a place in the world with big eyes and looks after it.
@@ -290,6 +288,7 @@ func pose(
 	_cheer = maxf(_cheer - delta, 0.0)
 	_slip = maxf(_slip - delta, 0.0)
 	_glare = maxf(_glare - delta, 0.0)
+	_flail = maxf(_flail - delta, 0.0)
 	_gaze = maxf(_gaze - delta, 0.0)
 	if _toss > 0.0:
 		_toss -= delta
@@ -334,7 +333,7 @@ func _is_gasping() -> bool:
 
 ## Both hands are off the oar for something more important.
 func _lets_go() -> bool:
-	return falling or _toss > 0.0 or _is_gasping() or _relief > 0.0
+	return falling or maxf(_toss, _flail) > 0.0 or _is_gasping() or _relief > 0.0
 
 
 ## What the face shows: a mishap first, then anger, joy, and what the boat makes of it.
@@ -445,7 +444,7 @@ func _hand_goal(
 	state: int, side: float, walking: bool, carrying: bool, stunned: bool, feels: FaceModel.Mood
 ) -> Vector3:
 	var beat: float = sin(_time * 12.0)
-	if _toss > 0.0 or (falling and state == CrewMember.State.SEATED):
+	if maxf(_toss, _flail) > 0.0 or (falling and state == CrewMember.State.SEATED):
 		return Vector3(side * (0.55 + 0.12 * beat), 0.95 + 0.1 * beat * side, -0.1)
 	if _is_gasping():
 		return Vector3(side * 0.4, 1.05 + 0.05 * sin(_time * 40.0), -0.08)

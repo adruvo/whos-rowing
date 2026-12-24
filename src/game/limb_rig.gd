@@ -7,6 +7,9 @@ extends Node3D
 ## The bones get this much longer than built before the hand lets go.
 const STRETCH: float = 1.5
 
+## Meshes that were built before.
+static var _limbs: Dictionary[String, Array] = {}
+
 var upper: Node3D = Node3D.new()
 var lower: Node3D = Node3D.new()
 var tip: Node3D = Node3D.new()
@@ -61,3 +64,21 @@ static func _hang(bone: Vector3, out: Vector3, grow: float) -> Basis:
 	var x: Vector3 = y.cross(out)
 	x = x.normalized() if x.length() > 0.001 else Vector3.RIGHT
 	return Basis(x, y * grow, x.cross(y))
+
+
+## The three meshes of an arm or a leg, built once (MeshKit.kept).
+static func kept(key: Array, build: Callable) -> Array[MeshInstance3D]:
+	var name_of: String = str(key)
+	if not _limbs.has(name_of):
+		var made: Array[MeshInstance3D] = build.call()
+		var shapes: Array[Mesh] = []
+		for part: MeshInstance3D in made:
+			shapes.append(part.mesh)
+		_limbs[name_of] = shapes
+		return made
+	var parts: Array[MeshInstance3D] = []
+	for shape: Mesh in _limbs[name_of]:
+		var part: MeshInstance3D = MeshInstance3D.new()
+		part.mesh = shape
+		parts.append(part)
+	return parts

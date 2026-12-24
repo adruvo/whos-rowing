@@ -5,6 +5,10 @@ extends Node
 ## machine takes its own from the events it hears, so nothing of them goes over the network: the
 ## captain only says which moments the court has chosen.
 
+## A picture is on its paper, or could not be taken.
+signal developed(incident: Incident, picture: Texture2D)
+signal spoiled(incident: Incident)
+
 const SIZE: Vector2i = Vector2i(512, 384)
 ## Pictures kept. When all are full the one that is worth least makes room.
 const FRAMES: int = 6
@@ -14,9 +18,13 @@ const REST: float = 0.15
 const DELAYS: PackedFloat32Array = [
 	0.12, 0.1, 0.22, 0.12, 0.35, 0.15, 0.25, 0.2, 0.2, 0.12, 0.25, 0.3, 0.9
 ]
-## Moments of the whole boat are taken from further away.
-const CLOSE: float = 2.5
-const WIDE: float = 5.2
+## How long after that a moment can still be shown (s). A picture without the faces or without the
+## thing itself is not taken (PhotoEye): the next good look within this time is, or none.
+const PATIENCE: PackedFloat32Array = [
+	1.2, 0.7, 0.8, 0.6, 0.5, 0.6, 0.8, 2.5, 1.6, 0.6, 0.35, 0.9, 0.5
+]
+## So long until the next try (s): looking for a place is work.
+const TRY_AGAIN: float = 0.07
 
 
 ## A picture that was taken, or is about to be.
@@ -27,6 +35,7 @@ class Photo:
 	var view: SubViewport
 	var camera: Camera3D
 	var wait: float = 0.0
+	var patience: float = 0.0
 	var is_taken: bool = false
 
 
@@ -34,7 +43,7 @@ class Photo:
 var taken: int = 0
 
 var _world: WorldView
-var _river: River
+var _eye: PhotoEye = PhotoEye.new()
 var _photos: Array[Photo] = []
 var _rest: float = 0.0
 var _people: int = 0
@@ -55,7 +64,7 @@ func _ready() -> void:
 		photo.view.positional_shadow_atlas_size = 0
 		photo.view.handle_input_locally = false
 		photo.camera = Camera3D.new()
-		photo.camera.fov = 46.0
+		photo.camera.fov = PhotoEye.FOV
 		photo.camera.far = 220.0
 		photo.view.add_child(photo.camera)
 		add_child(photo.view)
@@ -64,7 +73,7 @@ func _ready() -> void:
 
 ## A new leg: the old pictures are history.
 func clear(river: River = null) -> void:
-	_river = river
+	_eye.begin(river)
 	_warm = 0
 	for photo: Photo in _photos:
 		photo.incident = null
@@ -80,7 +89,7 @@ func warm_up() -> bool:
 	if _world.is_loading() or _world.everyone().is_empty():
 		return false
 	var face: Vector3 = _world.everyone()[0].crown()
-	var from: Vector3 = face + Vector3(0.0, 1.0, CLOSE + float(_warm))
+	var from: Vector3 = face + Vector3(0.0, 1.0, 2.5 + float(_warm))
 	_photos[_warm].camera.look_at_from_position(from, face)
 	_shoot(_photos[_warm])
 	_warm += 1
@@ -109,6 +118,7 @@ func see(event: SimEvent, snapshot: LegSnapshot) -> void:
 	photo.incident = incident
 	photo.is_taken = false
 	photo.wait = DELAYS[incident.kind]
+	photo.patience = PATIENCE[incident.kind]
 
 
 ## An empty frame, else the one of least worth, null when this is worth no more than that.
@@ -128,123 +138,36 @@ func _process(delta: float) -> void:
 		if photo.incident == null or photo.is_taken:
 			continue
 		photo.wait -= delta
-		if photo.wait <= 0.0 and _rest <= 0.0 and _aim(photo):
+		if photo.wait > 0.0 or _rest > 0.0:
+			continue
+		if _aim(photo):
 			_shoot(photo)
 			_rest = REST
 			photo.is_taken = true
 			taken += 1
-			return
+			developed.emit(photo.incident, photo.view.get_texture())
+		else:
+			photo.patience -= TRY_AGAIN
+			photo.wait = TRY_AGAIN
+			if photo.patience < 0.0:
+				spoiled.emit(photo.incident)
+				photo.incident = null
+		return
 
 
 func _shoot(photo: Photo) -> void:
 	photo.view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## Puts the camera in front of the face, a little to the side, so that the one who did it is in the
-## picture, too. False while there is nobody to look at.
+## Puts the camera where the faces are seen. False while there is no good place.
 func _aim(photo: Photo) -> bool:
-	var incident: Incident = photo.incident
-	var model: CharacterModel = _person(incident.who)
-	if model == null or not model.is_inside_tree():
+	var place: PhotoEye.Place = _eye.find(photo.incident, _world, _people)
+	if place == null:
 		return false
-	var face: Vector3 = model.crown() - Vector3(0.0, 0.35, 0.0)
-	var front: Vector3 = -model.global_basis.z
-	front.y = 0.0
-	front = front.normalized() if front.length() > 0.01 else Vector3.FORWARD
-	var side: Vector3 = Vector3.UP.cross(front)
-	var away: float = CLOSE if Incident.names_someone(incident.kind) else WIDE
-	var at: Vector3 = face
-	var other: CharacterModel = _person(incident.by) if incident.by != incident.who else null
-	if other != null and other.is_inside_tree():
-		var second: Vector3 = other.crown() - Vector3(0.0, 0.35, 0.0)
-		var between: Vector3 = second - face
-		if between.length() < 6.0:
-			at = face.lerp(second, 0.42)
-			away = maxf(away, between.length() * 1.15 + 1.5)
-			# From the side on which both are seen, not one behind the other.
-			side *= signf(side.dot(between)) if absf(side.dot(between)) > 0.1 else 1.0
-	var from: Vector3 = at + (front + side * 0.38).normalized() * away
-	from.y = at.y + 0.17 * away
-	if not Incident.names_someone(incident.kind) or absf(model.global_basis.z.y) > 0.5:
-		# The whole boat, or one that stands on its nose.
-		from = _where_faces_are(at, front, away)
-	if incident.kind == Incident.Kind.OVERBOARD:
-		# From the water: the crate that goes, and the face of whoever let it go.
-		at = face + front * 0.45 + Vector3.DOWN * 0.25
-		from = at + (front * 1.3 + side * 0.9 + Vector3.UP * 0.3).normalized() * away * 1.25
-	if Incident.names_someone(incident.kind):
-		var shown: Array[CharacterModel] = [model]
-		if other != null and other.is_inside_tree():
-			shown.append(other)
-		from = _clear_place(at, from, shown)
-	if _river != null:
-		# Never below the water, which is higher on the other side of a fall.
-		from.y = maxf(from.y, RiverScenery.surface_height(_river, -from.z) + 0.55)
-	photo.camera.look_at_from_position(from, at)
+	photo.camera.look_at_from_position(place.from, place.at)
 	# Nobody holds a camera straight in a boat.
-	photo.camera.rotate_object_local(Vector3.BACK, 0.05 if incident.tick % 2 == 0 else -0.06)
+	photo.camera.rotate_object_local(Vector3.BACK, 0.05 if photo.incident.tick % 2 == 0 else -0.06)
 	return true
-
-
-## The place nearest to the wanted one from which no crate and no third head hides the faces.
-func _clear_place(at: Vector3, wanted: Vector3, shown: Array[CharacterModel]) -> Vector3:
-	var best: Vector3 = wanted
-	var most: float = -INF
-	var way: Vector3 = wanted - at
-	for turn: int in [0, 1, -1, 2, -2, 3, -3]:
-		for step: int in 3:
-			var lifted: Vector3 = way.rotated(Vector3.UP, 0.35 * float(turn))
-			lifted.y += 0.4 * float(step) * way.length()
-			var from: Vector3 = at + lifted.normalized() * way.length()
-			var worth: float = -0.1 * absf(float(turn)) - 0.15 * float(step)
-			for model: CharacterModel in shown:
-				var face: Vector3 = model.crown() - Vector3(0.0, 0.35, 0.0)
-				var looks: Vector3 = -model.global_basis.z.normalized()
-				worth += 0.5 * maxf(looks.dot((from - face).normalized()), 0.0)
-				worth -= _hidden(face, from, shown)
-			if worth > most:
-				most = worth
-				best = from
-	return best
-
-
-## How much is in the way between a face and the camera.
-func _hidden(face: Vector3, from: Vector3, shown: Array[CharacterModel]) -> float:
-	var hidden: float = 0.0
-	for crate: Vector3 in _world.cargo.middles():
-		var near: Vector3 = Geometry3D.get_closest_point_to_segment(crate, face, from)
-		hidden += 1.0 if near.distance_to(crate) < 0.55 else 0.0
-		# Inside of a crate, or as good as.
-		hidden += 4.0 if from.distance_to(crate) < 1.0 else 0.0
-	for model: CharacterModel in _world.everyone():
-		if shown.has(model) or not model.visible:
-			continue
-		var head: Vector3 = model.crown() - Vector3(0.0, 0.35, 0.0)
-		var near: Vector3 = Geometry3D.get_closest_point_to_segment(head, face, from)
-		hidden += 0.8 if near.distance_to(head) < 0.5 else 0.0
-		hidden += 4.0 if from.distance_to(head) < 0.9 else 0.0
-	return hidden
-
-
-## From where most faces are seen, among a few places around the boat: over the edge of a waterfall
-## everybody looks into the sky.
-func _where_faces_are(at: Vector3, front: Vector3, away: float) -> Vector3:
-	var people: Array[CharacterModel] = _world.everyone()
-	var best: Vector3 = at + front * away
-	var most: float = -INF
-	for turn: int in 9:
-		for lift: float in [0.15, 0.45, 0.8]:
-			var way: Vector3 = front.rotated(Vector3.UP, 0.5 * float(turn - 4))
-			var from: Vector3 = at + (way + Vector3.UP * lift * 1.4).normalized() * away
-			var seen: float = -0.12 * absf(float(turn - 4))
-			for model: CharacterModel in people:
-				var face: Vector3 = model.crown() - model.global_basis.y.normalized() * 0.35
-				var looks: Vector3 = -model.global_basis.z.normalized()
-				seen += maxf(looks.dot((from - face).normalized()), 0.0)
-			if seen > most:
-				most = seen
-				best = from
-	return best
 
 
 ## The picture of a moment the court talks about, null when this machine has none: it joined late,
@@ -263,6 +186,10 @@ func picture(kind: int, who: int, by: int, tick: int) -> Texture2D:
 			least = apart
 			best = photo
 	return best.view.get_texture() if best != null else null
+
+
+func has_picture(incident: Incident) -> bool:
+	return picture(incident.kind, incident.who, incident.by, incident.tick) != null
 
 
 ## All pictures of this leg by their moment, for the tools that look at them.

@@ -73,6 +73,7 @@ func _crown_duck(wearer: int) -> void:
 func _lead(voyage: VoyageSim) -> void:
 	var fault: WhoseFault = voyage.fault
 	fault.is_on = Settings.data.whose_fault
+	fault.has_picture = booth.has_picture
 	if fault.secret == 0:
 		fault.secret = new_secret()
 	fault.bare = bare_heads(VoyageState.strings(_game.state, "hats"))
