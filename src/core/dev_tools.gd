@@ -5,6 +5,7 @@ extends RefCounted
 ##   --tour=progress    what a returning player sees, with screenshots (tools/tour.gd)
 ##   --deck=evening     a Steam Deck evening with the pad only (tools/deck_tour.gd)
 ##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
+##   --evening=10       a crew of four in one window (tools/crew_evening.gd)
 ##   --look=all         the same moments of every river, to compare builds (tools/look_tour.gd)
 ##   --moments=0        the funny moments of a river as frame sequences (tools/moments.gd)
 ##   --film=3           a rough leg as pictures and numbers of the camera (tools/film.gd)
@@ -22,6 +23,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--tour": "res://tools/tour.gd",
 	"--voyage": "res://tools/voyage_tour.gd",
 	"--first": "res://tools/first_minutes.gd",
+	"--evening": "res://tools/crew_evening.gd",
 	"--deck": "res://tools/deck_tour.gd",
 	"--look": "res://tools/look_tour.gd",
 	"--moments": "res://tools/moments.gd",
