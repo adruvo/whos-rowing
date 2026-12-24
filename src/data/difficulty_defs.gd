@@ -1,7 +1,6 @@
 class_name DifficultyDefs
 extends RefCounted
-## How hard the river is on the crew. Each step changes what the crew has to do, not only
-## numbers. Parallel tables, index = difficulty.
+## How hard the river is on the crew. Parallel tables, index = difficulty.
 ##
 ## gentle: rocks are soft, the yard mends the whole hull for free, and the ducks steer the
 ##   boat for the crew (also in the fog). A first evening with friends who never played.
@@ -12,7 +11,8 @@ extends RefCounted
 ## high water, seven steps: what a crew that has seen every river rows for. Each step keeps the
 ##   rules of all steps before it and adds one: a short dock, hard rocks, a hull that leaks, no
 ##   free patch, living cargo, no arrows, and strokes that count only together. Who wins a step
-##   opens the next one, for every crew they are captain of.
+##   opens the next one, for every crew they are captain of. The short dock, the hard rocks and
+##   the missing patch are only numbers, the other four ask for something else to do.
 
 enum Level { GENTLE, NORMAL, WILD, TIDE }
 

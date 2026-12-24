@@ -197,6 +197,16 @@ func _focus(node_name: String) -> void:
 		_fail("nothing called %s to focus" % node_name)
 
 
+## A part in the yard that is on the screen right now and can be paid for.
+func _on_sale(id: String) -> bool:
+	var found: Node = _find("Buy_" + id)
+	return (
+		found is Button
+		and (found as Button).is_visible_in_tree()
+		and not (found as Button).disabled
+	)
+
+
 func _key(keycode: Key) -> void:
 	for pressed: bool in [true, false]:
 		_press(keycode, pressed)

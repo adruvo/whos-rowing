@@ -227,7 +227,8 @@ func next_leg() -> int:
 func blocked_reason(id: String) -> String:
 	if phase != Phase.SHOP:
 		return "SHOP_CLOSED"
-	return ShopCatalog.blocked_reason(id, level(id), coins, hull_max() - hull_now())
+	var free: int = BoatSpec.free_seats(player_count)
+	return ShopCatalog.blocked_reason(id, level(id), coins, hull_max() - hull_now(), free)
 
 
 ## Buys an item in the shop for the player in slot. Returns "" on success, else the reason

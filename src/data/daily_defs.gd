@@ -4,14 +4,16 @@ extends RefCounted
 ## (UTC). The date comes from the caller, so this stays a pure function.
 ##
 ## Twists change what the crew has to look after:
-## zoo: only living cargo (balls, goats, soda, ice, eggs).
+## zoo: only cargo that does something, every kind there is (CrateDefs.Nature).
 ## fragile: china, pickles, soup and eggs. Every knock costs.
 ## heavy: anvils and bowling balls. A slow, heavy boat that rolls its own cargo.
 ## blind: no arrows on the water.
 
 const TWISTS: PackedStringArray = ["zoo", "fragile", "heavy", "blind"]
 ## Crate types of a twist, as CrateDefs ids. Empty: the usual mix of the river.
-const ZOO: PackedStringArray = ["bowling", "goat", "soda", "ice", "egg"]
+const ZOO: PackedStringArray = [
+	"bowling", "goat", "soda", "ice", "egg", "fish", "flour", "parrot", "hens", "honey"
+]
 const FRAGILE: PackedStringArray = ["china", "pickles", "soup", "egg"]
 const HEAVY: PackedStringArray = ["anvils", "bowling", "anvils", "socks"]
 ## Legs of a daily voyage: short enough for a lunch break.

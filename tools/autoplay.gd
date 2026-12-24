@@ -490,8 +490,8 @@ func _yard(leg_index: int) -> void:
 	var game: Game = _game()
 	var coins: int = game.voyage.coins
 	var bought: int = 0
-	for id: String in ["high_rails", "repair", "big_blades", "grippy_deck", "horn", "hull_plates"]:
-		if not game.voyage.blocked_reason(id).is_empty() or bought >= 2:
+	for id: String in ShopCatalog.IDS:
+		if not _on_sale(id) or bought >= 2:
 			continue
 		await _focus("Buy_" + id)
 		await _key(KEY_ENTER)

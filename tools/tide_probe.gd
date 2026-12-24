@@ -8,7 +8,10 @@ func _init() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	var players: int = words[0].to_int() if words.size() > 0 else 4
 	var runs: int = words[1].to_int() if words.size() > 1 else 1
-	for level: int in [1, 2, 3, 5, 6, 7, 8, 9]:
+	var levels: PackedInt32Array = [DifficultyDefs.Level.NORMAL, DifficultyDefs.Level.WILD]
+	for level: int in range(DifficultyDefs.Level.TIDE, DifficultyDefs.count()):
+		levels.append(level)
+	for level: int in levels:
 		var won: int = 0
 		var all: int = 0
 		var legs: int = 0

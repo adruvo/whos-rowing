@@ -4,7 +4,8 @@ extends RefCounted
 ## Fixed prices and fixed content: nothing here is random.
 ##
 ## The add-ons from pump on each change who does what aboard:
-## pump: water runs out by itself, slowly, so the bucket is needed less often.
+## pump: water runs out by itself, slowly, so the bucket is needed less often. In a hull that leaks
+##   (DifficultyDefs) it only keeps up with half of the leak.
 ## perch: whoever stands at the bow sees through the fog, like the wisp's rower.
 ## bumpers: hits on the bow cost no hull and bounce the boat off: push off rocks on purpose.
 ## tiller: whoever stands at the stern and holds back steers with left and right.
@@ -42,24 +43,25 @@ const REPAIR_AMOUNT: float = 50.0
 
 ## How many parts the yard recommends, and in which order.
 const PICKS: int = 4
+## Parts that give somebody something to do come before the ones that only change a number.
 const PICK_ORDER: PackedStringArray = [
+	"tiller",
+	"boathook",
+	"drum",
+	"perch",
+	"bumpers",
+	"horn",
+	"anchor",
+	"icebreaker",
+	"pump",
+	"ladder",
+	"sail",
 	"high_rails",
 	"grippy_deck",
 	"hull_plates",
 	"big_blades",
-	"horn",
 	"keel",
 	"spare_oar",
-	"sail",
-	"anchor",
-	"perch",
-	"icebreaker",
-	"pump",
-	"bumpers",
-	"tiller",
-	"drum",
-	"boathook",
-	"ladder",
 ]
 ## Hull points that must be missing before the repair is recommended.
 const PICK_REPAIR_FROM: float = 15.0
@@ -67,9 +69,9 @@ const PICK_REPAIR_FROM: float = 15.0
 
 ## The few parts that help this boat the most right now: what the crew can pay for comes
 ## first. The rest of the catalog is one press away. river: RiverDefs index, -1 for any;
-## parts for fog or ice are only recommended where there is some.
+## parts for fog or ice are only recommended where there is some. free_seats: see blocked_reason.
 static func picks(
-	levels: Dictionary, coins: int, hull_missing: float, river: int = -1
+	levels: Dictionary, coins: int, hull_missing: float, river: int = -1, free_seats: int = 2
 ) -> PackedStringArray:
 	var now: PackedStringArray = PackedStringArray()
 	var later: PackedStringArray = PackedStringArray()
@@ -78,6 +80,8 @@ static func picks(
 	for id: String in PICK_ORDER:
 		var level: int = levels.get(id, 0)
 		if level >= max_level(id) or not suits(id, river):
+			continue
+		if id == "spare_oar" and level >= free_seats:
 			continue
 		if coins >= cost(id):
 			now.append(id)
@@ -132,8 +136,11 @@ static func max_level(id: String) -> int:
 	return MAX_LEVELS[index] if index >= 0 else 0
 
 
-## Why an item cannot be bought, "" when it can. Returns a translation key.
-static func blocked_reason(id: String, level: int, coins: int, hull_missing: float) -> String:
+## Why an item cannot be bought, "" when it can. Returns a translation key. free_seats: how many
+## seats nobody sits on without spare oars (BoatSpec.free_seats), one more oar needs one.
+static func blocked_reason(
+	id: String, level: int, coins: int, hull_missing: float, free_seats: int = 2
+) -> String:
 	if IDS.find(id) < 0:
 		return "SHOP_UNKNOWN"
 	if id == "repair" and hull_missing <= 0.5:
@@ -141,6 +148,8 @@ static func blocked_reason(id: String, level: int, coins: int, hull_missing: flo
 	var limit: int = max_level(id)
 	if limit > 0 and level >= limit:
 		return "SHOP_OWNED"
+	if id == "spare_oar" and level >= free_seats:
+		return "SHOP_NO_SEAT"
 	if coins < cost(id):
 		return "SHOP_TOO_EXPENSIVE"
 	return ""

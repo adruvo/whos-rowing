@@ -67,7 +67,8 @@ static func from_upgrades(
 	spec.off_beat = DifficultyDefs.off_beat(difficulty)
 	spec.rail_speed += DifficultyDefs.rail_bonus(difficulty) + HullDefs.RAIL[kind]
 	spec.roll_kick = HullDefs.ROLL[kind]
-	spec.seat_count = clampi(maxi(players, 2) + Loose.number(levels, "spare_oar"), 2, MAX_SEATS)
+	spec.seat_count = MAX_SEATS - free_seats(players)
+	spec.seat_count = mini(spec.seat_count + Loose.number(levels, "spare_oar"), MAX_SEATS)
 	spec.oar_force *= 1.0 + 0.18 * float(Loose.number(levels, "big_blades"))
 	# More oars are stronger together, but each one counts for a little less.
 	spec.oar_force *= pow(2.0 / float(spec.seat_count), 0.55)
@@ -87,6 +88,11 @@ static func from_upgrades(
 	spec.has_ladder = Loose.number(levels, "ladder") > 0
 	spec.has_icebreaker = Loose.number(levels, "icebreaker") > 0
 	return spec
+
+
+## Seats without an oar in a boat with so many people, before any spare one.
+static func free_seats(players: int) -> int:
+	return MAX_SEATS - clampi(players, 2, MAX_SEATS)
 
 
 ## -1 for a left seat, 1 for a right seat. Seats alternate, starting on the left.

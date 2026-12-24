@@ -57,7 +57,8 @@ func setup(state: Dictionary) -> void:
 		upgrades,
 		VoyageState.number(state, "coins"),
 		_missing_hull(state),
-		VoyageState.number(state, "river")
+		VoyageState.number(state, "river"),
+		BoatSpec.free_seats(VoyageState.number(state, "players"))
 	)
 	var shelf: GridContainer = _grid(2)
 	for id: String in picks:
@@ -149,12 +150,13 @@ func refresh(state: Dictionary) -> void:
 		Juice.punch(_coins, 0.25)
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
 	var missing: float = _missing_hull(state)
+	var free: int = BoatSpec.free_seats(VoyageState.number(state, "players"))
 	for id: String in _buttons:
 		var level: int = VoyageState.number(upgrades, id)
-		var reason: String = ShopCatalog.blocked_reason(id, level, coins, missing)
+		var reason: String = ShopCatalog.blocked_reason(id, level, coins, missing, free)
 		_buttons[id].disabled = not reason.is_empty()
 		_prices[id].modulate.a = 1.0 if reason.is_empty() else 0.4
-		var done: bool = reason == "SHOP_OWNED" or reason == "SHOP_NOT_NEEDED"
+		var done: bool = reason in ["SHOP_OWNED", "SHOP_NOT_NEEDED", "SHOP_NO_SEAT"]
 		_states[id].text = tr(reason) if done else ShopPanel.level_text(id, level)
 		# A low card has room for one word beside the name: the price, or why there is none.
 		if _all.is_ancestor_of(_buttons[id]):
@@ -240,7 +242,7 @@ func _item(id: String, explained: bool) -> Control:
 	button.custom_minimum_size = Vector2(640.0, 128.0) if explained else Vector2(450.0, 66.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not explained:
-		button.add_theme_font_size_override("font_size", 24)
+		button.add_theme_font_size_override("font_size", 25)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
 	_picture(button, id, explained)

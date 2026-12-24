@@ -128,6 +128,7 @@ PANEL_WAITING_FOR,Waiting for {names},Čaká sa na: {names}
 SHOP_TITLE,Boatyard,Lodenica
 SHOP_CAST_OFF,Next leg,Ďalší úsek
 SHOP_OWNED,Have it,Máš
+SHOP_NO_SEAT,No free seat,Plný čln
 SHOP_NOT_NEEDED,Not needed,Netreba
 SHOP_TOO_EXPENSIVE,Not enough coins,Málo mincí
 SHOP_CLOSED,The boatyard is closed,Lodenica je zatvorená
@@ -345,7 +346,7 @@ DIFFICULTY_NORMAL_DESC,The river as it is.,"Rieka, aká je."
 DIFFICULTY_WILD,Wild,Divoká
 DIFFICULTY_WILD_DESC,"No arrows on the water, rocks bite, no free patch in the yard, strokes out of rhythm pull weaker. Pays a quarter more.","Žiadne šípky na vode, skaly hryzú, lodenica nič nezaplátá, zábery mimo rytmu ťahajú slabšie. Platí o štvrtinu viac."
 TWIST_ZOO,Zoo day,Deň zoo
-TWIST_ZOO_DESC,"Only cargo that moves: balls, goats, soda, ice and eggs.","Len náklad, ktorý sa hýbe: gule, kozy, sóda, ľad a vajcia."
+TWIST_ZOO_DESC,"Only cargo that does something: all ten kinds, from goats to honey.","Len náklad, ktorý niečo robí: všetkých desať druhov, od kôz po med."
 TWIST_FRAGILE,Glass day,Sklenený deň
 TWIST_FRAGILE_DESC,"China, pickles, soup and eggs. Every knock costs.","Porcelán, uhorky, polievka a vajcia. Každý náraz stojí peniaze."
 TWIST_HEAVY,Heavy day,Ťažký deň
@@ -504,7 +505,7 @@ HULL_SHELL_DESC,"Long, light and fast, but it rocks. A stroke nobody answers tip
 HULL_RAFT,Log raft,Plť
 HULL_RAFT_DESC,"Logs tied together. Slides sideways like on ice, so point it down the river early. Rocks hardly hurt it, but there is no rail at all.","Zviazané klady. Šmýka sa nabok ako po ľade, tak ju zavčasu natočte po prúde. Skaly jej skoro neublížia, ale nemá žiadne zábradlie."
 SHOP_PUMP,Bilge pump,Pumpa
-SHOP_PUMP_DESC,"Water runs out by itself, slowly.",Voda z člna pomaly odteká sama.
+SHOP_PUMP_DESC,"Water runs out by itself, slowly. A hull that leaks still needs the bucket.",Voda z člna pomaly odteká sama. Deravý trup treba vylievať aj tak.
 SHOP_PERCH,Lookout perch,Strážny kôš
 SHOP_PERCH_DESC,Stand at the bow and see through the fog.,Postav sa na provu a uvidíš cez hmlu.
 SHOP_BUMPERS,Bow bumpers,Nárazníky na prove

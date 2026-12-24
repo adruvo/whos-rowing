@@ -20,6 +20,8 @@ const FLOE_CAREFUL: float = 2.3
 const FLOE_SAMPLES: int = 6
 ## Pump: share of a full boat it throws out per second.
 const PUMP_PER_SECOND: float = 0.035
+## What the pump takes of a leak, and then nothing else.
+const PUMP_OF_LEAK: float = 0.5
 ## Contracts: the last stretch that counts for stern first, the part of the river the
 ## lookout stands through.
 const STERN_STRETCH: float = 15.0
@@ -73,7 +75,10 @@ static func rock(leg: LegSim, seat: int, answered: bool) -> void:
 static func after_boat(leg: LegSim) -> void:
 	var boat: BoatSim = leg.boat
 	if leg.spec.has_pump:
-		leg.bilge.level = maxf(leg.bilge.level - PUMP_PER_SECOND * BoatSim.DT, 0.0)
+		var leak: float = DifficultyDefs.leak(leg.difficulty)
+		# Busy with the leak, and still somebody has to bail: no part takes a rule away.
+		var pumped: float = PUMP_PER_SECOND if leak <= 0.0 else leak * PUMP_OF_LEAK
+		leg.bilge.level = maxf(leg.bilge.level - pumped * BoatSim.DT, 0.0)
 	if boat.floe_hit and not leg.on_floe:
 		leg.floe_hits += 1
 		leg.events.append(SimEvent.create(SimEvent.Type.FLOE, -1, boat.bump, boat.bump_point))
