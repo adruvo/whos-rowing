@@ -26,14 +26,15 @@ const FORWARD_DRAG: PackedFloat32Array = [1.0, 1.35, 0.8, 0.68, 1.2]
 const OAR_FORCE: PackedFloat32Array = [1.0, 0.95, 1.12, 1.08, 1.0]
 const BRACE: PackedFloat32Array = [1.0, 0.8, 4.2, 1.0, 1.8]
 const DAMAGE: PackedFloat32Array = [1.0, 0.45, 0.85, 1.25, 0.5]
-const GRIP: PackedFloat32Array = [1.0, 1.35, 0.8, 0.95, 1.3]
+const GRIP: PackedFloat32Array = [1.0, 3.5, 0.8, 0.95, 1.3]
 ## Added to the base mass (kg) and to the hull points.
 const MASS: PackedFloat32Array = [0.0, -40.0, 160.0, -60.0, 80.0]
 const HULL: PackedFloat32Array = [0.0, 10.0, 50.0, -25.0, 30.0]
 ## How far a stroke nobody answers rocks the hull (BoatSim.roll), 0 for a steady boat.
 const ROLL: PackedFloat32Array = [0.0, 0.0, 0.0, 0.34, 0.0]
-## Added to the speed a crate needs to go over the rail (m/s). The raft has no rail.
-const RAIL: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, -0.9]
+## Added to the speed a crate needs to go over the rail (m/s). The raft has no rail,
+## in the tub they sit deep: it spins with every stroke and would lose everything otherwise.
+const RAIL: PackedFloat32Array = [0.0, 1.2, 0.0, 0.0, -0.9]
 ## Lifetime stat that unlocks the hull ("" = always there) and the value it must reach.
 const UNLOCK_STATS: PackedStringArray = [
 	"", "voyages_won", "contracts_done", "synced_strokes", "swims"

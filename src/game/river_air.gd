@@ -163,6 +163,9 @@ const LATE: Dictionary[String, Dictionary] = {
 	},
 }
 
+## At full strength the shadows of a night were black holes in the water.
+const NIGHT_SHADOW: float = 0.68
+
 var environment: Environment = Environment.new()
 var backdrop: FogBackdrop = FogBackdrop.new()
 
@@ -242,6 +245,8 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	var fill: float = light["fill"]
 	_sun.light_energy = power * (PLAIN_SUN if plain else 1.0)
 	_sun.light_color = _color(light, "sun")
+	var stars: float = light["stars"]
+	_sun.shadow_opacity = lerpf(1.0, NIGHT_SHADOW, stars)
 	environment.ambient_light_energy = fill * (PLAIN_SKY if plain else 1.0)
 	environment.adjustment_contrast = 0.98 if plain else 1.08
 	environment.adjustment_saturation = 1.14 if plain else 1.22

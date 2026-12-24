@@ -45,6 +45,13 @@ void fragment() {
 	vec3 meadow = mix(grass, dark, shade * 0.85 + smoothstep(14.0, 60.0, UV.x) * 0.3);
 	meadow *= 0.66 + 0.68 * mix(blades, 0.5, snow * 0.75);
 	meadow = mix(meadow, meadow * vec3(1.18, 1.06, 0.72), smoothstep(0.62, 0.85, mid) * (1.0 - snow) * 0.6);
+	// Near the water, where one looks: thick clumps with light tips, and earth where feet have been.
+	float near = smoothstep(22.0, 9.0, UV.x) * (1.0 - snow);
+	float clump = texture(foam_map, at.xz * vec2(0.19, 0.27) + 0.6).g;
+	meadow *= mix(vec3(1.0), vec3(0.70, 0.80, 0.72), smoothstep(0.50, 0.62, clump) * near);
+	meadow *= mix(vec3(1.0), vec3(1.22, 1.14, 0.92), smoothstep(0.42, 0.50, clump) * smoothstep(0.58, 0.50, clump) * near);
+	float bare = smoothstep(0.36, 0.26, mid) * smoothstep(0.52, 0.40, clump) * near;
+	meadow = mix(meadow, sand * vec3(0.66, 0.58, 0.48) * (0.7 + 0.6 * fine), bare * 0.8);
 	float lawn = smoothstep(turf - 0.35, turf + 0.35, off);
 	vec3 color = mix(beach, meadow, lawn);
 	// The lip of the turf throws a small shade on the sand.

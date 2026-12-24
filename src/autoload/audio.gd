@@ -19,6 +19,7 @@ const DUCKS: Dictionary[StringName, Vector2] = {
 
 var music: MusicPlayer = MusicPlayer.new()
 
+var _crowd: SoundCrowd = SoundCrowd.new()
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _makers: Dictionary[StringName, Callable] = {}
 ## Guards _streams while the thread of _make_sounds runs.
@@ -140,7 +141,10 @@ func _finish_sounds() -> void:
 
 ## louder: against the usual volume (dB).
 func play_sfx(sound: StringName, pitch_variation: float = 0.0, louder: float = 0.0) -> void:
-	_sfx_players[_next_sfx].volume_db = louder
+	var room: float = _crowd.enter(sound, Time.get_ticks_msec())
+	if room <= SoundCrowd.SKIP:
+		return
+	_sfx_players[_next_sfx].volume_db = louder + room
 	_next_sfx = _play(_sfx_players, _next_sfx, sound, pitch_variation)
 	if DUCKS.has(sound):
 		music.duck(DUCKS[sound].x, DUCKS[sound].y)

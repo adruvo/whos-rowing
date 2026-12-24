@@ -184,3 +184,22 @@ func test_careful_pairs_get_down_the_ice_and_the_whirlpools() -> void:
 				assert_float(seconds[seconds.size() - 1]).is_less(195.0)
 		assert_int(wins).is_greater_equal(2)
 		assert_int(floes).is_less(40)
+
+
+## The first boat a crew earns. It turns with every stroke, and still "crates sit tight" has to be
+## true: until 0.15.0 it brought one crate in six home when somebody rowed it alone.
+func test_the_washtub_brings_half_of_its_crates_home() -> void:
+	var delivered: int = 0
+	var loaded: int = 0
+	for seed_value: int in [4242, 7]:
+		var tub: int = HullDefs.index_of("tub")
+		var voyage: VoyageSim = VoyageSim.create(0, 1, seed_value, 0, tub)
+		var pilot: AutoPilot = AutoPilot.new(0, seed_value, 0.12)
+		while voyage.phase != VoyageSim.Phase.ENDED:
+			if voyage.phase == VoyageSim.Phase.LEG:
+				voyage.step([pilot.step(voyage.leg)])
+			else:
+				voyage.set_ready(0)
+		delivered += voyage.delivered
+		loaded += voyage.loaded
+	assert_int(delivered * 100).is_greater(loaded * 45)
