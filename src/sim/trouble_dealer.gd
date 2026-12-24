@@ -14,6 +14,8 @@ const LAST: float = 50.0
 const SEARCH: float = 3.0
 ## Another one comes at the end when this much of a step is left over.
 const ROUND_UP: float = 0.62
+## Two are never nearer to each other than this (m), pairs that are meant aside.
+const LEAST: float = 64.0
 ## How far a kind is looked for before another one gets the place (m).
 const PATIENCE: float = 40.0
 ## Nothing begins so shortly before a waterfall, and nobody stands in the pool after it.
@@ -84,6 +86,8 @@ static func deal(river: River) -> PackedVector4Array:
 ## without anybody is left over at its end.
 static func _next(at: float, last: float, step: float) -> float:
 	var more: int = floori((last - at) / step + ROUND_UP)
+	if more > 0 and (last - at) / float(more) < LEAST:
+		more -= 1
 	return at + (last - at) / float(more) if more > 0 else INF
 
 
