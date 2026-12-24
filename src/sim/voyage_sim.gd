@@ -445,6 +445,22 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	return voyage
 
 
+## The voyage goes on under a new captain, where it was: in the yard, or on the leg everybody was
+## on (on_leg) and there at the last picture. Null for unusable data.
+static func handed_over(
+	data: Dictionary, players: int, leg_limit: int, on_leg: bool, picture: LegSnapshot
+) -> VoyageSim:
+	var voyage: VoyageSim = from_dict(data, players, leg_limit)
+	if voyage == null or not on_leg:
+		return voyage
+	if voyage.phase == Phase.SHOP:
+		voyage.leg_index += 1
+		voyage.start_leg()
+	if picture != null and picture.leg == voyage.leg_index:
+		LegResume.apply(voyage.leg, picture)
+	return voyage
+
+
 ## Whether this build can go on with a saved voyage. The demo only has its own river.
 static func can_resume(data: Dictionary, full_game: bool) -> bool:
 	if data.is_empty() or from_dict(data) == null:

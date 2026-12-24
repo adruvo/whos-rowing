@@ -2,8 +2,8 @@ class_name CrewRoster
 extends RefCounted
 ## Who sits where, kept by the host. A seat belongs to an identity (a platform player id,
 ## or the random crew id from the player's save), not to a connection: whoever drops out of
-## a running voyage finds the same seat again. Identities stay on the host; the others only
-## get what public_list() says.
+## a running voyage finds the same seat again. Identities stay on the host and only as keys
+## (key_of); the others get what public_list() and the will (CrewWill) say.
 
 const HOST_PEER: int = 1
 const MAX_SEATS: int = 4
@@ -11,13 +11,15 @@ const MAX_NAME: int = 16
 ## The seat of a dropped player is kept free for this long, then a new one may take it.
 const RESERVE_MSEC: int = 90000
 
-## One per seat: {"peer": int (0 = away), "name": String, "hat": int, "id": String,
-## "gone": int (msec when the player dropped out)}.
+## One per seat: {"peer": int (0 = away), "name": String, "hat": int, "key": String,
+## "door": int, "at": String (see CrewWill), "gone": int (msec when the player dropped out)}.
 var seats: Array[Dictionary] = []
 ## True once the voyage runs: seats then never move and never disappear.
 var sailing: bool = false
 
 var _banned: PackedStringArray = PackedStringArray()
+## Door number of everybody who ever had a seat, also after they left: it never changes.
+var _doors: Dictionary[String, int] = {}
 var _last_call: Dictionary[int, int] = {}
 
 
@@ -46,12 +48,58 @@ func clear() -> void:
 	seats = []
 	sailing = false
 	_banned = PackedStringArray()
+	_doors.clear()
 	_last_call.clear()
+
+
+## What stands for an identity outside the captain's machine. The identity itself is what opens
+## the seat, so it is never handed around.
+static func key_of(id: String) -> String:
+	return ("whos-rowing:" + id).sha256_text().left(20) if not id.is_empty() else ""
 
 
 func open(id: String, player_name: String, hat: int) -> void:
 	clear()
-	seats.append(_entry(HOST_PEER, id, player_name, hat))
+	seats.append(_entry(HOST_PEER, key_of(id), player_name, hat))
+
+
+## This guest takes the helm of a crew whose captain is gone. It sits down in the first seat and
+## the old captain gets its place, all others keep theirs. Nobody is here yet.
+func inherit(will: CrewWill, slot: int, now_msec: int) -> void:
+	clear()
+	sailing = will.sailing
+	_banned = will.banned.duplicate()
+	for left: Dictionary in will.seats:
+		var key: String = left["key"]
+		if not key.is_empty():
+			_doors[key] = left["door"]
+		var player_name: String = left["name"]
+		var hat: int = left["hat"]
+		var seat: Dictionary = _entry(0, key, player_name, hat)
+		seat["door"] = left["door"]
+		seat["at"] = left["at"]
+		seat["gone"] = now_msec
+		seats.append(seat)
+	var mine: Dictionary = seats[slot]
+	seats[slot] = seats[0]
+	seats[0] = mine
+	mine["peer"] = HOST_PEER
+	if not sailing:
+		seats.resize(1)
+
+
+## What every guest has to know to take the helm. The caller fills in term, token and port.
+func will(accepting: bool) -> CrewWill:
+	var left: CrewWill = CrewWill.new()
+	left.sailing = sailing
+	left.accepting = accepting
+	left.banned = _banned.duplicate()
+	for seat: Dictionary in seats:
+		var entry: Dictionary = {"here": seat["peer"] != 0}
+		for key: String in ["name", "hat", "key", "door", "at"]:
+			entry[key] = seat[key]
+		left.seats.append(entry)
+	return left
 
 
 func slot_of_peer(peer: int) -> int:
@@ -62,8 +110,9 @@ func slot_of_peer(peer: int) -> int:
 
 
 func slot_of_id(id: String) -> int:
+	var key: String = key_of(id)
 	for slot: int in seats.size():
-		if seats[slot]["id"] == id:
+		if not key.is_empty() and seats[slot]["key"] == key:
 			return slot
 	return -1
 
@@ -75,7 +124,7 @@ func peer_of_id(id: String) -> int:
 
 
 func is_banned(id: String) -> bool:
-	return _banned.has(id)
+	return _banned.has(key_of(id))
 
 
 func is_away(slot: int) -> bool:
@@ -100,6 +149,14 @@ func guests() -> PackedInt32Array:
 	return peers
 
 
+## The guest who takes the helm when the captain goes, "" when nobody else is here.
+func heir_key() -> String:
+	for slot: int in range(1, seats.size()):
+		if not is_away(slot):
+			return seats[slot]["key"]
+	return ""
+
+
 ## Gives a player a seat: their old one, a new one, or one that was given up long ago.
 ## Returns the slot, -1 when the crew is full.
 func claim(peer: int, id: String, player_name: String, hat: int, now_msec: int) -> int:
@@ -111,7 +168,7 @@ func claim(peer: int, id: String, player_name: String, hat: int, now_msec: int) 
 		slot = _given_up_seat(now_msec)
 	if slot <= 0:
 		return -1
-	seats[slot] = _entry(peer, id, _free_name(player_name, slot), hat)
+	seats[slot] = _entry(peer, key_of(id), _free_name(player_name, slot), hat)
 	return slot
 
 
@@ -123,7 +180,7 @@ func objection(id: String, accepting: bool, welcome: bool) -> String:
 	var known: int = slot_of_id(id)
 	if id.is_empty() or known == 0:
 		return "NET_NOT_INVITED"
-	if known > 0:
+	if known > 0 or _doors.has(key_of(id)):
 		return ""
 	if not accepting:
 		return "NET_NOT_ACCEPTING"
@@ -148,10 +205,10 @@ func drop(peer: int, now_msec: int) -> int:
 func ban(slot: int) -> void:
 	if slot <= 0 or slot >= seats.size():
 		return
-	var id: String = seats[slot]["id"]
-	if not id.is_empty() and not _banned.has(id):
-		_banned.append(id)
-	seats[slot]["id"] = ""
+	var key: String = seats[slot]["key"]
+	if not key.is_empty() and not _banned.has(key):
+		_banned.append(key)
+	seats[slot]["key"] = ""
 
 
 ## Removes the seats nobody came back to, between two voyages.
@@ -195,16 +252,23 @@ func _free_name(wanted: String, slot: int) -> String:
 func _given_up_seat(now_msec: int) -> int:
 	for slot: int in range(1, seats.size()):
 		var gone: int = seats[slot]["gone"]
-		var thrown_out: bool = seats[slot]["id"] == ""
+		var thrown_out: bool = seats[slot]["key"] == ""
 		if is_away(slot) and (thrown_out or now_msec - gone >= RESERVE_MSEC):
 			return slot
 	return -1
 
 
-static func _entry(peer: int, id: String, player_name: String, hat: int) -> Dictionary:
+func _entry(peer: int, key: String, player_name: String, hat: int) -> Dictionary:
+	if not key.is_empty() and not _doors.has(key):
+		var highest: int = -1
+		for door: int in _doors.values():
+			highest = maxi(highest, door)
+		_doors[key] = highest + 1
 	return {
 		"peer": peer,
-		"id": id,
+		"key": key,
+		"door": _doors.get(key, 0),
+		"at": "",
 		"name": clean_name(player_name),
 		"hat": clampi(hat, 0, 255),
 		"gone": 0

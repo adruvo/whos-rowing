@@ -68,6 +68,22 @@ func is_welcome(_identity: String) -> bool:
 	return true
 
 
+## The address of the player behind a connection, "" when it is nobody's business (a platform
+## lobby) or unknown.
+func address_of(_peer: MultiplayerPeer, _peer_id: int) -> String:
+	return ""
+
+
+## Who looks after the helm of a crew that travels this way. Made once per captain or guest.
+func captain_watch() -> CaptainWatch:
+	return CaptainWatch.new()
+
+
+## The port the captain listens on, 0 when there is none to know.
+func listening_port() -> int:
+	return 0
+
+
 ## Makes a fresh connection survive a machine that stands still, and lose nothing on its own.
 static func be_patient(peer: MultiplayerPeer, peer_id: int) -> void:
 	var line: ENetPacketPeer = _enet_line(peer, peer_id)

@@ -233,6 +233,10 @@ HINT_FOG_DUCK,"The duck sees. It quacks, you row.","Vidí kačka. Kváka, ty ves
 HUD_WATER,Water in the boat,Voda v člne
 NET_REJOINING,Connection lost. Getting you back aboard...,Spojenie vypadlo. Vraciame ťa na palubu...
 NET_HOST_QUIET,No word from the captain. Your seat is safe...,Kapitán sa neozýva. Miesto máš isté...
+NET_CAPTAIN_GONE,The captain is gone. {name} takes the helm...,Kapitán je preč. Kormidlo berie {name}...
+NET_NEW_CAPTAIN,{name} is the captain now. The voyage goes on.,Kapitánom je teraz {name}. Plavba pokračuje.
+NET_YOU_ARE_CAPTAIN,The captain is gone. You have the helm now: the voyage goes on.,Kapitán je preč. Kormidlo máš teraz ty a plavba pokračuje.
+NET_BACK_AS_GUEST,Your crew went on without you. Getting you back aboard...,Posádka pokračovala bez teba. Vraciame ťa na palubu...
 NET_REJOINED,You are back at your oar.,Si späť pri svojom vesle.
 NET_KICKED,The captain put you ashore.,Kapitán ťa vysadil na breh.
 NET_VERSION,"Different game versions: the captain has {theirs}, you have {yours}. Copy the same version to both computers.","Máte rôzne verzie hry: kapitán {theirs}, ty {yours}. Na oboch počítačoch musí byť rovnaká."
@@ -264,7 +268,7 @@ LOBBY_PING,{ms} ms,{ms} ms
 MENU_REJOIN,Back to your crew,Späť k posádke
 MENU_TAKE_HELM,Take the helm,Vziať kormidlo
 PAUSE_TO_MENU_TEXT_CREW,The voyage goes on without you and a duck takes your oar. You can come back.,Plavba ide ďalej bez teba a tvoje veslo vezme kačka. Môžeš sa vrátiť.
-PAUSE_TO_MENU_TEXT_HOST,You are the captain: the voyage ends for everybody here. It is saved from the last boatyard for the whole crew.,Si kapitán: plavba sa tu skončí pre všetkých. Celá posádka ju má uloženú z poslednej lodenice.
+PAUSE_TO_MENU_TEXT_HOST,You are the captain: the next in line takes the helm and the voyage goes on without you. You can come back.,Si kapitán: kormidlo prevezme ďalší na rade a plavba ide ďalej bez teba. Môžeš sa vrátiť.
 SETTINGS_VOICE,Voice chat,Hlasový chat
 SETTINGS_VOICE_OFF,Off,Vypnutý
 SETTINGS_VOICE_PUSH,Push to talk,Hovoriť tlačidlom

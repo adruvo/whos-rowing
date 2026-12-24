@@ -8,6 +8,8 @@ extends RefCounted
 const PING_EVERY_MSEC: int = 1000
 ## Nothing heard for this long: tell the players.
 const QUIET_MSEC: int = 3000
+## Who said something in this time is here: pings alone come once a second.
+const HERE_MSEC: int = 2500
 ## A guest looks for a new way to the host after this silence: its own line may be broken.
 const GUEST_LOST_MSEC: int = 12000
 ## The host keeps a silent guest longer. Whoever finds another way back has the seat at once.
@@ -22,6 +24,8 @@ var lost_msec: int = GUEST_LOST_MSEC
 var given_up_msec: int = 0
 
 var _heard: Dictionary[int, int] = {}
+## When something really came from them. _heard forgives the time this process stood still.
+var _spoke: Dictionary[int, int] = {}
 var _round_trip: Dictionary[int, float] = {}
 var _last_step: int = -1
 var _last_ping: int = -PING_EVERY_MSEC
@@ -29,23 +33,41 @@ var _last_ping: int = -PING_EVERY_MSEC
 
 func clear() -> void:
 	_heard.clear()
+	_spoke.clear()
 	_round_trip.clear()
 	_last_step = -1
 	_last_ping = -PING_EVERY_MSEC
 
 
+## Somebody has just come: that says as much as a message.
 func start(peer: int, now: int) -> void:
 	_heard[peer] = now
+	_spoke[peer] = now
 
 
 func forget(peer: int) -> void:
 	_heard.erase(peer)
+	_spoke.erase(peer)
 	_round_trip.erase(peer)
 
 
 func hear(peer: int, now: int) -> void:
 	if _heard.has(peer):
 		_heard[peer] = now
+		_spoke[peer] = now
+
+
+## How long nothing was heard of a peer, 0 for somebody unknown.
+func silence_of(peer: int, now: int) -> int:
+	return now - _heard.get(peer, now)
+
+
+## How many peers really said something just now.
+func count_here(now: int) -> int:
+	var here: int = 0
+	for peer: int in _spoke:
+		here += 1 if now - _spoke[peer] <= HERE_MSEC else 0
+	return here
 
 
 func pong(peer: int, round_trip: int) -> void:

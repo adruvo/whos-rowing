@@ -281,6 +281,23 @@ func test_friends_opens_the_crew_screen_and_hosting_lists_the_player() -> void:
 	assert_str(_focused()).is_equal("Friends")
 
 
+## The heart of a captain beats on a thread: it must stop before the engine takes the scripts apart.
+func test_a_crew_ends_with_the_game() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	var screen: LobbyScreen = runner.find_child("LobbyScreen")
+	screen.port = 24720
+	assert_bool(screen.host_direct()).is_true()
+	var session: NetSession = screen.session()
+	assert_bool(session.is_active()).is_true()
+	Events.game_closing.emit()
+	assert_bool(session.is_active()).is_false()
+	screen.close()
+	await runner.simulate_frames(3)
+
+
 func test_cancel_leaves_the_crew_screen_from_the_address_field() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)

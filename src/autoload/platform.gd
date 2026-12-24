@@ -36,12 +36,17 @@ func _process(_delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and backend != null:
-		backend.shutdown()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_close()
 
 
 ## Also covers get_tree().quit(), which sends no close request. shutdown() may run twice.
 func _exit_tree() -> void:
+	_close()
+
+
+func _close() -> void:
+	Events.game_closing.emit()
 	if backend != null:
 		backend.shutdown()
 

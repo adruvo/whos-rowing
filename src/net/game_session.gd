@@ -10,6 +10,8 @@ static var net: NetSession = null
 static var river_index: int = 0
 ## Saved voyage to continue (VoyageSim.to_dict), empty for a new one.
 static var resume: Dictionary = {}
+## The voyage a guest goes on with as the new captain, see hand_over. Empty otherwise.
+static var handover: Dictionary = {}
 ## Seed of a new voyage, 0 picks one from the clock.
 static var seed_value: int = 0
 ## Boat (HullDefs index) and DifficultyDefs.Level of a new voyage.
@@ -51,6 +53,14 @@ static func start_client(session: NetSession) -> void:
 	resume = {}
 
 
+## This player has the helm of a crew that is under way: goes on with what a guest knows, the last
+## state and the last picture.
+static func hand_over(session: NetSession, state: Dictionary, picture: LegSnapshot) -> void:
+	start_host(session, VoyageState.number(state, "river"), VoyageState.dictionary(state, "save"))
+	var on_leg: bool = VoyageState.number(state, "phase") == VoyageSim.Phase.LEG
+	handover = {"on_leg": on_leg, "picture": picture}
+
+
 ## Closes the network session, if any, and goes back to solo defaults.
 static func leave() -> void:
 	if net != null:
@@ -58,6 +68,7 @@ static func leave() -> void:
 	net = null
 	mode = Mode.SOLO
 	resume = {}
+	handover = {}
 	pending_state = {}
 	muted.clear()
 
@@ -66,9 +77,29 @@ static func leave() -> void:
 static func take_resume(limit: int) -> VoyageSim:
 	if resume.is_empty():
 		return null
-	var saved: VoyageSim = VoyageSim.from_dict(resume, player_count(), limit)
+	var saved: VoyageSim
+	if handover.is_empty():
+		saved = VoyageSim.from_dict(resume, player_count(), limit)
+	else:
+		var picture: LegSnapshot = handover["picture"]
+		var on_leg: bool = handover["on_leg"]
+		saved = VoyageSim.handed_over(resume, player_count(), limit, on_leg, picture)
+		# Whoever has not found the new captain yet is away and a duck rows.
+		for slot: int in player_count() if saved != null else 0:
+			saved.set_away(slot, net.is_away(slot))
 	resume = {}
+	handover = {}
 	return saved
+
+
+## Hats and names of the crew in slot order, for VoyageState. own_hat: of somebody alone.
+static func crew_looks(players: int, own_hat: String) -> Array[Array]:
+	var hats: Array = []
+	var names: Array = []
+	for slot: int in players:
+		hats.append(hat_of(slot, own_hat))
+		names.append(name_of(slot))
+	return [hats, names]
 
 
 ## A new voyage as chosen: a seed of 0 takes one from the clock. full: the full game is owned.
@@ -79,6 +110,14 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 	return VoyageSim.create(
 		river_index, player_count(), seed_now & 0x7FFFFFFF, limit, boat, difficulty, daily, full
 	)
+
+
+## Somebody else of the crew is here right now.
+static func has_company() -> bool:
+	for slot: int in net.player_count() if net != null else 0:
+		if slot != my_slot() and not net.is_away(slot):
+			return true
+	return false
 
 
 static func player_count() -> int:

@@ -10,6 +10,7 @@ extends RefCounted
 ##   --film=3           a rough leg as pictures and numbers of the camera (tools/film.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
+##   --handover=ann     the captain is gone (tools/net_handover.gd)
 ##   --stalls=host      frozen machines and cut lines (tools/net_stalls.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
 ##   --hitches=3        load times and frames over 50 ms (tools/hitches.gd)
@@ -27,6 +28,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--film": "res://tools/film.gd",
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",
+	"--handover": "res://tools/net_handover.gd",
 	"--stalls": "res://tools/net_stalls.gd",
 	"--bench": "res://tools/bench.gd",
 	"--hitches": "res://tools/hitches.gd",

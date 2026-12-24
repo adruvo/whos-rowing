@@ -25,7 +25,12 @@ func _ready() -> void:
 	# the save is kept.
 	keep_files = argument == "return"
 	profile = "ashore" if argument == "crash" or argument == "return" else argument
-	super()
+	_start()
+
+
+## The common beginning of all playtests.
+func _start() -> void:
+	super._ready()
 
 
 func _run() -> void:
@@ -54,8 +59,12 @@ func _process(delta: float) -> void:
 	if _until_ready > 0.0 or _game() == null:
 		return
 	_until_ready = 0.5
-	if VoyageState.is_yard(_game().state_int("phase")) and argument != "old":
+	if VoyageState.is_yard(_game().state_int("phase")) and argument != "old" and _is_hurrying():
 		_game().command_ready()
+
+
+func _is_hurrying() -> bool:
+	return true
 
 
 func _say(text: String) -> void:
@@ -271,20 +280,32 @@ func _leg() -> int:
 	return _game().state_int("leg") + 1
 
 
-## The host leaves at last: this player has to learn it and land in the menu.
+## The host leaves at last: the returned player takes the helm and the late one is with it. Then
+## that captain goes, too, and the last one has the boat alone.
 func _until_the_end() -> void:
 	var net: NetSession = GameSession.net
-	net.closed.connect(func(reason: String) -> void: _closed_with = reason)
 	var rowed: int = _game().snapshot().tick
 	await _wait(2.0)
 	if _game() == null or _game().snapshot().tick <= rowed:
 		_fail("the snapshots should go on")
-	await _until(func() -> bool: return _game() == null, 150.0)
-	await _wait(1.0)
-	_say("told: %s" % _closed_with)
-	await _expect_scene("MainMenu")
-	if _closed_with != "NET_HOST_LEFT":
-		_fail("the goodbye should say that the captain left")
+	await _until(func() -> bool: return net.term() == 2 and not net.is_rejoining(), 150.0)
+	var is_next: bool = argument == "return"
+	_say("captain 2 has the helm, my seat is %d" % net.my_slot)
+	if _failed or net.is_host() != is_next:
+		_fail("the player in seat 1 should be the next captain")
+		return
+	if is_next:
+		await _until(func() -> bool: return net.player_count() > 2 and not net.is_away(2), 20.0)
+		await _until(func() -> bool: return _game() != null and _game().voyage != null, 20.0)
+		await _wait(3.0)
+		_game().leave_to_menu()
+		await _wait(1.0)
+		await _expect_scene("MainMenu")
+		return
+	await _until(func() -> bool: return net.is_host() and net.term() == 3, 60.0)
+	await _until(func() -> bool: return _game() != null and _game().voyage != null, 20.0)
+	await _wait(2.0)
+	_say("alone with the helm at tick %d" % (_game().snapshot().tick if not _failed else -1))
 
 
 func _old() -> void:

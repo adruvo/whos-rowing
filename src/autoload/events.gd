@@ -12,3 +12,6 @@ signal input_device_changed(device: int)
 signal pause_changed(paused: bool)
 ## Ownership changed (purchase, DLC, restore).
 signal entitlements_changed
+## The game ends right now, by its own button or because somebody closed the window. Platform
+## and sockets still work: the last moment for a goodbye.
+signal game_closing

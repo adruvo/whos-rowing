@@ -48,6 +48,8 @@ var _more: Button
 var _steam_failed: bool = false
 ## This guest had a seat in the crew it is joining.
 var _was_aboard: bool = false
+## Looks for the captain of a crew by direct address, null when there is nothing to look for.
+var _search: CrewSearch
 
 
 func _ready() -> void:
@@ -85,12 +87,13 @@ func _ready() -> void:
 	var back: Button = _button(column, "COMMON_BACK", false)
 	back.name = "Back"
 	back.pressed.connect(close)
-	var hints: HintBar = HintBar.new()
-	column.add_child(hints)
-	_hints = hints
+	_hints = HintBar.new()
+	column.add_child(_hints)
+	Events.game_closing.connect(_session.close)
 	_session.roster_changed.connect(_refresh)
 	_session.closed.connect(_on_closed)
 	_session.rejoining.connect(func() -> void: _status.text = "NET_REJOINING")
+	_session.helm_taken.connect(_on_helm_taken)
 	_session.voyage_received.connect(_on_voyage)
 	_session.plan_changed.connect(_show_plan)
 	_lobby.created.connect(_on_lobby_created)
@@ -109,6 +112,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_session.poll()
+	var found: EnetTransport = _search.step(Time.get_ticks_msec()) if _search != null else null
+	if found != null:
+		_search = null
+		_transport = found
+		_join()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -146,7 +154,6 @@ static func reason_text(reason: String, net: NetSession) -> String:
 	)
 
 
-## Hosts by direct address (ENet).
 func host_direct() -> bool:
 	_transport = EnetTransport.new("127.0.0.1", port)
 	return _host()
@@ -471,9 +478,8 @@ func _rejoin_crew() -> void:
 	if VoyageState.text(rejoin, "kind") == "lobby":
 		_join_lobby(VoyageState.text(rejoin, "id"))
 		return
-	port = VoyageState.number(rejoin, "port")
-	_address.text = VoyageState.text(rejoin, "address")
-	join_direct(_address.text)
+	_status.text = "LOBBY_JOINING"
+	_search = CrewSearch.new(rejoin, Time.get_ticks_msec())
 
 
 func _on_join() -> void:
@@ -547,19 +553,17 @@ func _on_voyage(state: Dictionary) -> void:
 	if _starting:
 		return
 	_starting = true
-	SaveProfile.set_last_crew(Save.data, _way_back())
+	SaveProfile.set_last_crew(Save.data, _session.way_back())
 	Save.save_game()
 	GameSession.start_client(_session)
 	SceneRouter.go_to_game()
 
 
-func _way_back() -> Dictionary:
-	if _transport is LobbyTransport:
-		return {"kind": "lobby", "id": _lobby.lobby_id()}
-	if _transport is EnetTransport:
-		var direct: EnetTransport = _transport
-		return {"kind": "direct", "address": direct.address, "port": direct.port}
-	return {}
+## The captain left the crew screen: this player opens the voyage now, with the same crew.
+func _on_helm_taken() -> void:
+	if not _starting:
+		port = _session.transport_used().listening_port()
+		_show_crew(true)
 
 
 func _on_closed(reason: String) -> void:

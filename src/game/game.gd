@@ -33,7 +33,7 @@ var _blend: float = 1.0
 var _sailed: float = 0.0
 var _river: River
 var _river_key: String = ""
-## Host: legs started so far. A river rowed again from its start is a new leg for everybody.
+## Host: legs started so far. A river rowed again is a new leg for everybody, as is a new captain's.
 var _starts: int = 0
 var _boat_key: String = ""
 var _recent: Array[SimEvent] = []
@@ -56,8 +56,8 @@ var _guest: GuestView
 var _mode: GameSession.Mode = GameSession.Mode.SOLO
 var _voice: VoiceChat
 var _news: CrewNews
+var _helm: HelmChange
 var _clock: FrameClock = FrameClock.new()
-## Purchases already told, -1 before the first state.
 var _buys_seen: int = -1
 
 
@@ -98,13 +98,14 @@ func _ready() -> void:
 		add_child(_voice)
 		_voice.setup(_net, Platform.backend.voice())
 		_news = CrewNews.new(_net, curtain)
+		_helm = HelmChange.new(self, _net, _mode == GameSession.Mode.HOST)
 	if _mode == GameSession.Mode.CLIENT:
 		_guest = GuestView.new()
-		_net.voyage_received.connect(_apply_state)
+		_net.voyage_received.connect(show_state)
 		_net.snapshot_received.connect(_on_snapshot)
 		_net.rejoined.connect(_on_rejoined)
 		if not GameSession.pending_state.is_empty():
-			_apply_state(GameSession.pending_state)
+			show_state(GameSession.pending_state)
 			GameSession.pending_state = {}
 		return
 	if _net != null:
@@ -129,6 +130,9 @@ func _process(delta: float) -> void:
 		_guest.pass_time(passed)
 	if _net != null:
 		_net.poll()
+		_news.step()
+		if _helm.step():
+			return
 	if not _end_reason.is_empty() and not _leaving and not SceneRouter.is_transitioning:
 		Events.toast_requested.emit(LobbyScreen.reason_text(_end_reason, _net))
 		leave_to_menu()
@@ -266,17 +270,17 @@ func open_pause() -> void:
 
 ## A player (this one or, on the host, a guest) is done with the result or the shop, or
 ## wants another voyage.
-## for_phase: what the player was looking at, -1 for the phase of now.
+## for_phase: what the player was looking at, -1 for now.
 func command_ready(slot: int = -1, for_phase: int = -1) -> void:
 	if voyage == null:
-		_net.send_command(NetSession.Command.READY, str(state_int("phase")))
+		if not _helm.cast_off_again():
+			_net.send_command(NetSession.Command.READY, str(state_int("phase")))
 		return
 	var old_leg: LegSim = voyage.leg
 	voyage.set_ready(my_slot() if slot < 0 else slot, for_phase)
 	_after_yard(old_leg)
 
 
-## slot: who buys, -1 for this player.
 func command_buy(id: String, slot: int = -1) -> void:
 	if voyage == null:
 		_net.send_command(NetSession.Command.BUY, id)
@@ -298,7 +302,8 @@ func leave_to_menu() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if _mode == GameSession.Mode.HOST or state_int("phase") == VoyageSim.Phase.ENDED:
+	# A captain who goes leaves the crew to the next one and can come back, like everybody.
+	if state_int("phase") == VoyageSim.Phase.ENDED or not GameSession.has_company():
 		SaveProfile.set_last_crew(Save.data, {})
 	Save.save_game()
 	GameSession.leave()
@@ -392,25 +397,23 @@ func _tick() -> void:
 func publish() -> void:
 	if voyage == null or voyage.leg == null:
 		return
-	var hats: Array = []
-	var names: Array = []
-	for slot: int in voyage.player_count:
-		hats.append(GameSession.hat_of(slot, SaveProfile.hat(Save.data)))
-		names.append(GameSession.name_of(slot))
-	var fresh: Dictionary = VoyageState.build(
-		voyage, hats, names, SaveProfile.paint(Save.data), SaveProfile.pennant(Save.data)
+	var looks: Array[Array] = GameSession.crew_looks(
+		voyage.player_count, SaveProfile.hat(Save.data)
 	)
-	fresh["start"] = _starts
+	var fresh: Dictionary = VoyageState.build(
+		voyage, looks[0], looks[1], SaveProfile.paint(Save.data), SaveProfile.pennant(Save.data)
+	)
+	fresh["start"] = _starts + (_net.term() * 1000 if _net != null else 0)
 	if _net != null:
 		# While no leg runs no other snapshot follows, so this one must not get lost.
 		if voyage.phase != VoyageSim.Phase.LEG:
 			_net.send_still(SnapshotCodec.encode(_to))
 		_net.send_voyage(fresh)
-	_apply_state(fresh)
+	show_state(fresh)
 
 
 ## Shows a voyage state: rebuilds the river when the leg changed, opens the right panel.
-func _apply_state(fresh: Dictionary) -> void:
+func show_state(fresh: Dictionary) -> void:
 	state = fresh
 	var key: String = VoyageState.leg_key(state)
 	if key != _river_key:
@@ -511,7 +514,6 @@ func _on_seat_empty(slot: int) -> void:
 	_after_yard(old_leg)
 
 
-## The crew may have moved on to the next leg.
 func _after_yard(old_leg: LegSim) -> void:
 	if voyage.phase == VoyageSim.Phase.ENDED and voyage.is_everyone_ready():
 		play_again()
@@ -594,6 +596,5 @@ func _on_resumed() -> void:
 	Events.pause_changed.emit(false)
 
 
-## A number of the voyage state, 0 when missing.
 func state_int(key: String) -> int:
 	return VoyageState.number(state, key)

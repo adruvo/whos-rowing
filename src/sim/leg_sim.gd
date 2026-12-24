@@ -85,15 +85,15 @@ var scared: int = 0
 var bank: BankPush = BankPush.new()
 ## What each player did on this leg, for the crew awards.
 var crew_log: CrewLog
-## Events of the last step.
 var events: Array[SimEvent] = []
+## The low bridge that comes next.
+var next_bridge: int = 0
 
 var _rng: SimRng
 var _dock_hand: DockHand = DockHand.new()
 var _bots: Array[RowBot] = []
 var _forces: PackedFloat32Array = PackedFloat32Array()
 var _braces: PackedFloat32Array = PackedFloat32Array()
-var _next_bridge: int = 0
 var _idle_input: PlayerInput = PlayerInput.new()
 var _fog: int = -1
 var _wisp_turn: int = 0
@@ -412,8 +412,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	for event: SimEvent in crew.events:
 		pulls += 1 if event.type == SimEvent.Type.PULL else 0
 	rhythm.step()
-	if _next_bridge < river.bridges.size() and boat.position.y >= river.bridges[_next_bridge]:
-		_next_bridge += 1
+	if next_bridge < river.bridges.size() and boat.position.y >= river.bridges[next_bridge]:
+		next_bridge += 1
 		crew.bonk_standing(boat)
 		cargo.sweep_level(BRIDGE_SWEEP_LEVEL, boat)
 	LegHazards.watch_contracts(self)

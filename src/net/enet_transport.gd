@@ -6,6 +6,8 @@ extends NetTransport
 const DEFAULT_PORT: int = 24642
 ## More than a crew needs, so somebody who is turned away can be told why.
 const MAX_CLIENTS: int = 8
+## So far above the port of a captain its heart beats (Pulse).
+const PULSE_OFFSET: int = 100
 
 var address: String = "127.0.0.1"
 var port: int = DEFAULT_PORT
@@ -28,6 +30,21 @@ func join_peer() -> MultiplayerPeer:
 	if peer.create_client(address, port) != OK:
 		return null
 	return peer
+
+
+func address_of(peer: MultiplayerPeer, peer_id: int) -> String:
+	var line: ENetPacketPeer = _enet_line(peer, peer_id)
+	if line == null:
+		return ""
+	return line.get_remote_address().trim_prefix("::ffff:")
+
+
+func captain_watch() -> CaptainWatch:
+	return DoorWatch.new(self)
+
+
+func listening_port() -> int:
+	return port
 
 
 ## The address friends in the same house type, "" when there is none.

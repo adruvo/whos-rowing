@@ -98,6 +98,11 @@ func set_joinable(_joinable: bool) -> bool:
 	return false
 
 
+## Makes another member the owner. Only the owner can.
+func give_to(_player_id: String) -> bool:
+	return false
+
+
 ## Who may join, as the lobby itself says. PRIVATE when it says nothing.
 func visibility() -> Visibility:
 	return maxi(ACCESS_NAMES.find(get_data(ACCESS_KEY)), 0) as Visibility

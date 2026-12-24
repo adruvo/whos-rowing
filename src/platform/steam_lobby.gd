@@ -133,6 +133,13 @@ func set_joinable(joinable: bool) -> bool:
 	return changed
 
 
+func give_to(player_id: String) -> bool:
+	if not is_owner() or not player_id.is_valid_int():
+		return false
+	var given: bool = _steam.call("setLobbyOwner", _lobby, player_id.to_int())
+	return given
+
+
 func knows_players() -> bool:
 	return _steam != null
 

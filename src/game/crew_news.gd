@@ -1,30 +1,63 @@
 class_name CrewNews
 extends RefCounted
 ## What the players read about the crew's connections: a calm notice while this machine waits for
-## the captain or finds its way back, and a line when somebody else goes, comes or is not heard.
+## the captain, finds its way back or looks for a new captain, and a line when somebody else goes,
+## comes or is not heard.
 
 var _net: NetSession
 var _curtain: LoadCurtain
 ## Who was away in the last state, empty before the first one.
 var _away: Array[bool] = []
+var _term: int = 0
+var _is_quiet: bool = false
 
 
 func _init(net: NetSession, curtain: LoadCurtain) -> void:
 	_net = net
 	_curtain = curtain
+	_term = net.term()
 	if net.is_host():
 		return
-	net.seat_quiet.connect(
-		func(_slot: int) -> void: _curtain.set_notice(_curtain.tr("NET_HOST_QUIET"))
-	)
-	net.seat_heard.connect(func(_slot: int) -> void: _curtain.set_notice(""))
-	net.rejoining.connect(func() -> void: _curtain.set_notice(_curtain.tr("NET_REJOINING")))
+	net.seat_quiet.connect(_on_captain_quiet.bind(true))
+	net.seat_heard.connect(_on_captain_quiet.bind(false))
+	net.rejoining.connect(step)
 	net.rejoined.connect(_on_rejoined)
 
 
+## Call every frame: the captain may turn out to be gone at any time.
+func step() -> void:
+	if _net.is_host():
+		return
+	var words: String = ""
+	if _net.is_captain_gone():
+		words = _curtain.tr("NET_CAPTAIN_GONE").format({"name": _net.heir_name()})
+	elif _net.is_rejoining():
+		words = _curtain.tr("NET_REJOINING")
+	elif _is_quiet:
+		words = _curtain.tr("NET_HOST_QUIET")
+	_curtain.set_notice(words)
+
+
+func _on_captain_quiet(_slot: int, is_quiet: bool) -> void:
+	_is_quiet = is_quiet
+	step()
+
+
 func _on_rejoined() -> void:
-	_curtain.set_notice("")
-	Events.toast_requested.emit("NET_REJOINED")
+	_is_quiet = false
+	step()
+	# The will of a new captain comes right behind the roster.
+	_tell_who_leads.call_deferred()
+
+
+func _tell_who_leads() -> void:
+	var is_new: bool = _term > 0 and _net.term() > _term
+	_term = maxi(_term, _net.term())
+	if is_new and not _net.roster.is_empty():
+		var captain: String = str(_net.roster[0].get("name", ""))
+		Events.toast_requested.emit(_curtain.tr("NET_NEW_CAPTAIN").format({"name": captain}))
+	else:
+		Events.toast_requested.emit("NET_REJOINED")
 
 
 ## Compares a new voyage state with the last one and tells what changed about the others.

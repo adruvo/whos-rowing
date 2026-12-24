@@ -383,8 +383,10 @@ func test_guest_leaving_frees_the_seat_before_the_voyage_and_keeps_it_after() ->
 	assert_int(_host.player_count()).is_equal(1)
 
 
+## A guest who does not follow another captain (handover_test.gd) reads why the crew ended.
 func test_guest_is_told_when_the_host_leaves() -> void:
 	await _connect_pair()
+	_guest.rejoin_msec = 0
 	var reasons: Array[String] = []
 	_guest.closed.connect(func(reason: String) -> void: reasons.append(reason))
 	# The host waits for its guests to read the goodbye, so it has to run next to them.

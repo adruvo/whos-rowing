@@ -1,20 +1,18 @@
 class_name NetSession
-extends RefCounted
+extends CrewTalk
 ## A crew over the network. The host simulates everything and sends snapshots; clients
 ## send their inputs and a few commands. Works on any MultiplayerPeer, polled by hand, so
 ## two sessions can talk inside one test process.
 ##
 ## A guest whose connection breaks tries to come back by itself and gets its old seat.
-## Every other end has a reason the player can read (NetWire.BYE_REASONS).
+## When the captain is gone one of the guests becomes the captain and the others find it
+## (CaptainWatch says who and where). Every other end has a reason the player can read
+## (NetWire.BYE_REASONS).
 
-signal roster_changed
 signal voyage_received(state: Dictionary)
 signal snapshot_received(bytes: PackedByteArray)
 signal input_received(slot: int, number: int, input: PlayerInput)
 signal command_received(slot: int, command: int, argument: String)
-## Somebody else called something. point is INF when it points nowhere.
-signal call_received(slot: int, call: int, point: Vector2)
-signal voice_received(slot: int, data: PackedByteArray)
 ## Guest only: the captain picked another voyage on the crew screen (see plan_bytes).
 signal plan_changed
 ## Host only: a guest got a seat (new, or the old one again) or lost the connection.
@@ -27,32 +25,22 @@ signal seat_heard(slot: int)
 ## Guest only: the connection broke and the session tries to get it back, or has it back.
 signal rejoining
 signal rejoined
+## This guest is the captain now: role and slot have changed, the others are on their way.
+signal helm_taken
+## This captain found a better one of the same crew and is a guest from now on.
+signal helm_lost
 signal closed(reason: String)
 
-enum Role { NONE, HOST, CLIENT }
-enum Command { READY = 1, BUY, CONTRACT }
-
-const HOST_PEER: int = CrewRoster.HOST_PEER
 const MAX_PLAYERS: int = CrewRoster.MAX_SEATS
 const MAX_NAME: int = CrewRoster.MAX_NAME
 ## A connection that never introduces itself is cut after this time.
 const HELLO_MSEC: int = 5000
-## Time for a goodbye to arrive before the connection is cut.
-const BYE_MSEC: int = 600
 const RETRY_MSEC: int = 1500
-const MAX_VOICE: int = 1100
 
-var role: Role = Role.NONE
-var my_slot: int = 0
-## One entry per player in slot order: {"peer": int (0 = away), "name": String, "hat": int}.
-var roster: Array[Dictionary] = []
 ## Round trip of every slot in milliseconds.
 var pings: PackedInt32Array = PackedInt32Array()
-## Host: false turns new people away. Those who had a seat may always come back.
-var accepting: bool = true
 ## Who this player is when the platform does not tell. Random, kept in the save.
 var identity: String = ""
-var version: String = ""
 ## More about the last goodbye: the version of the host.
 var close_detail: String = ""
 ## How long a guest waits for the host to answer before giving up.
@@ -67,24 +55,13 @@ var conditions: NetConditions:
 		_lines.conditions = value
 ## Guest: the last send_still, empty until one came. The game scene may open after it.
 var still_bytes: PackedByteArray = PackedByteArray()
-## Number of the last input this guest sent.
-var input_number: int = 0
-## The voyage the captain picked as NetWire.plan bytes (read with NetWire.read_plan), empty
-## until the host tells.
-var plan_bytes: PackedByteArray = PackedByteArray()
 
 var _peer: MultiplayerPeer
 var _transport: NetTransport
-var _crew: CrewRoster = CrewRoster.new()
-var _lines: CrewLines = CrewLines.new()
-var _name: String = ""
-var _hat: int = 0
-var _said_hello: bool = false
 var _pending_fail: String = ""
 var _pending_lost: bool = false
 var _join_started: int = 0
 var _rejoin_until: int = 0
-var _sent_inputs: Array[PackedByteArray] = []
 
 
 func _init() -> void:
@@ -97,14 +74,13 @@ func host(transport: NetTransport, player_name: String, hat: int) -> Error:
 	if _peer == null:
 		return ERR_CANT_CREATE
 	_transport = transport
-	role = Role.HOST
-	_lines.use(_peer)
-	_lines.watch.lost_msec = LinkWatch.HOST_LOST_MSEC
-	_lines.watch.given_up_msec = 0
-	my_slot = 0
-	_crew.open(_own_id(), player_name, hat)
-	roster = _crew.public_list()
-	_connect_signals()
+	_name = player_name
+	_hat = hat
+	_id = _own_id()
+	_crew.open(_id, player_name, hat)
+	_watch = transport.captain_watch()
+	var token: String = Crypto.new().generate_random_bytes(12).hex_encode()
+	_begin_command(1, token, transport.listening_port())
 	return OK
 
 
@@ -113,12 +89,12 @@ func join(transport: NetTransport, player_name: String, hat: int) -> Error:
 	_transport = transport
 	_name = player_name
 	_hat = hat
+	_id = _own_id()
 	if _dial() != OK:
 		_transport = null
 		return ERR_CANT_CONNECT
-	role = Role.CLIENT
-	_lines.watch.lost_msec = LinkWatch.GUEST_LOST_MSEC
-	_lines.watch.given_up_msec = LinkWatch.HOST_LOST_MSEC
+	_watch = transport.captain_watch()
+	_become_guest()
 	return OK
 
 
@@ -140,10 +116,6 @@ func is_active() -> bool:
 	return role != Role.NONE
 
 
-func is_host() -> bool:
-	return role == Role.HOST
-
-
 ## True for a client that reached the host and got its seat.
 func is_joined() -> bool:
 	return role == Role.CLIENT and _said_hello and not roster.is_empty()
@@ -153,12 +125,28 @@ func is_rejoining() -> bool:
 	return role == Role.CLIENT and _rejoin_until > 0
 
 
-func player_count() -> int:
-	return roster.size()
+## How many captains this crew has had.
+func term() -> int:
+	return _watch.will.term if _watch.will != null else 0
 
 
-func is_away(slot: int) -> bool:
-	return slot >= 0 and slot < roster.size() and roster[slot].get("peer", 0) == 0
+## Who has the helm when this guest looks for it: the name of the first in line.
+func heir_name() -> String:
+	if _watch.can_follow():
+		for slot: int in range(1, _watch.will.seats.size()):
+			if _watch.will.is_here(slot):
+				return _watch.will.name_at(slot)
+	return ""
+
+
+## True while the captain is known to be gone and nobody has the helm yet.
+func is_captain_gone() -> bool:
+	return is_rejoining() and _watch.gone_at > 0
+
+
+## How to come back to this crew after a crash, for the save. {} when there is no way.
+func way_back() -> Dictionary:
+	return _watch.way_back() if roster.size() > 1 else {}
 
 
 ## The voyage starts: from now on seats are kept for whoever drops out. Between voyages
@@ -168,6 +156,8 @@ func set_sailing(sailing: bool) -> void:
 	if role == Role.HOST and not sailing:
 		_crew.prune()
 		_send_roster()
+	else:
+		_send_will()
 
 
 ## Throws a guest out. They cannot come back into this crew.
@@ -191,17 +181,11 @@ func set_hat(hat: int) -> void:
 		_send_hello()
 
 
-## Host: the voyage picked on the crew screen, for every guest now and every new one.
-func set_plan(river: int, boat: int, level: int, day: int, leg: int) -> void:
-	if role != Role.HOST:
-		return
-	plan_bytes = NetWire.plan(river, boat, level, day, leg)
-	_send_all(NetWire.Message.PLAN, plan_bytes)
-
-
 ## Reads everything that arrived. Call once per frame.
 func poll() -> void:
 	var now: int = Time.get_ticks_msec()
+	if role == Role.CLIENT and _follow(now):
+		return
 	if _peer == null:
 		if is_rejoining():
 			_retry(now)
@@ -214,67 +198,27 @@ func poll() -> void:
 		return
 	_lines.settle(now)
 	_read_packets(now)
-	if not _pending_fail.is_empty():
+	if _pending_fail == "NET_HOST_LEFT" and _may_follow():
+		_pending_fail = ""
+		_transport = null
+		_watch.goodbye(now)
+		_lose(now)
+	elif not _pending_fail.is_empty():
 		_fail(_pending_fail)
 	elif _peer != null:
 		_step_watch(now)
-
-
-## slot: only this guest, 0 for everybody.
-func send_voyage(state: Dictionary, slot: int = 0) -> void:
-	_send_seat(NetWire.Message.VOYAGE, var_to_bytes(state), slot)
-
-
-func send_snapshot(bytes: PackedByteArray) -> void:
-	_send_seat(NetWire.Message.SNAPSHOT, bytes, 0)
-
-
-## A snapshot after which no other one follows (the end of a leg, a boatyard): it has to
-## arrive, so it is sent reliably.
-func send_still(bytes: PackedByteArray) -> void:
-	_send_seat(NetWire.Message.STILL, bytes, 0)
-
-
-func send_input(input: PlayerInput) -> void:
-	if role == Role.CLIENT and _said_hello:
-		input_number += 1
-		_sent_inputs.append(input.encode())
-		if _sent_inputs.size() > NetWire.INPUT_REPEATS:
-			_sent_inputs.pop_front()
-		_lines.send(HOST_PEER, NetWire.Message.INPUT, NetWire.inputs(input_number, _sent_inputs))
-
-
-func send_command(command: Command, argument: String = "") -> void:
-	if role == Role.CLIENT and _said_hello:
-		var body: PackedByteArray = PackedByteArray([command])
-		body.append_array(argument.to_utf8_buffer())
-		_lines.send(HOST_PEER, NetWire.Message.COMMAND, body)
-
-
-func send_call(call: int, point: Vector2 = Vector2.INF) -> void:
-	_send_around(NetWire.Message.CALL, NetWire.call_out(my_slot, call, point))
-
-
-func send_voice(data: PackedByteArray) -> void:
-	if data.is_empty() or data.size() > MAX_VOICE:
-		return
-	var body: PackedByteArray = PackedByteArray([my_slot])
-	body.append_array(data)
-	_send_around(NetWire.Message.VOICE, body)
+	if role == Role.HOST:
+		var better: NetTransport = _watch.find_better(now, 1 + _lines.watch.count_here(now))
+		if better != null:
+			_step_down(better, now)
 
 
 func close() -> void:
-	if _peer != null:
-		if role == Role.HOST:
-			for guest: int in _crew.guests():
-				_lines.send(guest, NetWire.Message.BYE, NetWire.bye("NET_HOST_LEFT"))
-		elif _said_hello:
-			_lines.send(HOST_PEER, NetWire.Message.BYE, PackedByteArray())
-		_lines.hurry()
-		_peer.peer_connected.disconnect(_on_peer_connected)
-		_peer.peer_disconnected.disconnect(_on_peer_disconnected)
-		NetTransport.see_off(_peer, _crew.guests().size())
-	_hang_up()
+	if role == Role.HOST:
+		_watch.retire(_crew.heir_key())
+	_part()
+	_watch.stop()
+	_watch = CaptainWatch.new()
 	role = Role.NONE
 	roster = []
 	pings = PackedInt32Array()
@@ -286,6 +230,99 @@ func close() -> void:
 	input_number = 0
 	plan_bytes = PackedByteArray()
 	still_bytes = PackedByteArray()
+
+
+## Says goodbye to everybody on this connection and ends it.
+func _part() -> void:
+	if _peer != null:
+		if role == Role.HOST:
+			for guest: int in _crew.guests():
+				_lines.send(guest, NetWire.Message.BYE, NetWire.bye("NET_HOST_LEFT"))
+		elif _said_hello:
+			_lines.send(HOST_PEER, NetWire.Message.BYE, PackedByteArray())
+		_lines.hurry()
+		_peer.peer_connected.disconnect(_on_peer_connected)
+		_peer.peer_disconnected.disconnect(_on_peer_disconnected)
+		NetTransport.see_off(_peer, _crew.guests().size())
+	_hang_up()
+
+
+## This player is the captain of the crew in _crew, on the open _peer.
+func _begin_command(new_term: int, token: String, port: int) -> void:
+	role = Role.HOST
+	my_slot = 0
+	_rejoin_until = 0
+	_lines.use(_peer)
+	_lines.watch.lost_msec = LinkWatch.HOST_LOST_MSEC
+	_lines.watch.given_up_msec = 0
+	_connect_signals()
+	roster = _crew.public_list()
+	var will: CrewWill = _crew.will(accepting)
+	will.term = new_term
+	will.token = token
+	will.port = port
+	_watch.command(will)
+
+
+func _become_guest() -> void:
+	role = Role.CLIENT
+	_lines.watch.lost_msec = LinkWatch.GUEST_LOST_MSEC
+	_lines.watch.given_up_msec = LinkWatch.HOST_LOST_MSEC
+
+
+func _may_follow() -> bool:
+	return rejoin_msec > 0 and not roster.is_empty() and _watch.can_follow()
+
+
+## Guest: does what the watch says when the captain is gone. Returns true when this frame is used.
+func _follow(now: int) -> bool:
+	if not _may_follow():
+		return false
+	match _watch.look(now, _lines.watch.silence_of(HOST_PEER, now), is_rejoining()):
+		CaptainWatch.Verdict.TAKE:
+			_take_helm(now)
+			return true
+		CaptainWatch.Verdict.DIAL:
+			_transport = _watch.way
+			_start_rejoin(now)
+			if _dial() != OK:
+				_hang_up()
+			return true
+	return false
+
+
+func _take_helm(now: int) -> void:
+	_start_rejoin(now)
+	_hang_up()
+	var opened: MultiplayerPeer = _watch.way.host_peer()
+	if opened == null:
+		_watch.pass_turn()
+		return
+	_peer = opened
+	_transport = _watch.way
+	var will: CrewWill = _watch.will
+	_crew.inherit(will, _watch.my_slot, now)
+	accepting = will.accepting
+	still_bytes = PackedByteArray()
+	input_number = 0
+	_begin_command(will.term + 1, will.token, will.port)
+	helm_taken.emit()
+	roster_changed.emit()
+	will_changed.emit()
+
+
+## Captain: there is a better boat of the same crew. Whoever is still here comes along.
+func _step_down(way: NetTransport, now: int) -> void:
+	_part()
+	_watch.stop()
+	_crew.clear()
+	_transport = way
+	_watch = way.captain_watch()
+	_become_guest()
+	_rejoin_until = now + rejoin_msec
+	helm_lost.emit()
+	if _dial() != OK:
+		_hang_up()
 
 
 func _own_id() -> String:
@@ -378,6 +415,10 @@ func _lose(now: int) -> void:
 	if not had_seat or rejoin_msec <= 0:
 		_fail("NET_LOST")
 		return
+	_start_rejoin(now)
+
+
+func _start_rejoin(now: int) -> void:
 	if _rejoin_until == 0:
 		_rejoin_until = now + rejoin_msec
 		_join_started = now - RETRY_MSEC
@@ -387,7 +428,7 @@ func _lose(now: int) -> void:
 func _retry(now: int) -> void:
 	if now >= _rejoin_until:
 		_fail("NET_LOST")
-	elif now - _join_started >= RETRY_MSEC and _dial() != OK:
+	elif _transport != null and now - _join_started >= RETRY_MSEC and _dial() != OK:
 		_hang_up()
 
 
@@ -482,6 +523,7 @@ func _welcome(from: int, hello: Dictionary) -> void:
 	if slot < 0:
 		_say_bye(from, "NET_FULL")
 		return
+	_crew.seats[slot]["at"] = _transport.address_of(_peer, from)
 	_lines.keep(from)
 	if old_peer > 0 and old_peer != from:
 		# The old connection of the same player is dead, only nobody noticed yet.
@@ -495,39 +537,11 @@ func _welcome(from: int, hello: Dictionary) -> void:
 		seat_taken.emit(slot)
 
 
-func _say_bye(to: int, reason: String, detail: String = "") -> void:
-	_lines.send(to, NetWire.Message.BYE, NetWire.bye(reason, detail))
-	_lines.cut_later(to, Time.get_ticks_msec() + BYE_MSEC)
-
-
 ## The number of the newest input, then the last few inputs, oldest first.
 func _read_inputs(slot: int, body: PackedByteArray) -> void:
 	var inputs: Array[PlayerInput] = NetWire.read_inputs(body)
 	for index: int in inputs.size():
 		input_received.emit(slot, body.decode_u32(0) - inputs.size() + 1 + index, inputs[index])
-
-
-## A call or a piece of voice of a guest: for the host itself and for everybody else.
-func _pass_on(slot: int, type: NetWire.Message, body: PackedByteArray) -> void:
-	if body.size() < 2 or body.size() > MAX_VOICE + 1:
-		return
-	body[0] = slot
-	if type == NetWire.Message.CALL and not _crew.may_call(slot, Time.get_ticks_msec()):
-		return
-	_deliver(type, body)
-	for guest: int in _crew.guests():
-		if _crew.slot_of_peer(guest) != slot:
-			_lines.send(guest, type, body)
-
-
-func _deliver(type: int, body: PackedByteArray) -> void:
-	if type == NetWire.Message.VOICE:
-		if body.size() > 1:
-			voice_received.emit(body[0], body.slice(1))
-		return
-	var heard: Dictionary = NetWire.read_call(body)
-	if not heard.is_empty():
-		call_received.emit(heard["slot"], heard["call"], heard["point"])
 
 
 func _handle_as_client(type: int, body: PackedByteArray) -> void:
@@ -544,6 +558,11 @@ func _handle_as_client(type: int, body: PackedByteArray) -> void:
 		NetWire.Message.PLAN:
 			plan_bytes = body
 			plan_changed.emit()
+		NetWire.Message.WILL:
+			var will: CrewWill = CrewWill.read(body)
+			if will != null:
+				_watch.learn(will, CrewRoster.key_of(_id))
+				will_changed.emit()
 		NetWire.Message.CALL, NetWire.Message.VOICE:
 			_deliver(type, body)
 		NetWire.Message.BYE:
@@ -563,35 +582,3 @@ func _read_roster(list: Array[Dictionary]) -> void:
 	roster_changed.emit()
 	if was_away:
 		rejoined.emit()
-
-
-func _send_hello() -> void:
-	_lines.send(HOST_PEER, NetWire.Message.HELLO, NetWire.hello(_own_id(), _name, _hat, version))
-
-
-func _send_roster() -> void:
-	roster = _crew.public_list()
-	_send_all(NetWire.Message.ROSTER, var_to_bytes(roster))
-	roster_changed.emit()
-
-
-## From this player to everybody else. The host passes on what a guest sends.
-func _send_around(type: NetWire.Message, body: PackedByteArray) -> void:
-	if role == Role.HOST:
-		_send_all(type, body)
-	elif role == Role.CLIENT and _said_hello:
-		_lines.send(HOST_PEER, type, body)
-
-
-func _send_seat(type: NetWire.Message, body: PackedByteArray, slot: int) -> void:
-	if slot <= 0:
-		_send_all(type, body)
-	elif slot < _crew.seats.size() and not _crew.is_away(slot):
-		var guest: int = _crew.seats[slot]["peer"]
-		_lines.send(guest, type, body)
-
-
-## Host: to every guest with a seat. Strangers hear nothing.
-func _send_all(type: NetWire.Message, body: PackedByteArray) -> void:
-	for guest: int in _crew.guests():
-		_lines.send(guest, type, body)

@@ -251,8 +251,9 @@ static func set_crew_voyage(data: Dictionary, saved: Dictionary, names: Array = 
 	data["crew_voyage"] = kept
 
 
-## How to get back to a crew after a crash: {"kind": "direct", "address", "port"} or
-## {"kind": "lobby", "id"}. Empty when the crew parted properly.
+## How to get back to a crew after a crash: {"kind": "doors", "token", "doors"} (DoorWatch) or
+## {"kind": "lobby", "id"}, in older saves {"kind": "direct", "address", "port"}. Empty when the
+## crew parted properly.
 static func last_crew(data: Dictionary) -> Dictionary:
 	return _child(data, "last_crew")
 

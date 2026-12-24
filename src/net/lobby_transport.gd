@@ -32,6 +32,10 @@ func invite() -> bool:
 	return lobby != null and lobby.show_invite_dialog()
 
 
+func captain_watch() -> CaptainWatch:
+	return LobbyWatch.new(lobby) if lobby != null else CaptainWatch.new()
+
+
 func own_identity() -> String:
 	return lobby.local_player_id() if lobby != null else ""
 
