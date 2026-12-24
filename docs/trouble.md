@@ -71,7 +71,7 @@ the places and only the captain's rules know the rest.
   last one of the first river the Haddocks. Their net is on Murmur from the second leg on. A first meeting is a third slower, and shows one picture of a key over the person who can act.
 - Auntie comes on the last leg of Corkscrew Run, and otherwise once in about eight voyages from Gravel
   on, never twice in one.
-- Nothing begins on the last 40 meters.
+- Nothing begins on the last 50 meters.
 
 ## How it is built
 
