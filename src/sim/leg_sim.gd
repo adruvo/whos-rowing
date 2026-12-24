@@ -398,7 +398,10 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	bilge.add(DifficultyDefs.leak(difficulty) * BoatSim.DT)
 	bilge.step()
 	LegHazards.after_boat(self)
+	# A net and a rope catch softly: they stop the boat, they do not sweep the deck.
+	old_velocity -= boat.velocity
 	troubles.step(self, inputs)
+	old_velocity += boat.velocity
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
 	var felt: float = WHIRL_KNOCK if boat.whirl > 0.0 else 1.0
 	var knock: Vector2 = boat.direction_to_local(boat.velocity - old_velocity) * felt
