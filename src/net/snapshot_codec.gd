@@ -65,6 +65,10 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		var stress: int = clampi(roundi(snapshot.crate_stress[id] * 7.0), 0, 7)
 		out.put_u8(snapshot.crate_type[id] | (stress << 5))
 		_put_cm(out, snapshot.crate_position[id])
+	var troubles: int = mini(snapshot.troubles.size(), TroubleSim.MOST)
+	out.put_u8(troubles | (snapshot.broken & 15) << 4)
+	for index: int in troubles:
+		snapshot.troubles[index].write(out, snapshot.boat_position)
 	var count: int = mini(snapshot.events.size(), MAX_EVENTS)
 	out.put_u32(snapshot.event_seq)
 	out.put_u8(count)
@@ -119,7 +123,7 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	var players: int = sizes >> 4
 	snapshot.wisp_seat = mini((wet >> 5) - 1, oars - 1)
 	var crates: int = data.get_u8()
-	if data.get_size() - data.get_position() < oars * 2 + players * 11 + crates * 6 + 5:
+	if data.get_size() - data.get_position() < oars * 2 + players * 11 + crates * 6 + 6:
 		return null
 	snapshot.resize(oars, players, crates)
 	for seat: int in oars:
@@ -153,6 +157,16 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		snapshot.crate_type[id] = mini(kind & 31, CrateDefs.count() - 1)
 		snapshot.crate_stress[id] = float(kind >> 5) / 7.0
 		snapshot.crate_position[id] = _get_cm(data)
+	var trouble: int = data.get_u8()
+	snapshot.broken = trouble >> 4
+	if data.get_size() - data.get_position() < (trouble & 15) * TroubleRecord.BYTES + 5:
+		return null
+	for index: int in trouble & 15:
+		var record: TroubleRecord = TroubleRecord.read(
+			data, snapshot.boat_position, players, crates
+		)
+		if index < TroubleSim.MOST:
+			snapshot.troubles.append(record)
 	snapshot.event_seq = data.get_u32()
 	var count: int = data.get_u8()
 	if data.get_size() - data.get_position() < count * 8:
