@@ -29,6 +29,7 @@ func _init() -> void:
 
 func _voyage(river: int, players: int, level: int, seed_value: int) -> VoyageSim:
 	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value, 0, 0, level)
+	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = []
 	for slot: int in players:

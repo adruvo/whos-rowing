@@ -695,3 +695,75 @@ WONDER_PUMPKIN,The Laughing Pumpkin,Smejúca sa tekvica
 WONDER_BALLOONS,A Sky Full of Balloons,Nebo plné balónov
 WONDER_FIREWORKS,Fireworks,Ohňostroj
 WONDER_KRAKEN,Something Big Below,Niečo veľké pod vodou
+ERRAND_LAST_SEAT,Be the last one to sit down before the boat leaves.,Nech pred odchodom lode sedia všetci skôr než ty.
+ERRAND_HAT,Cross the finish line in somebody else's hat.,Prejdi cieľom v cudzom klobúku.
+ERRAND_EAR,Honk right into somebody's ear.,Zatrúb niekomu rovno do ucha.
+ERRAND_HEAD,Put a crate on somebody's head.,Polož niekomu na hlavu debnu.
+ERRAND_DELIVERY,Throw somebody onto their own bench.,Hoď niekoho na jeho vlastnú lavičku.
+ERRAND_STARE,Stand in front of a rower and stare at them for six seconds.,Postav sa pred veslára a šesť sekúnd naň uprene hľaď.
+ERRAND_CHORUS,Honk until somebody honks back. Three times.,"Trúb, kým ti niekto neodpovie. Trikrát."
+ERRAND_LIFEGUARD,Pull somebody out of the water. How they got there is not your business.,"Vytiahni niekoho z vody. Ako sa tam dostal, nie je tvoja vec."
+ERRAND_WRONG_WAY,Call left where the river goes right. Or the other way round.,"Zavolaj vľavo tam, kde rieka ide vpravo. Alebo naopak."
+ERRAND_STANDSTILL,"Call stop, and nobody rows for three seconds.",Zavolaj stoj a nech tri sekundy nikto nevesluje.
+ERRAND_OVERBOARD,One crate has to go. Over the rail.,Jedna debna musí preč. Cez palubu.
+ERRAND_PET_SWIM,"Take an animal for a swim. It is in a crate, it will not mind.","Vezmi zviera zaplávať si. Je v debne, nebude mu to vadiť."
+ERRAND_FISHER,"Take a crate out of the water. If there is none, that can be arranged.","Vylov debnu z vody. Ak tam žiadna nie je, dá sa to zariadiť."
+ERRAND_CUDDLE,Hold a crate in your arms for eight seconds. It had a hard day.,Drž debnu v náručí osem sekúnd. Mala ťažký deň.
+ERRAND_BATH,Fall in and climb back without any help.,Spadni do vody a vylez späť bez pomoci.
+ERRAND_UNDER_BRIDGE,Go under a low bridge in the water.,Dostaň sa popod nízky most vo vode.
+ERRAND_FIGUREHEAD,"Stand at the very front for eight seconds, like a figurehead.",Stoj osem sekúnd úplne vpredu ako socha na prove.
+ERRAND_ON_FOOT,Cross the finish line on your feet.,Prejdi cieľom postojačky.
+ERRAND_NAP,Sit at your oar and do not row for eight seconds.,Seď pri vesle a osem sekúnd nevesluj.
+ERRAND_BACKWARDS,Four strokes backwards in a row. Act natural.,Štyri zábery dozadu za sebou. Tvár sa prirodzene.
+ERRAND_BUCKET,Empty five buckets of water. Look innocent.,Vylej päť vedier vody. Tvár sa nevinne.
+LETTER_TITLE,Secret errand,Tajná úloha
+LETTER_EMPTY,"Not you this time. Somebody else, maybe.",Tentoraz nie ty. Možno niekto iný.
+LETTER_DONE,Done. Say nothing.,Hotovo. Ani slovo.
+LETTER_VOID,The captain who wrote this is gone. It does not count any more.,"Kapitán, ktorý to napísal, je preč. Už to neplatí."
+LETTER_STEPS,{now} of {goal},{now} z {goal}
+LETTER_NOTE,Only you can read this. Paid if the boat arrives.,"Toto čítaš len ty. Platí sa, ak loď dorazí."
+COURT_TITLE,Whose fault was it?,Kto za to môže?
+COURT_POINT,Point at somebody,Ukáž na niekoho
+COURT_COUNT,{count} of {all} have pointed,Ukázali {count} z {all}
+COURT_VERDICT,It was {name}!,Vinník: {name}!
+COURT_VERDICT_DUCK,It was the duck!,Bola to kačka!
+COURT_TIE,A tie. The duck decides.,Nerozhodne. Rozhodla kačka.
+COURT_SPARED,"{name} has had the bucket. Your turn, {other}!",{name} - vedro už bolo. Na rade: {other}!
+COURT_QUIET,No pictures. Suspiciously quiet.,Žiadne fotky. Podozrivé ticho.
+COURT_LETTERS,The secret letters,Tajné listy
+COURT_DONE_UNSEEN,"Done, and nobody noticed!",Splnené a nikto si nevšimol!
+COURT_DONE_SEEN,"Done, but somebody noticed.","Splnené, ale niekto si všimol."
+COURT_NOT_DONE,Not done.,Nesplnené.
+COURT_TICKETS,Hat tickets for you: +{count},Lístky na klobúky pre teba: +{count}
+COURT_NOT_PAID,"The boat did not arrive, so nobody is paid.","Loď nedorazila, takže nikto nič nedostane."
+COURT_GO_ON,Go on,Ďalej
+COURT_DUCK,The duck,Kačka
+COURT_PHOTO_SWIM,{name} went for a swim.,{name} a nečakané kúpanie.
+COURT_PHOTO_BONK,{name} met a bridge.,{name} a nízky most.
+COURT_PHOTO_TIP,Everybody to one side. Whose idea was that?,Všetci na jednu stranu. Čí to bol nápad?
+COURT_PHOTO_CRASH,That rock has been there for years.,Tá skala tam stojí už roky.
+COURT_PHOTO_FALL,Nobody said anything about a waterfall.,O vodopáde nikto nič nehovoril.
+COURT_PHOTO_BLAST,Somebody shook the soda.,Niekto potriasol sódu.
+COURT_PHOTO_OVERBOARD,{name} and a crate that had to go.,"{name} a debna, ktorá musela preč."
+COURT_PHOTO_HEAD,{name} with a crate on the head. Signed: {by}.,{name} s debnou na hlave. Podpis: {by}.
+COURT_PHOTO_HAT,"The hat of {name}, last seen on {by}.",{name} hľadá klobúk. Naposledy videný tu: {by}.
+COURT_PHOTO_EAR,{by} had something to say. {name} heard it.,{by} trúbi. {name} už nepočuje.
+COURT_PHOTO_TOSS,{name} learns to fly. Pilot: {by}.,{name} sa učí lietať. Pilot: {by}.
+COURT_PHOTO_RESCUE,"{by} pulls, {name} drips. But who pushed?","{by} ťahá, {name} kvapká. Ale kto strčil?"
+COURT_PHOTO_SUNK,The boat is down there somewhere.,Loď je niekde tam dole.
+HINT_TAKE_HAT,Take the hat,Vziať klobúk
+HINT_HAT_BACK,Take your hat back,Vziať si klobúk späť
+HINT_ON_HEAD,Crate on the head,Debnu na hlavu
+HINT_THROW,Throw onto the bench,Hodiť na lavičku
+HINT_LETTER,Read the letter,Čítať list
+POP_PRANK_HAT,MY HAT!,MÔJ KLOBÚK!
+POP_PRANK_BACK,MINE!,MOJE!
+POP_PRANK_HEAD,WHO TURNED OFF THE LIGHT?,KTO ZHASOL?
+POP_PRANK_TOSS,WHEEE!,HÚÚÚ!
+POP_PRANK_EAR,MY EAR!,MOJE UCHO!
+SETTINGS_FAULT,Secret errands and river court (captain),Tajné úlohy a súd na rieke (kapitán)
+HAT_WIG,Judge's wig,Sudcovská parochňa
+HAT_DISGUISE,Nobody Saw Me,Nikto ma nevidel
+ACTION_LETTER,Read the secret letter,Čítať tajný list
+COURT_NEW_HAT,New hat for your tickets: {name},Nový klobúk za lístky: {name}
+STAT_TICKETS,Court tickets,Súdne lístky

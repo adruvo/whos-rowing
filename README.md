@@ -72,6 +72,7 @@ Join `127.0.0.1` in the other.
 ## Documentation
 
 - [docs/gdd.md](docs/gdd.md): the game design
+- [docs/whose-fault.md](docs/whose-fault.md): secret errands, pranks and the river court
 - [docs/playtest.md](docs/playtest.md): the first evening with a friend, one page
 - [docs/plan.md](docs/plan.md): done, weak spots, next steps, proximity voice backlog
 - [docs/architecture.md](docs/architecture.md): layers, rules, how the pieces connect

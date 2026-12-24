@@ -65,6 +65,8 @@ enum Type {
 	DUCKLING_LOST,
 	## Somebody at the oar hoisted a crate aboard at the dock: who is the seat, value the crate.
 	HOIST,
+	## A hand on a friend: who had it done to them, value the trick and who did it (Pranks.pack).
+	PRANK,
 }
 
 ## Added to who when a duck did it.

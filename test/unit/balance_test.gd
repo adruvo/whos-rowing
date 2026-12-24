@@ -7,6 +7,8 @@ const RUNS: int = 6
 
 func _voyage(river: int, players: int, seed_value: int, sloppy: float) -> Dictionary:
 	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	# These crews row: no errands, and nobody to sit in the court.
+	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(players)
 	for slot: int in players:
@@ -194,6 +196,7 @@ func test_the_washtub_brings_half_of_its_crates_home() -> void:
 	for seed_value: int in [4242, 7]:
 		var tub: int = HullDefs.index_of("tub")
 		var voyage: VoyageSim = VoyageSim.create(0, 1, seed_value, 0, tub)
+		voyage.fault.is_on = false
 		var pilot: AutoPilot = AutoPilot.new(0, seed_value, 0.12)
 		while voyage.phase != VoyageSim.Phase.ENDED:
 			if voyage.phase == VoyageSim.Phase.LEG:
