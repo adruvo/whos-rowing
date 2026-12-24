@@ -25,6 +25,9 @@ enum Errand {
 	NAP,
 	BACKWARDS,
 	BUCKET,
+	BRIBE,
+	SOLO,
+	BITTEN,
 }
 
 ## What an errand is about. Two holders of one leg get different kinds.
@@ -52,6 +55,9 @@ const IDS: PackedStringArray = [
 	"nap",
 	"backwards",
 	"bucket",
+	"bribe",
+	"solo",
+	"bitten",
 ]
 const KINDS: PackedByteArray = [
 	Kind.FRIEND,
@@ -75,17 +81,26 @@ const KINDS: PackedByteArray = [
 	Kind.OAR,
 	Kind.OAR,
 	Kind.WATER,
+	Kind.CARGO,
+	Kind.VOICE,
+	Kind.FRIEND,
 ]
 ## The smallest crew (people) it works in.
-const CREW: PackedByteArray = [2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1]
+const CREW: PackedByteArray = [
+	2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 2, 1
+]
 ## How much of it there is to do: times, or seconds.
-const GOALS: PackedByteArray = [1, 1, 1, 1, 1, 6, 3, 8, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5]
+const GOALS: PackedByteArray = [
+	1, 1, 1, 1, 1, 6, 3, 8, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5, 1, 1, 1
+]
 ## For the first errands of a voyage: nobody gets wet and nothing is lost.
-const EASY: PackedByteArray = [1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1]
+const EASY: PackedByteArray = [
+	1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1
+]
 ## Crates that must stand on the dock before one of them may go overboard.
 const SPARE_CRATES: int = 3
 ## Those that cost the crew a crate come half as often.
-const COSTLY: PackedByteArray = [Errand.OVERBOARD, Errand.PET_SWIM, Errand.FISHER]
+const COSTLY: PackedByteArray = [Errand.OVERBOARD, Errand.PET_SWIM, Errand.FISHER, Errand.BRIBE]
 
 
 static func count() -> int:

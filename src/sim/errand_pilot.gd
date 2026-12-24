@@ -159,7 +159,22 @@ func _plays(leg: LegSim) -> bool:
 			plays = next < leg.river.bridges.size() and leg.river.bridges[next] - at < GET_UP
 		ErrandDefs.Errand.HAT:
 			plays = plays and not leg.crew.pranks.wears_other(slot)
+		ErrandDefs.Errand.BRIBE:
+			plays = _guest(leg, TroubleDefs.Kind.NONE) != null
+		ErrandDefs.Errand.SOLO:
+			plays = _guest(leg, TroubleDefs.Kind.TROLL) != null
+		ErrandDefs.Errand.BITTEN:
+			plays = _guest(leg, TroubleDefs.Kind.GOOSE) != null
 	return plays
+
+
+## Somebody who makes trouble right now, of any kind for NONE.
+func _guest(leg: LegSim, kind: int) -> TroubleRecord:
+	for trouble: Trouble in leg.troubles.active:
+		var is_wanted: bool = kind == TroubleDefs.Kind.NONE or trouble.now.kind == kind
+		if is_wanted and trouble.now.phase == TroubleRecord.Phase.HERE:
+			return trouble.now
+	return null
 
 
 ## People look where they are going before they play the fool.
@@ -205,6 +220,12 @@ func _play(leg: LegSim, me: CrewMember) -> void:
 			if _honk_wait <= 0:
 				input.press_honk()
 				_honk_wait = 70
+		ErrandDefs.Errand.SOLO:
+			_honk_wait -= 1
+			var turn: int = _guest(leg, TroubleDefs.Kind.TROLL).who
+			if _honk_wait <= 0 and turn >= 0 and turn != slot:
+				input.press_honk()
+				_honk_wait = 40
 		_:
 			if me.state == CrewMember.State.SEATED:
 				_press_interact(leg)
@@ -221,13 +242,15 @@ func _play_on_foot(leg: LegSim, me: CrewMember) -> void:
 				_fetch(leg, me, false)
 			else:
 				_go_to_friend(leg, me, _friend_in(leg, CrewMember.State.SEATED))
+		ErrandDefs.Errand.BITTEN:
+			var lady: TroubleRecord = _guest(leg, TroubleDefs.Kind.GOOSE)
+			var before: Vector2 = lady.place + Vector2(sin(lady.way), cos(lady.way))
+			if before.distance_to(me.position) > 0.25:
+				_walk_aboard(leg, before - me.position)
+		ErrandDefs.Errand.BRIBE:
+			_drop_one(leg, me)
 		ErrandDefs.Errand.OVERBOARD, ErrandDefs.Errand.PET_SWIM, ErrandDefs.Errand.FISHER:
-			if me.held < 0 and leg.cargo.count_in(CrateState.Zone.WATER) == 0:
-				_fetch(leg, me, errand == ErrandDefs.Errand.PET_SWIM)
-			elif me.held < 0 or me.position.x > 0.75 and me.facing_vector().x > 0.6:
-				_press_grab(leg)
-			else:
-				_walk_aboard(leg, Vector2(1.2, me.position.y) - me.position)
+			_drop_one(leg, me)
 		ErrandDefs.Errand.CUDDLE:
 			if me.held < 0:
 				_fetch(leg, me, false)
@@ -241,6 +264,16 @@ func _play_on_foot(leg: LegSim, me: CrewMember) -> void:
 				_walk_aboard(leg, Vector2(0.0, 2.8) - me.position)
 		ErrandDefs.Errand.BUCKET:
 			input.row = 1.0
+
+
+## A crate over the rail, and for the fisherman out again.
+func _drop_one(leg: LegSim, me: CrewMember) -> void:
+	if me.held < 0 and leg.cargo.count_in(CrateState.Zone.WATER) == 0:
+		_fetch(leg, me, errand == ErrandDefs.Errand.PET_SWIM)
+	elif me.held < 0 or me.position.x > 0.75 and me.facing_vector().x > 0.6:
+		_press_grab(leg)
+	else:
+		_walk_aboard(leg, Vector2(1.2, me.position.y) - me.position)
 
 
 ## Up to a friend, face to face, and then whatever the errand is.

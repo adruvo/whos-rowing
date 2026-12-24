@@ -16,12 +16,30 @@ const FRAMES: int = 6
 const REST: float = 0.15
 ## How long after the event the picture is best (s), per Incident.Kind.
 const DELAYS: PackedFloat32Array = [
-	0.12, 0.1, 0.22, 0.12, 0.35, 0.15, 0.25, 0.2, 0.2, 0.12, 0.25, 0.3, 0.9
+	0.12,
+	0.1,
+	0.22,
+	0.12,
+	0.35,
+	0.15,
+	0.25,
+	0.2,
+	0.2,
+	0.12,
+	0.25,
+	0.3,
+	0.9,
+	0.2,
+	0.15,
+	0.3,
+	0.3,
+	0.35,
+	0.6
 ]
 ## How long after that a moment can still be shown (s). A picture without the faces or without the
 ## thing itself is not taken (PhotoEye): the next good look within this time is, or none.
 const PATIENCE: PackedFloat32Array = [
-	1.2, 0.7, 0.8, 0.6, 0.5, 0.6, 0.8, 2.5, 1.6, 0.6, 0.35, 0.9, 0.5
+	1.2, 0.7, 0.8, 0.6, 0.5, 0.6, 0.8, 2.5, 1.6, 0.6, 0.35, 0.9, 0.5, 1.2, 1.0, 1.0, 1.6, 1.5, 2.5
 ]
 ## So long until the next try (s): looking for a place is work.
 const TRY_AGAIN: float = 0.07

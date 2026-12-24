@@ -32,6 +32,8 @@ const HAND: float = 0.24
 const BRIDGE: float = 2.2
 ## Seen more from above than this, a face is behind the brim of its own hat.
 const UNDER_BRIM: float = 0.5
+## So much of the way from a face to a guest far away belongs to the picture (m).
+const ROOM: float = 1.5
 
 
 class Place:
@@ -49,6 +51,8 @@ var _riders: PackedVector3Array = PackedVector3Array()
 ## What the picture is about besides faces: a point that has to be in it, INF for nothing.
 var _thing: Vector3 = Vector3.INF
 var _thing_crate: int = -1
+## Whoever makes the trouble the picture is about, INF for nobody. May be far behind the faces.
+var _guest: Vector3 = Vector3.INF
 
 
 func begin(river: River) -> void:
@@ -70,6 +74,13 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 	var joker: CharacterModel = null
 	if incident.by != incident.who:
 		joker = _of(all, incident.by, crew)
+	_guest = Vector3.INF
+	var guest: TroubleDefs.Kind = Incident.guest_of(incident.kind)
+	if guest != TroubleDefs.Kind.NONE:
+		var actor: TroubleActor = world.guests.troubles.find(guest)
+		if actor == null:
+			return null
+		_guest = actor.spot()
 	if not Incident.names_someone(incident.kind):
 		return _group_picture()
 	if not _find_thing(incident.kind, victim, joker, world.boat_root):
@@ -101,6 +112,9 @@ func _find_thing(
 ) -> bool:
 	_thing = Vector3.INF
 	_thing_crate = -1
+	if _guest.is_finite():
+		# Room beside the face on the side where the guest is.
+		_thing = face_of(victim) + (_guest - face_of(victim)).limit_length(ROOM)
 	match kind:
 		Incident.Kind.HEAD:
 			_thing_crate = _crate_near(victim.crown(), 0.9)
@@ -183,6 +197,8 @@ func _group_picture() -> Place:
 			if not _stands_free(from):
 				continue
 			var view: Transform3D = _view(from, middle)
+			if _guest.is_finite() and not _is_inside(view * _guest):
+				continue
 			var faces: int = 0
 			var worth: float = -0.05 * away - 0.2 * way.y
 			for model: CharacterModel in _people:
@@ -212,6 +228,8 @@ func _shows(
 	for point: Vector3 in points:
 		if not _is_inside(view * point):
 			return false
+	if _guest.is_finite() and not _is_inside(view * _guest):
+		return false
 	if not _is_whole(view, victim) or (joker != null and not _is_whole(view, joker)):
 		return false
 	if _is_behind_itself(victim, from) or (joker != null and _is_behind_itself(joker, from)):

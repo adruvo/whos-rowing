@@ -83,7 +83,8 @@ no new packet, no new protocol. A guest who takes the helm goes on from the reco
 
 ## What it feeds
 
-Every trouble names two people: whom it happened to and who did something about it, or something
-stupid. The court gets a photograph of it (bitten, slapped, singing the wrong note, the crate that was thrown),
-and the errands get new material: buy somebody off, sing when it is not your turn, be bitten.
+Every trouble names whom it happened to and who did something about it, or something stupid. The court
+(`Incident`) gets a photograph with both in it, the face and the character: bitten, slapped, the wrong
+note, pulled at a tight net, hugged by Auntie, and the theft with everybody who only watched. Three errands
+(`ErrandDefs`) need them: buy somebody off, sing when it is not your turn, be bitten.
 Doing nothing is never a photograph of one person: the character is in the picture.

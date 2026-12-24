@@ -51,6 +51,9 @@ ones only.
 | nap | you sit at the oar and do not row for eight seconds | 3 |
 | backwards | four strokes backwards without one forwards | 3 |
 | bucket | you empty five buckets, with water in them or without | - |
+| bribe | a crate out of your hands buys a troublemaker off (docs/trouble.md) | trouble on the way, 3 crates |
+| solo | you honk while the troll points at somebody else | 2, the troll |
+| bitten | the goose bites you | the goose |
 
 They are of five kinds on purpose: with a friend, with the cargo, with the water, with the voice,
 with the oar. Two look innocent (castaway, bucket): a crew that learns to watch for mischief should

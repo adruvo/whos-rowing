@@ -106,6 +106,13 @@ func fog_at(y: float) -> int:
 
 
 ## Unit vector along the river at y.
+func has_trouble(kind: int) -> bool:
+	for place: Vector4 in troubles:
+		if roundi(place.x) == kind:
+			return true
+	return false
+
+
 func tangent_at(y: float) -> Vector2:
 	var slope: float = (center_at(y + STEP) - center_at(y - STEP)) / (2.0 * STEP)
 	return Vector2(slope, 1.0).normalized()

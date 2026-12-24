@@ -96,6 +96,13 @@ static func fits(errand: int, leg: LegSim, people: int) -> bool:
 			return leg.cargo.crates.size() >= ErrandDefs.SPARE_CRATES
 		ErrandDefs.Errand.HAT:
 			return leg.crew.pranks.bare.count(0) >= 2
+		ErrandDefs.Errand.BRIBE:
+			var is_rich: bool = leg.cargo.crates.size() >= ErrandDefs.SPARE_CRATES
+			return is_rich and not leg.river.troubles.is_empty()
+		ErrandDefs.Errand.SOLO:
+			return leg.river.has_trouble(TroubleDefs.Kind.TROLL)
+		ErrandDefs.Errand.BITTEN:
+			return leg.river.has_trouble(TroubleDefs.Kind.GOOSE)
 	return true
 
 
@@ -209,6 +216,8 @@ func _read(event: SimEvent, leg: LegSim) -> void:
 					_count(who, ErrandDefs.Errand.PET_SWIM)
 		SimEvent.Type.PRANK:
 			_prank(event)
+		SimEvent.Type.TROUBLE:
+			_trouble(event, leg)
 		SimEvent.Type.FINISH:
 			for member: CrewMember in leg.crew.members:
 				if member.state == CrewMember.State.STANDING:
@@ -266,6 +275,21 @@ func _prank(event: SimEvent) -> void:
 			_count(by, ErrandDefs.Errand.EAR)
 		Pranks.Trick.HEAD:
 			_count(by, ErrandDefs.Errand.HEAD)
+
+
+func _trouble(event: SimEvent, leg: LegSim) -> void:
+	var kind: int = Trouble.kind_of(event.value)
+	var beat: Trouble.Beat = Trouble.beat_of(event.value)
+	var who: int = Trouble.who_of(event.who)
+	if beat == Trouble.Beat.PLEASED:
+		var trouble: Trouble = leg.troubles.find(kind)
+		# A song pleases as well, but it is no bribe.
+		if trouble != null and trouble.now.goods >= 0:
+			_count(Trouble.by_of(event.who), ErrandDefs.Errand.BRIBE)
+	elif kind == TroubleDefs.Kind.TROLL and beat == Trouble.Beat.SLIP:
+		_count(who, ErrandDefs.Errand.SOLO)
+	elif kind == TroubleDefs.Kind.GOOSE and beat in [Trouble.Beat.HURT, Trouble.Beat.SLIP]:
+		_count(who, ErrandDefs.Errand.BITTEN)
 
 
 ## One more when the slot has this errand.

@@ -814,3 +814,12 @@ POP_TROUBLE_KRAKEN_SLIP,OOPS!,HOPLA!
 POP_TROUBLE_KRAKEN_BEATEN,SHE IS TICKLISH!,JE ŠTEKLIVÁ!
 POP_TROUBLE_KRAKEN_PLEASED,"DINNER IS SERVED, AUNTIE","VEČERA, TETUŠKA"
 POP_TROUBLE_KRAKEN_WON,THAT WAS AN OAR. ONCE.,TO BÝVALO VESLO.
+ERRAND_BRIBE,Buy a troublemaker off. One crate over the rail should do.,Podplať výtržníka. Jedna debna cez palubu bude stačiť.
+ERRAND_SOLO,The troll points at somebody else? Sing anyway. Loud.,Trol ukazuje na iného? Aj tak zaspievaj. Nahlas.
+ERRAND_BITTEN,Be bitten by the goose. She does not mind.,Nechaj sa uhryznúť husou. Jej to nevadí.
+COURT_PHOTO_BITE,{name} wanted to pet the goose.,"{name} a hus, ktorá sa nechce hladkať."
+COURT_PHOTO_SLAP,A beaver has two ends. {name} met the wrong one.,Bobor má dva konce. {name} a ten horší z nich.
+COURT_PHOTO_NOTE,That note was not in the song. Singer: {name}.,Taký tón v piesni nebol. Spev: {name}.
+COURT_PHOTO_THEFT,Plenty of witnesses. Nobody saw a thing.,"Kopa svedkov, a nikto nič nevidel."
+COURT_PHOTO_NET,{name} pulled. The net pulled back.,"{name} ťahá sieť. Sieť ťahá späť."
+COURT_PHOTO_HUG,{name} has an auntie now.,{name} má novú tetušku.

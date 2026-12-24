@@ -55,6 +55,32 @@ func test_events_finish_the_right_errand_of_the_right_player() -> void:
 		assert_bool(errands.is_done(2)).is_false()
 
 
+func test_troublemakers_have_errands_too() -> void:
+	var leg: LegSim = _leg(2)
+	leg.river.troubles = PackedVector4Array([Vector4(TroubleDefs.Kind.TROLL, 0.0, 200.0, 0.0)])
+	assert_bool(ErrandSim.fits(ErrandDefs.Errand.SOLO, leg, 2)).is_true()
+	assert_bool(ErrandSim.fits(ErrandDefs.Errand.BITTEN, leg, 2)).is_false()
+	assert_bool(ErrandSim.fits(ErrandDefs.Errand.BRIBE, leg, 2)).is_true()
+	var cases: Array[Array] = [
+		[ErrandDefs.Errand.SOLO, TroubleDefs.Kind.TROLL, Trouble.Beat.SLIP, 1, -1],
+		[ErrandDefs.Errand.BITTEN, TroubleDefs.Kind.GOOSE, Trouble.Beat.HURT, 1, -1],
+		[ErrandDefs.Errand.BRIBE, TroubleDefs.Kind.GOOSE, Trouble.Beat.PLEASED, -1, 1],
+	]
+	for case: Array in cases:
+		var kind: int = case[1]
+		var beat: int = case[2]
+		var who: int = case[3]
+		var by: int = case[4]
+		leg.troubles.active.clear()
+		var made: Trouble = leg.troubles.start(leg, Vector4(float(kind), 0.0, 60.0, 0.0))
+		made.now.goods = 0
+		var errands: ErrandSim = ErrandSim.new(2)
+		errands.give(1, case[0] as int)
+		_event(leg, SimEvent.Type.TROUBLE, Trouble.pack_who(who, by), Trouble.pack(kind, beat))
+		errands.watch(leg)
+		assert_bool(errands.is_done(1)).is_true()
+
+
 func test_praise_counts_right_after_a_knock() -> void:
 	var leg: LegSim = _leg()
 	var errands: ErrandSim = _errands(leg, 0, ErrandDefs.Errand.NICE)

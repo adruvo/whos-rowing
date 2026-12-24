@@ -283,3 +283,30 @@ func test_bots_point_at_somebody_else() -> void:
 		assert_int(at).is_not_equal(0)
 		hits += 1 if at == 1 else 0
 	assert_int(hits).is_between(70, 170)
+
+
+func test_troublemakers_come_into_the_court() -> void:
+	var faces: PackedVector2Array = [Vector2(0.0, 5.0), Vector2(1.0, 0.0)]
+	var cases: Array[Array] = [
+		[TroubleDefs.Kind.GOOSE, Trouble.Beat.HURT, 1, Incident.Kind.BITE],
+		[TroubleDefs.Kind.BEAVERS, Trouble.Beat.SLIP, 1, Incident.Kind.SLAP],
+		[TroubleDefs.Kind.TROLL, Trouble.Beat.SLIP, 1, Incident.Kind.NOTE],
+		[TroubleDefs.Kind.HADDOCK, Trouble.Beat.HURT, -1, Incident.Kind.THEFT],
+		[TroubleDefs.Kind.NET, Trouble.Beat.SLIP, 1, Incident.Kind.NET],
+		[TroubleDefs.Kind.KRAKEN, Trouble.Beat.HERE, 3, Incident.Kind.HUG],
+	]
+	for case: Array in cases:
+		var kind: int = case[0]
+		var beat: int = case[1]
+		var who: int = case[2]
+		var event: SimEvent = SimEvent.create(
+			SimEvent.Type.TROUBLE,
+			Trouble.pack_who(who, -1),
+			Trouble.pack(kind, beat),
+			Vector2(1.2, 0.0)
+		)
+		var made: Incident = Incident.of(event, faces, 50)
+		assert_int(made.kind).is_equal(case[3])
+		assert_int(made.who).is_equal(1)
+		assert_int(Incident.guest_of(made.kind)).is_equal(kind)
+	assert_bool(Incident.names_someone(Incident.Kind.THEFT)).is_false()
