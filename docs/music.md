@@ -53,6 +53,9 @@ that). It reads the theme from `user://music` or renders it, up to four layers a
 more than a quarter of the processor threads, then does the rest of the book. The theme fades
 in when it is ready: on the first start the menu is silent for a few seconds.
 
+No stroke begins hard: a plucked string is set swinging with its own overtones (not with noise) and rises in 5 ms, a mallet in 3, a drum in 2.5. Anything shorter
+is heard as a tick, and so is one wrong sample, so two tests look at the biggest step between two neighbouring samples.
+
 A loop is rendered as a circle: notes and reverb that run over the end continue at the start, so
 nothing is faded at the seam. `MusicRenderer` scales the stems so that the full mix has the
 loudness the theme asks for and no mix of layers can exceed 0.9 of full scale.
@@ -99,14 +102,14 @@ Write your own tunes. Do not copy or imitate an existing one.
 
 ```
 tools\music_export.cmd [theme]     out\music: WAV per theme, a tour of the layers, spectrograms,
-                                  loudness, peak, offset, quiet gaps and seam of every layer
+                                  loudness, peak, biggest step, offset, quiet gaps and seam of every layer
 ```
 
 ## What is checked, and what is not
 
 `music_engine_test.gd` (the module) and `music_book_test.gd` (the compositions) check: notation,
 every note in the scale, tuning of the voices within six cents, no clipping at any layer mix,
-loudness, no constant offset, no holes, a smooth loop point (also through the engine's own
+loudness, no constant offset, no holes, no step that would be heard as a click, a smooth loop point (also through the engine's own
 mixer), the same result on every run, the cache, layers, ducking, pause, no restart.
 
 Nobody has listened to the music while it was made. Numbers and spectrograms find clicks,

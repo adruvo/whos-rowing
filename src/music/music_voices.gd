@@ -3,15 +3,19 @@ extends RefCounted
 ## The instruments. Every function renders one note into a mono buffer at MusicRenderer.RATE.
 ## Nothing here knows about notes, bars or layers.
 ##
-## Plucked strings are a delay line that feeds itself through a filter (Karplus-Strong).
-## Mallets and wood are decaying resonators. Pads, reeds and basses read a short table that
-## holds one period built from a few harmonics, twice and slightly out of tune, through a low
-## pass. Drums are a falling sine and filtered noise.
+## Plucked strings are a delay line that feeds itself through a filter (Karplus-Strong), plucked
+## from its own overtones, not from noise. Mallets and wood are decaying resonators. Pads, reeds
+## and basses read a short table that holds one period built from a few harmonics, twice and
+## slightly out of tune, through a low pass. Drums are a falling sine and filtered noise.
 
 const RATE: int = 32000
 const TABLE: int = 2048
 const MASK: int = TABLE - 1
 const END_FADE: int = 160
+## Seconds a stroke needs from nothing to its full loudness. Anything shorter is heard as a tick.
+const PLUCK_EDGE: float = 0.005
+const MALLET_EDGE: float = 0.003
+const DRUM_EDGE: float = 0.0025
 ## Loudness of the second, detuned wave. Equal ones would cancel each other now and then.
 const SECOND: float = 0.45
 
@@ -91,16 +95,16 @@ func render(voice: StringName, note: MusicNote, take: int = 0) -> PackedFloat32A
 	elif SUSTAINED.has(voice):
 		out = _sustained(voice, freq, note.length, take)
 	elif voice == &"banjo":
-		out = _pluck(freq, minf(note.length, 0.3) + 0.12, 0.8, 0.9, seed_value)
+		out = _pluck(freq, minf(note.length, 0.3) + 0.12, 0.8, 3600.0, seed_value)
 	else:
-		out = _pluck(freq, note.length + 0.5, 2.6, 0.45, seed_value)
+		out = _pluck(freq, note.length + 0.5, 2.6, 2600.0, seed_value)
 	_fade_end(out)
 	return out
 
 
-## Karplus-Strong string. ring: seconds to -60 dB, bright 0..1: how hard it is plucked.
+## Karplus-Strong string. ring: seconds to -60 dB, edge Hz: how hard it is plucked.
 func _pluck(
-	freq: float, seconds: float, ring: float, bright: float, seed_value: int
+	freq: float, seconds: float, ring: float, edge: float, seed_value: int
 ) -> PackedFloat32Array:
 	var frames: int = int(seconds * float(RATE))
 	var out: PackedFloat32Array = PackedFloat32Array()
@@ -110,12 +114,19 @@ func _pluck(
 	var size: int = maxi(int(period - 0.1), 2)
 	var rest: float = period - float(size)
 	var pass_gain: float = (1.0 - rest) / (1.0 + rest)
-	var line: PackedFloat32Array = _excitation(size, bright, seed_value)
+	var line: PackedFloat32Array = _excitation(size, edge, seed_value)
 	var damp: float = pow(0.001, 1.0 / (freq * ring))
 	var at: int = 0
 	var last: float = 0.0
 	var pass_in: float = 0.0
 	var pass_out: float = 0.0
+	# The filters swing already when the note begins. Empty ones put one wrong sample, a click,
+	# at the start of the second period.
+	for value: float in line:
+		var warm: float = (value + last) * 0.5 * damp
+		last = value
+		pass_out = pass_gain * (warm - pass_out) + pass_in
+		pass_in = warm
 	for frame: int in frames:
 		var value: float = line[at]
 		var low: float = (value + last) * 0.5 * damp
@@ -127,8 +138,7 @@ func _pluck(
 		if at == size:
 			at = 0
 		out[frame] = value
-	for frame: int in mini(32, frames):
-		out[frame] *= float(frame) / 32.0
+	_soften(out, PLUCK_EDGE)
 	# The finger leaves the string.
 	var release: int = mini(int(0.12 * float(RATE)), frames)
 	var keep: float = pow(0.01, 1.0 / float(maxi(release, 1)))
@@ -139,32 +149,29 @@ func _pluck(
 	return out
 
 
-## One period of smoothed noise without an offset, plucked at a fifth of the string.
-func _excitation(size: int, bright: float, seed_value: int) -> PackedFloat32Array:
+## One period of a plucked string without an offset: its overtones, each a little out of step with
+## the others. The finger sits at a fifth of the string, so every fifth is missing, and what is
+## above edge Hz dies away. It used to be one period of noise, which began every note with a tick.
+func _excitation(size: int, edge: float, seed_value: int) -> PackedFloat32Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var noise: PackedFloat32Array = PackedFloat32Array()
-	noise.resize(size)
-	var low: float = 0.0
-	for pass_index: int in 2:
-		for frame: int in size:
-			if pass_index == 0:
-				noise[frame] = rng.randf_range(-1.0, 1.0)
-			low += (noise[frame] - low) * lerpf(0.25, 0.9, bright)
-			noise[frame] = low
 	var line: PackedFloat32Array = PackedFloat32Array()
 	line.resize(size)
-	var pick: int = maxi(int(float(size) * 0.2), 1)
-	var sum: float = 0.0
-	for frame: int in size:
-		line[frame] = noise[frame] - 0.8 * noise[(frame + pick) % size]
-		sum += line[frame]
+	var base: float = float(RATE) / float(size)
 	var power: float = 0.000001
-	for frame: int in size:
-		line[frame] -= sum / float(size)
-		power += line[frame] * line[frame]
+	for order: int in range(1, int(float(size) * 0.4)):
+		var pitch: float = base * float(order)
+		var loud: float = absf(sin(PI * 0.21 * float(order))) / float(order)
+		loud *= exp(-pitch / edge) * rng.randf_range(0.8, 1.2)
+		if loud < 0.0004:
+			continue
+		power += loud * loud * 0.5
+		var turn: float = TAU * float(order) / float(size)
+		var shift: float = float(order * order) * 0.7 + rng.randf_range(-0.4, 0.4)
+		for frame: int in size:
+			line[frame] += sin(float(frame) * turn + shift) * loud
 	# The same loudness for every pitch and every random seed.
-	var gain: float = 0.35 / sqrt(power / float(size))
+	var gain: float = 0.35 / sqrt(power)
 	for frame: int in size:
 		line[frame] *= gain
 	return line
@@ -184,8 +191,7 @@ func _mallet(shape: PackedFloat32Array, freq: float, seed_value: int) -> PackedF
 		_add_ring(out, pitch, shape[partial * 3 + 1], life)
 	_add_noise(out, shape[9], 0.006, 0.6, seed_value)
 	# A stroke has no infinitely sharp edge.
-	for frame: int in mini(48, frames):
-		out[frame] *= float(frame) / 48.0
+	_soften(out, MALLET_EDGE)
 	return out
 
 
@@ -295,8 +301,7 @@ func _drum(voice: StringName, higher: float, seed_value: int) -> PackedFloat32Ar
 		_:
 			out.resize(int(0.09 * float(RATE)))
 			_add_hiss(out, 0.018, 0.07, 0.22, seed_value)
-	for frame: int in mini(24, out.size()):
-		out[frame] *= float(frame) / 24.0
+	_soften(out, DRUM_EDGE)
 	return out
 
 
@@ -350,3 +355,10 @@ func _fade_end(out: PackedFloat32Array) -> void:
 	var fade: int = mini(END_FADE, out.size())
 	for index: int in fade:
 		out[out.size() - 1 - index] *= float(index) / float(fade)
+
+
+## No stroke has an infinitely sharp edge: the start rises along half a cosine.
+func _soften(out: PackedFloat32Array, seconds: float) -> void:
+	var edge: int = mini(int(seconds * float(RATE)), out.size())
+	for frame: int in edge:
+		out[frame] *= 0.5 - 0.5 * cos(PI * float(frame) / float(edge))

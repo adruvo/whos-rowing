@@ -50,12 +50,13 @@ func _measure(title: String, samples: PackedFloat32Array, loops: bool) -> void:
 	var rate: int = MusicVoices.RATE
 	print(
 		(
-			"  %-9s rms %6.1f dB  loudest %6.1f dB  peak %5.1f dB  dc %.5f  quiet %.2f s%s"
+			"  %-9s rms %6.1f dB  loudest %6.1f dB  peak %5.1f dB  step %.3f  dc %.5f  quiet %.2f s%s"
 			% [
 				title,
 				linear_to_db(MusicAnalysis.rms(samples)),
 				linear_to_db(MusicAnalysis.loudest_moment(samples, rate)),
 				linear_to_db(MusicAnalysis.peak(samples)),
+				MusicAnalysis.biggest_step(samples, 0, samples.size()),
 				MusicAnalysis.offset(samples),
 				MusicAnalysis.longest_quiet(samples, 0.0005, rate),
 				"  seam %.2f" % MusicAnalysis.seam_roughness(samples) if loops else "",

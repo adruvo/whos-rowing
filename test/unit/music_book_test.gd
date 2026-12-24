@@ -77,6 +77,27 @@ func test_no_offset_no_holes_and_no_click_at_the_loop_point() -> void:
 		assert_float(MusicAnalysis.longest_quiet(mix, 0.0005, RATE)).is_less(1.0)
 
 
+## No two neighbouring samples lie far apart, in no layer of no theme: that would be a click.
+## A xylophone has an overtone near 3 kHz, a smooth wave of ten samples: it takes bigger steps all
+## the time it sounds. The noisy strings of 0.15.0 took 0.16 in the menu and 0.24 on the river.
+func test_no_single_step_is_heard_as_a_click() -> void:
+	for theme: MusicTheme in MusicBook.themes():
+		var stems: Array[MusicStem] = _stems_of(theme)
+		for index: int in stems.size():
+			var stem: MusicStem = stems[index]
+			var is_bright: bool = theme.layers[index].parts.any(
+				func(part: MusicPart) -> bool: return part.voice == &"xylophone"
+			)
+			var most: float = 0.155 if is_bright else 0.08
+			for side: PackedFloat32Array in [stem.left, stem.right]:
+				var step: float = MusicAnalysis.biggest_step(side, 0, side.size())
+				(
+					assert_float(step)
+					. override_failure_message("%s/%s steps %.3f" % [theme.id, stem.id, step])
+					. is_less(most)
+				)
+
+
 ## The energy of the spectrum sits on the notes of the scale.
 func test_the_sound_is_in_the_scale_too() -> void:
 	for theme: MusicTheme in MusicBook.themes():

@@ -117,6 +117,36 @@ func test_every_voice_sounds_and_ends_in_silence() -> void:
 	assert_bool(MusicVoices.has_voice(&"kazoo")).is_false()
 
 
+## A stroke needs time to get loud, the wave has no jump that its tone does not explain, and it
+## ends in silence. The plucked string failed all of it: it began with noise, and one wrong
+## sample stood at the start of its second period.
+func test_no_voice_begins_jumps_or_ends_with_a_click() -> void:
+	var voices: MusicVoices = MusicVoices.new()
+	var tones: Array[StringName] = [&"pluck", &"banjo", &"thump", &"tom"]
+	tones.append_array(MusicVoices.MALLETS)
+	tones.append_array(MusicVoices.SUSTAINED)
+	# Wood, tick, shaker and brush are made of noise and only have to begin and end softly.
+	for voice: StringName in tones + [&"wood", &"tick", &"shaker", &"brush"] as Array[StringName]:
+		for pitch: int in [36, 45, 55, 62, 72]:
+			var note: MusicNote = MusicNote.of(0.0, 0.8, pitch, 1.0)
+			var wave: PackedFloat32Array = voices.render(voice, note)
+			var top: float = MusicAnalysis.peak(wave)
+			var name_of: String = "%s %d" % [voice, pitch]
+			# A fifth of a millisecond after the start there is hardly anything yet.
+			var early: float = MusicAnalysis.peak(wave.slice(0, 5)) / top
+			assert_float(early).override_failure_message(name_of + " begins hard").is_less(0.08)
+			var late: float = MusicAnalysis.peak(wave.slice(wave.size() - 24)) / top
+			assert_float(late).override_failure_message(name_of + " is cut off").is_less(0.01)
+			if not tones.has(voice):
+				continue
+			var step: float = MusicAnalysis.biggest_step(wave, 0, wave.size()) / top
+			(
+				assert_float(step)
+				. override_failure_message("%s jumps by %.2f of its peak" % [name_of, step])
+				. is_less(0.45)
+			)
+
+
 ## The stem wraps around: what hangs over the end is heard at the start.
 func test_loops_are_circles_and_stings_have_a_tail() -> void:
 	var loop: Array[MusicStem] = MusicRenderer.new().render(_theme())

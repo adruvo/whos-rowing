@@ -5,7 +5,7 @@ extends RefCounted
 ## right is ignored and rendered again.
 
 ## Raise this when a voice, the reverb or the mix changes.
-const VERSION: int = 1
+const VERSION: int = 2
 const MAGIC: int = 0x4d555331
 const MAX_LAYERS: int = 32
 
