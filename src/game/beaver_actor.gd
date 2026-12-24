@@ -166,7 +166,7 @@ func _work(index: int, one: Puppet, delta: float) -> void:
 ## On top of the pile, or on the rail beside it: nobody sees a beaver behind a crate.
 func _perch(index: int) -> Vector3:
 	if index == 2 or now.goods < 0:
-		var side: Vector2 = Vector2(0.62 * float([-1, 1, 0][index]), 0.0)
+		var side: Vector2 = Vector2(0.62 * (2.0 * float(index) - 1.0) if index < 2 else 0.0, 0.0)
 		return on_deck(now.place + side, stage.pile(now.place + side))
 	var rail: float = RAIL.x * (-1.0 if index == 0 else 1.0)
 	return on_deck(Vector2(rail, TroubleBeavers.spot(now, index).y), RAIL.y)
