@@ -10,7 +10,9 @@ extends "res://tools/net_trouble.gd"
 ##   --handover=annback the first captain starts the game again: "Back to your crew"
 ## With --eyes (a window, tools/net_trouble_run.gd with the environment variable EYES=cid) a picture
 ## every half second from the river on goes to out/<role>, named by the clock of the machine.
-## Options: --moment=dock|river|yard|join|leave|close, --crew=N, and those of tools/net_trouble.gd.
+## Options: --moment=dock|river|yard|join|leave|close, or the id of somebody who makes trouble
+## (TroubleDefs.IDS): the captain is gone in the middle of that. --crew=N, and those of
+## tools/net_trouble.gd.
 ##
 ## Every player writes what it sees with the clock of the machine, so the director can tell how
 ## long the crew was without a captain.
@@ -115,7 +117,10 @@ func _first_captain() -> void:
 				await _until(func() -> bool: return net.player_count() == _size, 60.0)
 		_:
 			await _to_the_river(game)
-			await _wait(RIVER_SECONDS)
+			if TroubleDefs.IDS.has(_moment):
+				await _meet(game)
+			else:
+				await _wait(RIVER_SECONDS)
 	if _failed:
 		return
 	_tell_voyage("before")
@@ -140,6 +145,36 @@ func _to_the_river(game: Game) -> void:
 	game.voyage.leg.dock_ticks_left = 1
 	await _until(func() -> bool: return game.voyage.leg.phase == LegSim.Phase.RIVER, 40.0)
 	await _until(func() -> bool: return game.voyage.leg.river_ticks > 60, 40.0)
+
+
+## Somebody makes trouble right now, and is in the middle of it when this returns.
+func _meet(game: Game) -> void:
+	var kind: int = TroubleDefs.IDS.find(_moment)
+	var leg: LegSim = game.voyage.leg
+	var y: float = leg.boat.position.y + 14.0
+	leg.river.troubles = PackedVector4Array()
+	TroubleDealer.clear(leg.river, y)
+	leg.troubles.active.clear()
+	var trouble: Trouble = leg.troubles.start(leg, Vector4(float(kind), 0.0, y, 0.0))
+	if kind == TroubleDefs.Kind.NET:
+		# Away from the gap, they are meant to hang in it.
+		leg.boat.position.x = leg.river.center_at(leg.boat.position.y) - trouble.now.way
+	game.pilots[GameSession.net.my_slot].trouble.answer = TroublePilot.Answer.NEVER
+	await _until(func() -> bool: return trouble.now.phase >= TroubleRecord.Phase.HERE, 60.0)
+	await _until(func() -> bool: return trouble.ticks > 45, 10.0)
+	_say("%s is here, phase %d" % [_moment, trouble.now.phase])
+
+
+## Whoever is at the helm now still has the same visitor, and everybody else sees it.
+func _look_for_it() -> void:
+	var kind: int = TroubleDefs.IDS.find(_moment)
+	if kind < 1:
+		return
+	var is_seen: bool = false
+	for record: TroubleRecord in _game().snapshot().troubles:
+		is_seen = is_seen or record.kind == kind
+	if not is_seen:
+		_fail("%s got lost with the captain" % _moment)
 
 
 ## Rows only the last meters, then buys something that must not get lost.
@@ -177,6 +212,7 @@ func _follow_them() -> void:
 	await _until(func() -> bool: return _is_under_way(2), 90.0)
 	if _failed:
 		return
+	_look_for_it()
 	_tell_voyage("after")
 	if argument == "bob":
 		# The first captain comes back, sees everybody and then loses the second one, too.

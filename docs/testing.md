@@ -136,6 +136,21 @@ tools\look.cmd 1280x720 deeds --rivers=3 --legs=1,2     what waits for the whole
 
 Add `--quality=0` for the low graphics level.
 
+Somebody who makes trouble, with four players, frame by frame (`tools/trouble_film.gd`):
+
+```
+godot --path . --fixed-fps 30 --resolution 1280x720 -- --meet=goose --out=_goose
+godot --path . --fixed-fps 30 -- --meet=troll+goose --river=2 --leg=3 --rowers=crates --mood=1 --out=_pair
+```
+
+What trouble costs, without pictures (`tools/trouble_probe.gd`): the rows of ten voyages, or voyages of pilots who
+answer well, buy everybody off, do nothing, or meet nobody:
+
+```
+godot --headless --path . -s tools/trouble_probe.gd -- rows 10
+godot --headless --path . -s tools/trouble_probe.gd -- never 2 4 gravel,murmur
+```
+
 The funny moments: a bad crew rows the last leg, and every fall, knock, lost crate or landing is taken
 frame by frame (`tools/moments.gd`):
 

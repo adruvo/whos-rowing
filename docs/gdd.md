@@ -77,6 +77,13 @@ to a crew that does nothing. (These are the first two of their kind; what comes 
 
 Alone the duck does its half.
 
+## Trouble
+
+Five characters live on the rivers and want something from the boat: beavers, a goose, a toll troll, two brothers in a
+rival tub with a net, and Auntie, who is a kraken. One comes about every 45 seconds. Each has two answers: a crate over
+the rail, which one person can do at once, or two jobs at the same time, which costs nothing but talking. They remember
+how it ended. Everything about them is in [trouble.md](trouble.md).
+
 ## Quiet water
 
 Between the obstacles there is something every 15 seconds or so, and none of it changes how rowing works:

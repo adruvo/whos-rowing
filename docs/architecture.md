@@ -61,6 +61,9 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
     DeedSim          what only the whole crew can do: break a jam, tip the boat over an edge
                      (places: Deeds)
+    TroubleSim       who makes trouble on the river right now (docs/trouble.md): at most two Trouble,
+                     each writes its whole state into a TroubleRecord
+                     (places: TroubleDealer when the river is made, table: TroubleDefs)
     BankPush         notices a boat that leans on the land; the next stroke pushes it off
     DockHand         ducks throw and seated players hoist crates aboard, says when the boat casts off
     LegResume        a leg that goes on from its last picture, for a guest who becomes captain
@@ -133,6 +136,14 @@ state; it is never sent.
 **Secrets, stolen hats and the court** (protocol 14): `SnapshotCodec` version 7 says in two bits per player who wears the hat, `PRANK` is a new event,
 LETTER brings everybody the own errand and nothing else, POINT is a new command, and the voyage state carries `court` and `bucket`. A guest predicts an
 empty bucket too.
+
+**Trouble on the river** (protocol 15): `SnapshotCodec` carries zero to two `TroubleRecord`s, ten bytes each, and a byte
+for broken oars, and `TROUBLE` is a new event: its value is the kind times 16 plus the beat (`Trouble.Beat`), its `who` packs
+whom it happened to and who did it. A new character needs a row in `TroubleDefs`, rules (`Trouble`), a view (`TroubleActor`)
+and words, and no change of the packets as long as ten bytes are enough. Every machine deals the same troubles from the seed of
+the voyage; only the captain's rules decide how they go. How everybody parted is in the voyage state (`moods`) and in the
+captain's save. The view: `TroubleView` keeps one actor per record, `TroubleStage` is what an actor may see of the world,
+`Puppet` the body with a face and arms they share, `TroubleFeedback` the words and `TroubleAdvice` the key over the head.
 
 **What the crew does together** (protocol 13): `SnapshotCodec` version 6 carries the state of the deeds of a leg in two more bytes
 (`DeedSim.packed`), `DEED` and `HEAVE` are new events, and everybody keeps the own seat when the captain changes.
