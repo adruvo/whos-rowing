@@ -180,3 +180,7 @@ func test_contract_tables_and_offers() -> void:
 	assert_int(ContractDefs.extra_type("zoo")).is_equal(CrateDefs.index_of("goat"))
 	assert_int(ContractDefs.extra_type("dry")).is_equal(-1)
 	assert_int(ContractDefs.reward("nothing")).is_equal(0)
+
+
+func test_every_pennant_has_its_two_colors() -> void:
+	assert_int(BoatModel.PENNANT_PAINTS.size()).is_equal(CosmeticDefs.PENNANTS.size() * 2)

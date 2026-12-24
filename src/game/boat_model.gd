@@ -90,6 +90,8 @@ const PENNANT_PAINTS: PackedColorArray = [
 	Color("ffc93c"),
 	Color("ffffff"),
 	Color("22262b"),
+	Color("0e7c86"),
+	Color("ffffff"),
 ]
 const WOOD: Color = Color("d9a066")
 const WOOD_DARK: Color = Color("9c6b3c")
