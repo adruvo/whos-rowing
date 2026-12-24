@@ -63,6 +63,19 @@ slams into rocks and the cargo flies overboard.
   hard rowing up the river hardly holds it. Hammering the button is a bad way to row, but it
   still gets down the river.
 
+## Together
+
+On thirteen of the 24 legs something stops the boat until every hand aboard does the same. It pays 10 coins, costs no hull, and gives way in the end also
+to a crew that does nothing. (These are the first two of their kind; what comes to the boat and needs hands is the next big step, see plan.md.)
+
+- **The jam.** The river is shut from bank to bank: beaver logs, lily pads, broken ice, the arm of something in Corkscrew Run. Only strokes in sync push,
+  two to five of them, then it bursts. The first one waits half a minute after the first dock of the first river: it teaches rowing together with a wall
+  instead of a sentence.
+- **The edge** (Thunder Falls, second and last leg). The boat stops halfway over the waterfall and teeters. Everybody has to leave the oar and run to the
+  bow, then it tips.
+
+Alone the duck does its half.
+
 ## Quiet water
 
 Between the obstacles there is something every 15 seconds or so, and none of it changes how rowing works:
@@ -79,8 +92,10 @@ Between the obstacles there is something every 15 seconds or so, and none of it 
 
 ## Boats
 
-Five hulls, picked before a voyage (the crew screen or the solo voyage screen). None is better,
-each asks for another way of rowing:
+Five hulls, picked before a voyage (the crew screen or the solo voyage screen).
+Each asks for another way of rowing. They are not equally good: four bots bring home 91 percent of
+the crates in the tub, 89 in the dinghy, 78 in the barge, 75 on the raft and 60 in the shell (Mellow
+Creek, three voyages each, the tub two), one bot alone between 31 and 63 percent. Each asks like this:
 
 | Boat | How it rows | Opens |
 | --- | --- | --- |
@@ -153,7 +168,9 @@ there: rubber ducks, grandma's china, anvils, socks, pickles, fireworks, bees, s
 crates crack on hard hits and pay less. Anvils barely slide but make the boat heavy. The
 very last crate aboard is tied down, so nobody arrives with nothing.
 
-Ten live (`CargoLife`), and come one at a time, from the second leg on:
+Ten live (`CargoLife`). They join the draw one after the other from the second leg on (goat and soda
+on the same one). Crates are drawn, not promised: on the first leg of its own a kind is there with a
+chance of about 30 to 65 percent.
 
 | Crate | What it does | What the crew does |
 | --- | --- | --- |
@@ -180,7 +197,8 @@ so somebody has to leave an oar (a duck bails too, slowly, when it is told to).
 
 ## Boatyard
 
-The panel recommends four parts that help now, what the crew can pay for first. "All parts"
+The panel recommends four parts, what the crew can pay for first, and parts that give somebody a job (tiller,
+boathook, drum, perch) before those that change a number. "All parts"
 opens the rest. The first boatyard of the first river has no contracts. A wreck is patched to
 half of its hull for free, so one bad leg does not doom the next.
 
@@ -194,9 +212,9 @@ half of its hull for free, so one bad leg does not doom the next.
 | Keel | less spinning, also less turning | 1 |
 | Lazy anchor | stop rowing and the boat holds against the current | 1 |
 | Tiny sail | a small push forward, all the time | 1 |
-| Spare oar and duck | one more rubber duck rows with you | 2 |
+| Spare oar and duck | one more rubber duck rows with you, as long as a seat is free: two for one or two players, one for three, none for four | 2 |
 | Horn | your shout becomes a honk | 1 |
-| Bilge pump | water runs out by itself, slowly; a fish crew may not want it | 1 |
+| Bilge pump | water runs out by itself, slowly; a fish crew may not want it. In a hull that leaks (high water) it only takes half of the leak | 1 |
 | Lookout perch | whoever stands at the bow sees through the fog, and a duck up there leads the ducks (fog rivers only) | 1 |
 | Bow bumpers | bow hits cost no hull and bounce the boat off | 1 |
 | Tiller | standing at the stern, holding back and left or right steers; that person does not row. Nobody at it: a duck steers gently toward the lane | 1 |
@@ -320,7 +338,7 @@ back at the dock without a lobby. The captain picks the river there.
 ## The first river
 
 On the first leg the game says only what is needed: an arrow over the crate, the deck and the
-seat, one line about rowing together, and two buttons. Standing up, bailing and calls come
+seat, one line about rowing together, and two buttons. After half a minute a beaver's dam shuts the river, and only rowing together opens it. Standing up, bailing and calls come
 when they are needed or on the second leg.
 
 ## Multiplayer
@@ -340,7 +358,7 @@ Host-authoritative, 1 to 4 players, no own servers.
 - The host can throw a player out; they stay out until the crew ends.
 - **The captain may leave.** The crew stays together: a guest takes the helm by itself, a duck takes the empty seat, and the voyage goes on from
   the place where the boat was (at the dock, in the boatyard and at the end, too). Nobody presses anything. When the old captain comes
-  back it is with the same crew, as a guest.
+  back it is with the same crew, as a guest in the old seat. Since 0.17.0 nobody sees a stop: every machine rows on by itself until the new captain has the helm.
 - Every end has a reason on the screen: line lost, thrown out, other version
   (with the number of the captain's version), crew full, closed.
 - **The voyage is saved by everybody** after each leg. Whoever hosts next can go on with it,
@@ -382,7 +400,10 @@ always a little late, banjo, squeezebox and xylophone; one bar is one good strok
 get louder with the crew's rhythm and rapids add rolling toms (`docs/music.md`). Splashes and coin
 pops. A knock jolts the boat, the crew and the load, never the picture: the camera makes one
 soft swing after a waterfall or when the boat tips over, and nothing freezes the game (0.12.1).
-Reduced motion and the screen shake setting are respected. Display font Titan One, text font Outfit (both OFL).
+The own stroke is always heard: a wooden knock of its own that
+nothing makes quieter, and the river steps back for a sixth of a second.
+Reduced motion and the screen shake setting are respected. No cue is color alone: the lamps at the ice have two places (above: shut, below: open), the oar
+ring fills and turns its arrow, names stand over the heads. Display font Titan One, text font Outfit (both OFL).
 
 ## Controls
 
@@ -400,6 +421,9 @@ Reduced motion and the screen shake setting are respected. Display font Titan On
 
 Seated, the walk keys shout left, right, row and stop. On the deck with empty hands the row
 button bails.
+
+Every action has a key (or mouse button) and a pad button of its own choice, side by side in the settings. For hands that cannot tap for an evening
+there is "Hold the key to keep rowing".
 
 | Other | Keyboard | Gamepad |
 | --- | --- | --- |

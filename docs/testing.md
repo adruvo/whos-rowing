@@ -131,6 +131,7 @@ tools\look.cmd 1920x1080 seq                     frame by frame: a stroke, a spl
 tools\look.cmd 1920x1080 panels                  pay slip and boatyard
 tools\look.cmd 1920x1080 crew                    faces, strokes, falls, wet and cold crew from close by
 tools\look.cmd 1280x720 wonders --rivers=3 --legs=1,2   what each leg is remembered for, at 50, 34, 18 and -4 m
+tools\look.cmd 1280x720 deeds --rivers=3 --legs=1,2     what waits for the whole crew: ahead, close, after
 ```
 
 Add `--quality=0` for the low graphics level.
@@ -221,6 +222,17 @@ code 0 and the line `AUTOPLAY OK` mean every step saw what it expected.
 The screenshots are for looking at. After any visible change open them and check: nothing
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
 device. `out/` is ignored by git and by Godot (`out/.gdignore`).
+
+A whole crew in one window (`tools/crew_evening.gd`): the captain's screen, the other seats are real guests of the session whose
+oars pilots hold. Every event is printed with its second.
+
+```
+godot --path . -- --evening=12 --speed=4 --album=5      twelve minutes of four beginners (tools/beginner_pilot.gd), a picture every 5 s
+godot --path . -- --evening=3 --rowers=friends --crew=2 --river=3 --leg=2      people who can row, one leg
+godot --path . -- --evening=3 --sound --river=3 --leg=3      records every bus as a wav file, silent on the speakers
+```
+
+The own stroke has a bus of its own in the recording (`Cue.wav`), so it can be compared with everything else.
 
 ## Network test (2 to 4 processes)
 
@@ -318,6 +330,9 @@ which the last guest comes aboard) leaves through the menu or closes the window 
 goodbye) at the same leg, with the same coins, parts and load and at most 14 m further back. Then the first captain starts the game
 again, takes "Back to your crew" and must get its seat, and then the second captain dies, too. What each player saw has the clock of
 the machine, so the seconds in the report are from the last word of the old captain to the first new picture of the last guest.
+With the environment variable `EYES=bob,cid` these players get a window and save a picture every half second into `out/<role>`,
+named by the clock, to see the handover as a guest sees it. What cannot be tested here, two real Steam accounts, is written down
+step by step in `steam-two-accounts.md`.
 `test/unit/handover_test.gd` has the same in one process, with a frozen captain and two boats of one crew,
 `test/unit/lobby_handover_test.gd` the Steam way with a lobby that is made up.
 

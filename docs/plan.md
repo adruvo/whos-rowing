@@ -2,8 +2,9 @@
 
 ## Roadmap to 1.0
 
-Own designs only: no level, name or art of another game. One evening is one river, a crew
-should find 8 to 12 hours in the whole game.
+Own designs only: no level, name or art of another game. What is there today is about one evening: all
+24 legs are about 54 minutes of water, and bots finish the six rivers in about 62 minutes. The goal is a
+first playthrough and at least ten more hours, that is what the next steps are for.
 
 | Part | 1.0 | Now |
 | --- | --- | --- |
@@ -49,6 +50,53 @@ Milestones:
    0.14.0 is a waterfall worth a clip, one thing to remember on every leg, and nothing between you and the boat.
    0.15.0 is water that behaves like water, a line that forgives a freeze, and a boat alone that never stands.
    0.16.0 is a crew that rows on when its captain is gone, a wake that tells the speed, a quick dock and seven steps of high water.
+   0.17.0 is a boat that never stops while the helm changes hands, a night one can read, and controls for more hands and eyes.
+
+## Next: content first
+
+An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acts, and beside rowing nearly everything is
+optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season.
+
+## Done in the round of the whole crew (0.17.0)
+
+Protocol 13 (it was 12): snapshots carry what the crew has to do together, and everybody keeps the own seat when the captain changes. 0.16.0 and 0.17.0 do
+not row together, everybody needs the new build. Old saves load.
+
+**The crew rows on while the helm changes hands.** The captain's game is still found dead only after about 5 s (a frozen one may wake up), but nobody sees it: every
+guest steps the last picture on by itself (`Caretaker`), with ducks at the oars of the others, until the new captain's pictures arrive. The heir stays in the same
+scene and world. Measured over a simulated line (120 ms, 20 ms jitter, 2 percent loss) with 2, 3 and 4 players: a new captain has the helm 4.2 to 5.5 s after the old one is gone without a word (dock, river, yard), 0.3 to 1.0 s after leaving through the menu or closing the window. Until then everybody rows on; pictures of both guests every half second show the boat moving in every one. The exact test with two real Steam accounts, which
+nobody here could do, is written down in `steam-two-accounts.md`.
+
+**The first minute.** Four bots that behave like beginners (late, wrong side, two at once: `tools/beginner_pilot.gd`) had 80 s without anything after the dock. Now a jam
+shuts the river half a minute after it, and only strokes at the same moment open it: the first lesson is a wall and not a sentence. A second thing that
+waits for every hand is the edge in Thunder Falls, where all have to leave the oar. Three more that were built (a sleeper to drift past, a leap, a
+sling) were taken out again: they needed no hands. Whether four people laugh about it is not known.
+
+**The night of Corkscrew Run** is lighter in the water, and whirlpools glow, so they are seen in time. **Small windows**: under 1200x675 the interface grows by
+itself, no text is under 15.5 pixels at 1024x600 (measured on 95 screens).
+
+**More hands and eyes**: the doors of Icebell Inlet have two lamps, the upper one says shut and the lower one open, so color is not needed; every action takes a key or
+mouse button and any pad button; "hold the key to keep rowing" for hands that cannot tap for an evening.
+
+**The own stroke**, measured against everything else at the same moment (0.7 to 5 kHz, 90 ms, median / worst tenth): loudest minute of Thunder Falls with four
+-13.1 / -20.0 dB before, -1.6 / -7.2 now; quietest minute alone in Murmur Marsh -11.0 / -13.4 before, +1.0 / -3.5 now. Between 1.2 and 2.5 kHz it is 5 dB
+above the rest. The aim was 0 / -6, so in the loudest rapids one stroke in ten may still get lost. Nobody has listened to it.
+
+**Found by the audit**: a spare oar was sold to four players who have no seat for it (blocked now, one for three); the yard recommends the parts that give
+somebody a job first; the pump takes half of a leak and no longer four times of it; "only living cargo" draws all ten kinds; `tide_probe` runs every step
+(`third-evening.md`). Untrue claims in gdd.md, architecture.md, third-evening.md and here were corrected.
+
+**Frame times**, 0.16.0 and 0.17.0 by turns, uncapped at 1920x1080 on a PC that also worked for others (RTX 3070 Ti, Ryzen 3700X limited to half of its threads); mean /
+p95 / worst frame in ms, median of the runs:
+
+   | Picture | 0.16.0 | 0.17.0 |
+   | --- | --- | --- |
+   | High, Icebell Inlet, 6 runs each | 3.48 / 4.14 / 6.55 | 3.55 / 4.35 / 6.78 |
+   | Low, three rivers, 3 runs each | 2.16 / 3.07 / 4.98 | 2.17 / 3.13 / 4.46 |
+   | Compatibility, two rivers, 2 runs each | 3.50 / 4.69 / 12.25 | 3.47 / 4.42 / 6.22 |
+
+High on the other five rivers is within 1.5 percent. Its first round of three runs per river was useless, because somebody else used the graphics card. The bench found
+that the second door lamp cost 0.1 ms by writing its material every frame; it is written only when the light changes now.
 
 ## Done in the round of the third evening (0.16.0)
 
@@ -104,8 +152,8 @@ in 8 ticks (up to 27 m/s). All pushes of a tick together now move it with 3.5 m/
    | Icebell Inlet | 2.26 | 1.00 |
    | Corkscrew Run | 0.98 | 1.18 |
 
-**The third evening**: seven steps of high water, chosen among five ideas in `third-evening.md`. Four bots win every step on all six rivers, with 148 of 192 crates
-on step 1 and 106 on step 7.
+**The third evening**: seven steps of high water, chosen among five ideas in `third-evening.md`. Four bots win every measured step on all six rivers, with 148 of 192 crates
+on step 1 and 106 on step 7 (one voyage per river; step 2 was left out by mistake). Steps 1, 4 and 6 changed nothing for them.
 
 **A plucked string without a click.** Pluck and banjo began with a burst of noise within one sample. As in Plumbline they are now plucked from their own overtones,
 rise in 5 ms (mallets 3, drums 2.5), and two tests watch the biggest single step. `MusicCache.VERSION` is 2: every machine renders the music once more.
@@ -1072,6 +1120,7 @@ From the second round, not repeated for this milestone:
   same bot). Needs real players before it is tuned.
 - Icebell Inlet, Corkscrew Run, the shell, the raft and the eight add-ons were tuned with bots and
   unit tests only. Whether the green wave of the doors feels like rhythm to people is not known.
+- The first jam and the edge were tried with bots only.
 - Bots use the tiller, perch and drum only in the simple way (a duck at a free tiller, a duck in
   the perch, rowing to the drum); how a human crew shares those jobs is untested.
 - Pad prompts are text names, not button pictures. The Steam Deck is told apart only by the

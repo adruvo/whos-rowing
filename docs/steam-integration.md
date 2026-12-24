@@ -297,7 +297,7 @@ itself.
 `SteamMultiplayerPeer` in the same lobby and everybody else connects to the owner; nobody has to be invited again. A captain who leaves
 through the menu names the first guest with `setLobbyOwner` before it goes (`SteamLobby.give_to`). Tested with a lobby that is made up
 (`test/fixtures/fake_steam_room.gd`): one account cannot change the owner of a real one, so **the first evening with two accounts has to
-look at this** (playtest.md).
+look at this** ([steam-two-accounts.md](steam-two-accounts.md)).
 
 Voice: GodotSteam 4.24 has `startVoiceRecording`, `getVoice`, `decompressVoice` and
 `getVoiceOptimalSampleRate`. `SteamVoice` wraps them, the pieces travel in the game's own VOICE

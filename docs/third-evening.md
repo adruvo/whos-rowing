@@ -1,6 +1,9 @@
 # What brings a crew back on the third evening
 
-After two evenings a crew has seen all six rivers, knows the crates and has a favorite boat. Hats and paints are nice, but nobody
+Correction (0.17.0): this was written for a third evening, but all six rivers take a crew that wins about one and a half
+hours. High water opens after three won voyages, so already on the first evening.
+
+When a crew has seen all six rivers, it knows the crates and has a favorite boat. Hats and paints are nice, but nobody
 calls three friends for a hat. What the games these friends also play do about it:
 
 | Game | What is new on the third evening | What it costs the players |
@@ -13,7 +16,7 @@ calls three friends for a hat. What the games these friends also play do about i
 ## Candidates
 
 1. **High water**: seven steps on the rivers we have. A won step opens the next one, each keeps the rules before it and adds one. *For*:
-   the crew has a sentence to call each other with ("we are at three, the hull leaks now"), every river is used again, each rule changes
+   the crew has a sentence to call each other with ("we are at three, the hull leaks now"), some rules change
    who does what in the boat, nobody gets stronger than a friend. *Against*: needs a crew that wins now and then.
 2. **The crew's book**: who rowed when, how often the boat sank, the best moment of every evening. *For*: funny, personal. *Against*: read once, it
    brings nobody back by itself. Good beside 1, not instead of it.
@@ -24,7 +27,7 @@ calls three friends for a hat. What the games these friends also play do about i
 
 ## Chosen: high water (built in 0.16.0)
 
-It opens after three won voyages, about the end of the second evening, in the list of the difficulties. The captain picks it; **everybody aboard**
+It opens after three won voyages in the list of the difficulties. The captain picks it; **everybody aboard**
 keeps a won step, so any of them can be captain next time.
 
 | Step | New rule | What the crew has to do about it | Pays |
@@ -39,3 +42,15 @@ keeps a won step, so any of them can be captain next time.
 
 The end panel names the step that has just opened and its rule, that is the line the crew leaves with. Step three gives a pennant with waves, so other
 crews see who has been there. Rules in `DifficultyDefs`, tests in `test/unit/tide_test.gd`.
+
+## What it is worth (measured for 0.17.0)
+
+Four bots, one voyage on each of the six rivers, crates of 192 that arrived. They repair, buy nothing else, and win every voyage:
+
+| normal | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 145 | 145 | 136 | 138 | 138 | 144 | 144 | 131 |
+
+So the steps are hardly harder than one another, and 1, 4 and 6 change nothing for a bot (bots do not read arrows, people do). One voyage per river is too
+few for small differences. Two rules could be bought or were thinner than they said: the bilge pump removed four times the leak and now takes half of it, and
+"only living cargo" used five of the ten kinds and now uses all. The steps that are only a number are to be replaced by rules, see plan.md.

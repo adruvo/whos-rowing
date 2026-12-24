@@ -27,6 +27,8 @@ src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 
 Allowed direction of dependencies: `game` and `ui` may use everything. `autoload` may use
 `core`, `data`, `music`, `platform`, `store`. `data` may use `music` (the compositions are data). `sim` may use only `sim` (and plain data classes).
+That is the rule, and no test checks it yet. Known breaks: `LegWonders` (data) asks `BankLife` (game) for places; `LegWonders`, `ContractDefs`,
+`DailyDefs` and `SaveProfile` (data) use classes of `sim`, which uses data; `Settings` and `SceneRouter` (autoload) use `Look`, `Palette` and `Toast`.
 Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
 Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
 
@@ -57,6 +59,8 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
                      soak, shout, flap, stick
     Bilge            water in the boat: mass, grip, damage, buckets
     RowBot           a duck at an empty seat: mood, focus and slips, the drum beat
+    DeedSim          what only the whole crew can do: break a jam, tip the boat over an edge
+                     (places: Deeds)
     BankPush         notices a boat that leans on the land; the next stroke pushes it off
     DockHand         ducks throw and seated players hoist crates aboard, says when the boat casts off
     LegResume        a leg that goes on from its last picture, for a guest who becomes captain
@@ -119,6 +123,9 @@ number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, 
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**What the crew does together** (protocol 13): `SnapshotCodec` version 6 carries the state of the deeds of a leg in two more bytes
+(`DeedSim.packed`), `DEED` and `HEAVE` are new events, and everybody keeps the own seat when the captain changes.
 
 **The crew has a plan for a captain who is gone** (protocol 12): WILL is new (see "When the captain is gone"), HELLO and ROSTER carry the
 door of a player, the voyage state carries `hurry`, and `HOIST` is a new event.
@@ -198,6 +205,9 @@ Pulse          the heartbeat of a captain, a thread of its own, on the hosting p
 PulseRound     asks the doors of the crew who is captain there
 CrewSearch     the way back after a restart: all doors of the last crew at once
 HelmChange     the game scene: a guest's scene becomes the captain's, or the other way round
+Caretaker      the guest's own LegSim that rows on while there is no captain
+CaptainDesk    what a captain's scene does for its guests: their inputs, commands and seats
+NetLog         one line in the log file for every turn of a session, with the time of day
 ```
 
 - **Dead or only frozen?** The heartbeat runs in a thread that no long frame can stop. No packets and no heartbeat for 4.5 s: gone. No packets but
@@ -209,7 +219,11 @@ HelmChange     the game scene: a guest's scene becomes the captain's, or the oth
   captain steps down and rows there as a guest.
 - **The voyage goes on from the last picture** every guest has (`LegResume`): place, speed, hull, crates, crew. Not in a snapshot and so
   new: random numbers, the plans of the ducks and what was counted for the awards of this leg.
-- The new captain takes seat 0 and the old one the seat that is free now, with a duck in it. The save of every guest holds the way to all doors.
+- **Nobody sees a stop.** When the last picture of the captain has been played, every guest rows on by itself (`Caretaker`): the last picture becomes a
+  `LegSim`, the own input rows the own oar, `AutoPilot`s row the others. Hull, crates, the clock of the dock and the finish line cannot change in it, nothing
+  may be won or lost while nobody decides. The new captain goes on with exactly this leg, the others slide from their own boat to the new pictures within
+  about a second. At most 12 s, and 1.5 s when the captain is only frozen (its heart beats, and what it rows on with counts).
+- **Everybody keeps the own seat**, the captain sits where it sat as a guest. The save of every guest holds the way to all doors.
 - **What it cannot do**: a guest behind another router cannot be reached by direct address, then the others end in the menu with "Take the helm" as before.
   By direct address everybody in the crew learns the addresses of the others, there is no other way to find each other without the captain.
   Over Steam there are no addresses. A guest who came in less than a moment ago has no will yet.
@@ -369,7 +383,7 @@ languages, a case in one of the three players, and a look at `tools\look.cmd 128
 
 ### A waterfall
 
-The sim lets the boat fly for `LegSim.AIR_TICKS` and knows a drop of `River.FALL_DROP`. What is seen is higher
+The sim lets the boat fly for `BoatSim.AIR_TICKS` and knows a drop of `River.FALL_DROP`. What is seen is higher
 (`RiverScenery.fall_drop`, the last one of Thunder Falls twice as high). `BoatRide` moves the hull: it hangs over
 the edge, tips and falls, lands deep and comes up. `FallShow` is the clock of it (near, breathless, falling,
 landed), read from the snapshot; `FallCrew` gives the crew its faces and arms, `FallFeedback` the sounds and
@@ -579,6 +593,7 @@ neighbours whole in view.
   focus back on close.
 - `ui_accept` and `ui_cancel` are overridden in `project.godot` to add gamepad A and B.
   Godot's defaults have no gamepad button for them.
+- In a window under 1200x675 the interface is drawn bigger by itself (`SettingsData.scale_in`), so the small text never falls under 15 pixels.
 - Texts are translation keys from `locale/strings.csv` (en, sk). No literal UI text in code.
 - Motion goes through `Juice` presets and respects the reduced motion setting.
 
