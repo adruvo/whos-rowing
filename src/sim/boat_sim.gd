@@ -99,6 +99,10 @@ var whirl: float = 0.0
 var lone: bool = false
 ## How much smaller the floes are for this boat right now, 0..1.
 var yielding: float = 0.0
+## Set by the leg every tick: here the boat hangs over the edge of a waterfall and waits (DeedSim),
+## INF for nowhere. on_brink: it did so on the last step.
+var brink: float = INF
+var on_brink: bool = false
 ## Touched a floe on the tick before: only the first touch of a contact costs hull.
 var _was_on_floe: bool = false
 
@@ -140,6 +144,14 @@ func point_velocity(offset: Vector2) -> Vector2:
 ## 0 = free or only just stuck, 1 = the river has lifted the boat off the rocks.
 func squeeze() -> float:
 	return clampf(float(_pinned_ticks - PINNED_TICKS) / float(SQUEEZE_TICKS), 0.0, 1.0)
+
+
+## Puts the boat somewhere else on the river. The waterfalls before that place are behind it.
+func put_at(river: River, place: Vector2) -> void:
+	position = place
+	_next_fall = 0
+	while _next_fall < river.falls.size() and river.falls[_next_fall] <= place.y:
+		_next_fall += 1
 
 
 func is_airborne() -> bool:
@@ -190,11 +202,21 @@ func step(
 	if air_ticks == 0:
 		_collide_rocks(river, spec, mass, inertia)
 		_collide_banks(river, spec, mass, inertia)
-	if _next_fall < river.falls.size() and position.y >= river.falls[_next_fall]:
+	on_brink = position.y >= brink and air_ticks == 0
+	if on_brink:
+		_hang(river)
+	elif _next_fall < river.falls.size() and position.y >= river.falls[_next_fall]:
 		_next_fall += 1
 		air_ticks = AIR_TICKS
 		went_over = true
 		velocity += river.tangent_at(position.y) * 1.5
+
+
+## Half of the boat is over the edge: it goes nowhere and turns its bow down the river.
+func _hang(river: River) -> void:
+	position.y = brink
+	velocity = Vector2.ZERO
+	turn_rate = -drift_angle(river) * 2.0
 
 
 func _apply_forces(

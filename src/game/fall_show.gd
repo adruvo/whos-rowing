@@ -48,6 +48,9 @@ func update(snapshot: LegSnapshot, delta: float) -> void:
 	if snapshot.air_ticks > 0:
 		lip = CrewPose.lip_of(_river, snapshot)
 		_reach(Beat.EDGE if CrewPose.flight(snapshot) < HANG else Beat.PLUNGE)
+	elif DeedSim.is_hanging(snapshot.deeds):
+		# On the edge and not over it: the crew has something to do.
+		_reach(Beat.NOTICE)
 	elif now == Beat.EDGE or now == Beat.PLUNGE:
 		_reach(Beat.POOL)
 	elif now == Beat.POOL:

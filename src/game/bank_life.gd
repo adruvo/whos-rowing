@@ -112,7 +112,7 @@ static func _plots_of(river: River) -> Array[Vector4]:
 
 ## Open country with room for a building: no gorge, fog, fall or bridge near.
 static func is_open(river: River, y: float, room: float) -> bool:
-	if river.fog_at(y) >= 0:
+	if river.fog_at(y) >= 0 or Deeds.is_near(river, y, room + 5.0):
 		return false
 	for near: float in [-room, 0.0, room]:
 		if RiverScenery.gorge(river, y + near) > 0.05:

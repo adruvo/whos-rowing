@@ -40,6 +40,8 @@ var kinds: PackedByteArray = PackedByteArray()
 var rocks: PackedVector3Array = PackedVector3Array()
 var bridges: PackedFloat32Array = PackedFloat32Array()
 var falls: PackedFloat32Array = PackedFloat32Array()
+## What waits for the whole crew as (Deeds.Kind, x, y), in order. See Deeds.
+var deeds: PackedVector3Array = PackedVector3Array()
 ## Fog banks as (start, end), in order. Rocks inside are stumps only the wisp shows.
 var fogs: PackedVector2Array = PackedVector2Array()
 ## Floe gates as (y, offset of the gap from the centerline, period in ticks, phase 0..1),

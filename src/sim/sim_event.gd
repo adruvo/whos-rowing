@@ -65,6 +65,11 @@ enum Type {
 	DUCKLING_LOST,
 	## Somebody at the oar hoisted a crate aboard at the dock: who is the seat, value the crate.
 	HOIST,
+	## Something only the whole crew can do was done together: who is the Deeds.Kind, value how many
+	## it were on this leg.
+	DEED,
+	## A stroke in sync against a jam: who is how many so far, value how many it takes.
+	HEAVE,
 }
 
 ## Added to who when a duck did it.

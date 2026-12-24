@@ -9,6 +9,7 @@ const CALM_WATER: float = 0.4
 
 var ducklings: DucklingRow = DucklingRow.new()
 var gull: GullGuest = GullGuest.new()
+var deeds: DeedView = DeedView.new()
 
 var _river: River
 var _acts: BankActs
@@ -20,6 +21,8 @@ var _crew: Array[CharacterModel] = []
 func _ready() -> void:
 	add_child(ducklings)
 	add_child(gull)
+	add_child(deeds)
+	deeds.splashed.connect(_on_splashed)
 
 
 func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
@@ -28,6 +31,7 @@ func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
 	_acts = scenery.acts
 	_wonder = scenery.wonder
 	ducklings.build(river)
+	deeds.build(river)
 	gull.reset()
 	_acts.splashed.connect(_on_splashed)
 	_acts.noticed.connect(_on_noticed)
@@ -44,6 +48,7 @@ func update(
 		return
 	_crew = crew
 	ducklings.update(snapshot, delta)
+	deeds.update(snapshot, delta)
 	if is_instance_valid(_acts):
 		_acts.update(snapshot, boat, delta)
 	if is_instance_valid(_wonder):

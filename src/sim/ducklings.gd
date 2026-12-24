@@ -47,6 +47,8 @@ static func place(river: River, seed_value: int) -> PackedVector2Array:
 static func is_open(river: River, y: float) -> bool:
 	if river.half_width_at(y) < NARROW or river.fog_at(y) >= 0 or river.fog_at(y + 12.0) >= 0:
 		return false
+	if Deeds.is_near(river, y, 14.0):
+		return false
 	for bridge: float in river.bridges:
 		if absf(bridge - y) < 9.0:
 			return false

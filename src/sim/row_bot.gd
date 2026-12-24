@@ -58,6 +58,8 @@ var beat_tick: int = 0
 ## Set by the leg: a drum beats the time (DRUM_BEAT), on drum_tick.
 var drum: bool = false
 var drum_tick: int = 0
+## Set by the leg: the boat hangs over a waterfall. Ducks know that nobody rows there.
+var quiet: bool = false
 
 var _order_left: int = 0
 var _delay: int = -1
@@ -120,6 +122,11 @@ func decide(
 		_order_left -= 1
 		if _order_left == 0:
 			stop_order()
+	if quiet:
+		_delay = -1
+		_jump_in = -1
+		_since_lead = 0
+		return 0.0
 	if order >= 0 and order != CallDefs.Call.ROW:
 		if lead_started:
 			_listen()

@@ -123,7 +123,8 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
 		_:
-			if not _special_crate(event, at):
+			var is_told: bool = DeedFeedback.handle(event, world, hud, snapshot.boat_position)
+			if not is_told and not _special_crate(event, at):
 				_crew(event, at, snapshot)
 
 

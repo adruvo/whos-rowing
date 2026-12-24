@@ -695,3 +695,11 @@ WONDER_PUMPKIN,The Laughing Pumpkin,Smejúca sa tekvica
 WONDER_BALLOONS,A Sky Full of Balloons,Nebo plné balónov
 WONDER_FIREWORKS,Fireworks,Ohňostroj
 WONDER_KRAKEN,Something Big Below,Niečo veľké pod vodou
+HINT_JAM,"The river is shut! Stroke at the SAME moment, {count} more.","Rieka je zahradená! Zaberte NARAZ, ešte {count}."
+HINT_JAM_SOLO,"The river is shut! Pull, the duck pulls with you: {count} more.","Rieka je zahradená! Ťahaj, kačka ťahá s tebou: ešte {count}."
+HINT_BRINK,"Stuck on the edge! EVERYBODY stand up and run to the bow!","Visíte na hrane! VŠETCI vstať a bežať dopredu!"
+HINT_BRINK_SOLO,"Stuck on the edge! Stand up and run to the bow!","Visíš na hrane! Vstaň a bež dopredu!"
+POP_HEAVE_TOGETHER,HEAVE! {count}/{need},HEJ RUP! {count}/{need}
+POP_DEED_JAM,BROKE THROUGH!,PREBILI STE SA!
+POP_DEED_BRINK,ALL TOGETHER... WHEEE!,VŠETCI NARAZ... JUCHÚ!
+RESULT_DEEDS,Done as one crew: {count},Dokázali ste spolu: {count}

@@ -84,6 +84,7 @@ static func after_boat(leg: LegSim) -> void:
 	_meet_ducklings(leg)
 	if absf(boat.roll) >= 1.0:
 		tip(leg)
+	leg.deeds.step(leg)
 
 
 ## A stroke of a boat that leans on a bank or a rock pushes it off.

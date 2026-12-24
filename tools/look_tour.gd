@@ -6,6 +6,7 @@ extends "res://tools/playtest_base.gd"
 ##   --look=0,4             some rivers (RiverDefs index)
 ##   --look=seq             only the sequences
 ##   --look=wonders         what every leg is remembered for (LegWonders); --rivers=0,3 --legs=1,2
+##   --look=deeds           what waits for the whole crew (Deeds); --rivers=0,3 --legs=1,2
 ##   --look=panels          result, boatyard and end panel
 ##   --look=crew            the crew up close: a stroke in six pictures, every mood, wet and cold
 ##   --quality=0            low graphics (builds that have the setting)
@@ -40,6 +41,9 @@ func _run() -> void:
 		return
 	if _what == "wonders":
 		await _wonders()
+		return
+	if _what == "deeds":
+		await _deeds()
 		return
 	if _what == "panels":
 		await _panels()
@@ -120,6 +124,37 @@ func _wonders() -> void:
 				await _shot(
 					"w%d%d_%s_%d" % [river, leg, LegWonders.of(river, leg), roundi(50.0 - before)]
 				)
+
+
+## Every leg with something for the whole crew: ahead, in the middle of it, and right after.
+func _deeds() -> void:
+	var words: PackedStringArray = OS.get_cmdline_user_args()
+	var rivers: String = DevTools.argument(words, "--rivers")
+	var legs: String = DevTools.argument(words, "--legs")
+	for river: int in RiverDefs.count():
+		for leg_number: int in RiverDefs.LEGS_PER_RIVER:
+			var is_wanted: bool = rivers.is_empty() or rivers.contains(str(river))
+			if not is_wanted or not (legs.is_empty() or legs.contains(str(leg_number))):
+				continue
+			await _open(river, leg_number)
+			if _failed:
+				return
+			var leg: LegSim = _leg()
+			for index: int in leg.river.deeds.size():
+				var tag: String = "d%d%d%d" % [river, leg_number, index]
+				await _reach(leg.river.deeds[index].z - 13.0)
+				await _shot(tag + "_a")
+				await _reach(leg.river.deeds[index].z - 6.0)
+				await _shot(tag + "_b")
+				var over: Callable = func() -> bool:
+					return DeedSim.is_over(leg.deeds.packed(), index) or leg.is_done()
+				if Deeds.kind_of(leg.river.deeds[index]) == Deeds.Kind.BRINK:
+					await _until(func() -> bool: return leg.deeds.hanging or leg.is_done(), 40.0)
+					await _wait(1.0)
+					await _shot(tag + "_hang")
+				await _until(over, 40.0)
+				await _wait(0.5)
+				await _shot(tag + "_c")
 
 
 ## Rowing in calm water and in rapids, a crate and a person in the water, the pool of a fall.

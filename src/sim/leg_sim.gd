@@ -81,6 +81,8 @@ var on_floe: bool = false
 var ducklings: int = 0
 ## The ones a knock scared away for good.
 var scared: int = 0
+## What only the whole crew can do.
+var deeds: DeedSim = DeedSim.new()
 ## The way off a bank.
 var bank: BankPush = BankPush.new()
 ## What each player did on this leg, for the crew awards.
@@ -323,6 +325,7 @@ func result() -> LegResult:
 	scored.contract = contract
 	if scored.is_success():
 		scored.ducklings = Ducklings.count(ducklings)
+		scored.deeds = deeds.count
 		scored.contract_pay = Contract.pay(contract, self)
 		scored.bonus_pay = DifficultyDefs.bonus(difficulty, scored.total())
 	return scored
@@ -530,6 +533,7 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			bot.alone = alone
 			bot.drum = spec.has_drum
 			bot.drum_tick = tick
+			bot.quiet = deeds.hanging
 			if hold and bot.order != CallDefs.Call.STOP:
 				bot.obey(CallDefs.Call.STOP)
 			if guide:

@@ -29,6 +29,10 @@ const CALL_STEER: float = 0.75
 ## Water level at which somebody takes the bucket, and when it is good enough.
 const BAIL_FROM: float = 0.38
 const BAIL_TO: float = 0.12
+## Everybody to the bow: where this rower goes, and how long it takes to understand (ticks).
+const BOW_SPOT: Vector2 = Vector2(0.5, 2.7)
+const WITS: int = 12
+const NO_WITS: int = 110
 const BEAT: int = OarSim.PULL_TICKS + OarSim.RECOVER_TICKS + 6
 
 var slot: int = 0
@@ -52,6 +56,9 @@ var _power: float = 1.0
 var _call_in: int = 0
 var _bailing: bool = false
 var _stopped: bool = false
+var _hanging: int = 0
+## Ticks since there was something only the whole crew can do.
+var _puzzled: int = 0
 
 
 func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> void:
@@ -79,6 +86,10 @@ func step(leg: LegSim) -> PlayerInput:
 		_wait -= 1
 		return input
 	var me: CrewMember = leg.crew.members[slot]
+	if leg.deeds.hanging:
+		_go_to_the_bow(me)
+		return input
+	_hanging = 0
 	match me.state:
 		CrewMember.State.SEATED:
 			if leg.phase == LegSim.Phase.RIVER:
@@ -173,6 +184,10 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 	if _rest > 0:
 		_rest -= 1
 		return
+	if _is_clueless() and _has_understood(leg):
+		if not leg.oars[me.seat].is_busy():
+			_row_together(leg, me)
+		return
 	if style == Style.CHAOS:
 		_row_in_chaos(leg, me)
 		return
@@ -186,12 +201,50 @@ func _row(leg: LegSim, me: CrewMember) -> void:
 		_row_free(leg, me)
 
 
+func _is_clueless() -> bool:
+	return style == Style.CHAOS or style == Style.MASH
+
+
+## A crew that was told nothing goes on as before for a while, then somebody has read the line.
+func _has_understood(leg: LegSim) -> bool:
+	if not wants_one_beat(leg):
+		_puzzled = 0
+		return false
+	_puzzled += 1
+	return _puzzled > NO_WITS / 2 + slot * 9
+
+
+## The boat hangs over a waterfall: off the seat and forward. A crew that was told nothing looks at
+## it for a while.
+func _go_to_the_bow(me: CrewMember) -> void:
+	_hanging += 1
+	_hold = 0
+	if _hanging < (NO_WITS if _is_clueless() else WITS) + slot * 7:
+		return
+	if me.state == CrewMember.State.SEATED and me.position.y < DeedSim.BOW_LINE:
+		input.press_interact()
+		_wait = 4
+	elif me.state == CrewMember.State.STANDING:
+		var side: float = float(BoatSpec.seat_side(slot))
+		_walk_local(BOW_SPOT * Vector2(side, 1.0) - me.position)
+
+
+## True where only one beat helps: at a jam.
+static func wants_one_beat(leg: LegSim) -> bool:
+	var next: int = DeedSim.next_of(leg.river, leg.deeds.packed(), leg.boat.position.y)
+	if next < 0:
+		return false
+	var deed: Vector3 = leg.river.deeds[next]
+	var is_jam: bool = Deeds.kind_of(deed) == Deeds.Kind.JAM
+	return is_jam and DeedSim.jam_gap(leg.boat, deed) < DeedSim.JAM_REACH
+
+
 ## The blade is out of the water: wait for a floe door, row on the beat or steer.
 func _row_free(leg: LegSim, me: CrewMember) -> void:
 	if leg.floe_wait() or leg.on_floe:
 		_hold_at_door(leg, me)
 		return
-	if style == Style.TOGETHER or leg.spec.has_drum:
+	if style == Style.TOGETHER or leg.spec.has_drum or wants_one_beat(leg):
 		_row_together(leg, me)
 		return
 	if sloppy > 0.0 and _rng.chance(sloppy):
@@ -204,6 +257,8 @@ func _row_free(leg: LegSim, me: CrewMember) -> void:
 	if not _back and not alone and want > REST_STEER:
 		_rest = 6
 		return
+	# Not what is left of rowing on one beat, or every stroke after a jam is a weak one.
+	_power = 1.0
 	_hold = OarSim.PULL_TICKS + 1
 	_rest = REST_TICKS
 	if sloppy > 0.0:

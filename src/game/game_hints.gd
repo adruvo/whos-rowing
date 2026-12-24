@@ -16,6 +16,10 @@ const LESSON_SECONDS: float = 7.0
 const HAZARD_LEGS: int = 2
 const FLOE_AHEAD: float = 20.0
 
+## What only the whole crew can do gets its line from so far off (m), until it is over.
+const DEED_AHEAD: float = 24.0
+const DEED_SECONDS: float = 14.0
+
 ## Lost ducklings get a line until the first one swims along, from so far off (m).
 const DUCKLING_AHEAD: float = 24.0
 
@@ -52,11 +56,16 @@ static func apply(
 	else:
 		var line: String = _fog_banner(hud, snapshot, slot, names)
 		var hazard: String = hazard_key(river, snapshot)
-		if snapshot.leaning:
+		var deed: String = deed_line(hud, river, snapshot)
+		if not deed.is_empty():
+			hud.set_banner(deed, DEED_SECONDS)
+			line = deed
+		elif snapshot.leaning:
 			line = hud.tr("HINT_SHOVE")
 		elif line.is_empty() and not hazard.is_empty():
 			line = hud.tr(hazard)
-		hud.set_banner(line, BANNER_SECONDS)
+		if deed.is_empty():
+			hud.set_banner(line, BANNER_SECONDS)
 	var wet: bool = snapshot.water > WET and not docked
 	var stuck: bool = (
 		slot < snapshot.oar_phase.size() and snapshot.oar_phase[slot] == OarSim.Phase.BRACE
@@ -93,6 +102,26 @@ static func apply(
 			actions = [InputHints.MOVE, &"grab"]
 			labels = ["HINT_SWIM", "HINT_GRAB"]
 	hud.set_hints(id, actions, labels)
+
+
+## What the whole crew has to do right now (Deeds), "" for nothing.
+static func deed_line(hud: Hud, river: River, snapshot: LegSnapshot) -> String:
+	if river == null or snapshot.phase != LegSim.Phase.RIVER:
+		return ""
+	var here: int = snapshot.player_state.size()
+	here -= snapshot.player_state.count(CrewMember.State.AWAY)
+	if DeedSim.is_hanging(snapshot.deeds):
+		return hud.tr("HINT_BRINK" if here > 1 else "HINT_BRINK_SOLO")
+	var y: float = snapshot.boat_position.y
+	var next: int = DeedSim.next_of(river, snapshot.deeds, y)
+	if next >= 0 and river.deeds[next].z - y < DEED_AHEAD:
+		if Deeds.kind_of(river.deeds[next]) == Deeds.Kind.JAM:
+			var is_first: bool = river.river_index + river.leg_index == 0
+			var need: int = DeedSim.heaves(snapshot.oar_phase.size(), here == 1, is_first)
+			var left: int = need - DeedSim.progress_of(snapshot.deeds)
+			var key: String = "HINT_JAM" if here > 1 else "HINT_JAM_SOLO"
+			return hud.tr(key).format({"count": maxi(left, 1)})
+	return ""
 
 
 ## The line for a floe door ahead, a whirlpool around the boat or a lost duckling, "" for none.

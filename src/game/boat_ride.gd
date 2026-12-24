@@ -101,6 +101,9 @@ func pose(river: River, snapshot: LegSnapshot, delta: float) -> void:
 		at.y = height_over(river, snapshot.boat_position.y, part)
 		pitch = FallShow.pitch_at(part)
 		pace = 13.0
+	elif DeedSim.is_hanging(snapshot.deeds):
+		pitch = DeedView.teeter(snapshot, _time)
+		pace = 4.0
 	else:
 		if _flew:
 			_flew = false
