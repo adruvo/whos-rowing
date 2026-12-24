@@ -161,6 +161,7 @@ func _voyage(
 	idle: Array[float]
 ) -> void:
 	var voyage: VoyageSim = VoyageSim.new(river, _players, seed_value)
+	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = []
 	for slot: int in _players:
