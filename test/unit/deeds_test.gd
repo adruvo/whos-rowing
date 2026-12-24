@@ -10,6 +10,8 @@ func _leg(river: int, leg: int, players: int = 2, style: int = AutoPilot.Style.N
 	for crate: CrateState in sim.cargo.crates:
 		sim.cargo.place_on_deck(crate, CargoSim.deck_slot(crate.id))
 	sim.crew.seat_all(sim.cargo)
+	# Here it is about the crew alone.
+	sim.river.troubles.clear()
 	sim.phase = LegSim.Phase.RIVER
 	sim.tick = 100
 	assert_int(style).is_greater_equal(0)

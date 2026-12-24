@@ -149,13 +149,13 @@ func _deal(leg: LegSim) -> void:
 		return
 	var kind: int = TroubleDefs.clamp_kind(roundi(due.x))
 	var is_meant: bool = due.w > 0.5 and not leg.is_lone()
-	if y > leg.river.finish_y() - LAST_METERS or (due.w > 0.5 and leg.is_lone()):
+	# Nobody stretches a rope behind a boat that has passed.
+	var is_passed: bool = TroubleDefs.HAS_PLACE[kind] == 1 and y > due.z - TOO_NEAR
+	if is_passed or y > leg.river.finish_y() - LAST_METERS or (due.w > 0.5 and leg.is_lone()):
 		_next += 1
 		return
 	var is_free: bool = active.is_empty() and _quiet == 0
 	if not is_free and not (is_meant and active.size() < MOST):
-		if TroubleDefs.HAS_PLACE[kind] == 1 and y > due.z - TOO_NEAR:
-			_next += 1
 		return
 	_next += 1
 	start(leg, due)
