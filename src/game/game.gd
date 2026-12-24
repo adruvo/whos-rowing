@@ -96,7 +96,7 @@ func _ready() -> void:
 	_feedback.my_slot = my_slot()
 	_feedback.calls = calls
 	fault = FaultDesk.new(self, _net)
-	_feedback.booth = fault.booth
+	_feedback.watch_booth(fault.booth)
 	calls.setup(world)
 	_hud_feed = HudFeed.new(self)
 	calls.called.connect(_on_own_call)

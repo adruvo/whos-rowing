@@ -11,6 +11,7 @@ var _hats: PackedStringArray = PackedStringArray()
 ## Per player what is on the head now, "" for bare: the last one that was built.
 var _shown: PackedStringArray = PackedStringArray()
 var _towers: Array[Node3D] = []
+var _under: PackedInt32Array = PackedInt32Array()
 
 
 ## A new crew sits in the boat, each in the own hat.
@@ -32,10 +33,12 @@ static func prepare(slot: int, hat: String) -> void:
 
 
 ## wearers: LegSnapshot.player_hat. under: slots with a crate on the head, their hats are in it.
+## flight: so long a hat is in the air (PrankShow) before it lands on the next head (s).
 func show(
 	wearers: PackedByteArray,
 	crew: Array[CharacterModel],
-	under: PackedInt32Array = PackedInt32Array()
+	under: PackedInt32Array = PackedInt32Array(),
+	flight: float = 0.0
 ) -> void:
 	for slot: int in mini(mini(crew.size(), _shown.size()), wearers.size()):
 		var worn: PackedInt32Array = PackedInt32Array()
@@ -47,14 +50,43 @@ func show(
 			if owner != slot and wearers[owner] == slot and _is_hat(_hats[owner]):
 				worn.append(owner)
 		var key: String = ",".join(Array(worn).map(func(owner: int) -> String: return str(owner)))
-		if key != _shown[slot]:
-			_shown[slot] = key
+		if key == _shown[slot]:
+			continue
+		var lands: bool = worn.size() > tall(slot) and not _under.has(slot)
+		_shown[slot] = key
+		if flight > 0.0 and lands:
+			var landing: Tween = crew[slot].create_tween()
+			landing.tween_interval(flight)
+			landing.tween_callback(_land.bind(slot, crew[slot], worn, key))
+		else:
 			_dress(slot, crew[slot], worn)
+	_under = under
+
+
+## Whose head is in a crate now.
+static func in_crates(snapshot: LegSnapshot) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	for slot: int in snapshot.player_state.size():
+		var sits: bool = snapshot.player_state[slot] == CrewMember.State.SEATED
+		if sits and snapshot.player_held[slot] >= 0:
+			found.append(slot)
+	return found
+
+
+## The own hat of somebody, "" for a bare head.
+func hat_of(slot: int) -> String:
+	return _hats[slot] if slot < _hats.size() and _is_hat(_hats[slot]) else ""
 
 
 ## How many hats somebody has on their head.
 func tall(slot: int) -> int:
 	return _shown[slot].split(",", false).size() if slot < _shown.size() else 0
+
+
+## Nothing lands on a head that has changed again meanwhile.
+func _land(slot: int, model: CharacterModel, worn: PackedInt32Array, key: String) -> void:
+	if slot < _shown.size() and _shown[slot] == key:
+		_dress(slot, model, worn)
 
 
 func _dress(slot: int, model: CharacterModel, worn: PackedInt32Array) -> void:
