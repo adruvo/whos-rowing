@@ -10,6 +10,7 @@ const CALM_WATER: float = 0.4
 var ducklings: DucklingRow = DucklingRow.new()
 var gull: GullGuest = GullGuest.new()
 var deeds: DeedView = DeedView.new()
+var troubles: TroubleView = TroubleView.new()
 
 var _river: River
 var _acts: BankActs
@@ -22,7 +23,11 @@ func _ready() -> void:
 	add_child(ducklings)
 	add_child(gull)
 	add_child(deeds)
+	add_child(troubles)
 	deeds.splashed.connect(_on_splashed)
+	troubles.splashed.connect(_on_trouble_splashed)
+	troubles.chipped.connect(_on_chipped)
+	troubles.sounded.connect(Audio.play_sfx)
 
 
 func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
@@ -32,6 +37,7 @@ func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
 	_wonder = scenery.wonder
 	ducklings.build(river)
 	deeds.build(river)
+	troubles.build(river)
 	gull.reset()
 	_acts.splashed.connect(_on_splashed)
 	_acts.noticed.connect(_on_noticed)
@@ -49,6 +55,7 @@ func update(
 	_crew = crew
 	ducklings.update(snapshot, delta)
 	deeds.update(snapshot, delta)
+	troubles.update(snapshot, delta)
 	if is_instance_valid(_acts):
 		_acts.update(snapshot, boat, delta)
 	if is_instance_valid(_wonder):
@@ -56,7 +63,7 @@ func update(
 	var calm: bool = snapshot.phase == LegSim.Phase.RIVER and wild < CALM_WATER
 	calm = calm and absf(snapshot.boat_turn) < CALM_TURN and snapshot.wisp_seat < 0
 	gull.update(crew, calm, delta)
-	if snapshot.phase == LegSim.Phase.DONE:
+	if snapshot.phase == LegSim.Phase.DONE or not snapshot.troubles.is_empty():
 		gull.startle()
 
 
@@ -67,6 +74,14 @@ func startle() -> void:
 
 func _on_splashed(at: Vector2, size: float) -> void:
 	_effects.splash(RiverScenery.to_world(_river, at, 0.1), size)
+
+
+func _on_trouble_splashed(at: Vector3, size: float) -> void:
+	_effects.splash(at, size)
+
+
+func _on_chipped(at: Vector3, size: float) -> void:
+	_effects.chips(at, size)
 
 
 func _on_noticed(at: Vector3) -> void:

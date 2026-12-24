@@ -64,6 +64,8 @@ func _ready() -> void:
 	boat_root.add_child(boat)
 	add_child(cargo)
 	add_child(guests)
+	guests.troubles.stage.boat_root = boat_root
+	guests.troubles.stage.boat = boat
 	add_child(effects)
 	add_child(marks)
 	add_child(course)
@@ -213,6 +215,8 @@ func _put_crew_in(
 	_ducks = _new_ducks.duplicate()
 	_new_people.clear()
 	_new_ducks.clear()
+	guests.troubles.stage.players = _players
+	guests.troubles.stage.ducks = _ducks
 	var frost: bool = _river != null and RiverDefs.is_frosty(_river.river_index)
 	for person: CharacterModel in _players:
 		person.cold = frost
@@ -226,6 +230,7 @@ func _put_crew_in(
 
 func setup_crates(types: PackedByteArray) -> void:
 	cargo.setup(types)
+	guests.troubles.stage.types = types
 
 
 ## How loud the water is at the boat: 0 in calm water, 1 at a waterfall.
@@ -430,6 +435,7 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 	ride.pose(_river, snapshot, delta)
 	boat_root.transform = ride.place
 	var mood: FaceModel.Mood = _crew_mood(snapshot)
+	boat.show_broken(snapshot.broken)
 	_blades.clear()
 	_wet.clear()
 	_blade_wet.resize(snapshot.oar_phase.size())

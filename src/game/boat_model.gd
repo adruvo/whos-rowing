@@ -101,7 +101,12 @@ const DUCK_BLADE: Color = Color("e8c98a")
 const WATER_LOW: float = 0.1
 const WATER_HIGH: float = 0.46
 
+## An oar the kraken broke is so much shorter.
+const STUMP: float = 0.7
+
 var _oars: Array[Node3D] = []
+## The bandage of every oar, for when it is broken.
+var _tapes: Array[Node3D] = []
 var _sections: Array[Vector4] = SECTIONS
 var _paint: Color = HULL_COLOR
 var _trim: Color = TRIM_COLOR
@@ -133,6 +138,7 @@ func build(
 		remove_child(child)
 		child.queue_free()
 	_oars.clear()
+	_tapes.clear()
 	var tool: SurfaceTool = MeshKit.begin()
 	if _kind == 4:
 		_raft(tool, Loose.number(levels, "hull_plates"))
@@ -162,6 +168,11 @@ func build(
 		oar.position = Vector3(float(BoatSpec.seat_side(seat)) * 1.42, OAR_PIVOT_Y, -at.y)
 		add_child(oar)
 		_oars.append(oar)
+		var tape: MeshInstance3D = MeshKit.kept(["oar tape"], _tape)
+		tape.position.x = float(BoatSpec.seat_side(seat)) * BLADE_AT * 0.62
+		tape.visible = false
+		oar.add_child(tape)
+		_tapes.append(tape)
 
 	_water = _bilge()
 	add_child(_water)
@@ -223,6 +234,28 @@ func pose_oar(seat: int, phase: int, progress: float, direction: int, wobble: fl
 			sweep = lerpf(near, far, smoothstep(0.0, 1.0, progress))
 			dip = DIP_OUT - sin(progress * PI) * 0.12
 	_oars[seat].rotation = Vector3(0.0, sweep * side, (-dip + wobble) * side)
+
+
+## bits: one per seat whose oar is broken, tied together with what was at hand.
+func show_broken(bits: int) -> void:
+	for seat: int in _oars.size():
+		var is_broken: bool = bits & (1 << seat) != 0
+		if _tapes[seat].visible != is_broken:
+			_tapes[seat].visible = is_broken
+			_oars[seat].scale = Vector3(STUMP if is_broken else 1.0, 1.0, 1.0)
+
+
+static func _tape(tool: SurfaceTool) -> void:
+	for turn: int in 4:
+		MeshKit.prism_along(
+			tool,
+			Vector3(-0.2 + 0.11 * float(turn), 0.0, 0.0),
+			Basis(Vector3.BACK, -PI * 0.5 + 0.2 * float(turn % 2 * 2 - 1)),
+			Vector2(0.13, 0.13),
+			0.09,
+			Color("fff4e4").darkened(0.08 * float(turn % 2))
+		)
+	MeshKit.box(tool, Vector3(0.0, 0.17, 0.0), Vector3(0.24, 0.05, 0.1), Color("e5383f"))
 
 
 ## World position of the blade of an oar, for splashes.

@@ -1,0 +1,137 @@
+class_name TroubleView
+extends Node3D
+## Everybody who makes trouble on this leg, as actors (TroubleActor): one for every record of the
+## picture, and those who live at a place of the river from the moment it comes into sight. A new
+## kind needs one more line in actor_of.
+
+signal splashed(at: Vector3, size: float)
+signal chipped(at: Vector3, size: float)
+signal sounded(id: StringName, vary: float)
+
+## From so far off somebody who stands in the river is there (m), and so far behind it is gone.
+const SIGHT: float = 85.0
+const BEHIND: float = 30.0
+## Passed so far without a word: it was asleep.
+const SLEPT: float = 1.0
+
+var stage: TroubleStage = TroubleStage.new()
+var actors: Array[TroubleActor] = []
+
+## Per trouble of the river whether its actor was made already.
+var _made: PackedByteArray = PackedByteArray()
+
+
+func build(river: River) -> void:
+	for actor: TroubleActor in actors:
+		actor.queue_free()
+	actors.clear()
+	stage.river = river
+	_made.resize(river.troubles.size())
+	_made.fill(0)
+
+
+## The view of a kind, null for nobody.
+static func actor_of(kind: int) -> TroubleActor:
+	match kind:
+		TroubleDefs.Kind.BEAVERS:
+			return BeaverActor.new()
+		TroubleDefs.Kind.GOOSE:
+			return GooseActor.new()
+		TroubleDefs.Kind.TROLL:
+			return TrollActor.new()
+		TroubleDefs.Kind.HADDOCK:
+			return HaddockActor.new()
+		TroubleDefs.Kind.NET:
+			return NetActor.new()
+		TroubleDefs.Kind.KRAKEN:
+			return KrakenActor.new()
+	return null
+
+
+func update(snapshot: LegSnapshot, delta: float) -> void:
+	if stage.river == null or stage.boat_root == null:
+		return
+	stage.picture = snapshot
+	_put_up_waiting(snapshot.boat_position.y)
+	var is_told: Array[TroubleActor] = []
+	for record: TroubleRecord in snapshot.troubles:
+		var actor: TroubleActor = find(record.kind)
+		if actor == null:
+			actor = _add(record)
+		if actor != null:
+			actor.is_waiting = false
+			actor.play(record, delta)
+			is_told.append(actor)
+	for index: int in range(actors.size() - 1, -1, -1):
+		var actor: TroubleActor = actors[index]
+		if not is_told.has(actor) and not _goes_on(actor, snapshot.boat_position.y, delta):
+			actors.remove_at(index)
+			actor.queue_free()
+
+
+## The actor of a kind that is here, null for none.
+func find(kind: int) -> TroubleActor:
+	for actor: TroubleActor in actors:
+		if actor.now.kind == kind:
+			return actor
+	return null
+
+
+## A TROUBLE event happened.
+func hear(event: SimEvent) -> void:
+	var actor: TroubleActor = find(Trouble.kind_of(event.value))
+	if actor != null:
+		var who: int = Trouble.who_of(event.who)
+		actor.hear(Trouble.beat_of(event.value), who, Trouble.by_of(event.who), event.position)
+
+
+func _put_up_waiting(y: float) -> void:
+	for index: int in mini(_made.size(), stage.river.troubles.size()):
+		var place: Vector4 = stage.river.troubles[index]
+		var kind: int = TroubleDefs.clamp_kind(roundi(place.x))
+		if _made[index] == 1 or TroubleDefs.HAS_PLACE[kind] == 0 or place.z - y > SIGHT:
+			continue
+		_made[index] = 1
+		if place.z < y or find(kind) != null:
+			continue
+		var record: TroubleRecord = TroubleRecord.new()
+		record.kind = kind
+		record.twist = roundi(place.y)
+		record.place = place_of(stage.river, record, place.z)
+		var actor: TroubleActor = _add(record)
+		if actor != null:
+			actor.is_waiting = true
+
+
+## Where somebody who lives in the river will be, before the rules say so.
+static func place_of(river: River, record: TroubleRecord, y: float) -> Vector2:
+	if record.kind == TroubleDefs.Kind.TROLL:
+		return TroubleTroll.stone(river, record, y)
+	record.way = TroubleNet.gap(river, record, y)
+	return Vector2(river.center_at(y), y)
+
+
+func _add(record: TroubleRecord) -> TroubleActor:
+	var actor: TroubleActor = actor_of(record.kind)
+	if actor == null:
+		return null
+	add_child(actor)
+	actor.splashed.connect(splashed.emit)
+	actor.chipped.connect(chipped.emit)
+	actor.sounded.connect(sounded.emit)
+	actor.begin(record, stage)
+	actors.append(actor)
+	return actor
+
+
+## Without a record: it waits, sleeps or takes its leave. False when it is gone.
+func _goes_on(actor: TroubleActor, y: float, delta: float) -> bool:
+	if actor.is_waiting:
+		actor.is_asleep = actor.now.place.y - y < TroubleSim.TOO_NEAR - SLEPT
+		actor.play(actor.now, delta)
+		return y - actor.now.place.y < BEHIND
+	actor.outlasts -= delta
+	if actor.outlasts <= 0.0 or not actor.now.is_over():
+		return false
+	actor.play(actor.now, delta)
+	return true
