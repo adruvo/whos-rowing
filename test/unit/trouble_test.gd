@@ -311,6 +311,8 @@ func test_the_haddocks_run_off_with_a_crate_and_lose_it_when_rammed() -> void:
 	var trouble: Trouble = _wait_for(sim, TroubleRecord.Phase.BUSY)
 	var crate: CrateState = sim.cargo.crates[trouble.now.goods]
 	assert_int(crate.zone).is_equal(CrateState.Zone.LOST)
+	for tick: int in TroubleHaddock.PUSH_TICKS:
+		_step(sim)
 	sim.boat.position = trouble.now.place - Vector2(0.0, 4.0)
 	sim.boat.velocity = Vector2(0.0, 5.0)
 	_step(sim)

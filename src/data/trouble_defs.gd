@@ -10,7 +10,7 @@ const IDS: PackedStringArray = ["none", "beavers", "goose", "troll", "haddock", 
 ## The same people: never one after the other.
 const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5]
 ## First leg (four per river, counted over all rivers) on which they show up, and there they open.
-const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 5, 6, 23]
+const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23]
 ## Seconds a crew has before it is over without them.
 const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0]
 ## How far ahead of the boat (m) it begins: those with a place of their own are seen from afar.
@@ -19,7 +19,7 @@ const AHEAD: PackedFloat32Array = [0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0]
 const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0]
 ## How likely each one is, a row of kinds per river.
 const WEIGHTS: Array[Array] = [
-	[0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0],
 	[0.0, 0.7, 1.0, 0.6, 0.8, 1.3, 0.0],
 	[0.0, 1.0, 0.8, 1.3, 1.0, 0.7, 0.0],
 	[0.0, 0.8, 1.0, 0.7, 1.4, 0.8, 0.0],

@@ -61,7 +61,10 @@ func _rows(river: int) -> void:
 			var gap: Vector2 = widest_gap(made)
 			if gap.x > farthest:
 				farthest = gap.x
-				where = "leg %d seed %d at %d" % [leg, made.seed_value, roundi(gap.y)]
+				where = "leg %d seed %d at %d:" % [leg, made.seed_value, roundi(gap.y)]
+				for place: Vector4 in made.troubles:
+					where += " %s%d" % [TroubleDefs.IDS[roundi(place.x)], roundi(place.z)]
+				where += " falls %s end %d" % [str(made.falls), roundi(made.finish_y())]
 			var key: String = " ".join(row)
 			twins += _so_far(seen, key)
 			seen[key] = _so_far(seen, key) + 1
