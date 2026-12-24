@@ -193,6 +193,8 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 		CrewMember.State.SEATED:
 			if interact:
 				member.state = CrewMember.State.STANDING
+				# A crate on the head falls off (Pranks).
+				member.held = -1
 				member.position = CrewMotion.stand_spot(member.seat)
 				if loud:
 					_emit(SimEvent.Type.STAND, slot, 0.0)

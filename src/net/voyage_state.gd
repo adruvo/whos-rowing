@@ -15,6 +15,10 @@ static func build(
 	pennant: String = "none"
 ) -> Dictionary:
 	var leg: LegSim = voyage.leg
+	var worn: int = voyage.fault.bucket
+	var shown_hats: Array = hats.duplicate()
+	if worn >= 0 and worn < shown_hats.size():
+		shown_hats[worn] = "bucket"
 	return {
 		"phase": int(voyage.phase),
 		"river": voyage.river_index,
@@ -39,7 +43,7 @@ static func build(
 		"swims": voyage.swims,
 		"synced": voyage.synced,
 		"contracts": voyage.contracts_done,
-		"hats": hats,
+		"hats": shown_hats,
 		"names": names,
 		"seats": leg.oars.size() if leg != null else 0,
 		"tick": leg.tick if leg != null else 0,
@@ -55,6 +59,8 @@ static func build(
 		"buys": voyage.buys,
 		"buyer": voyage.last_buyer,
 		"bought": voyage.last_bought,
+		"bucket": worn,
+		"court": voyage.fault.court.to_state() if voyage.fault.is_sitting() else {},
 		"paint": CosmeticDefs.paint_or_default(paint),
 		"pennant": CosmeticDefs.pennant_or_default(pennant),
 	}

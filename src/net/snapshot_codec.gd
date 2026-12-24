@@ -3,7 +3,7 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 6
+const VERSION: int = 7
 const MAX_EVENTS: int = 10
 ## State number of a standing player with the bucket. Only on the wire.
 const BAILING: int = 5
@@ -56,7 +56,8 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		out.put_u8(state | (mini(snapshot.player_stun[slot], 31) << 3))
 		_put_cm(out, snapshot.player_position[slot])
 		out.put_8(clampi(roundi(snapshot.player_facing[slot] * 40.0), -127, 127))
-		out.put_8(snapshot.player_held[slot])
+		# The crate in the hands, and in the upper two bits who wears the hat of this player.
+		out.put_u8(clampi(snapshot.player_held[slot] + 1, 0, 63) | (snapshot.player_hat[slot] << 6))
 		out.put_u32(snapshot.player_ack[slot])
 	for id: int in crates:
 		var condition: int = clampi(roundi(snapshot.crate_condition[id] * 8.0) - 1, 0, 7)
@@ -139,7 +140,9 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		snapshot.player_stun[slot] = packed >> 3
 		snapshot.player_position[slot] = _get_cm(data)
 		snapshot.player_facing[slot] = float(data.get_8()) / 40.0
-		snapshot.player_held[slot] = clampi(data.get_8(), -1, crates - 1)
+		var hands: int = data.get_u8()
+		snapshot.player_held[slot] = mini((hands & 63) - 1, crates - 1)
+		snapshot.player_hat[slot] = mini(hands >> 6, players - 1)
 		snapshot.player_ack[slot] = data.get_32()
 	for id: int in crates:
 		var packed: int = data.get_u8()

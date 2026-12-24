@@ -11,7 +11,7 @@ signal call_received(slot: int, call: int, point: Vector2)
 signal voice_received(slot: int, data: PackedByteArray)
 
 enum Role { NONE, HOST, CLIENT }
-enum Command { READY = 1, BUY, CONTRACT }
+enum Command { READY = 1, BUY, CONTRACT, POINT }
 
 const HOST_PEER: int = CrewRoster.HOST_PEER
 ## Time for a goodbye to arrive before the connection is cut.
@@ -75,6 +75,13 @@ func send_snapshot(bytes: PackedByteArray) -> void:
 ## arrive, so it is sent reliably.
 func send_still(bytes: PackedByteArray) -> void:
 	_send_seat(NetWire.Message.STILL, bytes, -1)
+
+
+## Host: the secret letter of one guest. Nobody else may ever see these bytes, so there is no way
+## to send one around.
+func send_letter(letter: PackedByteArray, slot: int) -> void:
+	if role == Role.HOST and slot >= 0:
+		_send_seat(NetWire.Message.LETTER, letter, slot)
 
 
 func send_input(input: PlayerInput) -> void:

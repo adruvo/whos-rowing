@@ -21,6 +21,7 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 	_load(leg, picture)
 	_seat(leg, picture)
 	_put_down(leg, picture)
+	_give_hats(leg, picture)
 	if picture.phase == LegSim.Phase.DOCK:
 		return true
 	leg.phase = LegSim.Phase.RIVER
@@ -88,6 +89,15 @@ static func _seat(leg: LegSim, picture: LegSnapshot) -> void:
 			picture.oar_direction[seat],
 			false
 		)
+
+
+## A stolen hat stays where it is.
+static func _give_hats(leg: LegSim, picture: LegSnapshot) -> void:
+	var hat_at: PackedByteArray = leg.crew.pranks.hat_at
+	for slot: int in mini(hat_at.size(), picture.player_hat.size()):
+		if picture.player_hat[slot] < hat_at.size():
+			hat_at[slot] = picture.player_hat[slot]
+	leg.crew.pranks.hat_at = hat_at
 
 
 static func _load(leg: LegSim, picture: LegSnapshot) -> void:

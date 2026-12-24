@@ -13,6 +13,8 @@ signal voyage_received(state: Dictionary)
 signal snapshot_received(bytes: PackedByteArray)
 signal input_received(slot: int, number: int, input: PlayerInput)
 signal command_received(slot: int, command: int, argument: String)
+## Guest only: the captain sent the secret letter of this player (SecretLetter).
+signal letter_received(bytes: PackedByteArray)
 ## Guest only: the captain picked another voyage on the crew screen (see plan_bytes).
 signal plan_changed
 ## Host only: a guest got a seat (new, or the old one again) or lost the connection.
@@ -55,6 +57,8 @@ var conditions: NetConditions:
 		_lines.conditions = value
 ## Guest: the last send_still, empty until one came. The game scene may open after it.
 var still_bytes: PackedByteArray = PackedByteArray()
+## Guest: the last secret letter, for a game scene that opens after it came.
+var letter_bytes: PackedByteArray = PackedByteArray()
 
 var _peer: MultiplayerPeer
 var _transport: NetTransport
@@ -238,6 +242,7 @@ func close() -> void:
 	input_number = 0
 	plan_bytes = PackedByteArray()
 	still_bytes = PackedByteArray()
+	letter_bytes = PackedByteArray()
 
 
 ## Says goodbye to everybody on this connection and ends it.
@@ -563,6 +568,9 @@ func _handle_as_client(type: int, body: PackedByteArray) -> void:
 		NetWire.Message.SNAPSHOT, NetWire.Message.STILL:
 			still_bytes = body if type == NetWire.Message.STILL else still_bytes
 			snapshot_received.emit(body)
+		NetWire.Message.LETTER:
+			letter_bytes = body
+			letter_received.emit(body)
 		NetWire.Message.PLAN:
 			plan_bytes = body
 			plan_changed.emit()
