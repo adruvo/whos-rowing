@@ -89,6 +89,8 @@ HUD_CRATES,Crates,Debny
 HUD_HULL,Hull,Trup
 HUD_SYNC,Crew sync,Súhra
 DOCK_LOAD,Carry crates aboard! {seconds} s,Nos debny na čln! {seconds} s
+DOCK_HOIST,Row to hoist crates aboard! {seconds} s,Vesluj a vytiahni debny na čln! {seconds} s
+HINT_HOIST,Hoist crates,Vyťahovať debny
 DOCK_SIT,Sit at your oar! {seconds} s,Sadni si k veslu! {seconds} s
 DOCK_CAST_OFF,Casting off!,Vyrážame!
 POP_SYNC,IN SYNC!,V RYTME!
@@ -120,6 +122,7 @@ RESULT_SYNC,Rowing in sync,Veslovanie v rytme
 RESULT_DRY,Dry socks (nobody fell in),Suché ponožky (nikto nespadol)
 RESULT_TOTAL,Paid,Výplata
 RESULT_CONTINUE,To the boatyard,Do lodenice
+PANEL_WAITING_TIME,"Waiting for {names}, {seconds} s","Čaká sa na: {names}, {seconds} s"
 PANEL_WAITING_FOR,Waiting for {names},Čaká sa na: {names}
 SHOP_TITLE,Boatyard,Lodenica
 SHOP_CAST_OFF,Next leg,Ďalší úsek
@@ -305,7 +308,7 @@ HINT_LET_GO,"Braking! Let go, then tap",Brzdíš! Pusti a stláčaj
 HINT_STAND_BAIL,Stand up and bail water,Vstaň a vylievaj vodu
 HINT_LESSON,Together: straight. Alone: you turn.,Spolu: rovno. Sám: točíš sa.
 HINT_LESSON_SOLO,"You row, the duck copies.","Ty vesluješ, kačka po tebe."
-DOCK_MORE,"More crates, or sit down. {seconds} s",Nos ďalej alebo si sadni. {seconds} s
+DOCK_MORE,"Carry more, or sit down and hoist. {seconds} s",Nos ďalej alebo si sadni a vyťahuj. {seconds} s
 DOCK_WAIT,Waiting for {name}. {seconds} s,Čakáme na: {name}. {seconds} s
 LOBBY_INTRO_NO_STEAM,Steam is not running. Start it and restart the game to invite friends. At home you can join by address.,"Steam nie je spustený. Zapni ho a spusti hru znova, potom môžeš pozvať kamarátov. Doma sa dá pripojiť cez adresu."
 LOBBY_BY_ADDRESS,Join by address,Pripojiť sa cez adresu

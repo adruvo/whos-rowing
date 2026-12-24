@@ -173,6 +173,15 @@ func _watch_response() -> void:
 		return
 	if _press_frame >= 0 and game.shown().oar_phase[slot] == OarSim.Phase.PULL:
 		_response.append(Engine.get_process_frames() - _press_frame)
+		if _response[-1] > MAX_RESPONSE_FRAMES:
+			var at: LegSnapshot = game.snapshot()
+			var msec: int = Time.get_ticks_msec() - _press_msec
+			print(
+				(
+					"NET %s: slow stroke in leg %d, phase %d, tick %d: %d frames, %d ms"
+					% [argument, at.leg, at.phase, at.tick, _response[-1], msec]
+				)
+			)
 		_press_frame = -1
 	if game.snapshot().oar_phase[slot] == OarSim.Phase.PULL:
 		_confirm.append(roundi(float(Time.get_ticks_msec() - _press_msec) * _speed))
@@ -434,6 +443,10 @@ func _guest_input(snapshot: LegSnapshot) -> PlayerInput:
 		CrewMember.State.SEATED:
 			if snapshot.phase == LegSim.Phase.RIVER:
 				_guest_row(snapshot, slot)
+			elif snapshot.phase == LegSim.Phase.DOCK:
+				# Hoists crates aboard while the captain carries some.
+				var is_pulling: bool = snapshot.tick % 32 < OarSim.PULL_TICKS
+				_scripted.row = 1.0 if is_pulling else 0.0
 	return _scripted
 
 

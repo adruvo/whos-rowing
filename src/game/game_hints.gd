@@ -72,8 +72,8 @@ static func apply(
 	match state:
 		CrewMember.State.SEATED:
 			if docked:
-				actions = [&"interact"]
-				labels = ["HINT_STAND"]
+				actions = [&"action_primary", &"interact"]
+				labels = ["HINT_HOIST", "HINT_STAND"]
 			else:
 				actions = [&"action_primary", &"action_secondary"]
 				labels = ["HINT_LET_GO" if stuck else "HINT_ROW", "HINT_BACK_PADDLE"]
@@ -139,14 +139,18 @@ static func dock_text(
 	var seconds: int = ceili(float(snapshot.dock_ticks_left) / float(LegSim.TICKS_PER_SECOND))
 	var key: String = "DOCK_SIT"
 	var who: String = ""
-	if snapshot.aboard_count() == 0:
+	var waits: bool = snapshot.crate_zone.count(CrateState.Zone.DOCK) > 0
+	var seated: bool = snapshot.player_state[slot] == CrewMember.State.SEATED
+	if seated and waits and snapshot.aboard_count() < DockHand.enough(hud.contract):
+		key = "DOCK_HOIST"
+	elif snapshot.aboard_count() == 0:
 		key = "DOCK_LOAD"
-	elif snapshot.player_state[slot] == CrewMember.State.SEATED:
+	elif seated:
 		key = "DOCK_WAIT"
 		for other: int in mini(snapshot.player_state.size(), names.size()):
 			if snapshot.player_state[other] == CrewMember.State.STANDING:
 				who = names[other]
 				break
-	elif snapshot.crate_zone.count(CrateState.Zone.DOCK) > 0:
+	elif waits:
 		key = "DOCK_MORE"
 	return hud.tr(key).format({"seconds": seconds, "name": who})

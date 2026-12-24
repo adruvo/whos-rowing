@@ -152,7 +152,7 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_sync.value = snapshot.sync_meter
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
 	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
-	_ring.visible = seated and snapshot.phase == LegSim.Phase.RIVER and snapshot.air_ticks == 0
+	_ring.visible = seated and snapshot.phase != LegSim.Phase.DONE and snapshot.air_ticks == 0
 	_ring.visible = _ring.visible and not _holding
 	if snapshot.phase == LegSim.Phase.DONE:
 		_card.leave()

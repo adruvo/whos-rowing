@@ -118,6 +118,8 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)
 		SimEvent.Type.SHOVE, SimEvent.Type.DUCKLING, SimEvent.Type.DUCKLING_LOST, SimEvent.Type.DUCK_LOAD:
 			_river_help(event, at)
+		SimEvent.Type.HOIST:
+			_river_help(event, at)
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
 		_:
@@ -183,6 +185,10 @@ func _river_help(event: SimEvent, at: Vector2) -> void:
 			hud.pop(hud.tr("POP_DUCKLING_LOST"), at, Palette.CORAL, "duckling")
 		SimEvent.Type.DUCK_LOAD:
 			Audio.play_sfx(&"quack_short", 0.15)
+			world.squash_crate(roundi(event.value))
+		SimEvent.Type.HOIST:
+			Audio.play_sfx(&"creak_a", 0.12)
+			Audio.play_sfx(&"thunk", 0.1)
 			world.squash_crate(roundi(event.value))
 
 

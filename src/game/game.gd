@@ -137,6 +137,10 @@ func _process(delta: float) -> void:
 		for tick: int in _ticker.advance(delta):
 			_tick()
 		_blend = _ticker.alpha()
+	elif voyage != null:
+		var old_leg: LegSim = voyage.leg
+		if voyage.wait(delta):
+			_after_yard(old_leg)
 	if _guest != null:
 		if not _process_guest(delta):
 			_open_due_panel(delta, false)

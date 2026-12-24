@@ -69,8 +69,11 @@ func test_the_dock_banner_follows_what_the_player_can_do() -> void:
 	var more: String = GameHints.dock_text(hud, snapshot, 1, names)
 	assert_str(more).is_not_equal(load_first)
 	snapshot.player_state[1] = CrewMember.State.SEATED
-	assert_str(GameHints.dock_text(hud, snapshot, 1, names)).contains("Ann")
+	# Who sits already hoists what is left, and then reads who is missing.
+	assert_str(GameHints.dock_text(hud, snapshot, 1, names)).is_not_equal(more)
+	assert_str(GameHints.dock_text(hud, snapshot, 1, names)).not_contains("Ann")
 	snapshot.crate_zone.fill(CrateState.Zone.DECK)
+	assert_str(GameHints.dock_text(hud, snapshot, 1, names)).contains("Ann")
 	assert_str(GameHints.dock_text(hud, snapshot, 0, names)).is_not_equal(more)
 
 

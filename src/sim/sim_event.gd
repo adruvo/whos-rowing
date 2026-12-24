@@ -63,6 +63,8 @@ enum Type {
 	DUCK_LOAD,
 	## The last duckling of the row had enough of the knocks. Who: its number.
 	DUCKLING_LOST,
+	## Somebody at the oar hoisted a crate aboard at the dock: who is the seat, value the crate.
+	HOIST,
 }
 
 ## Added to who when a duck did it.

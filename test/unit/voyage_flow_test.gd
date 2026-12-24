@@ -30,6 +30,56 @@ func test_a_late_click_on_the_pay_slip_does_not_close_the_yard() -> void:
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 
 
+## Nobody has to wait for one person who is making tea: the pay slip waits five seconds for the
+## others, the boatyard fifteen once half of the crew is done.
+func test_the_crew_moves_on_without_the_last_one() -> void:
+	var voyage: VoyageSim = VoyageSim.new(0, 4, 11)
+	assert_bool(voyage.wait(1.0)).is_false()
+	voyage.phase = VoyageSim.Phase.RESULT
+	assert_bool(voyage.wait(100.0)).is_false()
+	voyage.set_ready(2)
+	assert_bool(voyage.wait(0.1)).is_true()
+	assert_float(voyage.hurry).is_equal(VoyageSim.SLIP_PATIENCE)
+	assert_bool(voyage.wait(VoyageSim.SLIP_PATIENCE - 0.1)).is_false()
+	assert_bool(voyage.wait(0.2)).is_true()
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+	assert_float(voyage.hurry).is_equal(-1.0)
+	voyage.set_ready(0)
+	assert_bool(voyage.wait(100.0)).is_false()
+	voyage.set_ready(1)
+	assert_bool(voyage.wait(0.1)).is_true()
+	assert_bool(voyage.wait(VoyageSim.YARD_PATIENCE - 1.0)).is_false()
+	# Somebody buys at the last moment and gets time to look at it.
+	voyage.coins = 1000
+	assert_str(voyage.buy("horn", 3)).is_empty()
+	assert_float(voyage.hurry).is_equal(VoyageSim.BUYER_PATIENCE)
+	assert_bool(voyage.wait(VoyageSim.BUYER_PATIENCE + 0.1)).is_true()
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
+	assert_int(voyage.leg_index).is_equal(1)
+
+
+func test_somebody_alone_is_never_hurried() -> void:
+	var voyage: VoyageSim = VoyageSim.new(0, 2, 11)
+	voyage.phase = VoyageSim.Phase.SHOP
+	voyage.away[1] = 1
+	assert_bool(voyage.wait(100.0)).is_false()
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+
+
+func test_the_panel_counts_down_for_the_last_one() -> void:
+	TranslationServer.set_locale("en")
+	var panel: GamePanel = auto_free(GamePanel.new())
+	panel.add_waiting()
+	var state: Dictionary = {"names": ["Anna", "Bob"], "ready": [1, 0], "hurry": 12.0}
+	panel.refresh(state)
+	assert_str(panel._waiting.text).is_equal("Waiting for Bob, 12 s")
+	panel._process(3.5)
+	assert_str(panel._waiting.text).is_equal("Waiting for Bob, 9 s")
+	state["hurry"] = -1.0
+	panel.refresh(state)
+	assert_str(panel._waiting.text).is_equal("Waiting for Bob")
+
+
 func test_the_yard_patches_a_wreck_for_free_but_only_to_the_half() -> void:
 	for hull: float in [5.0, 90.0]:
 		var voyage: VoyageSim = VoyageSim.new(0, 1, 11)

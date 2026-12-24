@@ -171,7 +171,8 @@ func _smooth_progress(alpha: float) -> float:
 
 
 func _step_oar(input: PlayerInput, loud: bool) -> void:
-	if _base.phase != LegSim.Phase.RIVER:
+	# At the dock the same strokes hoist crates (DockHand).
+	if _base.phase != LegSim.Phase.RIVER and _base.phase != LegSim.Phase.DOCK:
 		return
 	var rowing: bool = member.state == CrewMember.State.SEATED and _base.air_ticks <= _ahead
 	var used: PlayerInput = input if rowing else _idle

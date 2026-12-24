@@ -6,6 +6,8 @@ signal continue_pressed
 
 ## Up to this many awards leave room for the portrait.
 const FEW: int = 2
+## Seconds from one line to the next.
+const ROW: float = 0.13
 
 var _continue: Button
 var _rows: Array[Control] = []
@@ -96,7 +98,7 @@ func _ready() -> void:
 	for row: Control in _rows:
 		row.modulate.a = 0.0
 	for row: Control in _rows:
-		await get_tree().create_timer(0.22, true, false, true).timeout
+		await get_tree().create_timer(ROW, true, false, true).timeout
 		if not is_instance_valid(row):
 			return
 		Juice.fade_in(row, 0.12)

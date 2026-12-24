@@ -99,7 +99,8 @@ func _ready() -> void:
 	UiOverlay.focus(_continue)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super(delta)
 	if not _pictures.is_empty():
 		var next: Callable = _pictures.pop_front()
 		next.call()

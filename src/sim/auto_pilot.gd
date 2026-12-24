@@ -14,6 +14,8 @@ const ARRIVE: float = 0.2
 const LOAD_LIMIT: int = 8
 const HURRY_TICKS: int = 9 * LegSim.TICKS_PER_SECOND
 const REST_TICKS: int = OarSim.RECOVER_TICKS + 3
+## Ticks from one stroke to the next at the dock.
+const REST_TICKS_AT_DOCK: int = OarSim.PULL_TICKS + REST_TICKS
 const BACK_STEER: float = 0.5
 const REST_STEER: float = 0.18
 ## Waiting at a floe door: slower than this (m/s downstream) the boat counts as held.
@@ -35,6 +37,8 @@ var sloppy: float = 0.0
 var style: Style = Style.NORMAL
 ## False for a crew that never says a word, to measure what talking is worth.
 var talks: bool = true
+## True for somebody who sits down at the dock at once and hoists the crates aboard by rowing.
+var hoists: bool = false
 var input: PlayerInput = PlayerInput.new()
 
 var _rng: SimRng
@@ -85,6 +89,8 @@ func step(leg: LegSim) -> PlayerInput:
 					_wait = 4
 				else:
 					_row(leg, me)
+			elif leg.cargo.aboard_count() < DockHand.ENOUGH:
+				_hoist(leg.tick)
 		CrewMember.State.STANDING:
 			if leg.phase == LegSim.Phase.DOCK:
 				_load(leg, me)
@@ -255,7 +261,7 @@ func _load(leg: LegSim, me: CrewMember) -> void:
 		Task.FETCH:
 			var crate: CrateState = cargo.nearest(CrateState.Zone.DOCK, me.position, 100.0)
 			var enough: bool = cargo.aboard_count() >= mini(cargo.crates.size(), LOAD_LIMIT)
-			if crate == null or enough or hurry:
+			if crate == null or enough or hurry or hoists:
 				_task = Task.SEAT
 			elif _walk_local(crate.position + Vector2(0.9, 0.0) - me.position):
 				input.press_grab()
@@ -280,6 +286,11 @@ func _load(leg: LegSim, me: CrewMember) -> void:
 				_wait = 3
 			else:
 				_go_sit(leg, me)
+
+
+func _hoist(tick: int) -> void:
+	if hoists:
+		input.row = 1.0 if tick % REST_TICKS_AT_DOCK < OarSim.PULL_TICKS else 0.0
 
 
 func _go_sit(leg: LegSim, me: CrewMember) -> void:

@@ -6,6 +6,12 @@ extends RefCounted
 
 enum Phase { LEG, RESULT, SHOP, ENDED }
 
+## How long a crew waits for the last ones: with the pay slip once somebody is done, in the
+## boatyard once half of the crew is. Whoever buys something then gets time to look at it.
+const SLIP_PATIENCE: float = 5.0
+const YARD_PATIENCE: float = 15.0
+const BUYER_PATIENCE: float = 8.0
+
 var river_index: int = 0
 var player_count: int = 1
 var seed_value: int = 0
@@ -56,6 +62,8 @@ var tally: Dictionary = {}
 var buys: int = 0
 var last_buyer: int = 0
 var last_bought: String = ""
+## Seconds until the crew moves on without those who are not ready, -1 while nobody hurries them.
+var hurry: float = -1.0
 
 
 ## leg_limit above 0 caps the number of legs (the demo plays the first two).
@@ -164,6 +172,29 @@ func step(inputs: Array[PlayerInput]) -> void:
 		_finish_leg()
 
 
+## Between two legs, once per frame. Returns true when the crew has to hear of it: somebody is
+## waited for from now on, or the voyage moved on without them.
+func wait(delta: float) -> bool:
+	if phase != Phase.RESULT and phase != Phase.SHOP:
+		return false
+	var here: int = away.count(0)
+	var done: int = 0
+	for slot: int in player_count:
+		done += 1 if away[slot] == 0 and ready[slot] == 1 else 0
+	var is_enough: bool = done > 0 if phase == Phase.RESULT else done * 2 >= here
+	if here < 2 or not is_enough:
+		hurry = -1.0
+		return false
+	if hurry < 0.0:
+		hurry = SLIP_PATIENCE if phase == Phase.RESULT else YARD_PATIENCE
+		return true
+	hurry -= delta
+	if hurry > 0.0:
+		return false
+	_move_on()
+	return true
+
+
 func level(id: String) -> int:
 	var raw: Variant = upgrades.get(id, 0)
 	if raw is int or raw is float:
@@ -206,6 +237,7 @@ func buy(id: String, slot: int = 0) -> String:
 	buys += 1
 	last_buyer = clampi(slot, 0, BoatSpec.MAX_SEATS - 1)
 	last_bought = id
+	_give_time()
 	if id == "repair":
 		hull = minf(hull_now() + ShopCatalog.REPAIR_AMOUNT, hull_max())
 		return ""
@@ -225,7 +257,13 @@ func choose_contract(id: String) -> String:
 	if not offers.has(id):
 		return "SHOP_UNKNOWN"
 	contract = "" if contract == id else id
+	_give_time()
 	return ""
+
+
+func _give_time() -> void:
+	if hurry >= 0.0:
+		hurry = maxf(hurry, BUYER_PATIENCE)
 
 
 ## A new player comes aboard, at any time. Returns the slot, -1 when the boat is full.
@@ -285,8 +323,12 @@ func is_everyone_ready() -> bool:
 
 
 func _move_on_if_ready() -> void:
-	if (phase != Phase.RESULT and phase != Phase.SHOP) or not is_everyone_ready():
-		return
+	if (phase == Phase.RESULT or phase == Phase.SHOP) and is_everyone_ready():
+		_move_on()
+
+
+func _move_on() -> void:
+	hurry = -1.0
 	ready.fill(0)
 	if phase == Phase.RESULT:
 		_open_yard()

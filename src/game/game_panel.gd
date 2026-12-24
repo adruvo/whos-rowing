@@ -9,6 +9,9 @@ var panel: PanelContainer
 var _dim: ColorRect
 var _waiting: Label
 var _side: VBoxContainer
+## Who is waited for, and for how many more seconds (-1 without an end).
+var _missing: String = ""
+var _hurry: float = -1.0
 
 
 func _init() -> void:
@@ -35,6 +38,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	panel.pivot_offset = panel.size * 0.5
 	Juice.pop(panel, 0.24, 0.9)
+
+
+func _process(delta: float) -> void:
+	if _hurry > 0.0:
+		_hurry = maxf(_hurry - delta, 0.0)
+		_show_waiting()
 
 
 func add_label(text: String, variation: String, translate: bool = true) -> Label:
@@ -171,11 +180,19 @@ func _award_row(award: int, who: String, slot: int, count: int) -> Control:
 func refresh(state: Dictionary) -> void:
 	if _waiting == null:
 		return
-	var missing: String = GamePanel.waiting_names(state)
-	_waiting.text = (
-		tr("PANEL_WAITING_FOR").format({"names": missing}) if not missing.is_empty() else ""
-	)
-	_waiting.visible = not missing.is_empty()
+	_missing = GamePanel.waiting_names(state)
+	var raw: Variant = state.get("hurry", -1.0)
+	_hurry = raw if raw is float else -1.0
+	_show_waiting()
+
+
+func _show_waiting() -> void:
+	var key: String = "PANEL_WAITING_FOR" if _hurry < 0.0 else "PANEL_WAITING_TIME"
+	var text: String = tr(key).format({"names": _missing, "seconds": ceili(_hurry)})
+	text = "" if _missing.is_empty() else text
+	if _waiting.text != text:
+		_waiting.text = text
+	_waiting.visible = not _missing.is_empty()
 
 
 ## The line that says who the crew is waiting for.

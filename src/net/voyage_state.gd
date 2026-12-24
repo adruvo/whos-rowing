@@ -28,6 +28,7 @@ static func build(
 		"upgrades": voyage.upgrades.duplicate(),
 		"ready": Array(voyage.ready),
 		"away": Array(voyage.away),
+		"hurry": voyage.hurry,
 		"contract": voyage.contract,
 		"offers": Array(voyage.offers),
 		"result": voyage.last_result.to_dict(),

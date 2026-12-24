@@ -97,6 +97,13 @@ func active_count() -> int:
 
 
 ## Everybody who is here sits. An empty boat is not ready.
+func seated_count() -> int:
+	var seated: int = 0
+	for member: CrewMember in members:
+		seated += 1 if member.state == CrewMember.State.SEATED else 0
+	return seated
+
+
 func all_seated() -> bool:
 	for member: CrewMember in members:
 		if member.state != CrewMember.State.SEATED and member.state != CrewMember.State.AWAY:

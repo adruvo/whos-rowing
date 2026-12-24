@@ -321,6 +321,29 @@ func test_the_own_stroke_shows_on_the_same_tick_on_a_slow_line() -> void:
 	assert_float(_shown.boat_position.distance_to(_leg.boat.position)).is_less(2.0)
 
 
+## Rowing at the dock hoists crates (DockHand): a guest must not wait for the captain to see it.
+func test_the_own_stroke_shows_at_once_at_the_dock_too() -> void:
+	_start(120.0, 20.0, 0.02)
+	var spec: BoatSpec = BoatSpec.from_upgrades({}, 2)
+	_leg = LegSim.new(_river, spec, 2, [0, 3, 0, 3, 0, 3, 0, 3], SimRng.new(1))
+	_leg.crew.seat_all(_leg.cargo)
+	for tick: int in 30:
+		_tick(_held(0.0))
+	var strokes: int = 0
+	for stroke: int in 4:
+		var waited: int = -1
+		for tick: int in OarSim.PULL_TICKS + OarSim.RECOVER_TICKS + 8:
+			_tick(_held(1.0 if tick < OarSim.PULL_TICKS else 0.0))
+			if waited < 0 and _shown.oar_phase[1] == OarSim.Phase.PULL:
+				waited = tick
+				assert_int(_shown.phase).is_equal(LegSim.Phase.DOCK)
+		assert_int(waited).is_between(0, 1)
+		strokes += 1
+	assert_int(strokes).is_equal(4)
+	assert_int(_guest.predictor.oar_corrections).is_less(3)
+	assert_int(_leg.cargo.aboard_count()).is_greater_equal(2)
+
+
 func test_the_own_character_walks_at_once_and_agrees_with_the_host() -> void:
 	_start(120.0, 10.0, 0.0)
 	for tick: int in 60:

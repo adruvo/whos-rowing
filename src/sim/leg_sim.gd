@@ -89,6 +89,7 @@ var crew_log: CrewLog
 var events: Array[SimEvent] = []
 
 var _rng: SimRng
+var _dock_hand: DockHand = DockHand.new()
 var _bots: Array[RowBot] = []
 var _forces: PackedFloat32Array = PackedFloat32Array()
 var _braces: PackedFloat32Array = PackedFloat32Array()
@@ -353,15 +354,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 
 func _step_dock(inputs: Array[PlayerInput]) -> void:
 	crew.step(inputs, boat, river, cargo, true, Vector2.ZERO)
-	DockHand.step(self)
-	dock_ticks_left -= 1
-	if crew.all_seated() and cargo.aboard_count() > 0:
-		if cast_off_ticks < 0:
-			cast_off_ticks = CAST_OFF_TICKS
-		cast_off_ticks -= 1
-	else:
-		cast_off_ticks = -1
-	if cast_off_ticks == 0 or dock_ticks_left <= 0:
+	if _dock_hand.is_leaving(self, inputs):
 		_cast_off()
 
 
