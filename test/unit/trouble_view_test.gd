@@ -88,6 +88,34 @@ func test_the_view_follows_the_picture() -> void:
 	assert_object(view.find(TroubleDefs.Kind.GOOSE)).is_null()
 
 
+func test_everybody_leaves_and_the_next_one_has_a_place_of_its_own() -> void:
+	var view: TroubleView = auto_free(TroubleView.new())
+	add_child(view)
+	view.stage = _stage
+	view.build(_stage.river)
+	var picture: LegSnapshot = _picture()
+	for kind: int in range(1, TroubleDefs.count()):
+		picture.boat_position.y = 57.0
+		picture.troubles = [_record(kind, TroubleRecord.Phase.PLEASED, 0)]
+		view.update(picture, 0.1)
+		var first: TroubleActor = view.find(kind)
+		# Another one of the same kind begins before the first is gone.
+		var again: TroubleRecord = _record(kind, TroubleRecord.Phase.COMING, 2)
+		again.place.y += 90.0
+		picture.troubles = [again]
+		view.update(picture, 0.1)
+		assert_object(view.find(kind)).is_not_same(first)
+		assert_float(view.find(kind).now.place.y).is_equal(again.place.y)
+		for end: int in [2, 3, 4]:
+			picture.troubles = [_record(kind, TroubleRecord.Phase.HERE + end, 0)]
+			view.update(picture, 0.1)
+			picture.troubles = []
+			for frame: int in 150:
+				view.update(picture, 0.1)
+			var why: String = "%s stays after %d" % [TroubleDefs.IDS[kind], end]
+			assert_object(view.find(kind)).override_failure_message(why).is_null()
+
+
 func test_a_broken_oar_is_short_and_tied_together() -> void:
 	_stage.boat.show_broken(2)
 	assert_int(_stage.boat.find_children("*", "", true, false).size()).is_greater(4)

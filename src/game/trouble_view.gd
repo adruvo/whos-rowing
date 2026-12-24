@@ -56,6 +56,11 @@ func update(snapshot: LegSnapshot, delta: float) -> void:
 	var is_told: Array[TroubleActor] = []
 	for record: TroubleRecord in snapshot.troubles:
 		var actor: TroubleActor = find(record.kind)
+		if actor != null and actor.now.is_over() and not record.is_over():
+			# Somebody of this kind came again, somewhere else.
+			actors.erase(actor)
+			actor.queue_free()
+			actor = null
 		if actor == null:
 			actor = _add(record)
 		if actor != null:
@@ -163,5 +168,8 @@ func _goes_on(actor: TroubleActor, y: float, delta: float) -> bool:
 	actor.outlasts -= delta
 	if actor.outlasts <= 0.0 or not actor.now.is_over():
 		return false
+	var left: float = actor.outlasts
 	actor.play(actor.now, delta)
+	# Whoever plays an end says how long it is, every time.
+	actor.outlasts = minf(actor.outlasts, left)
 	return true
