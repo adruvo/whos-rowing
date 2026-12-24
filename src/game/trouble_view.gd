@@ -19,6 +19,9 @@ var actors: Array[TroubleActor] = []
 
 ## Per trouble of the river whether its actor was made already.
 var _made: PackedByteArray = PackedByteArray()
+## Troubles of the river whose bodies are still to be made, one per frame at the dock: made on the
+## river they would cost a frame of 30 ms.
+var _to_make: PackedVector4Array = PackedVector4Array()
 
 
 func build(river: River) -> void:
@@ -28,6 +31,12 @@ func build(river: River) -> void:
 	stage.river = river
 	_made.resize(river.troubles.size())
 	_made.fill(0)
+	_to_make.clear()
+	var kinds: PackedInt32Array = PackedInt32Array()
+	for place: Vector4 in river.troubles:
+		if not kinds.has(roundi(place.x)):
+			kinds.append(roundi(place.x))
+			_to_make.append(place)
 
 
 ## The view of a kind, null for nobody.
@@ -52,6 +61,9 @@ func update(snapshot: LegSnapshot, delta: float) -> void:
 	if stage.river == null or stage.boat_root == null:
 		return
 	stage.picture = snapshot
+	if not _to_make.is_empty():
+		_rehearse(_to_make[-1])
+		_to_make.remove_at(_to_make.size() - 1)
 	_put_up_waiting(snapshot.boat_position.y)
 	var is_told: Array[TroubleActor] = []
 	for record: TroubleRecord in snapshot.troubles:
@@ -120,6 +132,25 @@ func hear(event: SimEvent) -> void:
 		actor.hear(Trouble.beat_of(event.value), who, Trouble.by_of(event.who), event.position)
 
 
+## Makes the meshes of somebody who comes later (MeshKit keeps them), and sends them away again.
+func _rehearse(place: Vector4) -> void:
+	var actor: TroubleActor = actor_of(TroubleDefs.clamp_kind(roundi(place.x)))
+	if actor == null:
+		return
+	add_child(actor)
+	actor.visible = false
+	actor.begin(_record_of(place), stage)
+	actor.queue_free()
+
+
+func _record_of(place: Vector4) -> TroubleRecord:
+	var record: TroubleRecord = TroubleRecord.new()
+	record.kind = roundi(place.x)
+	record.twist = roundi(place.y)
+	record.place = place_of(stage.river, record, place.z)
+	return record
+
+
 func _put_up_waiting(y: float) -> void:
 	for index: int in mini(_made.size(), stage.river.troubles.size()):
 		var place: Vector4 = stage.river.troubles[index]
@@ -129,11 +160,7 @@ func _put_up_waiting(y: float) -> void:
 		_made[index] = 1
 		if place.z < y or find(kind) != null:
 			continue
-		var record: TroubleRecord = TroubleRecord.new()
-		record.kind = kind
-		record.twist = roundi(place.y)
-		record.place = place_of(stage.river, record, place.z)
-		var actor: TroubleActor = _add(record)
+		var actor: TroubleActor = _add(_record_of(place))
 		if actor != null:
 			actor.is_waiting = true
 
