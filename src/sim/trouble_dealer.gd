@@ -12,6 +12,8 @@ const STEP: PackedFloat32Array = [112.0, 102.0, 92.0, 92.0, 90.0, 90.0]
 const STEP_FIRST_LEG: float = 110.0
 const LAST: float = 50.0
 const SEARCH: float = 3.0
+## Another one comes at the end when this much of a step is left over.
+const ROUND_UP: float = 0.62
 ## How far a kind is looked for before another one gets the place (m).
 const PATIENCE: float = 40.0
 ## Nothing begins so shortly before a waterfall, and nobody stands in the pool after it.
@@ -45,7 +47,7 @@ static func deal(river: River) -> PackedVector4Array:
 	var before: int = TroubleDefs.Kind.NONE
 	var y: float = FIRST if stage > 0 else FIRST + 50.0
 	var last: float = river.finish_y() - LAST
-	while y < last:
+	while y <= last:
 		var is_opener: bool = before == TroubleDefs.Kind.NONE
 		var not_them: PackedInt32Array = PackedInt32Array([before])
 		if y + step + PATIENCE >= last and after != TroubleDefs.Kind.NONE:
@@ -64,7 +66,7 @@ static func deal(river: River) -> PackedVector4Array:
 			continue
 		found.append(Vector4(float(kind), float(rng.range_int(0, 3)), at, 0.0))
 		before = kind
-		y = at + step
+		y = _next(at, last, step)
 	if found.is_empty():
 		# No leg without anybody: a boarder comes wherever there is no waterfall.
 		var middle: float = lerpf(FIRST, last, 0.6)
@@ -76,6 +78,13 @@ static func deal(river: River) -> PackedVector4Array:
 		if TroubleDefs.HAS_PLACE[roundi(place.x)] == 1:
 			clear(river, place.z)
 	return found
+
+
+## Where the next one begins. What is left of the leg is shared out evenly, so no long stretch
+## without anybody is left over at its end.
+static func _next(at: float, last: float, step: float) -> float:
+	var more: int = floori((last - at) / step + ROUND_UP)
+	return at + (last - at) / float(more) if more > 0 else INF
 
 
 ## Who the leg before this one ended with. Only asked when the opener finds no place, for the river
@@ -166,7 +175,7 @@ static func _place(river: River, kind: int, from: float, last: float, patience: 
 		return -1.0
 	var is_placed: bool = TroubleDefs.HAS_PLACE[kind] == 1
 	var y: float = from + (TroubleDefs.AHEAD[kind] * 0.5 if is_placed else 0.0)
-	while y < minf(last, from + patience + TroubleDefs.AHEAD[kind]):
+	while y <= minf(last, from + patience + TroubleDefs.AHEAD[kind]):
 		if is_quiet(river, y) and (not is_placed or Deeds.is_open_water(river, y)):
 			return y
 		y += SEARCH

@@ -185,7 +185,15 @@ func _voyage(
 		var ends_before: int = leg.troubles.diary.size()
 		var aboard: int = leg.cargo.aboard_count()
 		var hull: float = leg.boat.hull
+		var there: Trouble = leg.troubles.active[0] if not leg.troubles.active.is_empty() else null
 		voyage.step(inputs)
+		# Every crate that goes, and who was there meanwhile.
+		if leg.phase == LegSim.Phase.RIVER and leg.cargo.aboard_count() < aboard:
+			var cost: String = (
+				"crates gone, %s"
+				% (TroubleDefs.IDS[there.now.kind] if there != null else "only the river")
+			)
+			ends[cost] = _so_far(ends, cost) + aboard - leg.cargo.aboard_count()
 		if _trace > 0 and leg.tick % 15 == 0:
 			_follow(leg)
 		quiet = 0 if leg.phase != LegSim.Phase.RIVER or _has_decision(leg) else quiet + 1
@@ -204,8 +212,6 @@ func _voyage(
 				"%s %s" % [TroubleDefs.IDS[entry / 16], TroubleRecord.Phase.keys()[entry % 16]]
 			)
 			ends[id] = _so_far(ends, id) + 1
-			var cost: String = "%s crates" % TroubleDefs.IDS[entry / 16]
-			ends[cost] = _so_far(ends, cost) + aboard - leg.cargo.aboard_count()
 			var hurt: String = "%s hull" % TroubleDefs.IDS[entry / 16]
 			ends[hurt] = _so_far(ends, hurt) + roundi(hull - leg.boat.hull)
 		if voyage.phase != VoyageSim.Phase.LEG:

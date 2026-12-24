@@ -37,7 +37,7 @@ of beavers, holding the boat still for the troll (eight seconds of nothing), thr
 
 ## What changes
 
-- **By river** (`TroubleDefs.WEIGHTS`): beavers, goose and troll are at home on Mellow and Gravel, the
+- **By river** (`TroubleDefs.WEIGHTS`): beavers, goose and troll are at home on Mellow and Gravel, the Haddocks say hello at the end of Mellow, the
   net lies in the fog of Murmur, the tub likes the fast water of Thunder. In the cold of the Floes
   beavers stay frozen longer. On Corkscrew Auntie waits before the end.
 - **By twist** (two per character): beavers go for a crate or for the plug in the hull; the goose
@@ -60,7 +60,7 @@ That is the fifth voyage: the same six, in another order, with another twist, an
 the places and only the captain's rules know the rest.
 
 - One comes about every hundred meters, that is what a crew rows in 45 seconds; the first river has
-  more room. Never before a waterfall, in its pool or before a jam, and rocks around those who stand
+  more room. What is left of a leg is shared out evenly, so its end is not empty. Never before a waterfall, in its pool or before a jam, and rocks around those who stand
   in the river are cleared away.
 - Never the same character twice in a row, not over a yard either. Never two at once: one that is due
   while another is aboard waits, and the troll falls asleep with the rope down. After each the river
