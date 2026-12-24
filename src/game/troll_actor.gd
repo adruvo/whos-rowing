@@ -7,7 +7,11 @@ extends TroubleActor
 const ROPE_HIGH: float = 1.15
 const NOTE_COUNT: int = 4
 ## The stone sticks out of the water by so much.
-const TOP: float = 0.55
+const TOP: float = 0.62
+const SIZE: float = 1.5
+## The note over the head of whoever he means: so big, so high over the crown (m).
+const CUE_SIZE: float = 2.9
+const CUE_HIGH: float = 0.75
 
 var _troll: Puppet
 var _stone: Node3D
@@ -15,6 +19,8 @@ var _rope: Node3D
 var _chain: Node3D
 var _halves: Array[Node3D] = []
 var _notes: Array[Node3D] = []
+## One per player, over the heads.
+var _cues_up: Array[Node3D] = []
 var _board: Node3D
 var _bow: Node3D
 var _bandage: Node3D
@@ -39,7 +45,9 @@ func _build() -> void:
 	_stone = Node3D.new()
 	add_child(_stone)
 	_stone.position = RiverScenery.to_world(stage.river, now.place, 0.0)
-	_stone.add_child(MeshKit.kept(["troll stone"], TrollKit.rock))
+	var rock: MeshInstance3D = MeshKit.kept(["troll stone"], TrollKit.rock)
+	rock.scale = Vector3(1.4, 1.12, 1.4)
+	_stone.add_child(rock)
 	_troll = Puppet.new()
 	_stone.add_child(_troll)
 	_troll.setup(
@@ -60,6 +68,7 @@ func _build() -> void:
 			[TrollKit.SKIN, TrollKit.SKIN.darkened(0.12)]
 		)
 	_troll.position.y = TOP
+	_troll.scale = Vector3.ONE * SIZE
 	var baton: Node3D = _troll.wear(_troll.arms[1].tip, "baton", TrollKit.baton)
 	baton.rotation.x = -1.2
 	_bow = _troll.wear(_troll.body, "troll bow", TrollKit.bow_tie)
@@ -106,7 +115,8 @@ func _build_rope() -> void:
 func _build_board(side: float) -> void:
 	_board = MeshKit.kept(["troll board"], TrollKit.board)
 	_stone.add_child(_board)
-	_board.position = Vector3(-side * 1.35, 0.15, 0.25)
+	_board.position = Vector3(-side * 1.95, 0.1, 0.3)
+	_board.scale = Vector3.ONE * 1.4
 	_board.rotation.y = -side * 0.35
 	for index: int in NOTE_COUNT:
 		var dark: MeshInstance3D = MeshKit.kept(
@@ -120,6 +130,14 @@ func _build_board(side: float) -> void:
 			one.position = Vector3(-0.51 + 0.34 * float(index), 1.62, 0.09)
 		_notes.append(dark)
 		_notes.append(lit)
+	for player: int in stage.players.size():
+		var tool: SurfaceTool = MeshKit.begin()
+		TrollKit.note(tool, Color("ffd257"))
+		var over: MeshInstance3D = WonderKit.lit(tool, 1.2)
+		over.scale = Vector3.ONE * CUE_SIZE
+		over.visible = false
+		add_child(over)
+		_cues_up.append(over)
 
 
 func dress() -> void:
@@ -173,6 +191,7 @@ func _play(delta: float) -> void:
 				_collect(delta)
 	_show_rope(delta)
 	_show_notes()
+	_point_out()
 	_troll.animate(delta)
 
 
@@ -185,6 +204,20 @@ func _show_notes() -> void:
 		var is_lit: bool = index < now.count and not is_asleep
 		_notes[index * 2].visible = index < need and not is_lit
 		_notes[index * 2 + 1].visible = index < need and is_lit
+
+
+## Everybody sees whose turn it is, so that everybody can shout it.
+func _point_out() -> void:
+	var is_on: bool = now.phase == TroubleRecord.Phase.HERE and not is_asleep
+	for slot: int in _cues_up.size():
+		var over: Node3D = _cues_up[slot]
+		var is_here: bool = slot < stage.picture.player_state.size()
+		is_here = is_here and stage.picture.player_state[slot] != CrewMember.State.AWAY
+		over.visible = is_on and is_here and now.who in [slot, TroubleTroll.ALL]
+		if over.visible:
+			var hop: float = absf(sin(_time * 6.8)) * 0.22
+			over.position = stage.head_of(slot) + Vector3.UP * (CUE_HIGH + hop)
+			over.rotation.z = 0.2 * sin(_time * 6.8)
 
 
 func _turn_to(point: Vector3) -> void:

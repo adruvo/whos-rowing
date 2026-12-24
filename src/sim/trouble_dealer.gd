@@ -46,14 +46,21 @@ static func deal(river: River) -> PackedVector4Array:
 	var y: float = FIRST if stage > 0 else FIRST + 90.0
 	var last: float = river.finish_y() - LAST
 	while y < last:
-		if before != TroubleDefs.Kind.NONE:
-			# Whoever opens the next leg does not close this one.
-			var is_last: bool = y + step >= last
-			kind = _draw(river.river_index, stage, before, after if is_last else 0, rng)
-		var at: float = _place(river, kind, y, last)
+		var is_opener: bool = before == TroubleDefs.Kind.NONE
+		# Whoever opens the next leg does not close this one.
+		var not_them: PackedInt32Array = PackedInt32Array([before])
+		if y + step + PATIENCE >= last and after != TroubleDefs.Kind.NONE:
+			not_them.append(after)
+			if TroubleDefs.HAS_PLACE[after] == 1:
+				# Beavers come instead of whoever finds no place there.
+				not_them.append(TroubleDefs.Kind.BEAVERS)
+		if not is_opener:
+			kind = _draw(river.river_index, stage, not_them, rng)
+		# Whoever opens is known to the leg before this one, so there the search goes on longer.
+		var at: float = _place(river, kind, y, last, PATIENCE * (3.0 if is_opener else 1.0))
 		if at < 0.0:
-			kind = _boarder(before, rng, stage)
-			at = _place(river, kind, y, last)
+			kind = TroubleDefs.Kind.BEAVERS if is_opener else _boarder(not_them, rng, stage)
+			at = _place(river, kind, y, last, PATIENCE)
 		if at < 0.0:
 			y += PATIENCE
 			continue
@@ -63,7 +70,7 @@ static func deal(river: River) -> PackedVector4Array:
 	if found.is_empty():
 		# No leg without anybody: a boarder comes wherever there is no waterfall.
 		var middle: float = lerpf(FIRST, last, 0.6)
-		found.append(Vector4(float(_boarder(before, rng, stage)), 0.0, middle, 0.0))
+		found.append(Vector4(float(openers[leg]), 0.0, middle, 0.0))
 	_meet_the_kraken(river, stage, found)
 	_pair(river, found)
 	for place: Vector4 in found:
@@ -84,7 +91,7 @@ static func openers_of(river_index: int, seed_value: int) -> PackedInt32Array:
 		var stage: int = TroubleDefs.stage(river_index, leg)
 		var kind: int = TroubleDefs.debut(stage)
 		if kind == TroubleDefs.Kind.NONE or kind == TroubleDefs.Kind.KRAKEN:
-			kind = _draw(river_index, stage, before, 0, rng)
+			kind = _draw(river_index, stage, PackedInt32Array([before]), rng)
 		list.append(kind)
 		before = kind
 	return list
@@ -101,33 +108,35 @@ static func is_quiet(river: River, y: float) -> bool:
 	return true
 
 
-static func _draw(river_index: int, stage: int, before: int, after: int, rng: SimRng) -> int:
+static func _draw(river_index: int, stage: int, not_them: PackedInt32Array, rng: SimRng) -> int:
 	var weights: PackedFloat32Array = PackedFloat32Array()
 	for kind: int in TroubleDefs.count():
-		var family: int = TroubleDefs.FAMILIES[kind]
-		var is_same: bool = kind > 0 and family == TroubleDefs.FAMILIES[before]
-		is_same = is_same or (after > 0 and family == TroubleDefs.FAMILIES[after])
-		var is_out: bool = is_same or not TroubleDefs.is_known(kind, stage)
+		var is_out: bool = not TroubleDefs.is_known(kind, stage)
+		for other: int in not_them:
+			is_out = is_out or TroubleDefs.FAMILIES[kind] == TroubleDefs.FAMILIES[other]
 		weights.append(0.0 if is_out else TroubleDefs.weight(kind, river_index))
 	for weight: float in weights:
 		if weight > 0.0:
 			return rng.weighted_index(weights)
-	return TroubleDefs.Kind.BEAVERS
+	return TroubleDefs.Kind.NONE
 
 
-## Somebody who needs no place on the river.
-static func _boarder(before: int, rng: SimRng, stage: int) -> int:
-	if stage == 0 or before == TroubleDefs.Kind.GOOSE:
-		return TroubleDefs.Kind.BEAVERS
-	if before == TroubleDefs.Kind.BEAVERS:
-		return TroubleDefs.Kind.GOOSE
-	return TroubleDefs.Kind.GOOSE if rng.chance(0.5) else TroubleDefs.Kind.BEAVERS
+## Somebody who needs no place on the river, NONE when both would come twice in a row.
+static func _boarder(not_them: PackedInt32Array, rng: SimRng, stage: int) -> int:
+	var free: PackedInt32Array = PackedInt32Array()
+	for kind: int in [TroubleDefs.Kind.BEAVERS, TroubleDefs.Kind.GOOSE]:
+		if not not_them.has(kind) and TroubleDefs.is_known(kind, stage):
+			free.append(kind)
+	return free[rng.pick_index(free.size())] if not free.is_empty() else TroubleDefs.Kind.NONE
 
 
-static func _place(river: River, kind: int, from: float, last: float) -> float:
+## -1 when there is no room for this one within patience meters.
+static func _place(river: River, kind: int, from: float, last: float, patience: float) -> float:
+	if kind == TroubleDefs.Kind.NONE:
+		return -1.0
 	var is_placed: bool = TroubleDefs.HAS_PLACE[kind] == 1
 	var y: float = from + (TroubleDefs.AHEAD[kind] * 0.5 if is_placed else 0.0)
-	while y < minf(last, from + PATIENCE + TroubleDefs.AHEAD[kind]):
+	while y < minf(last, from + patience + TroubleDefs.AHEAD[kind]):
 		if is_quiet(river, y) and (not is_placed or Deeds.is_open_water(river, y)):
 			return y
 		y += SEARCH

@@ -29,7 +29,8 @@ static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable)
 	var beat: Trouble.Beat = Trouble.beat_of(event.value)
 	var who: int = Trouble.who_of(event.who)
 	var by: int = Trouble.by_of(event.who)
-	var at: Vector2 = world.project(event.position, 2.4)
+	# Over the heads of the crew and the keys above them (TroubleCue).
+	var at: Vector2 = world.project(event.position, 4.8)
 	match beat:
 		Trouble.Beat.HERE:
 			hud.pop(hud.tr(TroubleDefs.name_key(kind)), at, Color("fff1d0"), "trouble")

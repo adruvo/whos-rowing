@@ -514,6 +514,8 @@ func _place_wisp(snapshot: LegSnapshot, delta: float) -> void:
 
 func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta: float) -> void:
 	var duck: CharacterModel = _ducks[seat]
+	if TroubleView.shoo(duck, snapshot, seat, delta):
+		return
 	duck.set_mood(mood)
 	duck.position.y = BoatModel.DECK_Y + 0.34 + CrewPose.float_up(snapshot, seat, 0.35)
 	duck.pose(

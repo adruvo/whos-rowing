@@ -77,6 +77,28 @@ func find(kind: int) -> TroubleActor:
 	return null
 
 
+## The goose sits where this duck did: it stands on the other side of the deck and says so. False
+## when the bench is its own, and then it goes back to it.
+static func shoo(duck: CharacterModel, snapshot: LegSnapshot, seat: int, delta: float) -> bool:
+	var is_out: bool = false
+	for record: TroubleRecord in snapshot.troubles:
+		is_out = is_out or Trouble.is_taken(record, seat)
+	var bench: Vector2 = BoatSpec.seat_position(seat)
+	var at: Vector2 = TroubleGoose.duck_spot(seat) if is_out else bench
+	var goal: Vector3 = Vector3(at.x, duck.position.y, -at.y - BoatModel.SEAT_BACK)
+	if not is_out and duck.position.distance_squared_to(goal) < 0.0001:
+		return false
+	goal.y = BoatModel.DECK_Y if is_out else BoatModel.DECK_Y + 0.34
+	duck.position = duck.position.move_toward(goal, delta * 5.0)
+	var way: Vector2 = bench - at
+	var yaw: float = -atan2(way.x, way.y) if is_out else PI
+	duck.rotation.y = lerp_angle(duck.rotation.y, yaw, minf(delta * 9.0, 1.0))
+	duck.set_mood(FaceModel.Mood.ANGRY)
+	duck.pose(CrewMember.State.STANDING, 0.0, not is_out, false, false, delta)
+	duck.finish_pose(delta)
+	return true
+
+
 ## A TROUBLE event happened.
 func hear(event: SimEvent) -> void:
 	var actor: TroubleActor = find(Trouble.kind_of(event.value))

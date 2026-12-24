@@ -34,7 +34,7 @@ static func notes(record: TroubleRecord, is_lone: bool) -> int:
 
 ## The stone in the river he stands on.
 static func stone(river: River, record: TroubleRecord, y: float) -> Vector2:
-	return Vector2(river.center_at(y) + record.side() * (river.half_width_at(y) - 2.6), y)
+	return Vector2(river.center_at(y) + record.side() * (river.half_width_at(y) - 3.6), y)
 
 
 func _arrive(leg: LegSim, y: float) -> void:

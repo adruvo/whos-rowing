@@ -40,6 +40,11 @@ var _near: int = 0
 var _pause: int = 0
 
 
+## Where a duck stands while she sits on its bench.
+static func duck_spot(seat: int) -> Vector2:
+	return BoatSpec.seat_position(seat) * Vector2(-0.55, 0.55)
+
+
 func _arrive(leg: LegSim, _y: float) -> void:
 	now.who = _bench(leg)
 	now.is_aboard = true
@@ -127,7 +132,13 @@ func _bench(leg: LegSim) -> int:
 		for seat: int in leg.oars.size():
 			if not rowers.has(seat):
 				return seat
-	return rowers[_rng.pick_index(rowers.size())] if not rowers.is_empty() else 0
+	if rowers.is_empty():
+		return 0
+	# She likes the bow, where she has the whole crew before her eyes.
+	var seat: int = rowers[_rng.pick_index(rowers.size())]
+	if BoatSpec.seat_position(seat).y < 0.0:
+		seat = rowers[_rng.pick_index(rowers.size())]
+	return seat
 
 
 func _sit_down(leg: LegSim) -> void:
@@ -162,9 +173,12 @@ func _look(leg: LegSim) -> void:
 	if leg.is_lone() and ticks % DUCK_CALLS == DUCK_CALLS / 2:
 		# The duck on the other side knows what to do.
 		for seat: int in leg.oars.size():
-			if seat != now.who and leg.is_duck_at(seat):
+			if leg.is_duck_at(seat):
 				_stare = STARE
 				_stare_at = BoatSpec.seat_position(seat)
+				# The only duck is the one she threw off: it calls from the other side of the deck.
+				if seat == now.who:
+					_stare_at = duck_spot(seat)
 				tell(leg, Beat.HELP, seat)
 				break
 	var goal: Vector2 = _stare_at

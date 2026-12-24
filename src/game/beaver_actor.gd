@@ -8,11 +8,13 @@ const FUR: Color = Color("7a4e30")
 const BELLY: Color = Color("c99a68")
 const HELMET: Color = Color("ffc21f")
 const RADII: Vector3 = Vector3(0.31, 0.28, 0.29)
-const SIZE: float = 1.2
+const SIZE: float = 1.55
 const HOP: float = 0.45
 const FLIGHT: float = 1.0
 ## How they sit in the water.
-const AFLOAT: float = -0.52
+const AFLOAT: float = -0.66
+## The rail: the sons stand on it, where everybody sees them.
+const RAIL: Vector2 = Vector2(1.3, 0.42)
 const LODGE_SECONDS: float = 7.0
 
 var _crew: Array[Puppet] = []
@@ -137,7 +139,7 @@ func _work(index: int, one: Puppet, delta: float) -> void:
 		_from[index] = one.position
 	_aboard[index] += delta
 	var at: Vector2 = TroubleBeavers.spot(now, index)
-	var goal: Vector3 = on_deck(at)
+	var goal: Vector3 = _perch(index)
 	var part: float = clampf(_aboard[index] / HOP, 0.0, 1.0)
 	if _aboard[index] < 0.0:
 		return
@@ -159,6 +161,15 @@ func _work(index: int, one: Puppet, delta: float) -> void:
 		_freeze(one)
 		return
 	_saw(index, one, ears == TroubleBeavers.Ears.MUFFED)
+
+
+## On top of the pile, or on the rail beside it: nobody sees a beaver behind a crate.
+func _perch(index: int) -> Vector3:
+	if index == 2 or now.goods < 0:
+		var side: Vector2 = Vector2(0.62 * float([-1, 1, 0][index]), 0.0)
+		return on_deck(now.place + side, stage.pile(now.place + side))
+	var rail: float = RAIL.x * (-1.0 if index == 0 else 1.0)
+	return on_deck(Vector2(rail, TroubleBeavers.spot(now, index).y), RAIL.y)
 
 
 ## Paws on the ears, eyes wide open, not a hair moves.

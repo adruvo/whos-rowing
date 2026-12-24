@@ -32,6 +32,17 @@ func head_of(slot: int) -> Vector3:
 	return who.crown() if who != null else boat_root.global_position + Vector3.UP * 1.6
 
 
+## How high the crates are piled up at a place on the deck (m over the deck).
+func pile(at: Vector2) -> float:
+	var most: float = 0.0
+	for id: int in picture.crate_zone.size():
+		if picture.crate_zone[id] != CrateState.Zone.DECK:
+			continue
+		if picture.crate_position[id].distance_to(at) < CrateModel.SIZE * 0.7:
+			most = maxf(most, float(picture.crate_level[id] + 1) * CrateModel.SIZE)
+	return most
+
+
 ## The middle of the boat, at the height of the heads.
 func middle() -> Vector3:
 	return boat_root.global_position + Vector3.UP * 1.3

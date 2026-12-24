@@ -4,7 +4,7 @@ extends Control
 ## (TroubleAdvice). No words: the river is no place to read.
 
 const TALL: float = 58.0
-const LIFT: float = 3.1
+const LIFT: float = 3.5
 ## It stays a moment, so it does not flicker when two are equally near.
 const HOLD: float = 0.35
 
