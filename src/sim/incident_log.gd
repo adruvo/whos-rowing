@@ -53,13 +53,20 @@ func note(fresh: Incident) -> void:
 
 ## Up to limit pictures in the order they happened: the weightiest ones, of different people and
 ## different kinds as far as there are. here: slots of who sits in the court. spared: who has
-## just had the bucket, or -1.
-func choose(limit: int, here: PackedInt32Array, spared: int = -1) -> Array[Incident]:
+## just had the bucket, or -1. has_picture: asked about an incident, whether there is a good
+## photograph of it. One without is only taken when there is none at all.
+func choose(
+	limit: int, here: PackedInt32Array, spared: int = -1, has_picture: Callable = Callable()
+) -> Array[Incident]:
 	var chosen: Array[Incident] = []
+	var from: Array[Incident] = incidents
+	if has_picture.is_valid():
+		from = incidents.filter(has_picture)
+		from = from if not from.is_empty() else incidents
 	while chosen.size() < limit:
 		var best: Incident = null
 		var most: float = 0.0
-		for incident: Incident in incidents:
+		for incident: Incident in from:
 			if chosen.has(incident) or not here.has(incident.who):
 				continue
 			var worth: float = incident.weight() * (SPARED if incident.who == spared else 1.0)

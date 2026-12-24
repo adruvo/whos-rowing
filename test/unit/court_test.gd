@@ -183,6 +183,21 @@ func test_somebody_who_leaves_is_no_suspect_and_nobody_waits() -> void:
 	assert_bool(court.point(2, 0)).is_true()
 
 
+func test_the_court_shows_what_there_is_a_photograph_of() -> void:
+	var diary: IncidentLog = IncidentLog.new()
+	diary.note(_picture(Incident.Kind.BONK, 0, -1, 100))
+	diary.note(_picture(Incident.Kind.SWIM, 1, -1, 400))
+	diary.note(_picture(Incident.Kind.CRASH, 2, -1, 900))
+	var here: PackedInt32Array = PackedInt32Array([0, 1, 2])
+	var good: Callable = func(incident: Incident) -> bool: return incident.who == 1
+	var chosen: Array[Incident] = diary.choose(3, here, -1, good)
+	assert_int(chosen.size()).is_equal(1)
+	assert_int(chosen[0].who).is_equal(1)
+	# None at all is a machine that takes no pictures: the lines are still told.
+	var none: Callable = func(_incident: Incident) -> bool: return false
+	assert_int(diary.choose(3, here, -1, none).size()).is_equal(3)
+
+
 func test_pictures_are_of_different_people_and_things() -> void:
 	var diary: IncidentLog = IncidentLog.new()
 	for tick: int in 5:

@@ -200,7 +200,7 @@ The river court has its own film (`tools/court_film.gd`), because all other scri
 (`has_court` in `playtest_base.gd`): four rowers with chosen errands, a leg, the court. Pictures in `out\court`:
 
 ```
-godot --path . -- --court=<river> --errands=head,hat,ear,delivery --every=6
+godot --path . -- --court=<river> --errands=head,hat,ear,toss --every=6
 ```
 
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
