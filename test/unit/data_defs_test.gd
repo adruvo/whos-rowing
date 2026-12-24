@@ -109,7 +109,7 @@ func test_hats_unlock_from_stats_and_pirate_needs_the_full_game() -> void:
 	assert_bool(HatDefs.is_unlocked("pirate", {"voyages_won": 3}, false)).is_false()
 	assert_bool(HatDefs.is_unlocked("pirate", {"voyages_won": 3}, true)).is_true()
 	assert_bool(HatDefs.is_unlocked("stetson", {}, true)).is_false()
-	assert_int(HatDefs.count()).is_equal(22)
+	assert_int(HatDefs.count()).is_equal(24)
 	assert_int(HatDefs.index_of("duck")).is_equal(3)
 	assert_int(HatDefs.index_of("stetson")).is_equal(0)
 	assert_str(HatDefs.name_key("cone")).is_equal("HAT_CONE")

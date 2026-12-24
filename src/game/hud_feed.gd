@@ -16,8 +16,6 @@ func show(
 	var world: WorldView = _game.world
 	var hud: Hud = _game.hud
 	var river: River = _game.river()
-	if world.crate_count() != shown.crate_type.size():
-		world.setup_crates(shown.crate_type)
 	var seated: bool = me < shown.player_state.size() and not has_panel
 	seated = seated and shown.player_state[me] == CrewMember.State.SEATED
 	hud.update_leg(shown, river.share_at(shown.boat_position.y), me if seated else -1)

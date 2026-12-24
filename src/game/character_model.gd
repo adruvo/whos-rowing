@@ -50,6 +50,8 @@ var cold: bool = false
 ## The boat falls away under it: lets go of the oar, both hands in the air.
 var falling: bool = false
 
+## The head without the face. HatRack puts other hats on it.
+var skull: MeshInstance3D
 var _body: Node3D
 var _chest: Node3D
 var _head: Node3D
@@ -134,16 +136,14 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 		else:
 			CrewBody.chest(tool, slot, shirt, skin)
 	_add_part(_chest, ["torso"] if duck else ["torso", slot, shirt], torso, shape)
-	var skull: Callable = func(tool: SurfaceTool) -> void:
+	var made: Callable = func(tool: SurfaceTool) -> void:
 		if duck:
 			var gloss: Color = MeshKit.glossy(DUCK_COLOR, 0.55)
 			MeshKit.blob(tool, Vector3.ZERO, DUCK_HEAD, gloss, Basis(), 24, 16)
 			HatModel.add_mood(tool, mood, Vector3(0.0, DUCK_HEAD.y, 0.0))
 			return
-		CrewBody.head(tool, slot, skin, HEAD, hat)
-		if not hat.is_empty() and hat != "none":
-			HatModel.add(tool, hat, Vector3(0.0, HEAD.y - 0.06, 0.0))
-	_add_part(_head, ["skull", mood] if duck else ["skull", slot, hat], skull, Vector3.ONE)
+		HatRack.draw_skull(tool, slot, hat)
+	skull = _add_part(_head, ["skull", mood] if duck else ["skull", slot, hat], made, Vector3.ONE)
 	_head.scale = Vector3.ONE * shape.z
 	_head.position.y *= lerpf(shape.y, 1.0, 0.25)
 	_face = FaceModel.new()
@@ -160,10 +160,11 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 		_hands[index] = Vector3(0.42 if index == 1 else -0.42, 0.0, -0.05)
 
 
-func _add_part(parent: Node3D, key: Array, build: Callable, size: Vector3) -> void:
+func _add_part(parent: Node3D, key: Array, build: Callable, size: Vector3) -> MeshInstance3D:
 	var part: MeshInstance3D = MeshKit.kept(key, build)
 	part.scale = size
 	parent.add_child(part)
+	return part
 
 
 func _add_limbs(slot: int, side: float, shirt: Color, skin: Color, shape: Vector3) -> void:
@@ -560,9 +561,9 @@ func bail(active: bool, delta: float) -> void:
 	hold(_body.to_global(_bucket.position + Vector3(0.0, 0.2, 0.0)))
 
 
-## Sticks one arm out for a moment, in a direction of the world.
-func signal_way(way: Vector3) -> void:
-	_signal = 0.9
+## Sticks one arm out for a moment, in a direction of the world. 0 seconds takes it back.
+func signal_way(way: Vector3, seconds: float = 0.9) -> void:
+	_signal = seconds
 	_signal_way = way
 	_stretch_speed += 2.5
 

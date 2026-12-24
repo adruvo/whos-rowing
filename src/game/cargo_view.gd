@@ -33,6 +33,15 @@ func setup(types: PackedByteArray) -> void:
 		_hops.append(Hop.new())
 
 
+## The middles of all crates that can be seen, in the world.
+func middles() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for crate: CrateModel in _crates:
+		if crate.visible:
+			found.append(crate.global_position + Vector3(0.0, CargoSim.SIZE * 0.5, 0.0))
+	return found
+
+
 func count() -> int:
 	return _crates.size()
 
@@ -83,6 +92,9 @@ func render(
 					if snapshot.player_state[holder] == CrewMember.State.SWIMMING:
 						lift = 0.5
 					crate.position = players[holder].position + Vector3(0.0, lift, 0.0)
+					if snapshot.player_state[holder] == CrewMember.State.SEATED:
+						# Somebody else put it there (Pranks): over the eyes, on the nodding head.
+						crate.position = players[holder].crown() - Vector3(0.0, 0.3, 0.0)
 					crate.rotation = Vector3(
 						0.0, players[holder].rotation.y, sin(_time * 9.0) * 0.06
 					)

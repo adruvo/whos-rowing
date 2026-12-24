@@ -23,7 +23,8 @@ slams into rocks and the cargo flies overboard.
 2. **River.** Row down a river built from seeded segments: calm water, rock garden,
    rapids, narrow gorge, low bridge, waterfall. Hits damage the hull and throw cargo
    overboard. Crates float for a while and can be fished out by a swimmer.
-3. **Delivery.** At the finish line the crates still on deck are paid by type and
+3. **Delivery.** From the second leg on somebody had a secret errand; after the leg the river court shows up to three
+   photographs and asks whose fault it was (`docs/whose-fault.md`). At the finish line the crates still on deck are paid by type and
    condition, plus bonuses for time, strokes rowed in sync and a dry crew. The crew has a
    moment first (a cheer at the finish line, or the boat going down with everybody aboard),
    then the pay slip comes with up to three crew awards that name players: who swam, who
@@ -137,6 +138,8 @@ screen).
   aboard by standing next to them, grab a crate from the water and lift it on deck.
 - A swimmer left far behind is brought back by a rubber duck after a few seconds, so
   nobody is out of the game.
+- Hands on friends: the grab key takes a hat, puts the crate in your hands on a rower's head or throws a
+  standing friend onto the bench; a honk right behind somebody costs the stroke. Three pranks a leg for each friend.
 - Solo and empty seats: rubber ducks copy the rhythm of the humans, badly. Every duck has
   a personality: the **eager** one jumps the beat (and rows alone when nobody else does),
   the **late** one lags behind, the **dreamy** one watches butterflies and misses strokes.
@@ -314,11 +317,11 @@ capitals; none is sent while the game runs as the Steam test app.
 
 ## Cosmetics
 
-Forty-one things to wear or fly, all earned by play, never sold, nothing random:
+Forty-three things to wear or fly, all earned by play, never sold, nothing random:
 
-- 22 hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
+- 24 hats. Three are free, the rest unlock from profile stats (crates delivered, swims,
   strokes in sync, voyages won, calls, waterfalls, ice, honey, eggs and parrots delivered, a
-  streak, a big payday, the marsh, the ice river, every river). The pirate hat and the later
+  streak, a big payday, the marsh, the ice river, every river, tickets of the river court). The pirate hat and the later
   ones need the full game.
 - 12 paints for the whole boat: the hull's own colors and eleven more, from deliveries, legs,
   rhythm, rivers, boats, bumped floes and a big payday.
@@ -419,6 +422,7 @@ ring fills and turns its arrow, names stand over the heads. Display font Titan O
 | Look there | C or middle mouse button | right stick click |
 | Talk (when voice is on) | V | left stick click |
 | Shout / honk | H | RB |
+| Read the secret letter (hold) | Tab | View |
 
 Seated, the walk keys shout left, right, row and stop. On the deck with empty hands the row
 button bails.

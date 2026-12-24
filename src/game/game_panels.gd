@@ -2,10 +2,25 @@ class_name GamePanels
 extends RefCounted
 ## Builds the panel that belongs to a phase of the voyage and connects it to the game.
 
+## The river court sits: it comes before the pay slip or the end, like a phase of its own.
+const COURT: int = 10
+
+
+## The phase whose panel is open now.
+static func phase_of(state: Dictionary) -> int:
+	if not VoyageState.dictionary(state, "court").is_empty():
+		return COURT
+	return VoyageState.number(state, "phase")
+
 
 ## Null while the crew is on a leg.
 static func make(game: Game, phase: int, new_hats: PackedStringArray, is_best: bool) -> GamePanel:
 	match phase:
+		COURT:
+			var court: CourtPanel = CourtPanel.new()
+			court.setup(game.state, game.fault)
+			court.continue_pressed.connect(game.command_ready)
+			return court
 		VoyageSim.Phase.RESULT:
 			var result: ResultPanel = ResultPanel.new()
 			result.setup(game.state)

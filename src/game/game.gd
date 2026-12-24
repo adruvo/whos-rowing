@@ -22,6 +22,7 @@ var hud: Hud = Hud.new()
 var calls: CrewCalls = CrewCalls.new()
 var tags: CrewTags = CrewTags.new()
 var curtain: LoadCurtain = LoadCurtain.new()
+var fault: FaultDesk
 ## True in the first frames, while _ready builds the scene a part per frame.
 var _starting: bool = false
 
@@ -51,7 +52,6 @@ var _leaving: bool = false
 ## Why the crew ended, waiting for the scene change to finish before leaving.
 var _end_reason: String = ""
 var _input_ticker: FixedTick = FixedTick.new(LegSim.TICKS_PER_SECOND)
-var _new_hats: PackedStringArray = PackedStringArray()
 var _keeper: VoyageKeeper
 var _net: NetSession
 ## Host: what the guests send. Guest: playback and prediction.
@@ -95,6 +95,8 @@ func _ready() -> void:
 	_keeper = VoyageKeeper.new(_net != null)
 	_feedback.my_slot = my_slot()
 	_feedback.calls = calls
+	fault = FaultDesk.new(self, _net)
+	_feedback.booth = fault.booth
 	calls.setup(world)
 	_hud_feed = HudFeed.new(self)
 	calls.called.connect(_on_own_call)
@@ -190,6 +192,7 @@ func _process(delta: float) -> void:
 	var at: RiverMood.Place = RiverMood.place_of(_shown.phase == LegSim.Phase.RIVER, _panel != null)
 	Audio.music.set_levels(RiverMood.levels(at, _shown.leg, _shown.sync_meter, wild))
 	_feedback.watch(_river, _shown, delta)
+	fault.step(not _is_blocked(), delta)
 	_hud_feed.show(_shown, my_slot(), _sailed, _panel != null, _arrival.is_holding(), _is_calling())
 	if _voice != null:
 		_voice.place(world, _shown)
@@ -485,9 +488,9 @@ func show_state(fresh: Dictionary) -> void:
 	_keeper.update(state)
 	if _news != null:
 		_news.read(state, my_slot())
-	var phase: int = state_int("phase")
-	if phase == VoyageSim.Phase.ENDED:
-		_new_hats = _keeper.finish(state) if phase != _panel_phase else _new_hats
+	fault.read(state)
+	_keeper.conclude(state)
+	var phase: int = GamePanels.phase_of(state)
 	if phase != _panel_phase:
 		var behind: bool = _guest != null and _shown.phase != LegSim.Phase.DONE
 		if not _arrival.hold(phase, _panel_phase, _feedback.take_arrival(), behind):
@@ -576,7 +579,7 @@ func _open_panel(phase: int) -> void:
 		UiOverlay.close(_panel)
 		_panel = null
 	calls.close_wheel()
-	_panel = GamePanels.make(self, phase, _new_hats, _keeper.is_best)
+	_panel = GamePanels.make(self, phase, _keeper.new_hats, _keeper.is_best)
 	if _panel != null:
 		hud.set_banner("")
 		UiOverlay.open(hud, _panel, self)

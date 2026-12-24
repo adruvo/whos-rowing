@@ -26,6 +26,8 @@ const IDS: PackedStringArray = [
 	"snorkel",
 	"earmuffs",
 	"laurel",
+	"wig",
+	"disguise",
 ]
 ## Profile stat that unlocks the hat ("" = free) and the value it must reach. Each one asks
 ## for something a crew does, not for hours.
@@ -52,9 +54,11 @@ const UNLOCK_STATS: PackedStringArray = [
 	"swims",
 	"won_floes",
 	"rivers_won",
+	"tickets",
+	"tickets",
 ]
 const UNLOCK_VALUES: PackedInt32Array = [
-	0, 0, 0, 12, 8, 150, 1, 3, 6, 5, 1, 5, 12, 1200, 80, 1, 6, 6, 4, 25, 1, 6
+	0, 0, 0, 12, 8, 150, 1, 3, 6, 5, 1, 5, 12, 1200, 80, 1, 6, 6, 4, 25, 1, 6, 4, 12
 ]
 ## Hats that need the full game (their goals lie beyond the demo river).
 const FULL_GAME_ONLY: PackedStringArray = [

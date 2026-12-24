@@ -24,6 +24,8 @@ func before_test() -> void:
 	Settings.use_path(_dir.path_join("settings.cfg"))
 	Settings.set_language("en")
 	Settings.set_reduced_motion(true)
+	# The river court has its own test (whose_fault_scene_test).
+	Settings.set_whose_fault(false)
 	Save.use_path(_dir.path_join("save.json"))
 	Save.data = SaveMigrations.defaults()
 	GameSession.leave()

@@ -31,6 +31,8 @@ static func add(tool: SurfaceTool, hat: String, top: Vector3) -> void:
 			_earmuffs(tool, top)
 		"laurel":
 			_laurel(tool, top)
+		"wig", "disguise":
+			CourtHats.add(tool, hat, top)
 		_:
 			RiverHats.add(tool, hat, top)
 

@@ -22,6 +22,7 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"call_wheel",
 	&"call_point",
 	&"talk",
+	&"letter",
 	&"pause",
 ]
 
@@ -151,6 +152,12 @@ func set_flashes(enabled: bool) -> void:
 	data.flashes = enabled
 	Juice.calm_flashes = not enabled
 	_changed(&"flashes")
+
+
+## For the crew of this captain: secret errands and the river court (docs/whose-fault.md).
+func set_whose_fault(enabled: bool) -> void:
+	data.whose_fault = enabled
+	_changed(&"whose_fault")
 
 
 ## The first-launch questions are done; they are not asked again, even after a reset.

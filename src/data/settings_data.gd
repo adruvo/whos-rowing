@@ -41,6 +41,8 @@ var color_safe_palette: bool = false
 var flashes: bool = true
 ## Holding the key rows stroke after stroke, for hands that cannot tap for an evening.
 var hold_to_row: bool = false
+## As a captain: errands, the river court and the bucket.
+var whose_fault: bool = true
 ## The first-launch questions were answered.
 var welcomed: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
@@ -82,6 +84,7 @@ func reset() -> void:
 	color_safe_palette = fresh.color_safe_palette
 	flashes = fresh.flashes
 	hold_to_row = fresh.hold_to_row
+	whose_fault = fresh.whose_fault
 	input_bindings = {}
 
 
@@ -121,6 +124,7 @@ func read_config(config: ConfigFile) -> void:
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	flashes = _bool(config.get_value(SECTION_GAME, "flashes", true), true)
 	hold_to_row = _bool(config.get_value(SECTION_GAME, "hold_to_row", false), false)
+	whose_fault = _bool(config.get_value(SECTION_GAME, "whose_fault", true), true)
 	welcomed = _bool(config.get_value(SECTION_GAME, "welcomed", false), false)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
@@ -147,6 +151,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	config.set_value(SECTION_GAME, "flashes", flashes)
 	config.set_value(SECTION_GAME, "hold_to_row", hold_to_row)
+	config.set_value(SECTION_GAME, "whose_fault", whose_fault)
 	config.set_value(SECTION_GAME, "welcomed", welcomed)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])
