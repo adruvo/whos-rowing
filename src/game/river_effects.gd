@@ -5,12 +5,11 @@ extends Node3D
 ## drawn into the water itself, see WaterMarks.
 
 const CHIP_POOL: int = 6
-## The boat makes a piece of the bow wave every so many metres through the water, a piece of the
-## wave behind the stern and a patch of foam.
-const BOW_STEP: float = 0.42
+## The boat makes a piece of the wave behind the stern and patches of foam every so many metres
+## through the water. The rest of the wake is one piece, see WakeRibbon.
 const STERN_STEP: float = 1.5
-const FOAM_STEP: float = 0.24
-## The way the pieces of the bow wave go, off the way of the boat: they stand like a feather.
+const FOAM_STEP: float = 0.5
+## The way the foam at the bow is thrown, off the way of the boat.
 const BOW_ANGLE: float = 0.96
 ## The wake runs with the river only this much: with all of it a fast boat in fast water, which is
 ## slow through the water, had no wake to tell how fast it goes.
@@ -36,7 +35,6 @@ var _trail: float = 0.0
 var _rock_wait: float = 0.0
 var _drip_wait: float = 0.0
 var _marks: WaterMarks
-var _bow_way: float = 0.0
 var _stern_way: float = 0.0
 var _foam_way: float = 0.0
 var _oar_wait: float = 0.0
@@ -243,7 +241,6 @@ func follow(
 		while _trail > 1.0:
 			_trail -= 1.0
 			_bow_spray(snapshot, speed)
-		_wake(snapshot, delta)
 	_oar_wait -= delta
 	if _oar_wait <= 0.0:
 		_oar_wait = 0.06
@@ -264,6 +261,7 @@ func follow(
 			)
 	_white_water(snapshot, delta)
 	_marks.follow(Vector2(snapshot.boat_position.x, -snapshot.boat_position.y))
+	_wake(snapshot, delta, floating and snapshot.phase != LegSim.Phase.DOCK)
 	for field: SprayField in [_crowns, _puffs, _drops]:
 		field.rest()
 	if _rehearsal > 0:
@@ -271,41 +269,21 @@ func follow(
 
 
 ## The waves a hull leaves on its way through the water. A boat that only drifts leaves none.
-func _wake(snapshot: LegSnapshot, delta: float) -> void:
+func _wake(snapshot: LegSnapshot, delta: float, afloat: bool) -> void:
 	var here: Vector2 = Vector2(snapshot.boat_position.x, -snapshot.boat_position.y)
 	var flow: Vector2 = _flow(here) * WAKE_FLOW
 	var ahead: Vector2 = Vector2(sin(snapshot.boat_heading), -cos(snapshot.boat_heading))
 	var right: Vector2 = Vector2(-ahead.y, ahead.x)
 	var velocity: Vector2 = Vector2(snapshot.boat_velocity.x, -snapshot.boat_velocity.y) - flow
 	var way: float = velocity.dot(ahead)
-	var power: float = smoothstep(0.6, 3.0, absf(way))
+	_marks.wake(here, ahead, way, flow, afloat)
+	var power: float = WakeRibbon.power_of(way) if afloat else 0.0
 	var through: float = velocity.length() * delta
-	_bow_way += through
 	_stern_way += through
 	_foam_way += through
 	if power <= 0.0:
 		return
 	var front: float = signf(way)
-	if _bow_way > BOW_STEP:
-		_bow_way = 0.0
-		for side: float in [-1.0, 1.0]:
-			var out: Vector2 = ahead * front * cos(BOW_ANGLE) + right * side * sin(BOW_ANGLE)
-			_marks.crest(
-				here + ahead * front * 2.5 + right * side * 1.05,
-				out,
-				flow + out * absf(way) * cos(BOW_ANGLE),
-				0.95 + 0.25 * power,
-				0.24 + 0.1 * power,
-				0.45 + 0.5 * power,
-				2.6 + 1.2 * power
-			)
-			_marks.foam(
-				here + ahead * front * 2.9 + right * side * randf_range(0.65, 0.95),
-				flow + out * (0.5 + 0.12 * absf(way)),
-				0.34 + 0.22 * power,
-				0.3 + 0.75 * power,
-				0.9 + 1.7 * power
-			)
 	if _stern_way > STERN_STEP:
 		_stern_way = 0.0
 		_marks.crest(
@@ -319,14 +297,24 @@ func _wake(snapshot: LegSnapshot, delta: float) -> void:
 		)
 	if _foam_way > FOAM_STEP:
 		_foam_way = 0.0
-		var beside: float = randf_range(-0.75, 0.75)
+		# White water that the bow throws aside, and what boils up behind the stern.
+		var side: float = 1.0 if randf() < 0.5 else -1.0
+		var out: Vector2 = ahead * front * cos(BOW_ANGLE) + right * side * sin(BOW_ANGLE)
 		_marks.foam(
-			here - ahead * front * 3.5 + right * beside,
-			flow + right * beside * 0.35 + ahead * way * 0.12,
-			0.5 + 0.3 * randf(),
-			0.16 + 0.4 * power,
-			1.8 + 2.8 * power * randf(),
-			ahead * 1.7
+			here + ahead * front * 2.8 + right * side * randf_range(0.6, 0.95),
+			flow + out * (0.5 + 0.12 * absf(way)),
+			0.34 + 0.22 * power,
+			0.2 + 0.8 * power,
+			0.9 + 1.2 * power
+		)
+		var beside: float = randf_range(-0.7, 0.7)
+		_marks.foam(
+			here - ahead * front * 3.4 + right * beside,
+			flow + right * beside * 0.35 + ahead * way * 0.1,
+			0.45 + 0.3 * randf(),
+			0.2 + 0.4 * power,
+			1.4 + 2.0 * power * randf(),
+			ahead * 1.6
 		)
 
 

@@ -175,20 +175,23 @@ void fragment() {
 	clear *= 1.0 - milk * 0.7;
 
 	// Foam.
-	float lace = run(foam_map, p, way, 0.19, phase).r;
+	vec4 rags = run(foam_map, p, way, 0.19, phase);
+	float lace = rags.r;
 	float fine = run(foam_map, p + 7.0, way, 0.43, phase).r;
 	float froth = lace * 0.65 + fine * 0.5;
-	float cloud = texture(foam_map, p * 0.045 - vec2(0.0, t * speed * 0.045)).g;
-	// Long threads on the water show where it runs, faster water has more of them.
-	float thread = texture(foam_map, vec2(p.x * 0.085 + sin(p.y * 0.07) * 0.02,
-			p.y * 0.011 - t * speed * 0.011)).b;
-	float thread_near = texture(foam_map, vec2(p.x * 0.052 + 0.5, p.y * 0.017 - t * speed * 0.017)).b;
-	float pace = smoothstep(0.8, 3.6, speed);
-	float line = smoothstep(0.70 - pace * 0.10, 0.90 - pace * 0.1, thread * 0.6 + thread_near * 0.4 + cloud * 0.16);
-	line *= (1.0 - swirl) * smoothstep(0.4, 2.0, shore);
-	line *= 0.25 + 0.75 * smoothstep(0.42, 0.62, cloud);
-	color = mix(color, shallow_color * 1.12, line * (0.10 + 0.20 * pace));
-	float foam = line * rough * smoothstep(0.25, 0.65, froth) * 0.9;
+	// What rides on the current shows how fast it runs: torn flecks and slicks, longer than wide,
+	// bent by the waves under them. They go exactly as fast as the water, whatever it does.
+	const vec2 LONG = vec2(1.0, 0.5);
+	vec2 rides = (p + big * vec2(3.4, 5.0)) * LONG;
+	vec4 raft = run(foam_map, rides, way * LONG, 0.062, phase);
+	float cloud = raft.g;
+	float fleck = raft.b * 0.5 + rags.b * 0.5;
+	float pace = smoothstep(0.5, 3.6, speed);
+	float line = smoothstep(0.60 - pace * 0.08, 0.80 - pace * 0.08, fleck * 0.72 + cloud * 0.34);
+	line *= (1.0 - swirl) * smoothstep(0.2, 1.6, shore);
+	color *= 1.0 - (0.10 + 0.12 * pace) * smoothstep(0.52, 0.30, cloud);
+	color = mix(color, shallow_color * 1.12, line * (0.16 + 0.26 * pace));
+	float foam = line * smoothstep(0.30, 0.75, froth) * (0.10 + 0.34 * pace + 0.5 * rough);
 	// White caps on the crests of rapids.
 	foam += smoothstep(0.62, 1.05, rough * 0.56 + crest * 3.0 * rough + cloud * 0.46 - 0.12)
 			* smoothstep(0.16, 0.6, froth + rough * 0.12);

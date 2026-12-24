@@ -27,6 +27,7 @@ var _next_wave: int = 0
 var _next_patch: int = 0
 var _busy_until: float = -1.0
 var _middle: Vector2 = Vector2.ZERO
+var _wake: WakeRibbon
 
 
 func _init() -> void:
@@ -41,6 +42,8 @@ func _init() -> void:
 	still.color = Color(0.0, 0.5, 0.5)
 	still.size = Vector2(size)
 	add_child(still)
+	_wake = WakeRibbon.new()
+	add_child(_wake)
 	_waves = _crowd(WAVES, preload("res://src/game/marks_wave.gdshader"))
 	_patches = _crowd(PATCHES, preload("res://src/game/marks_foam.gdshader"))
 	clear()
@@ -48,6 +51,7 @@ func _init() -> void:
 
 func clear() -> void:
 	_busy_until = -1.0
+	_wake.clear()
 	var gone: Transform2D = Transform2D(Vector2(-1000.0, 0.01), Vector2.ZERO, Vector2.ZERO)
 	for crowd: MultiMesh in [_waves, _patches]:
 		for index: int in crowd.instance_count:
@@ -63,9 +67,18 @@ func follow(at: Vector2) -> void:
 	RenderingServer.global_shader_parameter_set(
 		"marks_place", Vector4(_middle.x, _middle.y, METRES, float(size.x))
 	)
-	var is_busy: bool = WaterShape.clock < _busy_until + 0.1
+	var is_busy: bool = WaterShape.clock < _busy_until + 0.1 or not _wake.is_empty()
 	render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if is_busy else SubViewport.UPDATE_DISABLED
+	)
+
+
+## The wake of the boat, once per frame after follow. ahead: where the bow points, way: how fast the
+## boat goes that way through the water, flow: how the water runs.
+func wake(at: Vector2, ahead: Vector2, way: float, flow: Vector2, afloat: bool) -> void:
+	_wake.follow(at, ahead, way, flow, WaterShape.clock, afloat)
+	_wake.paint(
+		_middle, float(size.x) / METRES, float(size.x) * 0.5, at, ahead, way, WaterShape.clock
 	)
 
 
