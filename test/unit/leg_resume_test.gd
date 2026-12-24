@@ -80,3 +80,22 @@ func test_a_failed_contract_does_not_come_back_to_life() -> void:
 	voyage.leg.contract = "dry"
 	assert_bool(LegResume.apply(voyage.leg, picture)).is_true()
 	assert_str(voyage.leg.contract).is_empty()
+
+
+func test_stolen_hats_stay_and_the_letters_are_void() -> void:
+	var old: VoyageSim = _rowed(60)
+	old.fault.bucket = 1
+	old.leg.crew.pranks.hat_at[0] = 1
+	var picture: LegSnapshot = _picture(old)
+	assert_int(picture.player_hat[0]).is_equal(1)
+	var next: VoyageSim = VoyageSim.handed_over(old.to_dict(), 2, 0, true, picture)
+	assert_array(Array(next.leg.crew.pranks.hat_at)).is_equal([1, 1])
+	assert_bool(next.leg.crew.pranks.wears_other(1)).is_true()
+	assert_int(next.fault.bucket).is_equal(1)
+	assert_bool(next.fault.is_void).is_true()
+	assert_bool(next.fault.errands.has(0) or next.fault.errands.has(1)).is_false()
+	# The new captain has a secret of its own from the next leg on.
+	next.fault.secret = 99
+	next.leg_index = 2
+	next.start_leg()
+	assert_bool(next.fault.is_void).is_false()

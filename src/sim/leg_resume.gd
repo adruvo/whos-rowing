@@ -23,6 +23,7 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 		picture.dock_ticks_left, 1, LegSim.DOCK_SECONDS * LegSim.TICKS_PER_SECOND
 	)
 	_load(leg, picture)
+	_give_hats(leg, picture)
 	if picture.phase == LegSim.Phase.DOCK:
 		return true
 	leg.phase = LegSim.Phase.RIVER
@@ -53,6 +54,15 @@ static func _float(leg: LegSim, picture: LegSnapshot) -> void:
 	boat.hull = clampf(picture.hull, 1.0, leg.spec.hull_max)
 	while leg.next_bridge < river.bridges.size() and river.bridges[leg.next_bridge] <= y:
 		leg.next_bridge += 1
+
+
+## A stolen hat stays where it is.
+static func _give_hats(leg: LegSim, picture: LegSnapshot) -> void:
+	var hat_at: PackedByteArray = leg.crew.pranks.hat_at
+	for slot: int in mini(hat_at.size(), picture.player_hat.size()):
+		if picture.player_hat[slot] < hat_at.size():
+			hat_at[slot] = picture.player_hat[slot]
+	leg.crew.pranks.hat_at = hat_at
 
 
 ## The crates as they were. What somebody carried lies on the deck, as long as there is room.
