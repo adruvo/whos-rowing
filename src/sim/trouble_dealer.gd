@@ -10,7 +10,7 @@ const FIRST: float = 40.0
 ## The first river is gentle, and its first leg begins later.
 const STEP: PackedFloat32Array = [112.0, 102.0, 92.0, 92.0, 90.0, 90.0]
 const STEP_FIRST_LEG: float = 110.0
-const LAST: float = 62.0
+const LAST: float = 50.0
 const SEARCH: float = 3.0
 ## How far a kind is looked for before another one gets the place (m).
 const PATIENCE: float = 40.0
