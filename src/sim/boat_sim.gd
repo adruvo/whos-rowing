@@ -35,9 +35,12 @@ const UPSTREAM: float = 0.35
 ## How much of that is left while the boat whirls after a push off the land.
 const WHIRL_HOLD: float = 0.15
 const WHIRL_HURT: float = 0.5
-## Ice is slippery: a floe hurts the hull less than a rock.
 ## How fast the ice slides a boat that leans on it toward the door (m/s).
 const FLOE_FUNNEL: float = 1.6
+## How fast ice that closes over a boat shoves it out (m/s). Several floes push at several places of
+## the hull at once: without this a shut door threw the boat five meters back in a blink.
+const FLOE_PUSH: float = 3.5
+## Ice is slippery: a floe hurts the hull less than a rock.
 const FLOE_DAMAGE: float = 0.35
 ## Somebody alone cannot hold a boat at a door and has nobody to call stop: floes the boat leans on
 ## give way to it, by so much of their size per second and at most, and close up again after it.
@@ -292,6 +295,7 @@ func _collide_floes(
 ) -> bool:
 	var touched: bool = false
 	var door: float = position.x
+	var before: Vector2 = position
 	size = minf(size, 1.0 - yielding)
 	var floes: PackedVector3Array = river.floes_near(position.y, reach)
 	for floe: Vector3 in floes:
@@ -324,6 +328,7 @@ func _collide_floes(
 				moving
 			)
 	if touched:
+		position = before + (position - before).limit_length(FLOE_PUSH * DT)
 		position.x += clampf(door - position.x, -FLOE_FUNNEL * DT, FLOE_FUNNEL * DT)
 	_off_floe = 0 if touched else _off_floe + 1
 	if lone and _off_floe < FLOE_GRACE:

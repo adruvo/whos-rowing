@@ -145,6 +145,26 @@ func test_hitting_a_floe_counts_once_and_the_icebreaker_cuts_through() -> void:
 			assert_float(leg.boat.hull).is_equal(hull)
 
 
+## A door that closed on a boat used to shove it 4.6 m up the river in a quarter of a second:
+## every floe pushed at every part of the hull. The guests could not even show that.
+func test_a_door_that_shuts_on_a_boat_pushes_it_out_gently() -> void:
+	var spec: BoatSpec = BoatSpec.from_upgrades({}, 1)
+	var none: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	var fastest: float = 0.0
+	for turned: int in 6:
+		for place: int in 7:
+			var river: River = _floe_river(60.0)
+			var boat: BoatSim = BoatSim.new()
+			boat.position = Vector2(1.0, 57.0 + float(place))
+			boat.heading = float(turned) * PI / 6.0
+			for tick: int in 200:
+				river.clock = 60.0 + float(tick)
+				var from: Vector2 = boat.position
+				boat.step(river, spec, none, none, 0.0)
+				fastest = maxf(fastest, from.distance_to(boat.position) / BoatSim.DT)
+	assert_float(fastest).is_less(9.0)
+
+
 # Boats
 
 
