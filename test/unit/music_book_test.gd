@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## The compositions of this game, measured: nobody can listen to them in a test.
+## The short compositions of this game (menu, strokes, stings), measured: nobody can listen to them
+## in a test. The tunes of the rivers are in river_tunes_test.gd.
 
 const RATE: int = MusicVoices.RATE
 
@@ -7,8 +8,12 @@ var _stems: Dictionary[StringName, Array] = {}
 
 
 func before() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		_stems[theme.id] = MusicRenderer.new().render(theme)
+
+
+func _short() -> Array[MusicTheme]:
+	return MusicBook.themes().filter(func(theme: MusicTheme) -> bool: return not theme.on_demand)
 
 
 func _stems_of(theme: MusicTheme) -> Array[MusicStem]:
@@ -18,7 +23,7 @@ func _stems_of(theme: MusicTheme) -> Array[MusicStem]:
 
 
 func test_the_notation_is_right_and_every_note_is_in_the_scale() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		assert_array(theme.problems()).is_empty()
 		for layer: MusicLayer in theme.layers:
 			for part: MusicPart in layer.parts:
@@ -31,7 +36,7 @@ func test_the_notation_is_right_and_every_note_is_in_the_scale() -> void:
 
 ## Every combination of levels stays below full scale, not only the full mix.
 func test_no_clipping_at_any_mix_of_layers() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		var left: float = 0.0
 		var right: float = 0.0
 		for stem: MusicStem in _stems_of(theme):
@@ -41,7 +46,7 @@ func test_no_clipping_at_any_mix_of_layers() -> void:
 
 
 func test_loudness_is_sane_next_to_the_sounds() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		var mix: PackedFloat32Array = MusicAnalysis.mix(_stems_of(theme))
 		var level: float = linear_to_db(MusicAnalysis.rms(mix))
 		# Short stings and drum hits are mostly tail.
@@ -63,7 +68,7 @@ func test_loudness_is_sane_next_to_the_sounds() -> void:
 
 
 func test_no_offset_no_holes_and_no_click_at_the_loop_point() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		if not theme.loops:
 			continue
 		for stem: MusicStem in _stems_of(theme):
@@ -81,7 +86,7 @@ func test_no_offset_no_holes_and_no_click_at_the_loop_point() -> void:
 ## A xylophone has an overtone near 3 kHz, a smooth wave of ten samples: it takes bigger steps all
 ## the time it sounds. The noisy strings of 0.15.0 took 0.16 in the menu and 0.24 on the river.
 func test_no_single_step_is_heard_as_a_click() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		var stems: Array[MusicStem] = _stems_of(theme)
 		for index: int in stems.size():
 			var stem: MusicStem = stems[index]
@@ -100,7 +105,7 @@ func test_no_single_step_is_heard_as_a_click() -> void:
 
 ## The energy of the spectrum sits on the notes of the scale.
 func test_the_sound_is_in_the_scale_too() -> void:
-	for theme: MusicTheme in MusicBook.themes():
+	for theme: MusicTheme in _short():
 		# Stings are too short and full of drums for this.
 		if not theme.loops:
 			continue

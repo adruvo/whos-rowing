@@ -17,17 +17,34 @@ MusicBook -> MusicTheme -> MusicRenderer -> MusicStem -> AudioStreamWAV (QOA) ->
 | Theme | Where | Key, tempo, length | Layers |
 | --- | --- | --- | --- |
 | `mooring` | menu, crew screen | C major, slow waltz, 49.1 s | bed, tune |
-| `crooked` | the voyage | C major, 6/8, 51.2 s | bed, tune, bells, drums, rapids |
+| `crooked` | Mellow Creek | C major, 6 steps, 102.4 s, tuba, banjo and squeezebox | all seven, see below |
+| `lantern` | Murmur Marsh | D dorian, 8 steps, 85.3 s, a dripping kalimba, a reed in the fog | |
+| `postbag` | Gravel Gorge | G mixolydian, 8 steps, 85.3 s, a banjo that swaggers and its echo | |
+| `downhill` | Thunder Falls | A minor, bass in 3+3+2, 85.3 s, plucked strings | |
+| `icebell` | Icebell Inlet | F lydian, a waltz of 3x3 steps, 85.3 s, bells and a skating string | |
+| `corkscrew` | Corkscrew Run | E minor, ten steps (3+2+3+2), 85.3 s, squeezebox and marimba | |
 | `falls` | over the edge of a waterfall | sting, 2.4 s | |
 | `won`, `lost` | end of the voyage | stings, 5 s | |
 | `stroke_left`, `stroke_right` | every oar stroke | one drum hit | |
 
-One bar of `crooked` is 32 ticks, the stroke of a steady crew (`AutoPilot.BEAT`), so a crew in
-rhythm rows with the band. The strokes themselves are drum hits: `Audio.stroke` puts each on the
-next half eighth, at most 90 ms later, and both oars of a synced stroke fall on one line. The
-tempo does not bend to the crew. `RiverMood` turns the sync meter into `drums` and `bells` and the
-roughness of the water into `rapids`; it reads only what a guest also sees, so the music works in
-every mode.
+One bar of every river tune is 32 ticks, the stroke of a steady crew (`AutoPilot.BEAT`), so a crew
+in rhythm rows with the band, whatever the metre. The strokes themselves are drum hits:
+`Audio.stroke` puts each on the next line of the music (half a step of the bar), at most 90 ms
+later, and both oars of a synced stroke fall on one line. The tempo does not bend to the crew.
+
+What the six tunes share is in `RiverTune`, the notes of each in its own file (`TuneMellow`,
+`TuneMurmur`, `TuneGravel`, `TuneThunder`, `TuneFloes`, `TuneWhirls`). Each has two halves with a
+melody and chords of their own, so nothing repeats within a minute and a half, and seven layers:
+`bed`, `tune` and `second` (two players who share the melody), `bells`, `drums`, `rapids`, `quiet`.
+`RiverMood` decides their levels:
+
+- on the river the sync meter opens `drums` and `bells`, rough water `rapids`;
+- every leg gives the melody to other hands (`FIRST`, `SECOND`): the first player alone, the second
+  one alone, then both, so four legs of one river do not sound the same;
+- at the dock and in the yard only `quiet` is left: the same tune half asleep.
+
+It reads only what a guest also sees, so the music works in every mode. A leg of two to three
+minutes hears the tune once or twice, and never the same mix for a whole leg.
 
 Four rowers, splashes and thunks at once can exceed full scale (they did before there was music),
 so the Master bus has a hard limiter at -0.5 dB.
@@ -42,6 +59,8 @@ so the Master bus has a hard limiter at -0.5 dB.
 - `sting(id)` plays a theme that does not loop on top and ducks the music. `hit(id, parts)`
   plays a one-shot on the next line of a grid of the bar.
 - `duck(depth, seconds)` makes room for loud sounds. `Audio.DUCKS` lists which ones do it.
+- A theme with `on_demand` (the six rivers) is rendered only when somebody asks for it. Until it is
+  ready the theme before it plays on, and when it has faded out its stems leave the memory again.
 - While the tree is paused the music goes on at 40 percent.
 - Fades use real time and streams ignore `Engine.time_scale`: game speed changes nothing.
 - Volume: the Music bus, driven by the existing music setting.
@@ -71,8 +90,10 @@ Measured on the development machine (16 threads, editor build, shared with other
 
 | What | Value |
 | --- | --- |
-| Render all themes | about 12 s in the background (menu theme 5 s), once |
-| Memory and disk | 8.0 MB (QOA; 16 bit samples would be 40 MB) |
+| Render the menu theme and the stings | about 6 s in the background, once |
+| Render a river | 14 to 24 s in the background, once per river, when it is first rowed |
+| Memory | about 4 MB, plus 12 to 14 MB for the one river that plays |
+| Disk | up to 76 MB when all six rivers have been rowed (QOA) |
 | Mixing five layers | about 0.5 percent of one core |
 | Start to the menu, before / first start / later starts | 3.28 s / 3.26 s / 2.55 s |
 | Frame on the busiest leg, before / after, two runs each in turn | 1.79, 1.73 ms / 1.79, 1.80 ms |
@@ -107,6 +128,11 @@ tools\music_export.cmd [theme]     out\music: WAV per theme, a tour of the layer
 
 ## What is checked, and what is not
 
+`river_tunes_test.gd` measures the six rivers one after the other: the second half is another one, no
+two rivers share more than 6 percent of their turns, none walks like one of 26 tunes that everybody
+knows, every leg lies between -28 and -19 dB, the quiet version 4 to 14 dB below the river, and in
+every 50 ms the own stroke is at least 3 dB louder than the whole band.
+
 `music_engine_test.gd` (the module) and `music_book_test.gd` (the compositions) check: notation,
 every note in the scale, tuning of the voices within six cents, no clipping at any layer mix,
 loudness, no constant offset, no holes, no step that would be heard as a click, a smooth loop point (also through the engine's own
@@ -128,7 +154,7 @@ cheap or whether a loop gets on your nerves. That needs ears.
    `add_child(music)` and, unless `AudioServer.get_driver_name()` is `Dummy`,
    `music.setup(MusicBook.themes())`. The autoload must have
    `PROCESS_MODE_ALWAYS`. Call `music.duck(...)` for loud sounds in `play_sfx()`.
-4. Call `Audio.music.play(MusicBook.MENU)` in the menu and `play(MusicBook.GAME)` in the game.
+4. Call `Audio.music.play(MusicBook.MENU)` in the menu and `play(MusicBook.river(0))` in the game.
 5. Write a small plain class like `RiverMood` with a test and call
    `Audio.music.set_levels(...)` a few times per second.
 6. Adapt the test of `play_music` in `autoloads_test.gd`, run `tools\music_export.cmd`, look at
