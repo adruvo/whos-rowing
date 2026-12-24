@@ -18,7 +18,9 @@ var _limit: float = 0.0
 ## Starts holding the panel of a new phase when the leg just ended on screen (arrived) or a
 ## guest has not seen the end yet (behind). Returns false when the panel may open at once.
 func hold(new_phase: int, old_phase: int, arrived: bool, behind: bool) -> bool:
-	var ending: bool = new_phase == VoyageSim.Phase.RESULT or new_phase == VoyageSim.Phase.ENDED
+	var ending: bool = (
+		new_phase in [VoyageSim.Phase.RESULT, VoyageSim.Phase.ENDED, GamePanels.COURT]
+	)
 	if not ending or old_phase != VoyageSim.Phase.LEG or not (arrived or behind):
 		return false
 	phase = new_phase

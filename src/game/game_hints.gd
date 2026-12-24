@@ -64,7 +64,10 @@ static func apply(
 	var first: bool = snapshot.leg == 0
 	var seated: bool = state == CrewMember.State.SEATED and slot < snapshot.oar_phase.size()
 	hud.rest_hints(snapshot.leg, docked, seated and snapshot.oar_phase[slot] == OarSim.Phase.READY)
-	var id: String = "%d/%s/%s/%s/%s/%s" % [state, holding, docked, wet, stuck, first]
+	var grab: String = "HINT_DROP" if holding else "HINT_GRAB"
+	if state == CrewMember.State.STANDING:
+		grab = PrankHint.key(snapshot, slot, grab)
+	var id: String = "%d/%s/%s/%s/%s/%s" % [state, grab, docked, wet, stuck, first]
 	if id == hud.hint_id():
 		return
 	var actions: Array[StringName] = []
@@ -85,7 +88,7 @@ static func apply(
 					labels.append("HINT_CALLS")
 		CrewMember.State.STANDING, CrewMember.State.CLIMBING:
 			actions = [InputHints.MOVE, &"grab", &"interact"]
-			labels = ["HINT_WALK", "HINT_DROP" if holding else "HINT_GRAB", "HINT_SIT"]
+			labels = ["HINT_WALK", grab, "HINT_SIT"]
 			if wet and not holding:
 				actions.push_front(&"action_primary")
 				labels.push_front("HINT_BAIL")

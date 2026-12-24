@@ -36,6 +36,7 @@ var _wisp: WispLight = WispLight.new()
 var _time: float = 0.0
 var _joy: float = 0.0
 var _player_hops: Array[Hop] = []
+var _rack: HatRack = HatRack.new()
 var _blades: PackedVector3Array = PackedVector3Array()
 var _wet: PackedVector3Array = PackedVector3Array()
 ## Seconds since a seat's blade left the water, for the drops that run off it.
@@ -169,9 +170,10 @@ func setup_boat(
 	var parts: Array[Callable] = []
 	for slot: int in hats.size():
 		parts.append(_make_person.bind(slot, hats[slot]))
+		parts.append(HatRack.prepare.bind(slot, hats[slot]))
 	for seat: int in seat_count:
 		parts.append(_make_duck.bind(seat))
-	parts.append(_put_crew_in.bind(seat_count, levels, hats.size(), hull, paint, pennant))
+	parts.append(_put_crew_in.bind(seat_count, levels, hats, hull, paint, pennant))
 	_loader.queue_crew(parts)
 
 
@@ -195,10 +197,16 @@ func _make_duck(seat: int) -> void:
 
 ## The last piece of a new crew: the boat, then everybody in at once.
 func _put_crew_in(
-	seat_count: int, levels: Dictionary, players: int, hull: int, paint: String, pennant: String
+	seat_count: int,
+	levels: Dictionary,
+	hats: PackedStringArray,
+	hull: int,
+	paint: String,
+	pennant: String
 ) -> void:
 	perch = VoyageState.number(levels, "perch") > 0
-	boat.build(seat_count, levels, players, hull, paint, pennant)
+	boat.build(seat_count, levels, hats.size(), hull, paint, pennant)
+	_rack.begin(hats)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
 	_players = _new_people.duplicate()
@@ -334,7 +342,7 @@ func fumble(slot: int) -> void:
 		_glare_at(guilty)
 
 
-## The people and ducks aboard.
+## The people by slot, then the ducks aboard.
 func everyone() -> Array[CharacterModel]:
 	var all: Array[CharacterModel] = _players.duplicate()
 	for duck: CharacterModel in _ducks:
@@ -409,6 +417,8 @@ func oar_side(seat: int) -> Vector3:
 
 ## Draws one blended snapshot. slot: the player at this screen, -1 for nobody.
 func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
+	if crate_count() != snapshot.crate_type.size():
+		setup_crates(snapshot.crate_type)
 	if _river == null or _loading:
 		return
 	_time += delta
@@ -527,6 +537,14 @@ func _everyday_mood(snapshot: LegSnapshot) -> FaceModel.Mood:
 
 
 func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) -> void:
+	var under: PackedInt32Array = PackedInt32Array()
+	for slot: int in snapshot.player_state.size():
+		if (
+			snapshot.player_state[slot] == CrewMember.State.SEATED
+			and snapshot.player_held[slot] >= 0
+		):
+			under.append(slot)
+	_rack.show(snapshot.player_hat, _players, under)
 	for slot: int in mini(_players.size(), snapshot.player_state.size()):
 		var model: CharacterModel = _players[slot]
 		var state: int = snapshot.player_state[slot]
@@ -568,7 +586,7 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 			state,
 			seat_lean,
 			moved > 0.012,
-			snapshot.player_held[slot] >= 0,
+			snapshot.player_held[slot] >= 0 and state != CrewMember.State.SEATED,
 			snapshot.player_stun[slot] > 0,
 			delta
 		)

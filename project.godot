@@ -115,6 +115,10 @@ talk={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"button_index":7)]
 }
+letter={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"physical_keycode":4194306), Object(InputEventJoypadButton,"button_index":4)]
+}
 honk={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"physical_keycode":72), Object(InputEventJoypadButton,"button_index":10)]

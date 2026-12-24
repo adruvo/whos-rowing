@@ -8,6 +8,8 @@ var is_crew: bool = false
 
 ## True when the finished voyage earned more than any before.
 var is_best: bool = false
+## Hats the finished voyage opened.
+var new_hats: PackedStringArray = PackedStringArray()
 ## Logbook entries (AchievementDefs ids) and boats (HullDefs ids) the voyage unlocked.
 var new_achievements: PackedStringArray = PackedStringArray()
 var new_boats: PackedStringArray = PackedStringArray()
@@ -32,6 +34,16 @@ func begin(fresh: bool) -> void:
 	_written = 0
 	if fresh:
 		_keep({}, [])
+
+
+## Call with every new state, too: writes the end of a voyage once, also when the river court still
+## sits. A crew that rows again has a new voyage, which counts again; a guest hears of it only here.
+func conclude(state: Dictionary) -> void:
+	if VoyageState.number(state, "phase") != VoyageSim.Phase.ENDED:
+		if _recorded:
+			begin(false)
+	elif not _recorded:
+		new_hats = finish(state)
 
 
 ## Call with every new state. During a leg the copy of the last boatyard stays, so a

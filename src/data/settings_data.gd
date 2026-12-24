@@ -35,6 +35,8 @@ var screen_shake: float = 1.0
 var color_safe_palette: bool = false
 ## Off: no blinking lamps, no bright bursts.
 var flashes: bool = true
+## As a captain: errands, the river court and the bucket.
+var whose_fault: bool = true
 ## The first-launch questions were answered.
 var welcomed: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
@@ -57,6 +59,7 @@ func reset() -> void:
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
 	flashes = fresh.flashes
+	whose_fault = fresh.whose_fault
 	input_bindings = {}
 
 
@@ -95,6 +98,7 @@ func read_config(config: ConfigFile) -> void:
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	flashes = _bool(config.get_value(SECTION_GAME, "flashes", true), true)
+	whose_fault = _bool(config.get_value(SECTION_GAME, "whose_fault", true), true)
 	welcomed = _bool(config.get_value(SECTION_GAME, "welcomed", false), false)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
@@ -120,6 +124,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	config.set_value(SECTION_GAME, "flashes", flashes)
+	config.set_value(SECTION_GAME, "whose_fault", whose_fault)
 	config.set_value(SECTION_GAME, "welcomed", welcomed)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])

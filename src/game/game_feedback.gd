@@ -22,6 +22,8 @@ const SAY_AGAIN_MSEC: int = 6000
 var world: WorldView
 var hud: Hud
 var calls: CrewCalls
+## Takes pictures for the river court.
+var booth: PhotoBooth
 var my_slot: int = 0
 ## What this leg is called (LegWonders.name_key).
 var leg_key: String = ""
@@ -77,6 +79,8 @@ func _squash_crew(amount: float) -> void:
 
 func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 	var at: Vector2 = world.project(event.position)
+	if booth != null:
+		booth.see(event, snapshot)
 	match event.type:
 		SimEvent.Type.STROKE:
 			_stroke(event)
@@ -123,7 +127,7 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.FLOE:
 			Audio.play_sfx(&"crack", 0.2)
 		_:
-			if not _special_crate(event, at):
+			if not PrankFeedback.handle(event, world, hud) and not _special_crate(event, at):
 				_crew(event, at, snapshot)
 
 

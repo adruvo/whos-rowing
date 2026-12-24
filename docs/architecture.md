@@ -61,6 +61,12 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     DockHand         ducks throw and seated players hoist crates aboard, says when the boat casts off
     LegResume        a leg that goes on from its last picture, for a guest who becomes captain
     Ducklings        where the lost ducklings sit, who joins, a bit per duckling in LegSim
+  WhoseFault         errands, pictures, court and bucket of a voyage (docs/whose-fault.md)
+    ErrandSim        who has which secret errand and how far it is (ErrandDefs)
+    IncidentLog      what happened to whom; picks the pictures of the court (Incident)
+    CourtSim         pictures and pointing, the verdict, the letters, tickets, the bucket
+    Pranks           (in CrewSim) hats, crates on heads, flights to the bench, honks in ears
+    ErrandPilot      an AutoPilot that does its errand (tools)
   LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
                      what the lookout and stern first contracts watch
   LegScoring         LegResult: cargo pay and bonuses, the tally for the logbook
@@ -186,6 +192,14 @@ VoyageKeeper   saves the solo or crew voyage in the own profile, on every machin
   (`NetTransport.see_off`), else ENet throws the packet away with the connection.
 - Who may come in is a property of the platform lobby (`PlatformLobby.Visibility`, data key
   `access`), read by `CrewDoor` in the crew screen and the pause menu.
+
+### A secret between two machines
+
+`SecretLetter` (4 bytes, `NetWire` LETTER) is the only message that must not be seen by the crew. The host sends one to
+every guest at the same moment, empty or not (`CrewTalk.send_letter`, to one peer, never relayed). The
+errands are drawn from `WhoseFault.secret`, a number from the system's random source that is in no
+packet and no save. The court (`state["court"]`) says who *has pointed* at first, at whom only with the
+verdict, and which errands there were only with the letters. `FaultDesk` is the scene's side of all this.
 
 ### When the captain is gone
 
@@ -354,6 +368,16 @@ the boat in the boatyard (drawn once), the river, boat, paint and pennant picked
 screen. `MedalBadge` draws the medal of a logbook card.
 `RiverEffects` draws every kind of spray, the wake and the steam once behind the curtain of the first
 river (`_rehearse`): the first drop used to stop the game while its pipeline was built.
+
+### Pictures for the court
+
+`PhotoBooth` has six small `SubViewport`s that share the world of the game and draw a single frame each: when
+an event of the leg may become a picture (`Incident.of`) a second camera close to the face takes it a moment
+later. Nothing is drawn between two pictures. Every machine takes its own; the court only says what, who and
+when, and `picture()` finds it. `CourtPanel` shows them, `CourtStage` the row of the accused, `HatRack` who wears
+whose hat, `PrankHint` what the grab key would do, `ErrandNote` the letter in the corner. The court sits
+in front of the pay slip: `GamePanels.phase_of` gives it a phase of its own, the voyage already stands in
+RESULT or ENDED.
 
 ### The one thing of a leg
 
