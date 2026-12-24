@@ -47,6 +47,8 @@ func play(
 	river: int, players: int, seed_value: int, style: AutoPilot.Style, sloppy: float = 0.0
 ) -> VoyageSim:
 	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	# These crews row: no errands, and nobody to sit in the court.
+	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(players)
 	for slot: int in players:

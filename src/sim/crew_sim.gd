@@ -38,6 +38,8 @@ var members: Array[CrewMember] = []
 var events: Array[SimEvent] = []
 ## Crates taken out of the water on this leg.
 var fished: int = 0
+## Hands on friends.
+var pranks: Pranks = Pranks.new()
 
 
 ## Players start standing on the dock next to the boat.
@@ -50,6 +52,7 @@ func setup(count: int) -> void:
 		member.position = Vector2(-2.2, -2.4 + 1.5 * float(slot))
 		member.facing = -PI * 0.5
 		members.append(member)
+	pranks.fit(count)
 
 
 ## Somebody joined late: on the dock like everyone, or with a splash in the open boat.
@@ -60,6 +63,7 @@ func add_member(docked: bool) -> CrewMember:
 	member.position = Vector2(-2.2, 0.0) if docked else BoatSpec.seat_position(member.seat)
 	member.state = CrewMember.State.STANDING if docked else CrewMember.State.SEATED
 	members.append(member)
+	pranks.fit(members.size())
 	return member
 
 
@@ -77,6 +81,7 @@ func set_away(slot: int, away: bool, boat: BoatSim, cargo: CargoSim, docked: boo
 		elif not cargo.place_on_deck(crate, member.position):
 			cargo.drop_in_water(crate, boat.to_world(member.position))
 		member.held = -1
+	pranks.let_go(slot)
 	member.state = CrewMember.State.AWAY if away else CrewMember.State.SEATED
 	member.position = BoatSpec.seat_position(member.seat)
 	member.facing = 0.0
@@ -149,6 +154,7 @@ func step(
 		match member.state:
 			CrewMember.State.SEATED:
 				if interact:
+					pranks.unload(member, cargo)
 					_stand_up(member, boat)
 			CrewMember.State.STANDING:
 				if not docked and bilge != null:
@@ -165,6 +171,7 @@ func step(
 				if member.timer <= 0:
 					member.state = CrewMember.State.STANDING
 					_emit(SimEvent.Type.CLIMB, member.slot, 0.0, boat.to_world(member.position))
+	pranks.step(self, cargo, knock.length())
 
 
 ## Sits everybody down for the cast off. Carried crates go on the deck or stay behind.
@@ -183,10 +190,12 @@ func seat_all(cargo: CargoSim) -> void:
 		member.facing = 0.0
 
 
-## A low bridge knocks everyone who stands into the water.
-func bonk_standing(boat: BoatSim) -> int:
+## A low bridge knocks everyone who stands into the water, and crates off heads.
+func bonk_standing(boat: BoatSim, cargo: CargoSim = null) -> int:
 	var bonked: int = 0
 	for member: CrewMember in members:
+		if member.state == CrewMember.State.SEATED and cargo != null:
+			pranks.unload(member, cargo)
 		if member.state == CrewMember.State.STANDING:
 			_emit(SimEvent.Type.BONK, member.slot, 0.0, boat.to_world(member.position))
 			_fall_in(member, boat, Vector2(0.0, -BoatSpec.HALF_LENGTH - 0.8))
@@ -306,6 +315,7 @@ func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
 	member.position = boat.to_world(member.position + push)
 	member.swims += 1
 	member.timer = 0
+	pranks.let_go(member.slot)
 	_emit(SimEvent.Type.SPLASH, member.slot, 1.0, member.position)
 
 
@@ -366,7 +376,8 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 	if member.stun > 0:
 		return
 	if member.held >= 0:
-		_place(member, boat, cargo, docked)
+		if not pranks.grab(member, self, cargo, boat, docked):
+			_place(member, boat, cargo, docked)
 		return
 	var world: Vector2 = here
 	if not docked:
@@ -379,6 +390,8 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 				other.slide = Vector2.ZERO
 				_emit(SimEvent.Type.PULL, other.slot, float(member.slot), here)
 				return
+	if pranks.grab(member, self, cargo, boat, docked):
+		return
 	var crate: CrateState = null
 	if docked:
 		crate = cargo.nearest(CrateState.Zone.DOCK, member.position, GRAB_REACH)
@@ -420,7 +433,9 @@ func _place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) ->
 	else:
 		cargo.drop_in_water(crate, here)
 	member.held = -1
-	_emit(SimEvent.Type.PLACE, member.slot, float(crate.level), here)
+	var is_over: bool = crate.zone == CrateState.Zone.WATER
+	var where: float = Incident.OVER_THE_RAIL if is_over else float(crate.level)
+	_emit(SimEvent.Type.PLACE, member.slot, where, here)
 
 
 func _emit(type: int, who: int, value: float, position: Vector2) -> void:

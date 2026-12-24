@@ -348,6 +348,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 			honks += 1 if phase == Phase.RIVER else 0
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
+			crew.pranks.startle(member, self)
 			for bot: RowBot in _bots:
 				bot.shout()
 			for crate: CrateState in cargo.crates:
@@ -417,7 +418,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	rhythm.step()
 	if next_bridge < river.bridges.size() and boat.position.y >= river.bridges[next_bridge]:
 		next_bridge += 1
-		crew.bonk_standing(boat)
+		crew.bonk_standing(boat, cargo)
 		cargo.sweep_level(BRIDGE_SWEEP_LEVEL, boat)
 	LegHazards.watch_contracts(self)
 	_check_end()

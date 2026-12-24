@@ -62,6 +62,8 @@ var tally: Dictionary = {}
 var buys: int = 0
 var last_buyer: int = 0
 var last_bought: String = ""
+## Errands, the river court and the bucket.
+var fault: WhoseFault = WhoseFault.new()
 ## Seconds until the crew moves on without those who are not ready, -1 while nobody hurries them.
 var hurry: float = -1.0
 
@@ -156,6 +158,7 @@ func start_leg() -> void:
 	for slot: int in player_count:
 		if away[slot] == 1:
 			leg.set_away(slot, true)
+	fault.begin_leg(leg, leg_index, away)
 	phase = Phase.LEG
 	ready.fill(0)
 
@@ -171,6 +174,7 @@ func step(inputs: Array[PlayerInput]) -> void:
 	if phase != Phase.LEG or leg == null:
 		return
 	leg.step(inputs)
+	fault.watch(leg)
 	if leg.is_done():
 		_finish_leg()
 
@@ -178,6 +182,8 @@ func step(inputs: Array[PlayerInput]) -> void:
 ## Between two legs, once per frame. Returns true when the crew has to hear of it: somebody is
 ## waited for from now on, or the voyage moved on without them.
 func wait(delta: float) -> bool:
+	if fault.is_sitting():
+		return fault.step_court(delta)
 	if phase != Phase.RESULT and phase != Phase.SHOP:
 		return false
 	var here: int = away.count(0)
@@ -281,6 +287,7 @@ func add_player() -> int:
 	player_count += 1
 	ready.append(0)
 	away.append(0)
+	fault.add_player(slot)
 	return slot
 
 
@@ -289,6 +296,7 @@ func set_away(slot: int, is_away: bool) -> void:
 	if slot < 0 or slot >= player_count or (away[slot] == 1) == is_away:
 		return
 	away[slot] = 1 if is_away else 0
+	fault.set_away(slot, is_away)
 	if phase == Phase.LEG and leg != null:
 		leg.set_away(slot, is_away)
 	elif is_away:
@@ -298,6 +306,7 @@ func set_away(slot: int, is_away: bool) -> void:
 ## Passes a call of a player on to the ducks.
 func hear(slot: int, call: int) -> void:
 	if phase == Phase.LEG and leg != null:
+		fault.heard(slot, call, leg)
 		leg.hear(slot, call)
 
 
@@ -309,6 +318,9 @@ func set_ready(slot: int, for_phase: int = -1) -> void:
 	if slot < 0 or slot >= ready.size() or phase == Phase.LEG:
 		return
 	if for_phase >= 0 and for_phase != phase:
+		return
+	if fault.is_sitting():
+		fault.court.skip(slot)
 		return
 	ready[slot] = 1
 	_move_on_if_ready()
@@ -327,6 +339,8 @@ func is_everyone_ready() -> bool:
 
 
 func _move_on_if_ready() -> void:
+	if fault.is_sitting():
+		return
 	if (phase == Phase.RESULT or phase == Phase.SHOP) and is_everyone_ready():
 		_move_on()
 
@@ -373,6 +387,7 @@ func to_dict() -> Dictionary:
 		"day": day,
 		"twist": twist,
 		"tally": tally.duplicate(),
+		"fault": fault.to_dict(),
 	}
 
 
@@ -411,6 +426,10 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 			if key is String:
 				var stat: String = key
 				voyage.tally[stat] = maxi(Loose.number(saved_tally, stat), 0)
+	var raw_fault: Variant = data.get("fault", {})
+	if raw_fault is Dictionary:
+		var saved_fault: Dictionary = raw_fault
+		voyage.fault.from_dict(saved_fault)
 	voyage.leg_index = clampi(Loose.number(data, "leg"), 0, voyage.leg_total - 1)
 	var is_first: bool = Loose.number(data, "leg") < 0
 	if voyage.is_last_leg() and not is_first:
@@ -504,6 +523,7 @@ func _finish_leg() -> void:
 		add_tally({"contract_" + last_result.contract: 1})
 	contract = ""
 	ready.fill(0)
+	fault.end_leg(last_result.is_success(), away)
 	if not last_result.is_success():
 		phase = Phase.ENDED
 		won = false

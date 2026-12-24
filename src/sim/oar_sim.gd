@@ -112,6 +112,15 @@ func restore(new_phase: Phase, part: float, new_direction: int, held: bool) -> v
 			ticks = 0
 
 
+## Somebody honked right behind the rower: the stroke that was being pulled is gone.
+func startle() -> bool:
+	if phase != Phase.PULL:
+		return false
+	recover_length = RECOVER_TICKS
+	_enter_recover()
+	return true
+
+
 func is_busy() -> bool:
 	return phase != Phase.READY
 

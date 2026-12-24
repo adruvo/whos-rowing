@@ -70,6 +70,8 @@ enum Type {
 	DEED,
 	## A stroke in sync against a jam: who is how many so far, value how many it takes.
 	HEAVE,
+	## A hand on a friend: who had it done to them, value the trick and who did it (Pranks.pack).
+	PRANK,
 }
 
 ## Added to who when a duck did it.
