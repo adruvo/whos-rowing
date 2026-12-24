@@ -32,3 +32,12 @@ func test_small_sounds_share_the_room_and_are_never_lost() -> void:
 func test_every_loud_sound_exists() -> void:
 	for sound: StringName in SoundCrowd.LOUD:
 		assert_bool(Audio.has_sound(sound)).is_true()
+
+
+func test_the_own_stroke_is_never_made_quieter() -> void:
+	var crowd: SoundCrowd = SoundCrowd.new()
+	for index: int in 14:
+		crowd.enter(StringName("small_%d" % index), 1000 + index)
+	crowd.enter(&"scream", 1020)
+	assert_float(crowd.enter(&"bite", 1021)).is_equal(0.0)
+	assert_float(crowd.enter(&"bite", 1022)).is_equal(0.0)

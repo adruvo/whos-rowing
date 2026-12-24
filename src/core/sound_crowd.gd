@@ -29,6 +29,9 @@ const LOUD: Array[StringName] = [
 	&"shout",
 ]
 
+## The own stroke: never made quieter, whatever else is going on.
+const OWN: Array[StringName] = [&"bite"]
+
 ## Sound and time of what was played last, oldest first.
 var _sounds: Array[StringName] = []
 var _times: PackedInt64Array = PackedInt64Array()
@@ -37,6 +40,8 @@ var _loud_until: int = -1
 
 ## A sound wants to play now. Returns decibels to add, SKIP to leave it out.
 func enter(sound: StringName, now: int) -> float:
+	if OWN.has(sound):
+		return 0.0
 	while not _times.is_empty() and now - _times[0] > ROOM_MSEC:
 		_times.remove_at(0)
 		_sounds.remove_at(0)

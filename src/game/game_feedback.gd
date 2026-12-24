@@ -159,7 +159,7 @@ func _stroke(event: SimEvent) -> void:
 	var forward: bool = event.value > 0.0
 	var low: float = 0.0 if own else OTHERS_DB
 	if own:
-		Audio.play_sfx(&"bite", 0.07)
+		Audio.own_stroke()
 		hud.kick_ring()
 	Audio.play_sfx(&"dip" if forward else &"dip_back", 0.14, low)
 	Audio.play_sfx(&"creak_a" if event.who % 2 == 0 else &"creak_b", 0.16, low)

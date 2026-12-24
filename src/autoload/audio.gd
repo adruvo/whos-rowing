@@ -7,6 +7,10 @@ const UI_PLAYERS: int = 4
 ## Seconds after the start in which the sounds are made even when nobody asked.
 const MAKE_AT_LAST: float = 6.0
 const BED_SILENT_DB: float = -60.0
+## The river steps back for so long under the own stroke, and how far (part of its loudness).
+const STROKE_ROOM: float = 0.16
+const STROKE_BED: float = 0.42
+const STROKE_DB: float = 3.0
 ## Loud sounds that push the music down: how far (0..1) and for how many seconds.
 const DUCKS: Dictionary[StringName, Vector2] = {
 	&"splash_huge": Vector2(0.7, 0.9),
@@ -36,6 +40,7 @@ var _next_ui: int = 0
 var _ui_quiet_until_msec: int = 0
 var _hush_until_msec: int = 0
 var _hushed: bool = false
+var _room_left: float = -1.0
 var _calm_bed: AudioStreamPlayer
 var _wild_bed: AudioStreamPlayer
 
@@ -201,6 +206,10 @@ func set_river(wild: float, delta: float) -> void:
 			bed.play()
 	var part: float = clampf(wild, 0.0, 1.0)
 	var pace: float = minf(delta * 2.5, 1.0)
+	if _room_left > -0.3:
+		_room_left -= delta
+		# Quiet while the blade bites, then back within a quarter of a second.
+		pace = 0.0 if _room_left > 0.0 else minf(delta * 9.0, 1.0)
 	if Time.get_ticks_msec() < _hush_until_msec:
 		pace = minf(delta * 16.0, 1.0)
 		_set_bed(_calm_bed, 0.02, pace)
@@ -212,6 +221,14 @@ func set_river(wild: float, delta: float) -> void:
 		pace = minf(delta * 12.0, 1.0)
 	_set_bed(_calm_bed, lerpf(0.34, 0.16, part), pace)
 	_set_bed(_wild_bed, part * part * 0.62, pace)
+
+
+## The own stroke: heard over everything, the river makes room for it.
+func own_stroke() -> void:
+	_room_left = STROKE_ROOM
+	for bed: AudioStreamPlayer in [_calm_bed, _wild_bed]:
+		bed.volume_db = maxf(bed.volume_db + linear_to_db(STROKE_BED), BED_SILENT_DB)
+	play_sfx(&"bite", 0.05, STROKE_DB)
 
 
 ## The river holds its breath for a moment, then comes back at once with full force.
