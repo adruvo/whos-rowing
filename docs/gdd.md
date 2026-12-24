@@ -196,7 +196,8 @@ none. The parrot makes the crew say who called.
 Hard hits, waterfalls and melting ice fill the boat. Water makes it heavy, crates slide and a
 full boat takes damage.
 Standing on the deck with empty hands, hold the row button to bail. It is work for a person,
-so somebody has to leave an oar (a duck bails too, slowly, when it is told to).
+so somebody has to leave an oar (a duck bails too, slowly, when it is told to). In a dry boat the
+bucket is just as busy and stays empty: a secret errand may ask for exactly that.
 
 ## Boatyard
 

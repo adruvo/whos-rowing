@@ -248,8 +248,11 @@ func _special_crate(event: SimEvent, at: Vector2) -> bool:
 func _helpers(event: SimEvent) -> void:
 	match event.type:
 		SimEvent.Type.BAIL:
-			Audio.play_sfx(&"scoop", 0.15)
-			world.bucket(event.who)
+			if event.value < 0.0:
+				Audio.play_sfx(&"clack", 0.2)
+			else:
+				Audio.play_sfx(&"scoop", 0.15)
+				world.bucket(event.who)
 		SimEvent.Type.QUACK:
 			if calls != null:
 				calls.show_duck(event.who, roundi(event.value))

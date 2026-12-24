@@ -34,8 +34,8 @@ static func is_bailing(member: CrewMember, row: float) -> bool:
 
 ## One tick with a bucket: standing, empty hands, the row button down. Returns true when
 ## a full bucket goes over the rail. A character that bails does not walk.
-static func bail(member: CrewMember, row: float, wet: bool) -> bool:
-	if not wet or not is_bailing(member, row):
+static func bail(member: CrewMember, row: float) -> bool:
+	if not is_bailing(member, row):
 		member.scoop = 0
 		return false
 	member.scoop += 1

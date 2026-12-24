@@ -200,7 +200,7 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 					_emit(SimEvent.Type.STAND, slot, 0.0)
 		CrewMember.State.STANDING:
 			var bailing: bool = not docked and CrewMotion.is_bailing(member, input.row)
-			if bailing and _base.water > 0.0:
+			if bailing:
 				member.scoop = 1
 			elif not docked and CrewMotion.holds_tiller(member, input.back):
 				member.scoop = 0

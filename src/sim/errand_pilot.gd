@@ -30,6 +30,8 @@ var _honk_in: int = -1
 var _honk_wait: int = 0
 var _heeds: bool = true
 var _pressed_at: int = -1000
+## Ticks until this one gets up for a friend in the water, -1 with nobody in it.
+var _pity: int = -1
 
 
 func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> void:
@@ -48,6 +50,8 @@ func take(new_errand: int) -> void:
 
 func step(leg: LegSim) -> PlayerInput:
 	_answer_honks(leg)
+	if _helps(leg) or _waits_in_water(leg):
+		return input
 	if errand == ErrandSim.NONE or is_done or not _plays(leg):
 		super.step(leg)
 		if leg.phase == LegSim.Phase.RIVER and _hears_stop(leg):
@@ -66,6 +70,46 @@ func step(leg: LegSim) -> PlayerInput:
 		_pause = BREAK
 	_play(leg, me)
 	return input
+
+
+## A friend in the water: most of the time somebody gets up and pulls them out.
+func _helps(leg: LegSim) -> bool:
+	var friend: int = _friend_in(leg, CrewMember.State.SWIMMING)
+	if friend < 0 or leg.phase != LegSim.Phase.RIVER:
+		_pity = -1
+		return false
+	if _pity < 0:
+		_pity = _dice.range_int(20, 60) if _dice.chance(0.6) else 100000
+	_pity -= 1
+	var me: CrewMember = leg.crew.members[slot]
+	var there: Vector2 = leg.crew.members[friend].position
+	var near: bool = there.distance_to(leg.boat.position) < CrewSim.PULL_REACH + 3.0
+	if _pity > 0 or not near or me.state > CrewMember.State.STANDING:
+		return false
+	_pity = 1
+	input.row = 0.0
+	input.back = 0.0
+	input.move = Vector2.ZERO
+	if me.state == CrewMember.State.SEATED:
+		_press_interact(leg)
+	elif there.distance_to(leg.boat.to_world(me.position)) < CrewSim.PULL_REACH:
+		_press_grab(leg)
+	return true
+
+
+## The castaway keeps close to the boat and does not climb in.
+func _waits_in_water(leg: LegSim) -> bool:
+	var me: CrewMember = leg.crew.members[slot]
+	if errand != ErrandDefs.Errand.CASTAWAY or is_done or me.state != CrewMember.State.SWIMMING:
+		return false
+	input.row = 0.0
+	input.move = Vector2.ZERO
+	var local: Vector2 = leg.boat.to_local(me.position)
+	if CrewMotion.is_at_hull(local * 0.9):
+		_walk_world(-leg.boat.forward())
+	elif local.length() > 5.4:
+		_walk_world(leg.boat.position - me.position)
+	return true
 
 
 ## At whom a bot points in the court: rather at whoever did it, sometimes at the wrong one. state:
@@ -104,6 +148,10 @@ func _plays(leg: LegSim) -> bool:
 	match errand:
 		ErrandDefs.Errand.LAST_SEAT:
 			plays = false
+		ErrandDefs.Errand.NICE:
+			# Not a stroke is lost for it.
+			_praise(leg)
+			plays = false
 		ErrandDefs.Errand.ON_FOOT:
 			plays = leg.river.finish_y() - at < GET_UP
 		ErrandDefs.Errand.UNDER_BRIDGE:
@@ -111,12 +159,6 @@ func _plays(leg: LegSim) -> bool:
 			plays = next < leg.river.bridges.size() and leg.river.bridges[next] - at < GET_UP
 		ErrandDefs.Errand.HAT:
 			plays = plays and not leg.crew.pranks.wears_other(slot)
-		ErrandDefs.Errand.LIFEGUARD:
-			plays = _friend_in(leg, CrewMember.State.SWIMMING) >= 0
-		ErrandDefs.Errand.DELIVERY:
-			plays = _friend_in(leg, CrewMember.State.STANDING) >= 0
-		ErrandDefs.Errand.BUCKET:
-			plays = plays and leg.bilge.level > 0.0
 	return plays
 
 
@@ -174,20 +216,11 @@ func _play_on_foot(leg: LegSim, me: CrewMember) -> void:
 	match errand:
 		ErrandDefs.Errand.HAT, ErrandDefs.Errand.EAR, ErrandDefs.Errand.STARE:
 			_go_to_friend(leg, me, _friend_in(leg, CrewMember.State.SEATED))
-		ErrandDefs.Errand.DELIVERY:
-			_go_to_friend(leg, me, _friend_in(leg, CrewMember.State.STANDING))
 		ErrandDefs.Errand.HEAD:
 			if me.held < 0:
 				_fetch(leg, me, false)
 			else:
 				_go_to_friend(leg, me, _friend_in(leg, CrewMember.State.SEATED))
-		ErrandDefs.Errand.LIFEGUARD:
-			var friend: CrewMember = leg.crew.members[_friend_in(leg, CrewMember.State.SWIMMING)]
-			var way: Vector2 = leg.boat.to_local(friend.position)
-			if way.distance_to(me.position) < CrewSim.PULL_REACH:
-				_press_grab(leg)
-			elif absf(me.position.x) < 0.9 and absf(me.position.y) < 2.6:
-				_walk_aboard(leg, way - me.position)
 		ErrandDefs.Errand.OVERBOARD, ErrandDefs.Errand.PET_SWIM, ErrandDefs.Errand.FISHER:
 			if me.held < 0 and leg.cargo.count_in(CrateState.Zone.WATER) == 0:
 				_fetch(leg, me, errand == ErrandDefs.Errand.PET_SWIM)
@@ -198,6 +231,9 @@ func _play_on_foot(leg: LegSim, me: CrewMember) -> void:
 		ErrandDefs.Errand.CUDDLE:
 			if me.held < 0:
 				_fetch(leg, me, false)
+		ErrandDefs.Errand.CASTAWAY:
+			# Over the side the boat is within reach again at once.
+			_walk_aboard(leg, Vector2(-me.position.x * 0.5, -1.0))
 		ErrandDefs.Errand.BATH:
 			_walk_aboard(leg, Vector2(2.0, 0.0))
 		ErrandDefs.Errand.FIGUREHEAD:
@@ -260,6 +296,16 @@ func _call_wrong(leg: LegSim) -> void:
 		return
 	_called = 60
 	say.call(CallDefs.Call.LEFT if bend > 0.0 else CallDefs.Call.RIGHT)
+
+
+## A person needs a moment to see that this was the joke.
+func _praise(leg: LegSim) -> void:
+	_called -= 1
+	if _called == 0 and say.is_valid():
+		say.call(CallDefs.Call.NICE)
+	for event: SimEvent in leg.events:
+		if event.type == SimEvent.Type.BUMP and _called <= 0:
+			_called = _dice.range_int(15, 70)
 
 
 func _call_stop() -> void:
