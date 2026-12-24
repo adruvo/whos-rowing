@@ -164,6 +164,23 @@ func test_no_photograph_without_the_thing_itself() -> void:
 	assert_bool(world.everyone()[1].is_tossed()).is_true()
 
 
+## A goat looks over the edge of its crate, right into the picture.
+func test_what_looks_out_of_a_crate_can_hide_a_face() -> void:
+	var cargo: CargoView = auto_free(CargoView.new())
+	add_child(cargo)
+	cargo.setup(PackedByteArray([CrateDefs.IDS.find("goat"), CrateDefs.IDS.find("socks")]))
+	assert_int(cargo.middles().size()).is_equal(2)
+	var riders: PackedVector3Array = cargo.riders()
+	assert_int(riders.size()).is_equal(1)
+	assert_float(riders[0].y).is_greater(CrateModel.SIZE)
+	var eye: PhotoEye = PhotoEye.new()
+	eye._riders = riders
+	var face: Vector3 = riders[0] + Vector3(0.0, 0.0, 2.0)
+	var somebody: CharacterModel = _crew(["captain"])[0]
+	assert_bool(eye._is_hidden(face, riders[0] - Vector3(0.0, 0.0, 2.0), somebody)).is_true()
+	assert_bool(eye._is_hidden(face, face + Vector3(3.0, 0.0, 0.0), somebody)).is_false()
+
+
 func test_the_props_of_a_prank_come_and_go() -> void:
 	var crew: Array[CharacterModel] = _crew(["captain", "chef"])
 	crew[1].position = Vector3(1.5, 0.0, 0.0)

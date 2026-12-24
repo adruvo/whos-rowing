@@ -20,6 +20,7 @@ const PROFILE: float = 0.2
 ## Sizes of what gets in the way (m), and the widest (as a tangent) that may stand in a picture.
 const CRATE: float = 0.62
 const HEAD: float = 0.5
+const RIDER: float = 0.35
 ## How much of the picture may be crates in front of the people, and what each bit of it costs.
 const CLUTTER: float = 0.2
 const CLUTTER_COSTS: float = 2.0
@@ -44,6 +45,7 @@ class Place:
 var _river: River
 var _people: Array[CharacterModel] = []
 var _crates: PackedVector3Array = PackedVector3Array()
+var _riders: PackedVector3Array = PackedVector3Array()
 ## What the picture is about besides faces: a point that has to be in it, INF for nothing.
 var _thing: Vector3 = Vector3.INF
 var _thing_crate: int = -1
@@ -60,6 +62,7 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 		if model.visible and model.is_inside_tree():
 			_people.append(model)
 	_crates = world.cargo.middles()
+	_riders = world.cargo.riders()
 	var all: Array[CharacterModel] = world.everyone()
 	var victim: CharacterModel = _of(all, incident.who, crew)
 	if victim == null or not victim.visible:
@@ -291,6 +294,9 @@ static func _is_behind_itself(model: CharacterModel, from: Vector3) -> bool:
 func _is_hidden(face: Vector3, from: Vector3, owner: CharacterModel) -> bool:
 	for index: int in _crates.size():
 		if index != _thing_crate and _is_between(_crates[index], CRATE, face, from):
+			return true
+	for rider: Vector3 in _riders:
+		if _is_between(rider, RIDER, face, from):
 			return true
 	for model: CharacterModel in _people:
 		if model == owner:

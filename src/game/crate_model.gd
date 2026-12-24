@@ -4,6 +4,15 @@ extends Node3D
 
 const SIZE: float = 0.76
 const LABEL_SIZE: int = 46
+## What looks far out of its crate: a goat, bottles, an egg, a sack, a parrot, hens.
+const LOOKS_OUT: Array[CrateDefs.Nature] = [
+	CrateDefs.Nature.HOPS,
+	CrateDefs.Nature.FIZZY,
+	CrateDefs.Nature.COLD,
+	CrateDefs.Nature.DRY,
+	CrateDefs.Nature.MIMIC,
+	CrateDefs.Nature.FLUTTERS,
+]
 const LABEL_WIDTH: float = 196.0
 const FONT: Font = preload("res://assets/fonts/TitanOne-Regular.ttf")
 
@@ -12,6 +21,10 @@ var _box: MeshInstance3D
 var _type: int = 0
 var _extras: CrateExtras = CrateExtras.new()
 var _labels: Array[Label3D] = []
+
+
+func has_rider() -> bool:
+	return LOOKS_OUT.has(CrateDefs.nature(_type))
 
 
 func build(type: int) -> void:

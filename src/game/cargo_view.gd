@@ -42,6 +42,15 @@ func middles() -> PackedVector3Array:
 	return found
 
 
+## The middles of the goats, bottles and birds that look out of the crates that can be seen.
+func riders() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for crate: CrateModel in _crates:
+		if crate.visible and crate.has_rider():
+			found.append(crate.to_global(Vector3(0.0, CrateModel.SIZE + 0.25, 0.0)))
+	return found
+
+
 func count() -> int:
 	return _crates.size()
 
