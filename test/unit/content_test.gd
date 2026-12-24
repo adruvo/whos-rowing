@@ -586,3 +586,7 @@ func test_the_water_draws_toward_the_door_ahead() -> void:
 	assert_float(right.x).is_less(-0.1)
 	assert_float(river.water_velocity(Vector2(-4.0, 125.0)).x).is_equal_approx(0.0, 0.001)
 	assert_float(river.water_velocity(Vector2(-4.0, 60.0)).x).is_equal_approx(0.0, 0.001)
+
+
+func test_every_pennant_has_its_two_colors() -> void:
+	assert_int(BoatModel.PENNANT_PAINTS.size()).is_equal(CosmeticDefs.PENNANTS.size() * 2)
