@@ -52,12 +52,45 @@ Milestones:
    0.16.0 is a crew that rows on when its captain is gone, a wake that tells the speed, a quick dock and seven steps of high water.
    0.17.0 is a boat that never stops while the helm changes hands, a night one can read, and controls for more hands and eyes.
    0.18.0 is a secret errand for somebody, hands on friends, a court after the leg that asks whose fault it was, and a tune for every river.
+   0.19.0 is trouble on the river: six characters who want something from this boat, and need two of the crew to be sent away.
 
 ## Next: content first
 
-An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acts, and beside rowing nearly everything is
+An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acted, and beside rowing nearly everything is
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
-was it came first (0.18.0).
+was it came first (0.18.0), trouble on the river second (0.19.0). Stations and kits are next.
+
+## Done in the round of trouble on the river (0.19.0)
+
+Protocol 15 (it was 14): snapshots carry who makes trouble. 0.18.0 and 0.19.0 do not row together, everybody needs the new build. Old saves load. Design and
+rules: [trouble.md](trouble.md).
+
+**Six characters** act on the boat: Nibble & Sons, Lady Gertrude, Bartholomew, the Haddock brothers, their net and Auntie. Each can be bought off with a crate by
+one person, or beaten for nothing by two who do two things at once. They remember how it went, in the next voyage as well.
+
+**One record for all.** A new character is a row in a table, one rule file and one view; the packets stay the same.
+
+**What bots measured** (`tools/trouble_probe.gd`, four players, two or three voyages of a river each, so read them as sizes):
+
+| Crates lost | they answer well | always with a crate | never |
+| --- | --- | --- | --- |
+| Mellow | 0 to 8 % | | 39 % |
+| Gravel | 13 % | 61 % | 52 % |
+| Thunder | 42 % (34 % with nobody on the river) | | 70 % |
+| Icebell | 8 % | | 33 % |
+| Corkscrew | 15 to 20 % | | 54 to 56 % |
+
+In ten voyages of each river no two of the 40 legs have the same row of characters, and there are 12 different pairs on Mellow, 16 to 23 elsewhere. The longest
+stretch without a decision is 23 to 43 s with four, 47 s alone. Somebody leaves the oar 1.5 to 5.5 times a leg. A snapshot has 152 bytes in the
+middle (146 before), 204 at most (193 before).
+
+**Weak**: paying with a crate every time costs as much as doing nothing, so it is for emergencies only. Ignoring everybody on Icebell costs less than the
+35 % that were asked for. The troll and the goose take most, the net the least.
+
+**Found on the way**: nobody left the stage when they were done, so a second troll sang on the stone of the first one far behind the boat, and only his notes were
+seen. A body made in the middle of the river cost a frame of 32 to 47 ms; it is made at the dock now.
+
+Not known: whether four people shout and laugh. Nobody has listened to the new sounds.
 
 ## Done in the round of whose fault it was (0.18.0)
 

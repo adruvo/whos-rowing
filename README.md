@@ -22,6 +22,8 @@ weak: [docs/plan.md](docs/plan.md).
   pointing, optional push to talk voice over Steam.
 - Secret errands, hands on friends (hats, crates on heads, a horn in the ear) and after the leg the river court:
   up to three photographs, everybody points at somebody, the guilty one rows on with a bucket on the head.
+- Trouble on the river: beavers, a goose, a toll troll, two brothers with a hook, their net and a kraken. All of them want a
+  crate, and all of them can be beaten by two who talk to each other ([docs/trouble.md](docs/trouble.md)).
 - Living cargo (goat, soda, ice, egg, bowling balls), water to bail, contracts.
 - English and Slovak, keyboard + mouse and gamepad.
 
