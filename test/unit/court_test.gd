@@ -208,6 +208,8 @@ func test_pictures_are_of_different_people_and_things() -> void:
 	assert_int(chosen.size()).is_equal(3)
 	assert_int(chosen[0].who).is_equal(1)
 	assert_int(chosen[2].who).is_equal(2)
+	# The same thing to the same one again would be the same words twice.
+	assert_int(diary.choose(3, PackedInt32Array([0])).size()).is_equal(1)
 	# Who is not here any more is in no picture.
 	for picture: Incident in diary.choose(3, PackedInt32Array([1, 2])):
 		assert_int(picture.who).is_not_equal(0)

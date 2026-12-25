@@ -73,8 +73,10 @@ func choose(
 			for other: Incident in chosen:
 				worth *= 0.45 if other.who == incident.who else 1.0
 				if other.kind == incident.kind:
-					# Two waterfalls are the same picture, two swimmers are not.
-					worth *= 0.3 if Incident.names_someone(incident.kind) else 0.0
+					# Two waterfalls are the same picture, two swimmers are not. The same one bitten
+					# twice is, also in words.
+					var is_other: bool = other.who != incident.who
+					worth *= 0.3 if is_other and Incident.names_someone(incident.kind) else 0.0
 			if worth > most:
 				most = worth
 				best = incident
