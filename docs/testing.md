@@ -432,6 +432,21 @@ tools\hitches.cmd [river] [WxH] [--quality=0]
 with the pipelines compiled in it. Start it with `APPDATA` set to an empty folder to be a machine
 that never saw the game.
 
+**0.19.0 costs more while somebody makes trouble.** 0.18.0 and 0.19.0 by turns, 1920x1080, vsync off, on a PC with other work running:
+
+| Graphics | mean 0.18.0 / 0.19.0 | p95 |
+| --- | --- | --- |
+| High (rivers 2 and 5) | 4.12 / 4.26 ms | 5.34 / 5.50 ms |
+| Medium | 3.76 / 3.66 ms | 5.49 / 5.02 ms |
+| Low, two rounds of river 2 | 2.00 / 2.66 ms | 2.71 / 3.76 ms |
+| Low, three rounds of river 2 later | 3.16 / 3.73 ms | 4.66 / 5.71 ms |
+| Compatibility | 4.37 / 4.39 ms | 6.11 / 6.19 ms |
+
+The two builds do not row the same stretch in the same number of frames, so the size of the difference on Low is uncertain. Inside one process, with the
+characters switched off and on every 40 frames, they cost 0.26 to 0.41 ms on Low while one is near (p95 0.29 to 0.49 ms, four runs) and -0.04 to 0.14 ms while nobody is, which is the noise.
+About 0.12 ms of it is their script (poses, the floats of the net), the rest was not taken apart; drawing them is the likely part. It is on the list for the
+finish pass in [plan.md](plan.md).
+
 ## Music
 
 `test/unit/music_engine_test.gd` and `music_book_test.gd` render the music and measure it;

@@ -90,6 +90,9 @@ middle (146 before), 204 at most (193 before).
 **Found on the way**: nobody left the stage when they were done, so a second troll sang on the stone of the first one far behind the boat, and only his notes were
 seen. A body made in the middle of the river cost a frame of 32 to 47 ms; it is made at the dock now.
 
+**For the finish pass**: on Low a character near the boat costs 0.26 to 0.41 ms a frame ([testing.md](testing.md)). Look at the draw calls and shadows of
+the characters, and at poses of those who still wait far away. The troubles are hard to see in fog, and small on the river camera.
+
 Not known: whether four people shout and laugh. Nobody has listened to the new sounds.
 
 ## Done in the round of whose fault it was (0.18.0)
