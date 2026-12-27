@@ -74,7 +74,11 @@ and the daily river are one step away in the same place. **Three seals**: arrive
 **Four big ones** end the chapters: the troll wedding, the Haddock regatta, the ice bell and Auntie's lunch. The pump and the pole each have a job there that nothing else does.
 **After every voyage** the panel names what is in reach tonight and what the season is about.
 
-**Measures** (`tools/stage_probe.gd`, crews of four pilots): MEASURES
+**Measures** (`tools/stage_probe.gd`, crews of four pilots): Auntie's lunch, the last stage, is won 7 of 10 times, the regatta 4 of 8 and the king's
+ice 5 of 8, wedding and bell 5 of 5, the others 2 of 2. A stage takes 5 to 6 minutes of rowing. One pilot with ducks (two tries each) arrives with the parcels of
+Grandma, the wedding, the post, the king, the night nurse and the pairs, and stays one crate short of half on the others. Four players with 120 ms delay won rivers
+1, 2, 3, 5 and 6; on the fourth they sank on the last leg once, as pilots with that delay do in four of ten voyages since 0.19.0.
+A frame costs what it did in 0.21.0 (High 3.9 against 3.8 ms, Low 3.6 against 4.0, Compatibility 6.9 against 6.9).
 
 **Weak points**
 
