@@ -11,6 +11,8 @@ var ducklings: DucklingRow = DucklingRow.new()
 var gull: GullGuest = GullGuest.new()
 var deeds: DeedView = DeedView.new()
 var troubles: TroubleView = TroubleView.new()
+## The islands, the piers and who waits there.
+var forks: ForkView = ForkView.new()
 
 var _river: River
 var _acts: BankActs
@@ -24,6 +26,7 @@ func _ready() -> void:
 	add_child(gull)
 	add_child(deeds)
 	add_child(troubles)
+	add_child(forks)
 	deeds.splashed.connect(_on_splashed)
 	troubles.splashed.connect(_on_trouble_splashed)
 	troubles.chipped.connect(_on_chipped)
@@ -38,6 +41,7 @@ func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
 	ducklings.build(river)
 	deeds.build(river)
 	troubles.build(river)
+	forks.build(river)
 	gull.reset()
 	_acts.splashed.connect(_on_splashed)
 	_acts.noticed.connect(_on_noticed)
@@ -56,6 +60,7 @@ func update(
 	ducklings.update(snapshot, delta)
 	deeds.update(snapshot, delta)
 	troubles.update(snapshot, delta)
+	forks.update(snapshot, troubles.stage.boat_root, delta)
 	if is_instance_valid(_acts):
 		_acts.update(snapshot, boat, delta)
 	if is_instance_valid(_wonder):

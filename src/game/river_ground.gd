@@ -83,6 +83,11 @@ func steps(river: River, palette: PackedColorArray) -> Array[Callable]:
 	return list
 
 
+## The look of the land, for the islands.
+func paint() -> ShaderMaterial:
+	return _material
+
+
 ## Height of the ground at a distance from the water's edge. side: -1 left, 1 right.
 func height(side: float, offset: float, y: float) -> float:
 	var row: float = clampf((y + RiverScenery.LEAD_IN) / ROW, 0.0, float(_rows - 1) - 0.001)

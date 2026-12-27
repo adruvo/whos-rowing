@@ -397,14 +397,7 @@ func mark_spot(slot: int, point: Vector2, color: Color) -> void:
 
 ## The place on the water under a screen position, INF when it points at the sky.
 func spot_under(screen: Vector2) -> Vector2:
-	var from: Vector3 = camera.project_ray_origin(screen)
-	var way: Vector3 = camera.project_ray_normal(screen)
-	var down: float = boat_root.position.y - from.y
-	if way.y > -0.02 or down >= 0.0:
-		return Vector2.INF
-	var hit: Vector3 = from + way * (down / way.y)
-	var spot: Vector2 = Vector2(hit.x, -hit.z)
-	return spot if spot.distance_to(Vector2(from.x, -from.z)) < 90.0 else Vector2.INF
+	return camera.spot_under(screen, boat_root.position.y)
 
 
 func _speaker(who: int) -> CharacterModel:
@@ -473,11 +466,12 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
 	_place_wisp(snapshot, delta)
 	if slot >= 0 and arrows:
-		var blind: bool = air.fog_amount() > 0.3 and not snapshot.sees(slot) and not perched
+		var blind: bool = air.is_blind() and not snapshot.sees(slot) and not perched
 		course.follow(_river, snapshot, LegSim.FOG_SIGHT if blind else INF, delta)
 	else:
 		course.hide()
 	effects.follow(snapshot, _blades, _wet, delta)
+	guests.forks.own = slot
 	if slot >= 0:
 		guests.update(snapshot, boat_root.position, everyone(), wildness(snapshot), delta)
 	camera.marvel_up = 0.0
@@ -595,6 +589,7 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 		if state == CrewMember.State.SEATED and not _player_hops[slot].is_flying():
 			model.hold(boat.handle_position(slot), boat.handle_way(slot))
 		model.bail(snapshot.player_scoop[slot] == 1, delta)
+		model.rotation.x = 0.3 * float(snapshot.player_charge[slot]) / float(ThrowAim.FULL)
 		model.finish_pose(delta)
 		if falls.is_breathless():
 			model.look_toward(camera.global_position)

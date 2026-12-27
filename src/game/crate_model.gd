@@ -21,6 +21,34 @@ var _box: MeshInstance3D
 var _type: int = 0
 var _extras: CrateExtras = CrateExtras.new()
 var _labels: Array[Label3D] = []
+var _flag: MeshInstance3D
+var _mark: int = 0
+
+
+## The mark of the client this crate is for (Mail), 0 for none.
+func show_mark(mark: int) -> void:
+	if mark == _mark:
+		return
+	_mark = mark
+	if _flag != null:
+		_flag.queue_free()
+		_flag = null
+	if mark > 0:
+		_flag = MarkKit.flag(mark)
+		add_child(_flag)
+
+
+## Somebody on a pier has put something else into it.
+func change_type(type: int) -> void:
+	if type == _type:
+		return
+	for child: Node in get_children():
+		child.queue_free()
+	_labels.clear()
+	_flag = null
+	_mark = 0
+	_extras = CrateExtras.new()
+	build(type)
 
 
 func has_rider() -> bool:

@@ -11,6 +11,8 @@ signal chipped(at: Vector3, size: float)
 signal sounded(id: StringName, vary: float)
 
 const GRAVITY: float = 15.0
+## On the low graphics level a figure so far from the boat (m) moves every second frame.
+const FAR: float = 24.0
 
 var now: TroubleRecord
 var stage: TroubleStage
@@ -24,6 +26,8 @@ var is_asleep: bool = false
 
 var _time: float = 0.0
 var _cues: Dictionary[StringName, bool] = {}
+var _lantern: TroubleLantern = TroubleLantern.new()
+var _saved: float = 0.0
 
 
 func begin(record: TroubleRecord, new_stage: TroubleStage) -> void:
@@ -32,6 +36,10 @@ func begin(record: TroubleRecord, new_stage: TroubleStage) -> void:
 	_time = randf() * 5.0
 	_build()
 	dress()
+	add_child(_lantern)
+	if Look.level == Look.Level.LOW:
+		for node: Node in find_children("*", "GeometryInstance3D", true, false):
+			(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A new picture. A change of the phase starts its clock again.
@@ -45,8 +53,21 @@ func play(record: TroubleRecord, delta: float) -> void:
 	now = record.copy()
 	if is_new_mood:
 		dress()
-	_time += delta
-	_play(delta)
+	_saved += delta
+	if _saved < delta * 1.5 and _may_rest():
+		return
+	_time += _saved
+	_play(_saved)
+	_saved = 0.0
+	_lantern.follow(spot(), stage.river.fog_at(now.place.y) >= 0 and not now.is_aboard, delta)
+
+
+func _may_rest() -> bool:
+	return (
+		Look.level == Look.Level.LOW
+		and not now.is_aboard
+		and absf(now.place.y - stage.picture.boat_position.y) > FAR
+	)
 
 
 ## Something happened to it (Trouble.Beat). who, by: as in Trouble.who_of and by_of.

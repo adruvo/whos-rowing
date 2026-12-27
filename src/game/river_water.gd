@@ -9,6 +9,8 @@ const PARTS: int = 10
 const ROW: float = 1.0
 const COLUMNS: int = 18
 const COLUMNS_LOW: int = 12
+## A river with an island in it is wider.
+const COLUMNS_FORK: int = 30
 ## The ribbon runs this far under the banks.
 const OVERLAP: float = 1.5
 ## The disc of a whirlpool is this much wider than the hole in the ribbon.
@@ -81,6 +83,10 @@ func _ribbon(part: int) -> void:
 	var from: int = total * part / PARTS
 	var to: int = total * (part + 1) / PARTS
 	var columns: int = COLUMNS_LOW if Look.is_low() else COLUMNS
+	for row: int in range(from, to + 1):
+		if _river.is_forked(-RiverScenery.LEAD_IN + float(row) * ROW):
+			columns = COLUMNS_FORK
+			break
 	var grid: WaterGrid = WaterGrid.new(_river)
 	for row: int in range(from, to + 1):
 		var y: float = -RiverScenery.LEAD_IN + float(row) * ROW
@@ -134,21 +140,26 @@ class WaterGrid:
 			Color(WaterShape.rough_at(_river, point.y), WaterShape.fall_at(_river, point.y), 0.0)
 		)
 		_along.append(Vector2(out, point.y))
-		_shore.append(
-			Vector2(_river.half_width_at(point.y) - absf(out), _river.current_at(point.y))
-		)
+		_shore.append(Vector2(_river.half_width_at(point.y) - absf(out), _river.speed_at(point)))
 
 	## A whole row across the river: everything but the place across is the same for all of it.
 	func add_row(y: float, columns: int, overlap: float) -> void:
 		var half: float = _river.half_width_at(y)
 		var middle: Vector3 = RiverScenery.to_world(_river, Vector2(_river.center_at(y), y))
 		var wild: Color = Color(WaterShape.rough_at(_river, y), WaterShape.fall_at(_river, y), 0.0)
-		var current: float = _river.current_at(y)
+		var current: float = _river.speed_at(Vector2(_river.center_at(y), y))
+		var is_forked: bool = _river.fork_at(y) != null
 		for column: int in columns + 1:
 			var out: float = (float(column) / float(columns) * 2.0 - 1.0) * (half + overlap)
 			_points.append(middle + Vector3(out, 0.0, 0.0))
 			_colors.append(wild)
 			_along.append(Vector2(out, y))
+			if is_forked:
+				var at: Vector2 = Vector2(_river.center_at(y) + out, y)
+				var edges: Vector2 = _river.edges_at(at)
+				var shore: float = minf(at.x - edges.x, edges.y - at.x)
+				_shore.append(Vector2(shore, _river.speed_at(at)))
+				continue
 			_shore.append(Vector2(half - absf(out), current))
 
 	func weave(wide: int) -> void:

@@ -121,7 +121,7 @@ func _find_thing(
 		# Room beside the face on the side where the guest is.
 		_thing = face_of(victim) + (_guest - face_of(victim)).limit_length(ROOM)
 	match kind:
-		Incident.Kind.HEAD:
+		Incident.Kind.HEAD, Incident.Kind.PARCEL:
 			_thing_crate = _crate_near(victim.crown(), 0.9)
 			return _thing_crate >= 0
 		Incident.Kind.HAT:

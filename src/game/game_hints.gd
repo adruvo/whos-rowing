@@ -57,14 +57,18 @@ static func apply(
 		var line: String = _fog_banner(hud, snapshot, slot, names)
 		var hazard: String = hazard_key(river, snapshot)
 		var deed: String = deed_line(hud, river, snapshot)
+		var fork: String = ForkHint.line(hud, river, snapshot) if deed.is_empty() else ""
 		if not deed.is_empty():
 			hud.set_banner(deed, DEED_SECONDS)
 			line = deed
+		elif not fork.is_empty():
+			hud.set_banner(fork, ForkHint.SECONDS)
+			line = fork
 		elif snapshot.leaning:
 			line = hud.tr("HINT_SHOVE")
 		elif line.is_empty() and not hazard.is_empty():
 			line = hud.tr(hazard)
-		if deed.is_empty():
+		if deed.is_empty() and fork.is_empty():
 			hud.set_banner(line, BANNER_SECONDS)
 	var wet: bool = snapshot.water > WET and not docked
 	var stuck: bool = (
@@ -101,6 +105,9 @@ static func apply(
 			if wet and not holding:
 				actions.push_front(&"action_primary")
 				labels.push_front("HINT_BAIL")
+			elif holding and not docked:
+				actions.push_front(&"action_primary")
+				labels.push_front("HINT_AIM")
 		CrewMember.State.SWIMMING:
 			actions = [InputHints.MOVE, &"grab"]
 			labels = ["HINT_SWIM", "HINT_GRAB"]

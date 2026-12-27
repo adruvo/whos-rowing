@@ -85,6 +85,18 @@ func swing() -> float:
 	return _swing
 
 
+## The place on water of this height under a screen position, INF when it points at the sky.
+func spot_under(screen: Vector2, level: float) -> Vector2:
+	var from: Vector3 = project_ray_origin(screen)
+	var way: Vector3 = project_ray_normal(screen)
+	var down: float = level - from.y
+	if way.y > -0.02 or down >= 0.0:
+		return Vector2.INF
+	var hit: Vector3 = from + way * (down / way.y)
+	var spot: Vector2 = Vector2(hit.x, -hit.z)
+	return spot if spot.distance_to(Vector2(from.x, -from.z)) < 90.0 else Vector2.INF
+
+
 func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) -> void:
 	var tangent: Vector2 = river.tangent_at(snapshot.boat_position.y + 6.0)
 	var yaw: float = atan2(tangent.x, tangent.y)

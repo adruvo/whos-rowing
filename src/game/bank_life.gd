@@ -56,6 +56,8 @@ static func landmark_place(river: River) -> Vector2:
 static func is_built_on(river: River, side: float, offset: float, y: float) -> bool:
 	if LegWonders.is_built_on(river, offset, y):
 		return true
+	if ForkLand.is_built_on(river, side, offset, y):
+		return true
 	for index: int in _plots_of(river).size():
 		var plot: Vector4 = _plots[index]
 		if side != plot.x:
@@ -116,6 +118,11 @@ static func is_open(river: River, y: float, room: float) -> bool:
 		return false
 	for near: float in [-room, 0.0, room]:
 		if RiverScenery.gorge(river, y + near) > 0.05:
+			return false
+	if river.is_forked(y, room + 4.0):
+		return false
+	for pier: Vector4 in river.piers:
+		if absf(y - pier.y) < room + 5.0:
 			return false
 	for fall_y: float in river.falls:
 		if absf(y - fall_y) < room + 14.0:

@@ -18,6 +18,16 @@ func is_flying() -> bool:
 	return left > 0.0
 
 
+## It got here by itself: no arc.
+func settle(state: int) -> void:
+	_state = state
+	left = 0.0
+
+
+func was(state: int) -> bool:
+	return _state == state
+
+
 ## Where to draw the thing now. last is where it was drawn on the frame before.
 func move(
 	state: int, last: Vector3, target: Vector3, height: float, delta: float, slow: float = 1.0

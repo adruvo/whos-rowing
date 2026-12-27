@@ -10,12 +10,16 @@ const CRATE_ARC: float = 1.6
 ## A crate that leaves the boat flies high and slowly enough for everybody to watch it go.
 const FAREWELL_ARC: float = 3.2
 const FAREWELL_SLOW: float = 1.7
+## In the hands of somebody on a pier (m over the water).
+const ON_PIER: float = 2.6
 
 var _crates: Array[CrateModel] = []
 var _height: PackedFloat32Array = PackedFloat32Array()
 var _hops: Array[Hop] = []
 var _zones: PackedByteArray = PackedByteArray()
 var _time: float = 0.0
+## How far a flight is, per crate, so it is smooth between two pictures (ticks).
+var _flown: PackedFloat32Array = PackedFloat32Array()
 
 
 func setup(types: PackedByteArray) -> void:
@@ -25,6 +29,8 @@ func setup(types: PackedByteArray) -> void:
 	_hops.clear()
 	_height.resize(types.size())
 	_height.fill(0.0)
+	_flown.resize(types.size())
+	_flown.fill(0.0)
 	for type: int in types:
 		var crate: CrateModel = CrateModel.new()
 		add_child(crate)
@@ -82,6 +88,8 @@ func render(
 		crate.visible = zone != CrateState.Zone.LOST
 		if not crate.visible:
 			continue
+		crate.change_type(snapshot.crate_type[id])
+		crate.show_mark(Mail.mark_in(snapshot.marks, id))
 		crate.animate(delta, snapshot.crate_stress[id], snapshot.crate_condition[id])
 		var last: Vector3 = crate.position
 		var local: Vector2 = snapshot.crate_position[id]
@@ -101,12 +109,20 @@ func render(
 					if snapshot.player_state[holder] == CrewMember.State.SWIMMING:
 						lift = 0.5
 					crate.position = players[holder].position + Vector3(0.0, lift, 0.0)
+					if snapshot.player_charge[holder] > 0:
+						# The arms are back: the crate waits behind the head.
+						var pull: float = float(snapshot.player_charge[holder]) / ThrowAim.FULL
+						crate.position += players[holder].basis.z * 0.55 * pull
 					if snapshot.player_state[holder] == CrewMember.State.SEATED:
 						# Somebody else put it there (Pranks): over the eyes, on the nodding head.
 						crate.position = players[holder].crown() - Vector3(0.0, 0.3, 0.0)
 					crate.rotation = Vector3(
 						0.0, players[holder].rotation.y, sin(_time * 9.0) * 0.06
 					)
+			CrateState.Zone.AIR:
+				_in_the_air(river, snapshot, id, delta)
+			CrateState.Zone.MOORED:
+				_on_a_buoy(river, snapshot.boat_position + local, id)
 			CrateState.Zone.WATER:
 				var at: Vector2 = snapshot.boat_position + local
 				var bob: float = sin(_time * 2.4 + float(id)) * 0.05 - 0.42
@@ -119,6 +135,13 @@ func render(
 		var hop: Hop = _hops[id]
 		var leaving: bool = zone == CrateState.Zone.WATER
 		var was_flying: bool = hop.is_flying()
+		if zone == CrateState.Zone.AIR:
+			hop.settle(zone)
+			continue
+		if hop.was(CrateState.Zone.AIR):
+			hop.settle(zone)
+			if leaving:
+				splashed.emit(Vector2(crate.position.x, -crate.position.z))
 		crate.position = hop.move(
 			zone,
 			last,
@@ -131,6 +154,41 @@ func render(
 			crate.rotation += Vector3(hop.left * 9.0, 0.0, hop.left * 7.0)
 		elif leaving and was_flying:
 			splashed.emit(Vector2(crate.position.x, -crate.position.z))
+
+
+## Thrown (ThrowSim): from the hands over the water, in one arc. Without a flight of its own it is
+## in the hands of somebody on a pier.
+func _in_the_air(river: River, snapshot: LegSnapshot, id: int, delta: float) -> void:
+	var crate: CrateModel = _crates[id]
+	var at: Vector2 = snapshot.boat_position + snapshot.crate_position[id]
+	var flight: ThrowRecord = snapshot.throw_of(id)
+	if flight == null:
+		crate.position = RiverScenery.to_world(river, at, ON_PIER)
+		crate.rotation = Vector3.ZERO
+		_flown[id] = 0.0
+		return
+	var told: float = float(flight.ticks)
+	_flown[id] += delta * float(LegSim.TICKS_PER_SECOND)
+	if absf(_flown[id] - told) > 4.0:
+		_flown[id] = told
+	_flown[id] = lerpf(_flown[id], told, minf(delta * 4.0, 1.0))
+	var share: float = clampf(_flown[id] / float(maxi(flight.total, 1)), 0.0, 1.0)
+	var length: float = float(flight.total) * 0.35
+	var end: float = 1.1 if flight.is_aboard else 0.4
+	var lift: float = lerpf(2.0, end, share) + ThrowRecord.lift(share, length)
+	crate.position = RiverScenery.to_world(river, at, lift)
+	crate.rotation = Vector3(-share * TAU, float(id), 0.0)
+
+
+## Tied to a buoy, or in the chute of the mill.
+func _on_a_buoy(river: River, at: Vector2, id: int) -> void:
+	var crate: CrateModel = _crates[id]
+	if river.arm_at(at) == RiverFork.Arm.MILL:
+		crate.position = RiverScenery.to_world(river, at, 3.3)
+		return
+	var bob: float = sin(_time * 2.0 + float(id)) * 0.06 - 0.3
+	crate.position = RiverScenery.to_world(river, at, bob + WaterShape.height(river, at))
+	crate.rotation = Vector3(0.06 * sin(_time * 1.6), float(id), 0.08)
 
 
 func _on_deck(snapshot: LegSnapshot, id: int, boat: Node3D, delta: float) -> void:

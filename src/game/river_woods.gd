@@ -35,7 +35,7 @@ const MIX: Dictionary[String, Dictionary] = {
 	},
 	"thunder": {LeafKit.Plant.PINE: 0.78, LeafKit.Plant.BIRCH: 0.14, LeafKit.Plant.OAK: 0.08},
 	"floes": {LeafKit.Plant.PINE: 0.88, LeafKit.Plant.DEAD: 0.12},
-	"whirls": {LeafKit.Plant.OAK: 0.52, LeafKit.Plant.BIRCH: 0.3, LeafKit.Plant.PINE: 0.18},
+	"whirls": {LeafKit.Plant.OAK: 0.6, LeafKit.Plant.BIRCH: 0.4},
 }
 ## Meters of river per pair of near and of far trees.
 const NEAR_STEP: float = 2.2

@@ -32,7 +32,7 @@ const PALETTES: PackedStringArray = [
 	"0b5c66 52bfa6 d8a868 b89440 8a6428 a67d64 c06a34 e6ab45 ffd3a0",
 	"0b3f73 3a9ccb 8f9a98 5a9a55 24573f 66727a 2c6a4c 5f9a5a a9c4d8",
 	"0d3e68 5aaed0 b9c8da d3dfec a9bed8 77869a 3a6e5c dfeaf5 bcdcf2",
-	"07525c 34b5ac dcb880 a9a040 6d7430 9c6644 cf5526 eeab35 ffcf9c",
+	"0b5f74 74d2c2 efe0cf 93c088 4f8a72 8b8791 ee9db8 fbd0dc c4e8ec",
 ]
 ## What grows on the stones of a river, transparent for bare rock.
 const STONE_COVER: Dictionary[String, Color] = {
@@ -40,7 +40,7 @@ const STONE_COVER: Dictionary[String, Color] = {
 	"murmur": Color(0.3, 0.42, 0.28, 0.9),
 	"thunder": Color(0.26, 0.42, 0.26, 0.45),
 	"floes": Color(0.8, 0.87, 0.97, 1.0),
-	"whirls": Color(0.5, 0.48, 0.2, 0.45)
+	"whirls": Color(0.46, 0.62, 0.44, 0.5)
 }
 
 var palette: PackedColorArray = PackedColorArray()
@@ -58,6 +58,8 @@ var dress: BankDress
 var walls: GorgeWalls
 ## Landmarks, houses, birds, fish and people (BankLife).
 var life: BankLife
+## Islands, the mill, the cave, houses and piers (ForkLand).
+var isles: ForkLand
 ## Small scenes to laugh at (BankActs).
 var acts: BankActs
 ## The one thing this leg is remembered for (LegWonders).
@@ -122,9 +124,10 @@ func steps(river: River) -> Array[Callable]:
 	woods = RiverWoods.new()
 	walls = GorgeWalls.new()
 	life = BankLife.new()
+	isles = ForkLand.new()
 	acts = BankActs.new()
 	wonder = _make_wonder(LegWonders.of(river.river_index, river.leg_index))
-	for part: Node in [water, land, walls, woods, life, acts, wonder]:
+	for part: Node in [water, land, walls, woods, life, isles, acts, wonder]:
 		add_child(part)
 	dress = null
 	fen = null
@@ -143,6 +146,7 @@ func steps(river: River) -> Array[Callable]:
 		add_child(dress)
 		list.append_array(dress.steps(self, river))
 	list.append_array(life.steps(self, river))
+	list.append_array(isles.steps(self, river))
 	list.append_array(acts.steps(self, river))
 	list.append_array(wonder.steps(self, river))
 	list.append(_finish)

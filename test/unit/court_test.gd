@@ -238,6 +238,9 @@ func test_no_picture_of_a_bad_stroke() -> void:
 		assert_object(Incident.of(SimEvent.create(type, 1, 1.0, Vector2.ZERO), faces, 5)).is_null()
 	assert_int(Incident.IDS.size()).is_equal(Incident.Kind.size())
 	assert_int(Incident.WEIGHTS.size()).is_equal(Incident.Kind.size())
+	assert_int(PhotoBooth.DELAYS.size()).is_equal(Incident.Kind.size())
+	assert_int(PhotoBooth.PATIENCE.size()).is_equal(Incident.Kind.size())
+	assert_int(Incident.WEIGHTS.size()).is_equal(Incident.Kind.size())
 	var crash: SimEvent = SimEvent.create(SimEvent.Type.BUMP, -1, 3.0, Vector2(1.2, 0.0))
 	assert_int(Incident.of(crash, faces, 5).who).is_equal(1)
 	for kind: int in Incident.Kind.size():

@@ -2,9 +2,9 @@ class_name RiverAir
 extends Node3D
 ## Sky, light and fog. Every river has its own time of day: a bright morning on Mellow Creek,
 ## dusk in the marsh, hot afternoon in the gorge, a cool grey sky over Thunder Falls, low
-## winter sun on Icebell Inlet and golden autumn evening on Corkscrew Run. Inside a fog bank
-## the picture closes in, except for the rower who holds the wisp: they keep seeing the stumps, and
-## have to tell the others.
+## winter sun on Icebell Inlet and a spring morning among cherry trees on Corkscrew Run. In a fog
+## bank the picture closes in, except for the rower who holds the wisp: they keep seeing the
+## stumps, and have to tell the others.
 
 ## Distances from the camera where the fog starts and where it is solid.
 const CLEAR: Vector2 = Vector2(24.0, 300.0)
@@ -13,6 +13,13 @@ const SIGHT: Vector2 = Vector2(17.0, 78.0)
 ## The fog rolls in this many meters before the first stump can matter.
 const LEAD: float = 8.0
 const CLOSE_SPEED: float = 0.9
+## In a cave (RiverFork): how far one sees without and with the lantern at the bow, the colour of
+## the dark and what is left of the sun and of the light of the sky.
+const DARK: Vector2 = Vector2(12.5, 21.0)
+const LIT: Vector2 = Vector2(17.0, 46.0)
+const DARKNESS: Color = Color("0d1020")
+const DARK_SUN: float = 0.06
+const DARK_FILL: float = 0.2
 ## Compatibility adds the sun in display colors on top of the light of the sky: what is lit burns
 ## out and what is in the shade goes black, and the strength of the sky does nothing there. Less
 ## sun and an even light in the colors of the sky bring it near Forward+.
@@ -104,19 +111,19 @@ const LIGHTS: Array[Dictionary] = [
 		"stars": 0.0,
 	},
 	{
-		"sun": "ffbf73",
-		"power": 1.8,
-		"pitch": -25.0,
+		"sun": "fff0dc",
+		"power": 1.5,
+		"pitch": -33.0,
 		"yaw": -56.0,
-		"top": "5e86b8",
-		"horizon": "ffd59c",
-		"ridge": "94684c",
-		"clouds": 0.5,
-		"peaks": 0.35,
-		"fill": 0.8,
-		"haze": "f3c48c",
-		"thick": 0.8,
-		"rim": "ffd9a0",
+		"top": "4fa9c8",
+		"horizon": "ffe0e4",
+		"ridge": "86a3b4",
+		"clouds": 0.45,
+		"peaks": 0.5,
+		"fill": 0.95,
+		"haze": "f2d8e0",
+		"thick": 0.66,
+		"rim": "ffe4ec",
 		"stars": 0.0,
 	},
 ]
@@ -174,6 +181,10 @@ var _sun: DirectionalLight3D = DirectionalLight3D.new()
 var _river: River
 var _fog: float = 0.0
 var _sight: float = 0.0
+## 0 under the sky, 1 in a cave.
+var _gloom: float = 0.0
+var _sun_power: float = 1.0
+var _fill: float = 1.0
 var _level: float = 0.0
 var _haze: float = 0.7
 var _clear_color: Color = Color.WHITE
@@ -243,11 +254,11 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	var plain: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	var power: float = light["power"]
 	var fill: float = light["fill"]
-	_sun.light_energy = power * (PLAIN_SUN if plain else 1.0)
+	_sun_power = power * (PLAIN_SUN if plain else 1.0)
 	_sun.light_color = _color(light, "sun")
 	var stars: float = light["stars"]
 	_sun.shadow_opacity = lerpf(1.0, NIGHT_SHADOW, stars)
-	environment.ambient_light_energy = fill * (PLAIN_SKY if plain else 1.0)
+	_fill = fill * (PLAIN_SKY if plain else 1.0)
 	environment.adjustment_contrast = 0.98 if plain else 1.08
 	environment.adjustment_saturation = 1.14 if plain else 1.22
 	if plain:
@@ -277,6 +288,7 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	RenderingServer.global_shader_parameter_set("glint_way", Vector3(side, 0.52, -1.0).normalized())
 	_fog = 0.0
 	_sight = 0.0
+	_gloom = 0.0
 	_apply()
 
 
@@ -290,7 +302,12 @@ static func light_of(river: River) -> Dictionary:
 
 ## 0 in clear air, 1 in the middle of a fog bank.
 func fog_amount() -> float:
-	return _fog
+	return maxf(_fog, _gloom)
+
+
+## Nobody without a light sees far.
+func is_blind() -> bool:
+	return fog_amount() > 0.3 and (_gloom < 0.3 or _sight < 0.5)
 
 
 ## 1 for the rower who sees through the fog.
@@ -301,17 +318,36 @@ func sight() -> float:
 ## slot: the seat of the player at this screen, -1 for nobody (menu). perched: that player
 ## stands in the lookout perch and sees like the wisp's rower.
 func update(snapshot: LegSnapshot, slot: int, delta: float, perched: bool = false) -> void:
-	if _river == null or _river.fogs.is_empty():
+	if _river == null or (_river.fogs.is_empty() and _river.forks.is_empty()):
 		return
 	var y: float = snapshot.boat_position.y
 	var near: bool = false
 	for bank: Vector2 in _river.fogs:
 		near = near or (y > bank.x - LEAD and y < bank.y)
+	var dark: bool = ForkView.is_near_dark(_river, snapshot.boat_position)
+	_gloom = move_toward(_gloom, 1.0 if dark else 0.0, delta * CLOSE_SPEED)
+	if dark:
+		perched = ForkView.holder_of(snapshot) >= 0
 	var sees: bool = (snapshot.wisp_seat >= 0 and snapshot.wisp_seat == slot) or perched
 	_fog = move_toward(_fog, 1.0 if near else 0.0, delta * CLOSE_SPEED)
 	_sight = move_toward(_sight, 1.0 if sees else 0.0, delta * CLOSE_SPEED * 1.6)
 	_level = RiverScenery.surface_height(_river, y)
 	_apply()
+
+
+## The cave takes the sky away. Everybody sees as little, or as much with the lantern.
+func _darken() -> void:
+	var dark: float = smoothstep(0.0, 1.0, _gloom)
+	_sun.light_energy = _sun_power * lerpf(1.0, DARK_SUN, dark)
+	environment.ambient_light_energy = _fill * lerpf(1.0, DARK_FILL, dark)
+	if dark <= 0.0:
+		return
+	var reach: Vector2 = DARK.lerp(LIT, smoothstep(0.0, 1.0, _sight))
+	environment.fog_depth_begin = lerpf(environment.fog_depth_begin, reach.x, dark)
+	environment.fog_depth_end = 1.0 / lerpf(1.0 / environment.fog_depth_end, 1.0 / reach.y, dark)
+	environment.fog_density = lerpf(environment.fog_density, 1.0, dark)
+	environment.fog_light_color = environment.fog_light_color.lerp(DARKNESS, dark)
+	environment.fog_sky_affect = maxf(environment.fog_sky_affect, dark)
 
 
 func _apply() -> void:
@@ -325,6 +361,7 @@ func _apply() -> void:
 	environment.fog_sky_affect = thick
 	environment.fog_depth_curve = lerpf(0.8, 1.0, thick)
 	backdrop.update(thick, environment.fog_depth_end, _level)
+	_darken()
 
 
 static func _color(light: Dictionary, key: String) -> Color:

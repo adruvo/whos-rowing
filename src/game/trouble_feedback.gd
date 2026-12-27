@@ -53,12 +53,26 @@ static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable)
 			Audio.play_sfx(&"relief", 0.05)
 			world.cheer(0.9)
 			_say(hud, word_of(kind, beat), at, Palette.ACCENT, blame, by)
+			_price(world, hud, kind, event.position)
 		Trouble.Beat.WON:
 			for model: CharacterModel in world.everyone():
 				model.blunder(FaceModel.Mood.OOPS, 1.1)
 				model.gaze(world.sim_to_world(event.position, 1.0), 2.4)
 			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, -1)
+			_price(world, hud, kind, event.position)
 	return true
+
+
+## What the crate that is gone would have paid at the yard: an answer may be dear, but not secretly.
+static func _price(world: WorldView, hud: Hud, kind: int, at: Vector2) -> void:
+	var stage: TroubleStage = world.guests.troubles.stage
+	for record: TroubleRecord in stage.picture.troubles:
+		if record.kind == kind and record.goods >= 0 and record.goods < stage.types.size():
+			var type: int = stage.types[record.goods]
+			var coins: int = CrateDefs.payout(type, stage.picture.crate_condition[record.goods])
+			var text: String = hud.tr("POP_PRICE").format({"coins": coins})
+			hud.pop(text, world.project(at, 3.4), Palette.CORAL, "price")
+			return
 
 
 static func _say(
