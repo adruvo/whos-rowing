@@ -273,3 +273,26 @@ func test_a_crew_that_wants_coins_weighs_the_arms() -> void:
 	var fresh: float = ArmPilot.worth(leg, fork, side)
 	leg.boat.hull = leg.spec.hull_max * 0.2
 	assert_float(ArmPilot.worth(leg, fork, side)).is_less(fresh)
+
+
+func test_the_rock_of_the_cave_leaves_the_water_free() -> void:
+	var river: River = _with(RiverFork.Arm.CAVE)
+	var fork: RiverFork = _fork_of(river, RiverFork.Arm.CAVE)
+	var side: int = fork.side_of(RiverFork.Arm.CAVE)
+	var edges: Callable = func(one: RiverFork, y: float) -> Vector2:
+		var half: float = river.half_width_at(y)
+		return one.island(river.center_at(y) - half, river.center_at(y) + half)
+	var tool: SurfaceTool = MeshKit.begin()
+	CaveShell.walls(tool, river, fork, side, edges, Color.GRAY)
+	var points: PackedVector3Array = MeshKit.commit(tool).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	assert_int(CaveShell.BANDS.size()).is_equal(CaveShell.SHAPE.size() - 1)
+	assert_int(CaveShell.spots(river, fork, side, edges).size()).is_greater(3)
+	assert_int(points.size()).is_between(1000, 24000)
+	for point: Vector3 in points:
+		var over: float = point.y - RiverScenery.surface_height(river, -point.z)
+		var bank: float = river.center_at(-point.z) + float(side) * river.half_width_at(-point.z)
+		var inward: float = (bank - point.x) * float(side)
+		var land: Vector2 = edges.call(fork, -point.z)
+		var wide: float = absf(bank - (land.y if side > 0 else land.x))
+		if over > 0.2 and over < 3.0:
+			assert_bool(inward > 1.4 and inward < wide - 1.4).is_false()

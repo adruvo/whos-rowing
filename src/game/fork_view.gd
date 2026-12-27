@@ -11,6 +11,8 @@ const FALL_SECONDS: float = 1.1
 ## Metres of the boat past the post, from open to folded.
 const FOLD: Vector2 = Vector2(-7.0, -1.0)
 const GATE_RISE: float = 3.3
+## How wide the gate opens for the eye (Veil).
+const GATE_VEIL: float = 1.3
 const LAMP: Color = Color("ffd98a")
 const RING: Color = Color("fff9ec")
 const RING_GOOD: Color = Color("7dff8a")
@@ -19,6 +21,8 @@ const GOOD: float = 1.9
 
 ## The player at this screen, -1 for nobody.
 var own: int = -1
+## The jugglers of the circus are aboard.
+var is_juggled: bool = false
 
 var _river: River
 var _posts: Array[Node3D] = []
@@ -135,6 +139,8 @@ func _mill(index: int, side: int) -> void:
 	var gate: Node3D = MeshKit.kept(["mill gate"], ForkKit.gate.bind(half))
 	gate.position = Vector3(bank - float(side) * half, water, -y)
 	add_child(gate)
+	# It hangs over the crew for a moment when the boat has passed.
+	Veil.cover(gate, GATE_VEIL)
 	_gates[index] = gate
 	var wheel: Node3D = MeshKit.kept(["mill wheel"], ForkKit.wheel)
 	wheel.position = Vector3(bank + float(side) * 0.4, water + 1.9, -y + 3.2)
@@ -291,7 +297,7 @@ func _show_ring(snapshot: LegSnapshot, boat: Node3D) -> void:
 	var way: Vector2 = right * facing.x + ahead * facing.y
 	var near: PackedVector2Array = ThrowAim.catchers(_river, from, snapshot.troubles)
 	var goal: Vector2 = ThrowAim.goal(from, way, distance, snapshot.boat_velocity)
-	goal = ThrowAim.helped(goal, near)
+	goal = ThrowAim.helped(goal, near, is_juggled)
 	var is_good: bool = false
 	for catcher: Vector2 in near:
 		is_good = is_good or goal.distance_to(catcher) < GOOD

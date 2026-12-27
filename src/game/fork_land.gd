@@ -1,7 +1,7 @@
 class_name ForkLand
 extends Node3D
 ## Everything that stands still around the islands of a leg: the island itself with its trees, the
-## houses of the village, the mill, the ribs of the cave, the camp of the smugglers and the piers.
+## houses of the village, the mill, the cave (CaveShell), the camp of the smugglers and the piers.
 ## What moves is in ForkView.
 
 ## Meters between two rows of an island.
@@ -14,10 +14,6 @@ const CROWN: float = 1.35
 const TREE_STEP: float = 5.5
 ## No tree hides the signpost.
 const TIP_VIEW: float = 13.0
-const RIB_STEP: float = 9.5
-## The rock along both sides of the cave: from one boulder to the next, and behind the water.
-const WALL_STEP: float = 3.1
-const WALL_OUT: float = 1.7
 const ROOFS: PackedColorArray = [Color("b8492f"), Color("8c5a3a"), Color("4f7f96")]
 const WALLS: PackedColorArray = [Color("ead3a4"), Color("dfe4d8"), Color("e6b98c")]
 ## Trees keep this far from a pier or a house along the river, and from the water (m).
@@ -230,50 +226,25 @@ func _mill(fork: RiverFork, side: int) -> void:
 
 
 func _cave(fork: RiverFork, side: int) -> void:
-	var tool: SurfaceTool = MeshKit.begin()
-	var y: float = fork.start + 9.0
-	var number: int = 0
+	var stone: Color = _scenery.palette[5].darkened(0.3)
+	var shell: SurfaceTool = MeshKit.begin()
+	CaveShell.walls(shell, _river, fork, side, _land, stone)
 	var half: float = RiverFork.HALF[RiverFork.Arm.CAVE]
-	var stone: Color = _scenery.palette[5].darkened(0.35)
-	while y < fork.end - 4.0:
+	var y: float = fork.start + CaveShell.FROM + 2.0
+	while y < fork.end - CaveShell.TO - 1.0:
 		var bank: float = _river.center_at(y) + float(side) * _river.half_width_at(y)
 		var piece: SurfaceTool = MeshKit.begin()
-		ForkKit.rib(piece, half, number + roundi(fork.start), stone)
-		var at: Vector3 = Vector3(
-			bank - float(side) * half, RiverScenery.surface_height(_river, y), -y
-		)
-		tool.append_from(piece.commit(), 0, Transform3D(Basis(), at))
-		number += 1
-		y += RIB_STEP
-	_put(tool, Transform3D.IDENTITY, 0.0)
-	_walls(fork, side, stone)
-
-
-## Boulders shoulder to shoulder on both banks, so no meadow shines into the dark.
-func _walls(fork: RiverFork, side: int, stone: Color) -> void:
-	var tool: SurfaceTool = MeshKit.begin()
-	var y: float = fork.start + 8.0
-	var number: int = roundi(fork.start)
-	while y < fork.end - 3.0:
-		var bank: float = _river.center_at(y) + float(side) * _river.half_width_at(y)
-		var land: Vector2 = _land(fork, y)
+		CaveShell.arch(piece, half, roundi(y), stone.lightened(0.1))
 		var water: float = RiverScenery.surface_height(_river, y)
-		var shore: float = land.y if side > 0 else land.x
-		for way: float in [float(side), -float(side)]:
-			number += 1
-			var dice: float = RiverScenery.hash_of(number * 17)
-			var x: float = (bank if way == float(side) else shore) + way * (WALL_OUT + dice * 0.5)
-			MeshKit.blob(
-				tool,
-				Vector3(x, water + 0.9 + dice * 0.5, -y),
-				Vector3(1.9 + dice * 0.4, 2.1 + dice * 1.3, 2.1),
-				stone.lightened(0.08 * RiverScenery.hash_of(number * 5)),
-				Basis(Vector3.UP, dice * TAU),
-				8,
-				6
-			)
-		y += WALL_STEP
-	_put(tool, Transform3D.IDENTITY, 0.0)
+		var at: Vector3 = Vector3(bank - float(side) * half, water, -y)
+		shell.append_from(piece.commit(), 0, Transform3D(Basis(), at))
+		y += CaveShell.ARCH_STEP
+	_put(shell, Transform3D.IDENTITY, 0.0).material_override = CaveShell.rock()
+	var gems: SurfaceTool = MeshKit.begin()
+	CaveShell.crystals(gems, CaveShell.spots(_river, fork, side, _land))
+	var node: MeshInstance3D = _put(gems, Transform3D.IDENTITY)
+	node.material_override = CaveShell.shine()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _camp(fork: RiverFork, side: int) -> void:

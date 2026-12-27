@@ -228,36 +228,6 @@ static func gate(tool: SurfaceTool, half: float) -> void:
 	MeshKit.blob(tool, Vector3(-0.5, 0.9, 0.38), Vector3(0.17, 0.17, 0.12), NIGHT)
 
 
-## One rib of the cave: two leaning pillars that nearly meet far above the boat, with teeth.
-static func rib(tool: SurfaceTool, half: float, seed_value: int, color: Color) -> void:
-	for side: float in [-1.0, 1.0]:
-		for step: int in 7:
-			var part: float = float(step) / 6.0
-			var dice: float = RiverScenery.hash_of(seed_value * 31 + step * 7 + int(side))
-			var x: float = side * (half + 1.7 - 6.0 * pow(part, 2.2))
-			var fat: float = lerpf(2.4, 1.5, part) * (0.85 + dice * 0.3)
-			MeshKit.blob(
-				tool,
-				Vector3(x, -0.6 + part * 11.5, (dice - 0.5) * 1.6),
-				Vector3(fat, 1.5, 2.3),
-				color.darkened(0.12 * dice),
-				Basis(Vector3.BACK, dice),
-				9,
-				6
-			)
-	for tooth: int in 3:
-		var dice: float = RiverScenery.hash_of(seed_value * 17 + tooth)
-		MeshKit.prism(
-			tool,
-			Vector3((dice - 0.5) * 5.0, 8.4 + dice, float(tooth) - 1.0),
-			0.03,
-			0.4,
-			2.6,
-			7,
-			color.lightened(0.08)
-		)
-
-
 ## A post with a green lantern and an eye, at the smugglers'.
 static func spy(tool: SurfaceTool) -> void:
 	MeshKit.prism(tool, Vector3(0.0, -1.2, 0.0), 0.12, 0.09, 3.9, 7, WOOD_DARK)

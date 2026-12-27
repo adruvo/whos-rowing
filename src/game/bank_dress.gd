@@ -218,6 +218,11 @@ static func _offset(kind: int, pick: float) -> float:
 
 
 func _is_kept_free(side: float, offset: float, y: float) -> bool:
+	# Nothing grows in the rock of a cave.
+	for fork: RiverFork in _river.forks:
+		if offset < 9.0 and y > fork.start + CaveShell.FROM and y < fork.end - CaveShell.TO:
+			if fork.arm(-1 if side < 0.0 else 1) == RiverFork.Arm.CAVE:
+				return true
 	for fall_y: float in _river.falls:
 		if y > fall_y - 14.0 and y < fall_y + 18.0 and offset < RiverScenery.FALL_CLEARING:
 			return true

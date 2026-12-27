@@ -183,6 +183,10 @@ var _fog: float = 0.0
 var _sight: float = 0.0
 ## 0 under the sky, 1 in a cave.
 var _gloom: float = 0.0
+## How dark the sky of the shaders is by now, and what it is under the open one.
+var _told_dark: float = 0.0
+var _rim: Color = Color.WHITE
+var _glint: Color = Color.WHITE
 var _sun_power: float = 1.0
 var _fill: float = 1.0
 var _level: float = 0.0
@@ -283,8 +287,11 @@ func setup(river: River, palette: PackedColorArray) -> void:
 	_sky.set_shader_parameter("clouds", light["clouds"])
 	_sky.set_shader_parameter("peaks", peaks)
 	_sky.set_shader_parameter("stars", light["stars"])
-	RenderingServer.global_shader_parameter_set("rim_tint", _color(light, "rim"))
-	RenderingServer.global_shader_parameter_set("glint_tint", _color(light, "sun"))
+	_rim = _color(light, "rim")
+	_glint = _color(light, "sun")
+	_told_dark = 0.0
+	RenderingServer.global_shader_parameter_set("rim_tint", _rim)
+	RenderingServer.global_shader_parameter_set("glint_tint", _glint)
 	RenderingServer.global_shader_parameter_set("glint_way", Vector3(side, 0.52, -1.0).normalized())
 	_fog = 0.0
 	_sight = 0.0
@@ -340,6 +347,12 @@ func _darken() -> void:
 	var dark: float = smoothstep(0.0, 1.0, _gloom)
 	_sun.light_energy = _sun_power * lerpf(1.0, DARK_SUN, dark)
 	environment.ambient_light_energy = _fill * lerpf(1.0, DARK_FILL, dark)
+	if not is_equal_approx(dark, _told_dark):
+		# No sun glitters on the water in there, and no sky draws a line along the edges.
+		_told_dark = dark
+		var shade: float = lerpf(1.0, DARK_FILL, dark)
+		RenderingServer.global_shader_parameter_set("rim_tint", _rim * shade)
+		RenderingServer.global_shader_parameter_set("glint_tint", _glint * shade)
 	if dark <= 0.0:
 		return
 	var reach: Vector2 = DARK.lerp(LIT, smoothstep(0.0, 1.0, _sight))
