@@ -13,7 +13,9 @@ weak: [docs/plan.md](docs/plan.md).
 - Main menu over a live river: Row solo, Continue, Play with friends, hat, settings.
 - A voyage of four legs (two in the demo): load crates at the dock, row down a seeded
   river (calm, rocks, rapids, gorge, low bridge, waterfall), get paid for what is left,
-  buy boat parts and silly add-ons, win or sink, play again.
+  take two of six kits further, win or sink, play again.
+- Four places with one button each: tiller, pole, pump and the crates. Two carry the boat with both oars
+  while two work ([docs/stations.md](docs/stations.md)).
 - Crew: walk on deck, fall in, swim, climb back, carry and fish out crates.
 - Multiplayer for 2 to 4, host-authoritative: direct address (ENet) or Steam lobby for
   friends or by invite. Late join, way back after a crash, kick, saved crew voyages. No own

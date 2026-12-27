@@ -30,7 +30,8 @@ Say nothing for the first leg. Watch each other and write down the time of:
 - the first laugh, the first swear word, the first silence longer than 20 seconds;
 - every "what do I do now?" and what was on the screen;
 - the boat standing still for more than 20 seconds (where: bank, rock, corner);
-- the boatyard: how long, what was bought, did anybody press "All parts";
+- the kits: which two, did anybody ask what they do, when was the first third step bought and did they use it;
+- the stations: who got up first, for what, did anybody shout for a place, did somebody never leave the bench;
 - the end of the voyage: did you press **New voyage** without talking about it?
 
 ## On purpose, if there is time

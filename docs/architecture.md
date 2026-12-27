@@ -54,6 +54,11 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     OarSim x seats   stroke phases; RhythmMeter finds strokes in sync
     CargoSim         crates on the dock, on deck (sliding), overboard, sunk
     CrewSim          walking, sitting, carrying, swimming, climbing, rescue
+    Station          the four places of the boat, which job somebody does where (pure functions)
+    StationSim       pump, pole and cargo one tick at a time, what leaks in, the hand on the tiller
+    PolePush         what the pole finds and how it shoves the bow
+    DoubleOar        who has both oars, how strong they are, easing one
+    KitRules         what the third steps of the kits change (KitDefs: tables, parts, old saves)
     CrewMotion       walking and swimming as pure functions, shared with the guest prediction
     CargoLife        crates that do something: roll, hop, fizz, melt, get cold, gasp,
                      soak, shout, flap, stick
@@ -78,12 +83,13 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     CourtSim         pictures and pointing, the verdict, the letters, tickets, the bucket
     Pranks           (in CrewSim) hats, crates on heads, flights to the bench, honks in ears
     ErrandPilot      an AutoPilot that does its errand (tools)
-  LegHazards         floe doors the crew waits for, the shell that rocks and tips, the pump,
+  LegHazards         floe doors the crew waits for, the shell that rocks and tips, a duck at the tiller,
                      what the lookout and stern first contracts watch
   LegScoring         LegResult: cargo pay and bonuses, the tally for the logbook
     CrewLog          per player: strokes, strokes in time, crabs, swims, pulls, bonks, crates
 CrewAwards           up to three awards from a CrewLog, mishaps first, one per player first
     Contract         the extra goal of a leg and whether it still can be met
+StationPilot         where an AutoPilot goes and when (part of AutoPilot)
 AutoPilot            plays a seat like a person (tests, menu backdrop, tools)
 ```
 
@@ -112,8 +118,8 @@ the host and are shown the same way.
 
 Fog: `River` knows the fog banks, `LegSim.wisp_seat` is the one seat that sees. Only the view
 hides things (`RiverAir.sight`), the snapshot carries the seat. A guest with a changed game
-could look through the fog; among friends that is fine. With the lookout perch the view of a
-player who stands at the bow sees too (`WorldView.perch`, from the upgrades in the state).
+could look through the fog; among friends that is fine. A player who stands at
+the bow sees too (`CrewPose.perched`), and with somebody there the ducks row as if they saw.
 
 Floes and whirlpools: `River.floe_gates` are doors of ice that open and shut on a clock
 (`River.clock`, the leg's tick, so host and guests agree without sending floes); `floes_near`
@@ -124,10 +130,9 @@ The doors of one floe stretch share a period and their phases follow `RiverGen.F
 boat that leans on the ice toward it (`FLOE_FUNNEL`). `RiverHazards` (view) lights a lamp per
 door from the same clock and rings the bell. `LegHazards.floe_wait` says when a door will be
 shut on arrival; ducks of a lone rower and `AutoPilot` hold the boat then, back off the ice and
-line up with back strokes. `LegHazards.helm` gives a free tiller to a duck, `ducks_see` lets a
-duck in the perch see through fog, and `AutoPilot` rows to the drum when one is aboard. The racing shell has a `roll` (in the snapshot): `LegHazards.rock`
-adds to it on an unanswered stroke, at 1 the boat tips. Add-ons are flags on `BoatSpec`
-(`has_pump`, `has_tiller`, ...) read where their rule lives.
+line up with back strokes. `LegHazards.helm` gives the tiller of a lone rower to a duck, and `AutoPilot` rows to the drum when one is aboard. The racing shell has a `roll` (in the snapshot): `LegHazards.rock`
+adds to it on an unanswered stroke, at 1 the boat tips. Parts of a kit are flags on `BoatSpec`
+(`has_pump`, `has_drum`, ...) read where their rule lives.
 
 Messages (`NetSession`, formats in `NetWire`, one byte type first): HELLO, ROSTER and BYE (who is
 in, why somebody is out), PING and PONG, VOYAGE (state dictionary, reliable, on every phase
@@ -136,6 +141,13 @@ number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, 
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**Stations and kits** (protocol 15): `SnapshotCodec` version 8 says in the state of a player that they pump, pole or hold something;
+which of two it is follows from the place (`Station.place_of`), so nothing else is sent. Two new fields: a bit per crate that pays
+twice, and the seconds, the used chance and the ready hop of the kits. PLAN carries the two kits. Nothing about a station is kept
+between two ticks, so a late guest, somebody who leaves and a new captain need no words about it. A guest predicts the hands on every
+station and both oars, and `TillerLead` turns its picture of the boat by the own hand at once: the turn of the inputs the captain has
+not used yet, less as they arrive. The view shows it with `BoatStations` (tools), `StationShow` and `CrewHands` (poses).
 
 **Secrets, stolen hats and the court** (protocol 14): `SnapshotCodec` version 7 says in two bits per player who wears the hat, `PRANK` is a new event,
 LETTER brings everybody the own errand and nothing else, POINT is a new command, and the voyage state carries `court` and `bucket`. A guest predicts an

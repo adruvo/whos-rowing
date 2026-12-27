@@ -30,7 +30,7 @@ slams into rocks and the cargo flies overboard.
    then the pay slip comes with up to three crew awards that name players: who swam, who
    rowed too fast, who met the bridge, who pulled a friend out, who kept the beat, who rowed
    most and who enjoyed the view. The end of a voyage names the crew of the whole voyage.
-4. **Boatyard.** Spend the coins on a boat part or a silly add-on, then the next leg. The first who is ready starts a clock for the
+4. **Boatyard.** Spend the coins on the next step of one of the two kits, on a repair or on a duck, then the next leg. The first who is ready starts a clock for the
    others (5 s on the pay slip, 15 s in the yard, 8 s more after a purchase), so nobody waits for a sleepy friend.
 5. A voyage is 4 legs (2 in the demo), about 15 to 20 minutes. The hull carries over
    between legs. A sunk boat ends the voyage; coins and stats earned so far count.
@@ -207,39 +207,43 @@ none. The parrot makes the crew say who called.
 
 ## Water in the boat
 
-Hard hits, waterfalls and melting ice fill the boat. Water makes it heavy, crates slide and a
+Hard hits, waterfalls, wild water, holes in the hull and melting ice fill the boat. Water makes it heavy, crates slide and a
 full boat takes damage.
-Standing on the deck with empty hands, hold the row button to bail. It is work for a person,
+Standing on the deck with empty hands, hold the row button to bail, better at the pump. It is work for a person,
 so somebody has to leave an oar (a duck bails too, slowly, when it is told to). In a dry boat the
 bucket is just as busy and stays empty: a secret errand may ask for exactly that.
+Somebody alone has no holes and no spray to run after.
+
+## Four places besides the oars
+
+Up from the bench, hold the row button and do what the place is for (`docs/stations.md`): the **pole** at the bow, the **pump**
+behind the crates, the **tiller** at the stern, and both arms on the **cargo**. Whoever stays beside an empty bench has **both
+oars**, each at 70 percent, and eases one with left or right. One place is taught per leg, when the river asks for it.
 
 ## Boatyard
 
-The panel recommends four parts, what the crew can pay for first, and parts that give somebody a job (tiller,
-boathook, drum, perch) before those that change a number. "All parts"
-opens the rest. The first boatyard of the first river has no contracts. A wreck is patched to
-half of its hull for free, so one bad leg does not doom the next.
+A crew packs two of six **kits** before the voyage (`docs/stations.md`). The first step is aboard from the start, the yard
+sells the second (150) and the third (280), and the third changes a rule. Beside them hang two things for every boat. Four cards,
+each said in full. The first boatyard of the first river has no contracts. A wreck is patched to half of its hull for free, so
+one bad leg does not doom the next.
 
-| Item | Effect | Levels |
+| Kit | 1, aboard | 2 | 3, the rule |
+| --- | --- | --- | --- |
+| Racers | the drum: ducks (and bots) row to a beat, the sync bonus is a third | big blades and a small sail | one with both oars rows like two in time |
+| Tinkers | the big pump, one pumps for two | plates, pumping a dry boat mends the hull, a hull of nine tenths pays 35 | a boat that breaks has 14 seconds to be pumped half dry, once a leg |
+| Fishers | a long pole and a rope ladder | somebody at the bow: crates that swim by come in by themselves | the first three crates out of the river pay double |
+| Icebreakers | the iron bow: cuts through floes, ice costs nothing | rubber on the bow, higher rails, and an anchor | a fast bow goes through a rock, which pays 20 (four a leg), the crates jump |
+| Circus | two more animals and a deck with grip | jugglers: a thrown crate finds its catcher, and the horn | honk and every animal kicks the boat forward |
+| Smugglers | the dearest crate goes into the hold, high rails | a second crate, and a deep keel | what is below pays double, but water over the half ruins it |
+
+| For every boat | Effect | Price |
 | --- | --- | --- |
-| Repair | restores 50 hull | any time |
-| Hull plates | 40 more hull | 2 |
-| High rails | crates need a harder hit to go overboard | 2 |
-| Grippy deck | crates slide less | 2 |
-| Big blades | stronger strokes | 2 |
-| Keel | less spinning, also less turning | 1 |
-| Lazy anchor | stop rowing and the boat holds against the current | 1 |
-| Tiny sail | a small push forward, all the time | 1 |
-| Spare oar and duck | one more rubber duck rows with you, as long as a seat is free: two for one or two players, one for three, none for four | 2 |
-| Horn | your shout becomes a honk | 1 |
-| Bilge pump | water runs out by itself, slowly; a fish crew may not want it. In a hull that leaks (high water) it only takes half of the leak | 1 |
-| Lookout perch | whoever stands at the bow sees through the fog, and a duck up there leads the ducks (fog rivers only) | 1 |
-| Bow bumpers | bow hits cost no hull and bounce the boat off | 1 |
-| Tiller | standing at the stern, holding back and left or right steers; that person does not row. Nobody at it: a duck steers gently toward the lane | 1 |
-| Boathook | crates are fished out of the water from the deck, further away | 1 |
-| Drum | the ducks (and bots) row to a beat; the people have to follow the drum, not the other way round | 1 |
-| Rope ladder | swimmers are back aboard at once | 1 |
-| Icebreaker bow | the bow cuts through floes, ice costs no hull (ice rivers only) | 1 |
+| Repair | restores 50 hull | 40, any time |
+| Spare oar and duck | one more rubber duck rows with you, as long as a seat is free: two for one or two players, one for three, none for four | 130 |
+
+The daily river comes with two kits of its own, the same for everybody. Who has never brought a crate home is not asked: the first
+voyage has the tinkers' and the fishers' kit. A voyage that was saved with parts of the old yard gets the kits most was paid for,
+the steps that were paid for, and the rest in coins.
 
 Prices are fixed and visible. Nothing is random and nothing costs real money.
 

@@ -230,6 +230,13 @@ The river court has its own film (`tools/court_film.gd`), because all other scri
 godot --path . -- --court=<river> --errands=head,hat,ear,toss --every=6
 ```
 
+The stations have one too (`tools/station_film.gd`): four rowers, each kept at a place, or `row`. `--close=1` looks from
+the side without the HUD. Pictures in `out\places`:
+
+```
+godot --path . -- --places=<river> --hold=tiller,pump,pole,cargo --kits=tinker,fisher --step=2 --every=6
+```
+
 `tools/netplay.gd` takes `--clumsy` (bad rowing, losing is allowed), and all tools take `--album=N`
 (a picture every N game seconds), `--lang=sk` and `--out=SUFFIX`. Host and guest with these
 options show what a guest sees on the first evening. The run ends with the number of frames
@@ -419,7 +426,17 @@ Whose fault was it, without a picture: how often an errand can be done, what err
 how long the court takes and how many bytes it sends (`ErrandPilot` does the errands, the others point):
 
 ```
-godot --headless --path . -s res://tools/fault_probe.gd -- [runs] [players]
+godot --headless --path . -s res://tools/fault_probe.gd -- [runs] [players] [errands]
+```
+
+The third word (`fisher,overboard`) gives only these, one a leg, to judge the ones that the draw brings too rarely.
+
+The four stations and the kits ([stations.md](stations.md)): what the stations save against a crew that only rows and how
+long everybody is where, and what a leg earns with each of the 15 pairs:
+
+```
+godot --headless --path . -s res://tools/station_probe.gd -- [runs] [players, 0 for 2 to 4]
+godot --headless --path . -s res://tools/kit_probe.gd -- [runs] [players] [from pair] [to pair]
 ```
 
 Numbers of 0.9.6 are in `docs/plan.md`.

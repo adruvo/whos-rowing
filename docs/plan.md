@@ -11,7 +11,7 @@ first playthrough and at least ten more hours, that is what the next steps are f
 | Rivers, four legs each | 6 | 6 |
 | Cargo types | 18 | 18 |
 | Hulls | 5 | 5 |
-| Add-ons in the boatyard | 18 | 18 |
+| Kits, two on a voyage, three steps each | 6 | 6 |
 | Contracts | 25 | 25 |
 | Difficulties | 3 and high water | 3, and seven steps of high water |
 | Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
@@ -54,12 +54,40 @@ Milestones:
    0.18.0 is a secret errand for somebody, hands on friends, a court after the leg that asks whose fault it was, and a tune for every river.
    0.19.0 is trouble on the river: six characters who want something from this boat, and need two of the crew to be sent away.
    0.20.0 is a river that asks: islands with two arms, piers, and crates that fly.
+   0.21.0 is something to do beside rowing: four places on the boat, both oars for whoever stays, and six kits that change a rule.
 
 ## Next: content first
 
 An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acted, and beside rowing nearly everything is
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
-was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0). Stations and kits are next.
+was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0). A season is next.
+
+## Done in the round of stations and kits (0.21.0)
+
+Protocol 17 (it was 16): snapshots carry what the hands do and what the kits remember, the plan carries the kits. 0.20.0 and 0.21.0 do not row together,
+everybody needs the new build. Old saves load: the parts of an old voyage become the steps of two kits, the rest is paid back. Design and rules:
+[stations.md](stations.md).
+
+**Four places with one button**: hold the row button at the bow and you have the pole, behind the cargo the pump, at the stern the tiller, beside the crates
+your arms around them. Tools are big and bright, and move only while somebody uses them. **Both oars**: whoever sits beside an empty bench rows with two at 70 percent,
+so two carry the boat while two work. Boats leak through what is broken, and wild water comes over the rail. Each place is taught once, with one line, when the river asks for it.
+
+**Six kits, two on a voyage**, three steps each, instead of eighteen parts. The third step changes a rule. The parts that only changed a number come along with a step.
+
+**The tiller at 150 ms**: a guest sees the boat answer the own hand at once (`TillerLead`), and the captain's pictures take over as they arrive.
+
+**In the arms of the islands** the places are what the river asks for: whoever lights the cave also has the pole, white water wants the stern and
+arms around the crates, the creek somebody at the rail, the village a thrower. The second step of the circus is jugglers: a throw finds whoever can catch it.
+
+**The three findings of 0.20.0**: the cave has walls of layered rock with wet stone and crystals (`CaveShell`), the gate of the mill thins out before the
+crew (`Veil`), and the prices moved once: the first
+crate in a cave is a cheap one, and whoever has hands in the middle fears white water and the brothers less. Of four who row for coins, on six rivers with four
+voyages each: white water taken 24 of 47 (51 percent), village 19 of 33 (58), old mill 14 of 29 (48), cave 10 of 29 (34), creek 21 of 38 (55).
+
+Changed against the audit: the captain packs the kits and the crew sees them in the plan (a vote before every voyage is one more screen to wait at), and a new crew
+is not asked at all before it has brought home a crate.
+
+Not known: whether four people really get up as often as the bots, and whether they find the places without being told.
 
 ## Done in the round of forks and piers (0.20.0)
 
@@ -85,10 +113,10 @@ ignoring everybody, 40 against 41 percent (it was 61 against 52).
 
 **Weak points, for later passes**
 
-1. The cave is too good a deal and white water too bad a one for a crew that counts coins.
+1. (Done in 0.21.0) The cave is too good a deal and white water too bad a one for a crew that counts coins.
 2. Piers live on Gravel Gorge and in villages. On the other rivers a crew throws about once or twice a voyage.
 3. Pilots choose by arithmetic. Whether five seconds are enough for four people who shout has not been tried with people.
-4. The open gate of the mill hides the crew for a moment while the camera passes under it.
+4. (Done in 0.21.0) The open gate of the mill hides the crew for a moment while the camera passes under it.
 
 ## Done in the round of trouble on the river (0.19.0)
 

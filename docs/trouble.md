@@ -26,6 +26,20 @@ Whoever does nothing loses something anyway, and it looks like a joke, not like 
 rule (row back, unhook), but somebody sits beside it with popcorn. **Dropped:** hull damage as the price
 of beavers, holding the boat still for the troll (eight seconds of nothing), throwing back at the kraken.
 
+## A place on the boat is an answer too
+
+Since 0.21.0 the boat has places (`stations.md`), and each of the six gives one of them something to do.
+The old answers stay, whoever is nearest does what is nearest.
+
+| | A place that helps |
+| --- | --- |
+| **Beavers** | the pump hoses those at the plug, as good as a honk. A crate in somebody's arms is not carried off |
+| **Goose** | takes no crate that somebody holds |
+| **Troll** | cannot take a crate that somebody holds, he takes the next dearest |
+| **Haddocks** | the pole fends the tub off in three pushes, the tiller rams it, a held crate does not hang on the hook |
+| **Net** | the pole at the bow loosens it, while the others row back |
+| **Auntie** | the pole tickles the arm from the bow |
+
 ## By number of players
 
 - **1:** the ducks do the second job. A duck quacks at the goose so that she looks away, the ducks sing

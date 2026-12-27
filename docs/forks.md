@@ -33,6 +33,17 @@ Which two an island has comes from the seed, never the same pair on two legs in 
 arm depends on the crew: with a full deck and a broken hull the short cut is a bad idea, without a crate
 for the village there is nothing to sell. That is the talk.
 
+**The places of the boat in the arms** (`stations.md`). Every arm sends somebody to a place that is there
+anyway, no arm has a button of its own:
+
+| Arm | Places | Kit that helps |
+| --- | --- | --- |
+| Short cut | one steers at the stern, one has the arms around the crates, two row with both oars | Icebreaker, Racer |
+| Village | one throws, the tiller brings the boat near | Circus: with jugglers aboard a throw finds its catcher |
+| Old mill | everybody honks, then both oars | none, it wants everybody |
+| Cave | the lantern hangs on the pole: whoever lights the way at the bow also pushes the stones off | Fisher: the long pole |
+| Creek | one at the rail for the buoys | Fisher: the long hook takes a buoy from farther off |
+
 **Dropped:** the ferry line, a rope one ducks under, is the low bridge again. The waterfall in the short
 cut: both arms have to end on the same height, and a fall is worth a stretch of its own.
 

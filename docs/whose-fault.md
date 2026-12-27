@@ -194,3 +194,8 @@ on 98 and 97 % of those. It costs 1.6 and 7.2 % of the crates. The court comes a
 one and a half pictures and takes 13 s, 14.2 s at most; its state is 612 bytes. Errands that needed somebody
 else's bad luck are gone (lifeguard was done in none of 12): the castaway was done 5 of 5 times, the bucket 11 of 11,
 "Nice one!" 5 of 9. Too rare here to judge: the bridge, the fisher, the crate overboard and the swim with a pet.
+
+0.21.0, three players, 54 legs, with the troubles on the river: 2.7 % of the crates, because whoever sits beside an empty
+bench rows on with both oars. The rare four, given one a leg on 54 legs: the bridge done 8 of 8 and 0.13 crates, the crate
+overboard 17 of 17 and 0.53, the fisher 18 of 18 and 0.50, the swim with a pet 9 of 11 and 1.45, by far the dearest.
+Animals in the river paddle after the boat since then, which made the swim easier (7 of 11 before) but not cheaper.
