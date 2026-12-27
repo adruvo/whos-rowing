@@ -84,6 +84,13 @@ rival tub with a net, and Auntie, who is a kraken. One comes about every 45 seco
 the rail, which one person can do at once, or two jobs at the same time, which costs nothing but talking. They remember
 how it ended. Everything about them is in [trouble.md](trouble.md).
 
+## Forks and piers
+
+From the second leg on the river splits around an island: a signpost with two pictures, five seconds to agree, and five
+arms that each ask for something else. On piers clients wait for the crate with their mark, and it is thrown while the
+boat passes. Gravel Gorge is the river of piers, Thunder Falls the river of forks. Everything about them is in
+[forks.md](forks.md).
+
 ## Quiet water
 
 Between the obstacles there is something every 15 seconds or so, and none of it changes how rowing works:

@@ -151,6 +151,17 @@ godot --headless --path . -s tools/trouble_probe.gd -- rows 10
 godot --headless --path . -s tools/trouble_probe.gd -- never 2 4 gravel,murmur
 ```
 
+One arm of an island or the piers, with four players, frame by frame (`tools/fork_film.gd`), and what they give and
+cost without pictures (`tools/fork_probe.gd`; `map` says how much two voyages share, `trace` follows one arm):
+
+```
+godot --path . --fixed-fps 30 --resolution 1280x720 -- --fork=mill --out=_mill
+godot --path . --fixed-fps 30 -- --fork=pier --crew=1 --out=_pier
+godot --headless --path . -s tools/fork_probe.gd -- map 6
+godot --headless --path . -s tools/fork_probe.gd -- coins 3 4 gravel,thunder
+godot --headless --path . -s tools/fork_probe.gd -- trace:cave:left 1 4 murmur
+```
+
 The funny moments: a bad crew rows the last leg, and every fall, knock, lost crate or landing is taken
 frame by frame (`tools/moments.gd`):
 
@@ -345,6 +356,7 @@ combination on request:
 
 ```
 tools\net_trouble.cmd 120 20 2 "" 0 handover river,dock,yard,join,leave,close 2,3,4
+tools\net_trouble.cmd 120 20 2 "" 3 handover arm,throw 3       in an arm, and with a crate in the air
 ```
 
 The captain ends its own process without a word (on the river, at the dock, in the boatyard right after a purchase, in the moment in
@@ -446,6 +458,19 @@ The two builds do not row the same stretch in the same number of frames, so the 
 characters switched off and on every 40 frames, they cost 0.26 to 0.41 ms on Low while one is near (p95 0.29 to 0.49 ms, four runs) and -0.04 to 0.14 ms while nobody is, which is the noise.
 About 0.12 ms of it is their script (poses, the floats of the net), the rest was not taken apart; drawing them is the likely part. It is on the list for the
 finish pass in [plan.md](plan.md).
+
+**0.20.0 costs the same within the noise.** 0.19.0 and 0.20.0 by turns on rivers 2 and 3, 1920x1080, vsync off, other work running on the PC:
+
+| Graphics | mean 0.19.0 / 0.20.0 | p95 |
+| --- | --- | --- |
+| High | 3.62 / 3.62 ms | 4.47 / 4.48 ms |
+| Low | 2.29 / 2.26 ms | 3.14 / 3.04 ms |
+| Compatibility, first round | 4.08 / 4.02 ms | 5.61 / 5.30 ms |
+| Compatibility, second round | 4.49 / 4.99 ms | 6.39 / 7.15 ms |
+
+In Compatibility the first cave of a voyage stopped the picture for 240 ms at its mouth, when the lamp at the bow came on and the materials had to learn its
+light. `ForkView.REHEARSAL` lets the lamp burn unseen behind the curtain of a leg with a cave; with an empty shader cache `tools/hitches.gd` then finds
+no frame over 50 ms on the river, in Compatibility and in Forward+ (two runs each).
 
 ## Music
 

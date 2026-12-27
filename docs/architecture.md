@@ -64,6 +64,10 @@ VoyageSim            legs, coins, upgrades, hull between legs, boatyard, save di
     TroubleSim       who makes trouble on the river right now (docs/trouble.md): at most two Trouble,
                      each writes its whole state into a TroubleRecord
                      (places: TroubleDealer when the river is made, table: TroubleDefs)
+    ArmSim           what an arm of an island asks (docs/forks.md): signpost, miller and gate, the dark
+                     (places: ForkGen when the river is made, shape: RiverFork)
+    ThrowSim         crates in the air (ThrowRecord) and where they come down (aim: ThrowAim)
+    Mail             which crate has which mark, which pier was served and what it paid
     BankPush         notices a boat that leans on the land; the next stroke pushes it off
     DockHand         ducks throw and seated players hoist crates aboard, says when the boat casts off
     LegResume        a leg that goes on from its last picture, for a guest who becomes captain
@@ -136,6 +140,14 @@ state; it is never sent.
 **Secrets, stolen hats and the court** (protocol 14): `SnapshotCodec` version 7 says in two bits per player who wears the hat, `PRANK` is a new event,
 LETTER brings everybody the own errand and nothing else, POINT is a new command, and the voyage state carries `court` and `bucket`. A guest predicts an
 empty bucket too.
+
+**Forks and piers**: a `River` holds its islands (`RiverFork`), made by `ForkGen` from the seed on every machine. The
+river itself knows the arm the boat is in (`River.side`) and answers lane, edges and current for it, so rules and
+pilots that ask the river need not know about islands. Snapshots carry the marks of the crates, the served piers,
+gate, miller and signposts in one number, how far the arms of a thrower are back and, only while a crate flies, eight
+bytes per `ThrowRecord`. `THROW`, `CATCH`, `ARM`, `SIGNPOST` and `MILLER` are events. The view: `ForkLand` builds the land in
+the steps of the scenery, `ForkView` moves what moves, `PierClient` is whoever waits on a pier, `MarkKit` draws the three
+marks for boards and crates alike, `ForkFeedback` has the words and `ForkHint` the one line above.
 
 **Trouble on the river** (protocol 15): `SnapshotCodec` carries zero to two `TroubleRecord`s, ten bytes each, and a byte
 for broken oars, and `TROUBLE` is a new event: its value is the kind times 16 plus the beat (`Trouble.Beat`), its `who` packs

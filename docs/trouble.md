@@ -64,7 +64,8 @@ the places and only the captain's rules know the rest.
   in the river are cleared away.
 - Never the same character twice in a row, not over a yard either. Never two at once: one that is due
   while another is aboard waits, and the troll falls asleep with the rope down. After each the river
-  is quiet for eight seconds.
+  is quiet for eight seconds, and for 24 after somebody was paid with a crate: generous crews are
+  left alone, so paying is dear but never worse than looking away. The price stands over the water.
 - One pair is meant: from the third river on, on a last leg, the goose may come while the troll wants
   his song.
 - The first leg begins with one little beaver and has the goose, the second brings the troll and the

@@ -53,12 +53,42 @@ Milestones:
    0.17.0 is a boat that never stops while the helm changes hands, a night one can read, and controls for more hands and eyes.
    0.18.0 is a secret errand for somebody, hands on friends, a court after the leg that asks whose fault it was, and a tune for every river.
    0.19.0 is trouble on the river: six characters who want something from this boat, and need two of the crew to be sent away.
+   0.20.0 is a river that asks: islands with two arms, piers, and crates that fly.
 
 ## Next: content first
 
 An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acted, and beside rowing nearly everything is
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
-was it came first (0.18.0), trouble on the river second (0.19.0). Stations and kits are next.
+was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0). Stations and kits are next.
+
+## Done in the round of forks and piers (0.20.0)
+
+Protocol 16 (it was 15): marks on crates, thrown crates and arms that go back. 0.19.0 and 0.20.0 do not row together, everybody needs the new build. Old
+saves load. Design and rules: [forks.md](forks.md).
+
+**Islands with two arms** on every leg but the first, two on Thunder Falls: white water, a village, an old mill, a cave, a smugglers' creek. A signpost
+says what is where, a call or the lean of the boat decides, and a crew that does not agree meets the post.
+
+**Piers and throwing.** Hold the row button with a crate in the hands and let go. Clients catch what has their mark and throw the next parcel back; friends
+catch, or wear it. Gravel Gorge is the river of piers.
+
+**Corkscrew Run** has a spring morning with cherry trees, so no two rivers look alike. The plain stretches of all rivers are drawn from the seed.
+
+**From the list of 0.19.0**: whoever was paid with a crate tells the others, so the river is quiet for 24 s, and the price of a lost crate stands over the
+water. In fog the characters carry a lantern. On Low they throw no shadow and move every second frame while they are far away.
+
+**Measures** (`tools/fork_probe.gd`, `tools/trouble_probe.gd`, crews of pilots). Of four who row for coins, on five rivers with two voyages each: old mill
+taken 4 of 10, village 7 of 15, smugglers' creek 9 of 14, all inside the wanted 35 to 65 percent; white water 6 of 19 (32 percent) and the cave 9 of 12
+(75 percent) are outside, and the numbers are small. Throws at a pier: 9 of 12 caught on Gravel Gorge. Two voyages on one river share 12 to 28 percent of
+their stretches on average; single legs share more, 78 percent at worst on Mellow Creek. The longest stretch without a decision is 35 s with four and 33 s alone (it was 47 s). Paying with crates on Gravel Gorge loses as many as
+ignoring everybody, 40 against 41 percent (it was 61 against 52).
+
+**Weak points, for later passes**
+
+1. The cave is too good a deal and white water too bad a one for a crew that counts coins.
+2. Piers live on Gravel Gorge and in villages. On the other rivers a crew throws about once or twice a voyage.
+3. Pilots choose by arithmetic. Whether five seconds are enough for four people who shout has not been tried with people.
+4. The open gate of the mill hides the crew for a moment while the camera passes under it.
 
 ## Done in the round of trouble on the river (0.19.0)
 
