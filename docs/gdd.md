@@ -132,8 +132,8 @@ Picked with the boat. Every step changes what the crew does, not only numbers:
 - **Wild**: no arrows on the water, so the crew reads the river itself; rocks bite harder, the yard
   patches nothing, and a stroke that nobody matches pulls with 80 percent. Every leg pays a
   quarter more.
-- **High water 1 to 7**: opens after three won voyages, a won step opens the next one for everybody aboard. Each step keeps the rules before
-  it and adds one: short dock, hard rocks, a leaking hull, no free patch, living cargo only, no arrows, only strokes in rhythm pull fully.
+- **High water 1 to 7**: the bell ringer opens it (`season.md`), a won step opens the next one for everybody aboard. Each step keeps the rules before
+  it and adds one: a leaking hull, living cargo only, guests in pairs, no arrows, night, only strokes in rhythm pull fully, half of the crates or nothing.
   Why this and not something else: `third-evening.md`.
 
 ## The season
@@ -350,7 +350,7 @@ Forty-three things to wear or fly, all earned by play, never sold, nothing rando
 - 12 paints for the whole boat: the hull's own colors and eleven more, from deliveries, legs,
   rhythm, rivers, boats, bumped floes and a big payday.
 - 7 pennants at the stern (none, stripes, duck, skull, star, checkers, waves) from won voyages,
-  rubber ducks, the raft, daily rivers, kinds of contracts and the third step of the high water.
+  rubber ducks, the raft, daily rivers, kinds of contracts and the third step of the high water and lunch with Auntie.
 
 Paint and pennant are picked with the boat; guests see them. Cosmetics and stats are the
 only things kept between voyages, plus one saved solo voyage and one saved crew voyage.

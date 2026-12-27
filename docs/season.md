@@ -72,6 +72,44 @@ stages of a river that was won before are open, their seals are not given.
 how many stages it is to the next big one. **This season:** how many of the 36 seals, and what comes at the
 end of the chapter.
 
+## The harbour
+
+Everybody who is served moves in: a stall behind the dock where they wave when the boat casts off, a house
+on the map, and one thing for the crew. Twelve clients, twelve things, no two alike:
+
+| Client | Opens |
+|---|---|
+| harbour master | secret errands among friends |
+| Grandma | the Smugglers' kit |
+| Bartholomew and his bride | secret errands about trouble |
+| the post | the Racers' kit |
+| the vet | the Circus kit |
+| the Haddock brothers | secret errands for the wet |
+| the king's cook | the Icebreakers' kit |
+| lighthouse keeper | secret errands along the river |
+| bell ringer | high water for long voyages |
+| night nurse | a packed kit starts one step further |
+| Nibble and Sons | the yard mends the whole hull |
+| Auntie | her pennant |
+
+Tinkers and Fishers are there from the first evening. **Troubles are not locked by the harbour**: a river
+without its guests is a dull river, and every river brings its own as soon as the map opens it. The harbour
+of the host counts for the voyage (sim), everybody sees their own behind the dock (view only). A save from
+before keeps what it could do: all kits, all errands, high water. The last three are new for everybody.
+The daily river ignores the harbour, so that all scores are comparable.
+
+## High water: seven rules
+
+Each step keeps the rules before it. None of them is a number that only gets worse: 1 the hull leaks,
+2 all cargo is alive, 3 whoever comes brings a friend, 4 no arrows, 5 night on every river, 6 only strokes
+together pull fully, 7 less than half of the crates is nothing at all. Hard rocks and the short dock are
+gone. 40 percent more pay at the top.
+
+## The daily river
+
+One pair of guests a day (`DailyDefs.PAIRS`), always both, one after the other, and two packed kits, the same
+for everybody in the world. The screen names them before the crew casts off.
+
 ## Two parts
 
 A (0.22.0): map, stages, seals, big ones. B (0.23.0): the harbour that grows with each client and opens
@@ -79,5 +117,5 @@ kits, troubles and errands; high water as seven rules; the daily river with a pa
 
 ## Measures
 
-Something new every 10 minutes in a scripted evening of three hours; bots win stage 12 in 30 to 70 percent;
+Aims: something new every 10 minutes in a scripted evening of three hours, every 30 until hour ten (what came out: [plan.md](plan.md)); bots win stage 12 in 30 to 70 percent;
 after every voyage the screen names both goals; a frame costs what it did.

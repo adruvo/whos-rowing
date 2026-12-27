@@ -13,7 +13,7 @@ first playthrough and at least ten more hours, that is what the next steps are f
 | Hulls | 5 | 5 |
 | Kits, two on a voyage, three steps each | 6 | 6 |
 | Contracts | 25 | 25 |
-| Difficulties | 3 and high water | 3, and seven steps of high water |
+| Difficulties | 3 and high water | 3, and seven rules of high water |
 | Daily river with a crew leaderboard | yes | yes, board writes wait for the own app |
 | Cosmetics | 40 | 43: 24 hats, 12 paints, 7 pennants |
 | Achievements | 40 | 40, local; Steam writes wait for the own app |
@@ -63,6 +63,24 @@ An independent audit of 0.16.0 found that the game has about one evening of new 
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
 was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0), the season fifth: its map in
 0.22.0, the harbour, seven rules of high water and the daily pair in 0.23.0.
+
+## Done in the second half of the season (0.23.0)
+
+Protocol 19 (it was 18): no packet changed, but a river with the pairs and the night of a voyage looks different, so 0.22.0 and 0.23.0 do not row
+together. Old saves load (version 9) and keep all kits, all errands and high water. Design: [season.md](season.md).
+
+**The harbour**: whoever is served has a stall behind the first dock, a house on the map, and opens one thing. Twelve clients, twelve things. Troubles are
+not locked, they come with the rivers. **High water** is seven rules, no longer numbers. **The daily river** has a pair of guests and two kits, named before the crew casts off.
+
+**Measures** (`tools/evening_probe.gd`, four pilots, 3 minutes around every voyage): in the first two hours there is a new client, stage or gift every 7 to 11
+minutes, or 20 to 30 when a stage is lost; all twelve are served after two hours. In the third hour something new comes every 14 to 23 minutes, because a long voyage takes
+that long. The seven steps of high water last until hour 4.6. After that only seals are left. Pilots never go for a folly: with them it is quiet from then on (up to 151
+minutes). If a crew gets a seal it wants at the second try, which is a guess, there is one every 25 minutes until hour 9, and the tenth hour is empty.
+
+**Weak points**
+
+1. Nothing is left after about nine hours but the daily river, scores and the logbook.
+2. Pilots won every step of the high water at the first try. It is new each time, not hard each time.
 
 ## Done in the first half of the season (0.22.0)
 

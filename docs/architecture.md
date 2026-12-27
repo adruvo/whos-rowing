@@ -147,6 +147,11 @@ CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew scre
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
 
+**The harbour** (protocol 19): no packet changed, the rules did. `VoyageRiver.make(river, leg, seed, stage, level, day)` is the only
+way to the river of a leg: it lays the pair of a daily river, the pairs and the night of the high water on what `RiverGen` made, from numbers
+every machine has. `Harbour` (data) reads the season of a save: what is open (`has`, `kits`, `bits`) and who lives there. `GameSession.gifts`
+takes the bits of the captain into `VoyageSim.gifts`; `HarbourCrowd` (view) shows everybody the harbour of their own save.
+
 **The season** (protocol 18): the plan of the captain is version 3 and names the stage in one byte (-1 for a long voyage or the
 daily river), the voyage state carries `stage` and `seals`. No packet of a leg changed: the four big ones are four more kinds of
 `TroubleRecord`, and the shut door of the ice bell is read from its record on every machine (`TroubleBell.show`).
@@ -635,7 +640,8 @@ Game code asks `owns(...)` and never calls a store SDK.
 To change the format: bump `CURRENT_VERSION`, add one migration step, add
 `test/fixtures/saves/vN.json` and a test. Old steps are never edited. Version 7 (0.4.0) adds
 the paint and pennant of the profile. Version 8 (0.22.0) adds the season: seals by stage id, and `free`, how many stages
-are open because their river was won before there was a map.
+are open because their river was won before there was a map. Version 9 (0.23.0)
+marks a save from before the harbour (`season.had`), which keeps all kits, all errands and high water.
 
 ## Settings
 

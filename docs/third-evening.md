@@ -1,5 +1,7 @@
 # What brings a crew back on the third evening
 
+**Since 0.23.0** the bell ringer opens high water and its seven steps are rules, see [season.md](season.md). What follows is how it began.
+
 Correction (0.17.0): this was written for a third evening, but all six rivers take a crew that wins about one and a half
 hours. High water opens after three won voyages, so already on the first evening.
 
