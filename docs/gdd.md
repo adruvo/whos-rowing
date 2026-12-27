@@ -182,6 +182,9 @@ Everything the crew must say can be said without a voice, in any language.
 Voice of the crew from where they sit, dull when they swim. Off by default; then push to
 talk, an open microphone is the player's own choice. Works only over Steam, pieces are
 passed on at once and never stored. Automated runs never open the microphone.
+The first start asks once whether the player wants to talk, the first lobby asks whoever was not asked
+there: no, while a key is held, or an open microphone. A test tone and a bar for the own voice are there
+only after a yes, and the microphone is open only while that question is on the screen.
 
 ## Cargo
 
@@ -430,7 +433,7 @@ pops. A knock jolts the boat, the crew and the load, never the picture: the came
 soft swing after a waterfall or when the boat tips over, and nothing freezes the game (0.12.1).
 The own stroke is always heard: a wooden knock of its own that
 nothing makes quieter, and the river steps back for a sixth of a second.
-Reduced motion and the screen shake setting are respected. No cue is color alone: the lamps at the ice have two places (above: shut, below: open), the oar
+Reduced motion is respected, and nothing in the game moves the picture by itself. No cue is color alone: the lamps at the ice have two places (above: shut, below: open), the oar
 ring fills and turns its arrow, names stand over the heads. Display font Titan One, text font Outfit (both OFL).
 
 ## Controls

@@ -33,10 +33,20 @@ do it), odd oars and low bridges (they are for high water, part B).
 
 ## Three seals
 
-1. **Arrived.** Both legs, with at least half of the crates each time. In a big one the big one has to be
-   beaten as well. This opens the next stage.
+1. **Arrived.** Both legs, from stage 4 on with at least half of the crates each time, alone with a quarter.
+   In a big one the big one has to be beaten as well.
 2. **The client's wish.** A contract that changes how the crew rows. Kept on one leg is enough.
 3. **The crew's folly.** Something no sensible crew would do. One leg is enough here too.
+
+**The map is open** (0.24.0): a lost stage opens the next one all the same, only its seal is missing. The
+map then offers what nobody has seen yet, and what is owed last.
+
+**The first three stages are for a new crew.** Each teaches one thing and says only that: row together, lean
+on the crates, pump. One crate that arrives is enough. White water takes two crates of a leg at most, and
+there are one or two guests on a leg instead of three or four.
+
+**Alone** no knock takes more than half of the crates and the last three are tied down, because nobody can
+hold them.
 
 Fewer than half of the crates: the leg is lost, on the map only. A long voyage goes on with one crate, as
 it always did. What Auntie ate has arrived, and on the round of the post what a pier caught.
@@ -49,13 +59,18 @@ they are. They come on the second leg of their stage and nobody else shows up in
 - **The troll wedding.** The cake stands on the boat with candles on it. Every now and then, and after a
   hard knock, it catches fire. **Only the hose of the pump puts it out.** At the end a rope with ribbons:
   three chords, everybody honks at the same moment. Burnt cake, or nobody sings: lost.
-- **The Haddock regatta.** A tub starts beside the boat and wants to be first. Close by, it throws a hook
-  and lets itself be pulled along. **The pole pushes the hook off**, a ram stops the tub for a moment.
+- **The Haddock regatta.** A tub starts beside the boat and wants to be first. Whoever overtakes it gets
+  its hook into the stern. **The pole pushes the hook off**, a ram stops the tub for a moment.
 - **The ice bell.** It rings before every door: that door is shut and stays shut, and the ice
   presses the hull. **The pole opens it**, three pushes. By itself it takes very long.
 - **The kraken's lunch.** Auntie lies across the mouth of the river. She points at a crate: over the rail
   with it. The wrong one she spits into the river, and who lets her wait gets a bath and a broken oar.
   Three courses, four for a full boat.
+
+Numbers by crew (one, two, three, four): the tub rows 0.55, 0.75, 0.9, 1.0 m/s over the water; the king's
+ice melts 1.4, 1.7, 2, 2 times as fast; the shut door presses 0.5, 0.8, 1.1, 1.1 of the hull a second; Auntie
+wants 2, 2, 3, 4 courses and waits 1.9, 1.5, 1.1, 1 times as long. Until 0.23.0 the tub rowed 1.26 and threw
+its hook at a boat behind it: nobody could get past it but by a ram, so it was won by luck.
 
 That is also the answer to the question what pump and pole are for: each has a moment where nothing else
 helps. Alone, the ducks do it, only slower.

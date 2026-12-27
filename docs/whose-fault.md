@@ -109,10 +109,10 @@ happened: without a picture it sits only when an errand was done, and then says 
 it was. Somebody alone has no court after the very first leg.
 
 1. **Pictures and pointing (4 to 11 s).** Up to three photographs fall on the table, one after the other,
-   each with one line. The crew stands below in a row, with the duck. Left and right choose, a click
+   each with one line. The line says what happened, not who did it (0.24.0). The crew stands below in a row, with the duck. Left and right choose, a click
    or the row key points. Others see only *that* you have pointed. A point can be changed until all have
    one. It ends when everybody has pointed, and at the latest after eleven seconds.
-2. **The verdict (3.5 s).** All arms go up at once. The bucket falls.
+2. **The verdict (3.5 s).** All arms go up at once. The bucket falls, and every picture says who did it.
 3. **The letters (4 s).** Who had which errand, done or not, and who noticed. Left out when nobody had one.
 
 Never longer than 19 seconds, usually about 12. When everybody presses on, the rest is skipped. The pay

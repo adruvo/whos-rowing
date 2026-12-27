@@ -40,7 +40,8 @@ somebody holds can neither be hooked nor carried off.
 
 ## Learning by doing
 
-One place per leg, when the river asks for it, with one line and one key: Mellow 1 only rows. After
+Since 0.24.0 every line comes once in the life of a player, whether they went there or not, and on the map the
+first three stages teach one place each at most (nothing, the crates, the pump). One place per leg, when the river asks for it, with one line and one key: Mellow 1 only rows. After
 that the first of these that comes up: a fall (cargo), water in the boat (pump), a rock (pole), and
 from the second river on a bend (tiller). Who already did it does not get the line.
 

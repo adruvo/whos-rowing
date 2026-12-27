@@ -56,6 +56,8 @@ Milestones:
    0.20.0 is a river that asks: islands with two arms, piers, and crates that fly.
    0.21.0 is something to do beside rowing: four places on the boat, both oars for whoever stays, and six kits that change a rule.
    0.22.0 is a season: a map from the harbour to the sea, twelve different evenings, three seals for each, and four big ones.
+   0.23.0 is a harbour that grows with every client, seven rules of high water and a pair of guests a day.
+   0.24.0 is a first evening that holds: a soft start, a map that never closes, and big ones for one, two or four.
 
 ## Next: content first
 
@@ -63,6 +65,45 @@ An independent audit of 0.16.0 found that the game has about one evening of new 
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
 was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0), the season fifth: its map in
 0.22.0, the harbour, seven rules of high water and the daily pair in 0.23.0.
+
+## Done in the round of the first evening (0.24.0)
+
+Protocol 20 (it was 19): no packet changed, but the first stages, the regatta, the bell and the lunch play by other numbers, so 0.23.0 and 0.24.0 do
+not row together, everybody needs the new build. Old saves load.
+
+A critic had the season rowed by crews that know nothing: four of them won the first stage in 5 of 12 evenings and the second in 1 of 12, and a lost stage kept
+the map shut. Alone the season ended at the sixth stage, and the regatta was won by nobody.
+
+**A soft start.** The first three stages teach one thing each and count no crates. White water takes two of them at most, one or two guests come instead of four.
+**A map that never closes**: a lost stage opens the next one, only its seal is missing. **Numbers by crew** for the four big ones, and alone the last
+three crates are tied down ([season.md](season.md)).
+
+**The regatta** was broken: the tub rowed 1.26 m/s over the water, held a lead of ten meters into the last stretch, and threw its hook at a boat *behind* it, so
+the only way past was a ram. Now the hook flies at a boat that overtakes.
+
+Won, of evenings with crews of bots (`tools/stage_probe.gd`):
+
+| Crew that has read nothing | alone | two | four | before (1, 2, 4) |
+|---|---|---|---|---|
+| Parcels, stage 1 | 12 of 12 | 12 of 12 | 12 of 12 | 7, 4, 5 of 12 |
+| Grandma, stage 2 | 12 of 12 | 11 of 12 | 10 of 12 | 6, 3, 1 of 12 |
+
+**Alone**, with pilots that know every place of the boat: every stage can be won. Parcels, grandma, the wedding, the post, the king, the night nurse and the pairs 3 of
+3, the vet, the regatta and the night shift 6 of 6, the bell and the lunch 5 of 6 (before: the regatta and the bell 0 of 3). The regatta is still the hardest evening for a crew:
+two won it 1 of 6 times and four 2 of 6, and most of the others lost it by crates, not by the tub.
+
+**The voice** is asked about once, on the welcome screen or in the first lobby, in plain words, with a bar that moves and a tone to hear the others by. It
+stays off until somebody says yes. **The picture never moves by itself**: the shake, its slider and its setting are gone from the code. "Too fast", the hasty
+award and the name of the culprit under the court's photographs are gone as well.
+
+**Pictures**: the night was black over 45 percent of the picture (all channels under 30 of 255), now under 0.1 percent; the fire on the cake burns orange in the fog; no island and no signpost stand before the table of Auntie.
+
+**The start.** 7.6 seconds were measured from the source with a tool that loads all other tools. The exported 0.23.0 draws its menu after 1.85 s and
+the living river behind it after 4.0 s (`-- --boot-clock`, twice). Nothing was changed.
+
+**What is left at the end.** A game stopped with `--headless --quit-after` names about 200 resources that are still in use. It has done so since the commit that brought the
+big ones to the screen (`b120569`; the one before it names none), most of them are scripts, and taking any one of the four actors out does not free them. The number is
+the same after 600 and after 6000 frames (203 to 206), so nothing piles up while playing. Which script holds which was not found.
 
 ## Done in the second half of the season (0.23.0)
 
@@ -100,7 +141,7 @@ A frame costs what it did in 0.21.0 (High 3.9 against 3.8 ms, Low 3.6 against 4.
 
 **Weak points**
 
-1. A pilot alone loses too many crates for the half rule on the cold and the wild stages. A person with ducks has not been watched there.
+1. (Done in 0.24.0) A pilot alone loses too many crates for the half rule on the cold and the wild stages. A person with ducks has not been watched there.
 2. Pilots never try a folly on purpose, so how often a crew gets that seal is not known.
 3. The night is dark on purpose. Whether people find the lantern without being told more than once is not known.
 

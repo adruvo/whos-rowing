@@ -13,7 +13,7 @@ src/data/       Plain data and file formats: GameConfig, rivers, crates, hats, b
 src/net/        NetSession (lobby roster, messages), NetTransport with EnetTransport and
                 LobbyTransport (Steam), SnapshotCodec, GameSession (how the game was started),
                 prediction and playback for guests, NetConditions (a simulated bad line).
-src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
+src/core/       Engine helpers without game rules: object pool, juice, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
 src/music/      Music engine: themes as data, voices, renderer, cache, player (docs/music.md).
                 Knows nothing about the game.
@@ -647,7 +647,7 @@ marks a save from before the harbour (`season.had`), which keeps all kits, all e
 
 `SettingsData` holds the values; `Settings` applies them: master / music / SFX volume (the
 UI bus follows SFX), window mode, vsync, graphics level, UI scale (`content_scale_factor`), language,
-reduced motion, screen shake amount, color-safe palette flag and input bindings. Bindings
+reduced motion, color-safe palette flag and input bindings. Bindings
 are stored as `InputEvent` objects in the config file, only for actions the player changed.
 `Settings.rebind` never leaves one key on two actions: the other action gets this one's old key
 (`InputGlyphs.same_input`), and the settings screen says so in a toast. The screen shows the key
