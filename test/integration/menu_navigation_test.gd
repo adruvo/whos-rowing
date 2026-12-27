@@ -382,6 +382,12 @@ func test_row_solo_opens_the_voyage_screen_after_the_first_voyage() -> void:
 	assert_int(screen.choice.level()).is_equal(DifficultyDefs.Level.WILD)
 	var info: Label = runner.find_child("Info")
 	assert_str(info.text).contains(tr("HULL_TUB_DESC"))
+	var kind: OptionCycle = runner.find_child("Kind")
+	kind.grab_focus()
+	# From the map of the season to a long voyage.
+	assert_bool(screen.choice.is_stage()).is_true()
+	await _key(runner, KEY_RIGHT)
+	assert_bool(screen.choice.is_stage()).is_false()
 	var river: OptionCycle = runner.find_child("River")
 	river.grab_focus()
 	# The newest river is picked, the daily river comes after the last one.

@@ -1,6 +1,7 @@
 extends "res://tools/playtest_base.gd"
 ## Scripted tours of the parts a returning player sees, with screenshots in out/<tour>/.
 ##
+##   --tour=season     the map of the season at its beginning, in the middle and at its end
 ##   --tour=late       a veteran: logbook, paints, settings, the last legs of Icebell Inlet
 ##                     and Corkscrew Run on wild with a contract, pause and the end panels
 ##   --tour=demo       the demo (start with --demo) to its end panel, wishlist, menu after
@@ -28,12 +29,39 @@ const ALL_ADD_ONS: Dictionary = {
 
 
 func _run() -> void:
-	if argument == "late":
+	if argument == "season":
+		await _season()
+	elif argument == "late":
 		await _late()
 	elif argument == "demo":
 		await _demo()
 	else:
 		await _progress()
+
+
+## The map of the season: at the beginning, in the middle with a closed stage picked, and done.
+func _season() -> void:
+	await _wait(1.0)
+	# Who has never rowed goes to the river at once.
+	SaveProfile.record_voyage(Save.data, 640, 22, 3, 180, true, 1)
+	var steps: PackedInt32Array = [0, 5, 12]
+	for step: int in steps:
+		for stage: int in step:
+			var seals: int = 7 if stage % 2 == 0 or step == 12 else StageDefs.ARRIVED
+			SaveProfile.add_seals(Save.data, stage, seals)
+		await _focus("Play")
+		await _key(KEY_ENTER)
+		await _wait(0.6)
+		await _expect_node("VoyageScreen")
+		await _shot("map_%d" % step)
+		if step == 5:
+			await _focus("Stage9")
+			await _wait(0.2)
+			await _key(KEY_ENTER)
+			await _wait(0.4)
+			await _shot("map_closed")
+		await _key(KEY_ESCAPE)
+		await _wait(0.5)
 
 
 ## A veteran: half of the logbook, every river open. The logbook to its end, the voyage and
@@ -274,6 +302,8 @@ func _progress() -> void:
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
 	await _shot("voyage_tub_wild")
+	await _focus("Kind")
+	await _key(KEY_RIGHT)
 	await _focus("River")
 	for step: int in 3:
 		await _key(KEY_RIGHT)

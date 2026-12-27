@@ -219,6 +219,9 @@ func _start_voyage(river: int, looks: bool) -> void:
 		_issue("voyage screen has no choice")
 		return
 	var choice: VoyageChoice = found
+	if not await _pad_to("Kind"):
+		return
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	if not await _pad_to("River"):
 		return
 	for step: int in 12:

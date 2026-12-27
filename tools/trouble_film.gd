@@ -5,6 +5,7 @@ extends "res://tools/crew_evening.gd"
 ##   --meet=goose           TroubleDefs id, or two with a + for a pair
 ## Options: --river=N (2) --leg=N (2), --twist=N (0), --mood=N (TroubleRecord.Mood, 0: first time),
 ##   --rowers=well|crates|never (well), --crew=N (4), --every=N (3 frames), --at=N (m, 62),
+##   --stage=ID (StageDefs: the last leg of it with its big one, and the panels after it),
 ##   --quality=N (the graphics level), --caught (they row into the net beside its gap).
 ## Run with --fixed-fps 30, so every frame is the same time however slow the PC is.
 
@@ -23,6 +24,7 @@ func _run() -> void:
 	if words.has("--quality"):
 		Settings.set_graphics(DevTools.argument(words, "--quality").to_int() + 1)
 	GameSession.seed_value = 4242
+	var on: int = StageDefs.index_of(DevTools.argument(words, "--stage"))
 	var crew: int = clampi(_number(words, "--crew", 4), 1, 4)
 	var river: int = _number(words, "--river", 2)
 	if crew == 1:
@@ -31,6 +33,8 @@ func _run() -> void:
 		await _gather(crew, river)
 	if _failed:
 		return
+	if on >= 0:
+		GameSession.choose(0, 1, -1, KitDefs.FIRST, on)
 	SceneRouter.go_to_game()
 	await _expect_scene("Game")
 	await _until(func() -> bool: return _game() != null and _game().voyage != null, 30.0)
@@ -38,10 +42,17 @@ func _run() -> void:
 		return
 	var game: Game = _game()
 	var voyage: VoyageSim = game.voyage
-	voyage.leg_index = clampi(_number(words, "--leg", 2), 0, voyage.leg_total - 1)
-	voyage.start_leg()
+	var stage: String = DevTools.argument(words, "--stage")
+	if stage.is_empty():
+		voyage.leg_index = clampi(_number(words, "--leg", 2), 0, voyage.leg_total - 1)
+		voyage.start_leg()
+	else:
+		voyage.contract = ""
+		voyage.leg_index = voyage.leg_total - 1
+		voyage.start_leg()
 	var leg: LegSim = voyage.leg
-	leg.river.troubles = _wanted(leg, words)
+	if stage.is_empty():
+		leg.river.troubles = _wanted(leg, words)
 	leg.troubles.memory.fill(_number(words, "--mood", 0))
 	game.play_leg_again()
 	var said: String = DevTools.argument(words, "--rowers")
@@ -50,7 +61,42 @@ func _run() -> void:
 		pilot.trouble.answer = maxi(ANSWERS.find(said), 0) as TroublePilot.Answer
 		game.pilots[slot] = pilot
 	await _until(func() -> bool: return not game.world.is_loading(), 20.0)
+	if not stage.is_empty():
+		await _film_stage(game, leg, _number(words, "--every", 60))
+		return
 	await _film(game, leg, _number(words, "--every", 3))
+
+
+## The whole last leg of a stage of the season, a frame now and then and one shortly after every
+## event of its big one. --from=N, --to=N: only between these places (m).
+func _film_stage(game: Game, leg: LegSim, every: int) -> void:
+	var words: PackedStringArray = OS.get_cmdline_user_args()
+	var from: float = float(_number(words, "--from", 0))
+	var to: float = float(_number(words, "--to", 9999))
+	var frame: int = 0
+	var soon: int = -1
+	while (
+		not leg.is_done() and leg.boat.position.y < to and game.voyage.phase == VoyageSim.Phase.LEG
+	):
+		await get_tree().process_frame
+		frame += 1
+		soon -= 1
+		if leg.boat.position.y < from:
+			continue
+		for event: SimEvent in leg.events:
+			if event.type == SimEvent.Type.TROUBLE and soon < 0:
+				soon = 14
+		if soon == 0 or frame % every == 0:
+			await _shot("f")
+	for panel: int in 4:
+		if game.voyage == null or leg.boat.position.y < leg.river.finish_y() - 1.0:
+			break
+		await _wait(3.0)
+		await _shot("panel")
+		if game.voyage.phase == VoyageSim.Phase.ENDED:
+			break
+		await _key(KEY_ENTER)
+	print("STAGE FILM %d frames, diary %s" % [frame, leg.troubles.diary])
 
 
 func _film(game: Game, leg: LegSim, every: int) -> void:
