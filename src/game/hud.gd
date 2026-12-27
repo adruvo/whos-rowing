@@ -198,9 +198,21 @@ func set_hints(id: String, actions: Array[StringName], labels: Array[String]) ->
 		return
 	_hint_id = id
 	_hints.set_hints(actions, labels)
+	# In a small window the last keys go before the row pushes the bars off the screen.
+	for count: int in range(actions.size() - 1, 1, -1):
+		if _bottom.get_combined_minimum_size().x <= _room():
+			break
+		_hints.set_hints(actions.slice(0, count), labels.slice(0, count))
 	# No empty plate when there is nothing to press (a panel is open).
 	var plate: Control = _hints.get_parent() as Control
 	plate.visible = not actions.is_empty()
+
+
+func _room() -> float:
+	var margin: MarginContainer = _bottom.get_parent() as MarginContainer
+	var sides: int = margin.get_theme_constant(&"margin_left")
+	sides += margin.get_theme_constant(&"margin_right")
+	return get_viewport_rect().size.x - float(sides)
 
 
 func hint_id() -> String:

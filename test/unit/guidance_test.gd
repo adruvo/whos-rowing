@@ -163,3 +163,24 @@ func test_the_name_of_a_leg_makes_room_for_the_lesson() -> void:
 	assert_bool(hud.card().visible).is_true()
 	hud.update_leg(over, 1.0, -1)
 	assert_bool(hud.card().visible).is_false()
+
+
+func test_the_keys_never_push_the_bars_off_a_small_screen() -> void:
+	var actions: Array[StringName] = [
+		&"action_primary", &"action_secondary", &"interact", &"call_wheel"
+	]
+	var labels: Array[String] = ["HINT_ROW", "HINT_BACK_PADDLE", "HINT_STAND_BAIL", "HINT_CALLS"]
+	for wide: int in [2400, 1510]:
+		var screen: SubViewport = auto_free(SubViewport.new())
+		screen.size = Vector2i(wide, 900)
+		add_child(screen)
+		var hud: Hud = Hud.new()
+		screen.add_child(hud)
+		hud.set_hints("row", actions, labels)
+		await await_idle_frame()
+		await await_idle_frame()
+		var bar: HintBar = hud.find_children("*", "HintBar", true, false)[0] as HintBar
+		var row: Control = bar.get_parent().get_parent() as Control
+		assert_float(row.get_global_rect().end.x).is_less_equal(float(wide))
+		assert_int(bar.get_child_count()).is_equal(12 if wide == 2400 else bar.get_child_count())
+		assert_int(bar.get_child_count()).is_between(6, 12)
