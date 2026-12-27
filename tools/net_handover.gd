@@ -11,7 +11,8 @@ extends "res://tools/net_trouble.gd"
 ## With --eyes (a window, tools/net_trouble_run.gd with the environment variable EYES=cid) a picture
 ## every half second from the river on goes to out/<role>, named by the clock of the machine.
 ## Options: --moment=dock|river|yard|join|leave|close, or the id of somebody who makes trouble
-## (TroubleDefs.IDS): the captain is gone in the middle of that. --crew=N, and those of
+## (TroubleDefs.IDS), or arm (in an arm of an island) or throw (a crate is in the air): the
+## captain is gone in the middle of that. --crew=N, and those of
 ## tools/net_trouble.gd.
 ##
 ## Every player writes what it sees with the clock of the machine, so the director can tell how
@@ -101,6 +102,9 @@ func _first_captain() -> void:
 	var first: int = _size - 1 if _moment == "join" else _size
 	await _until(func() -> bool: return net.player_count() == maxi(first, 2), 60.0)
 	screen.cast_off()
+	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
+	if not river.is_empty():
+		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
 	await _until(func() -> bool: return _seated != null, 40.0)
 	if _failed:
 		return
@@ -119,6 +123,8 @@ func _first_captain() -> void:
 			await _to_the_river(game)
 			if TroubleDefs.IDS.has(_moment):
 				await _meet(game)
+			elif _moment in ["arm", "throw"]:
+				await _into_the_arm(game)
 			else:
 				await _wait(RIVER_SECONDS)
 	if _failed:
@@ -163,6 +169,44 @@ func _meet(game: Game) -> void:
 	await _until(func() -> bool: return trouble.now.phase >= TroubleRecord.Phase.HERE, 60.0)
 	await _until(func() -> bool: return trouble.ticks > 45, 10.0)
 	_say("%s is here, phase %d" % [_moment, trouble.now.phase])
+
+
+## The boat is a quarter into the first arm; for "throw" a crate has just left the hands.
+func _into_the_arm(game: Game) -> void:
+	var leg: LegSim = game.voyage.leg
+	if leg.river.forks.is_empty():
+		_fail("this moment needs a river with an island on its first leg")
+		return
+	var fork: RiverFork = leg.river.forks[0]
+	leg.river.troubles = PackedVector4Array()
+	leg.river.wish = 1
+	var y: float = lerpf(fork.start, fork.end, 0.25)
+	leg.river.side = 1
+	leg.boat.put_at(leg.river, Vector2(leg.river.lane_x_at(y), y))
+	await _wait(1.5)
+	if _moment == "throw":
+		var member: CrewMember = leg.crew.members[0]
+		member.state = CrewMember.State.STANDING
+		member.position = Vector2(0.4, 0.0)
+		member.facing = PI * 0.5
+		for crate: CrateState in leg.cargo.crates:
+			if crate.zone == CrateState.Zone.DECK and member.held < 0:
+				leg.cargo.pick_up(crate, 0)
+				member.held = crate.id
+		leg.throws.from_hands(leg, member, ThrowAim.FULL)
+		await _until(func() -> bool: return leg.throws.flying[0].ticks > 8, 5.0)
+	_say("arm %d, in the air %d" % [leg.river.side, leg.throws.flying.size()])
+
+
+## The arm follows from the place of the boat, and what flew has come down.
+func _look_at_the_arm() -> void:
+	var picture: LegSnapshot = _game().snapshot()
+	var river: River = _game().world.guests.troubles.stage.river
+	_say("arm %d at %.0f" % [river.side_at(picture.boat_position), picture.boat_position.y])
+	if river.is_forked(picture.boat_position.y) and river.side_at(picture.boat_position) != 1:
+		_fail("the boat changed the arm with the captain")
+	if picture.crate_zone.has(CrateState.Zone.AIR) and picture.throws.is_empty():
+		_fail("a crate hangs in the air")
 
 
 ## Whoever is at the helm now still has the same visitor, and everybody else sees it.
@@ -213,6 +257,8 @@ func _follow_them() -> void:
 	if _failed:
 		return
 	_look_for_it()
+	if _moment in ["arm", "throw"]:
+		_look_at_the_arm()
 	_tell_voyage("after")
 	if argument == "bob":
 		# The first captain comes back, sees everybody and then loses the second one, too.

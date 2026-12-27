@@ -105,6 +105,13 @@ static func widest_gap(river: River) -> Vector2:
 			y += RiverGen.GATE_STEP
 	for trouble: Vector4 in river.troubles:
 		places.append(trouble.z)
+	for fork: RiverFork in river.forks:
+		var y: float = fork.start - RiverFork.READ
+		while y < fork.end:
+			places.append(y)
+			y += RiverGen.GATE_STEP
+	for pier: Vector4 in river.piers:
+		places.append(pier.y)
 	places.sort()
 	var widest: Vector2 = Vector2.ZERO
 	for index: int in places.size() - 1:
@@ -287,7 +294,10 @@ static func _has_decision(leg: LegSim) -> bool:
 	for whirl: Vector4 in river.whirls:
 		if absf(whirl.y - y) < 12.0:
 			return true
-	return false
+	for pier: Vector4 in river.piers:
+		if pier.y > y - 6.0 and pier.y < y + 26.0:
+			return true
+	return river.fork_at(y) != null or river.fork_ahead(y, RiverFork.READ) != null
 
 
 static func _of(sums: Dictionary[String, float], key: String) -> float:

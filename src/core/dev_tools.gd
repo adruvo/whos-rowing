@@ -9,6 +9,7 @@ extends RefCounted
 ##   --look=all         the same moments of every river, to compare builds (tools/look_tour.gd)
 ##   --moments=0        the funny moments of a river as frame sequences (tools/moments.gd)
 ##   --meet=goose       somebody who makes trouble, as frames (tools/trouble_film.gd)
+##   --fork=mill        an arm of an island or a pier, as frames (tools/fork_film.gd)
 ##   --film=3           a rough leg as pictures and numbers of the camera (tools/film.gd)
 ##   --court=0          four players with errands and the river court after it (tools/court_film.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
@@ -30,6 +31,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--look": "res://tools/look_tour.gd",
 	"--moments": "res://tools/moments.gd",
 	"--meet": "res://tools/trouble_film.gd",
+	"--fork": "res://tools/fork_film.gd",
 	"--film": "res://tools/film.gd",
 	"--court": "res://tools/court_film.gd",
 	"--netplay": "res://tools/netplay.gd",
