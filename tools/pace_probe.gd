@@ -42,7 +42,7 @@ func _init() -> void:
 func _row(
 	river: int, leg_index: int, seed_value: int, players: int, style: AutoPilot.Style
 ) -> void:
-	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value)
 	voyage.leg_index = leg_index
 	voyage.start_leg()
 	var leg: LegSim = voyage.leg

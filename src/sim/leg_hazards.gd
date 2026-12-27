@@ -1,8 +1,8 @@
 class_name LegHazards
 extends RefCounted
 ## The rules of a leg that came with the newer rivers and boats: floe doors the crew waits
-## for, the racing shell that rocks and tips, the pump. Kept apart from LegSim, which steps
-## them in its fixed order.
+## for, the racing shell that rocks and tips, the ducks' buckets. Kept apart from LegSim, which
+## steps them in its fixed order.
 
 ## Racing shell: a stroke in sync takes this share of the rocking away; tipped over, the
 ## hull comes back to this much roll, a splash of water comes in and loose crates slide.
@@ -18,16 +18,16 @@ const FLOE_COMMIT: float = 3.0
 const FLOE_CRUISE: float = 2.6
 const FLOE_CAREFUL: float = 2.3
 const FLOE_SAMPLES: int = 6
-## Pump: share of a full boat it throws out per second.
-const PUMP_PER_SECOND: float = 0.035
-## What the pump takes of a leak, and then nothing else.
-const PUMP_OF_LEAK: float = 0.5
 ## Contracts: the last stretch that counts for stern first, the part of the river the
 ## lookout stands through.
 const STERN_STRETCH: float = 15.0
 const LOOKOUT_FROM: float = 0.75
 ## Share of the tiller a duck uses when no person holds it.
 const DUCK_TILLER: float = 0.6
+## This close to an edge (m) it only holds the boat straight.
+const DUCK_BRINK: float = 14.0
+## A tiller wants water that streams past it: the boat must go this fast through it (m/s).
+const DUCK_WAY: float = 0.5
 
 
 ## True when the next floe door will be shut by the time the boat gets there at its speed:
@@ -74,15 +74,14 @@ static func rock(leg: LegSim, seat: int, answered: bool) -> void:
 ## After the boat moved: the pump, the floes it touched and a shell that rocked over.
 static func after_boat(leg: LegSim) -> void:
 	var boat: BoatSim = leg.boat
-	if leg.spec.has_pump:
-		var leak: float = DifficultyDefs.leak(leg.difficulty)
-		# Busy with the leak, and still somebody has to bail: no part takes a rule away.
-		var pumped: float = PUMP_PER_SECOND if leak <= 0.0 else leak * PUMP_OF_LEAK
-		leg.bilge.level = maxf(leg.bilge.level - pumped * BoatSim.DT, 0.0)
 	if boat.floe_hit and not leg.on_floe:
 		leg.floe_hits += 1
 		leg.events.append(SimEvent.create(SimEvent.Type.FLOE, -1, boat.bump, boat.bump_point))
 	leg.on_floe = boat.floe_hit
+	if boat.rammed >= 0:
+		leg.events.append(
+			SimEvent.create(SimEvent.Type.ROCK_BREAK, -1, float(boat.rammed), boat.position)
+		)
 	leg.bank.step(boat)
 	if boat.bump >= Ducklings.SCARE:
 		_scare_a_duckling(leg)
@@ -164,27 +163,26 @@ static func tip(leg: LegSim) -> void:
 	leg.events.append(SimEvent.create(SimEvent.Type.TIP, -1, side, boat.position))
 
 
-## The tiller: whoever holds it steers. With nobody at it a duck takes it with one foot and
-## steers toward the lane, as well as the ducks see, so a lone rower has help too.
+## The tiller: whoever holds it steers. For somebody alone a duck keeps one foot on it and steers
+## toward the lane, as well as the ducks see.
 static func helm(leg: LegSim, inputs: Array[PlayerInput]) -> float:
-	if not leg.spec.has_tiller:
-		return 0.0
-	var held: float = leg.crew.helm(inputs)
-	if held != 0.0 or leg.crew.someone_at_stern():
+	var held: float = StationSim.helm(leg, inputs)
+	if held != 0.0 or leg.crew.someone_at_stern() or not leg.is_lone():
 		return held
-	if not leg.sees_any_duck():
+	var through: Vector2 = leg.boat.velocity - leg.river.water_velocity(leg.boat.position)
+	if not leg.sees_any_duck() or through.dot(leg.boat.forward()) < DUCK_WAY:
 		return 0.0
+	for edge: float in leg.river.falls:
+		var far: float = edge - leg.boat.position.y
+		if far > 0.0 and far < DUCK_BRINK:
+			var askew: float = leg.boat.drift_angle(leg.river) * 2.0 + leg.boat.turn_rate
+			return clampf(-askew, -1.0, 1.0) * DUCK_TILLER
 	return clampf(leg.steer_hint(), -1.0, 1.0) * DUCK_TILLER
 
 
-## Whether the ducks know the way: a duck rides in the lookout perch and sees through fog.
-static func ducks_see(leg: LegSim, seen: bool) -> bool:
-	return seen or leg.spec.has_perch
-
-
-## Whether the player in a slot sees through the fog from the lookout perch.
+## Whether the player in a slot sees through the fog from the bow.
 static func perched(leg: LegSim, slot: int) -> bool:
-	if not leg.spec.has_perch or slot < 0 or slot >= leg.crew.members.size():
+	if slot < 0 or slot >= leg.crew.members.size():
 		return false
 	var member: CrewMember = leg.crew.members[slot]
 	return member.state == CrewMember.State.STANDING and CrewMotion.is_at_bow(member.position)

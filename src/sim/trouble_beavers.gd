@@ -68,6 +68,9 @@ func _step(leg: LegSim) -> void:
 		return
 	if crate != null:
 		now.place = crate.position
+		if crate.guarded:
+			# Somebody leans on it with both arms: no way to get at it.
+			return
 	else:
 		leg.bilge.add(LEAK * BoatSim.DT)
 	now.progress = minf(now.progress + pace(), 1.0)

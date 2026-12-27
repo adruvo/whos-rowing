@@ -130,7 +130,9 @@ func test_no_plant_grows_in_a_house_or_a_landmark() -> void:
 
 func test_every_part_of_the_boatyard_has_a_picture() -> void:
 	for id: String in ShopCatalog.IDS:
-		assert_bool(StagePicture.PARTS.has(id)).override_failure_message(id).is_true()
+		for step: int in KitDefs.STEPS:
+			var part: String = StagePicture.STEPS[id][step] if StagePicture.STEPS.has(id) else id
+			assert_bool(StagePicture.PARTS.has(part)).override_failure_message(part).is_true()
 
 
 func test_the_water_lifts_what_floats_the_same_way_every_time() -> void:

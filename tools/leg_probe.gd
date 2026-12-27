@@ -6,7 +6,7 @@ extends SceneTree
 ## level: gentle | normal | wild. profile: careful (a steady rower) | clumsy (rows out of time,
 ## steers late).
 
-const SHOPPING: Array[String] = ["high_rails", "repair", "hull_plates", "grippy_deck"]
+const SHOPPING: Array[String] = ["repair", "tinker", "fisher"]
 
 
 func _init() -> void:

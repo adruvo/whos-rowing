@@ -8,7 +8,7 @@ func _rowed(seconds: int) -> VoyageSim:
 	var voyage: VoyageSim = VoyageSim.new(0, 2, 77)
 	voyage.leg_index = 1
 	voyage.coins = 123
-	voyage.upgrades = {"keel": 1}
+	voyage.upgrades = {"racer": 2}
 	voyage.start_leg()
 	var pilots: Array[AutoPilot] = [AutoPilot.new(0, 5), AutoPilot.new(1, 5)]
 	for tick: int in seconds * LegSim.TICKS_PER_SECOND:
@@ -33,7 +33,7 @@ func test_the_boat_goes_on_exactly_where_it_was() -> void:
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 	assert_int(voyage.leg_index).is_equal(1)
 	assert_int(voyage.coins).is_equal(123)
-	assert_int(voyage.level("keel")).is_equal(1)
+	assert_int(voyage.level("racer")).is_equal(2)
 	var leg: LegSim = voyage.leg
 	var y: float = old.leg.boat.position.y
 	assert_float(leg.boat.position.y).is_equal_approx(y, 0.01)

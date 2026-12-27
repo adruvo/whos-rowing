@@ -52,7 +52,8 @@ func test_fixture_v4_is_migrated() -> void:
 	assert_int(SaveProfile.best_score(data)).is_equal(640)
 	assert_str(SaveProfile.hat(data)).is_equal("duck")
 	var restored: VoyageSim = VoyageSim.from_dict(SaveProfile.voyage(data))
-	assert_int(restored.coins).is_equal(120)
+	# What was paid for parts is steps of kits now, and the rest came back in coins: 120 and 75.
+	assert_int(restored.coins).is_equal(195)
 	assert_int(restored.leg_index).is_equal(1)
 
 
@@ -91,7 +92,7 @@ func test_fixture_v5_is_migrated() -> void:
 	var restored: VoyageSim = VoyageSim.from_dict(SaveProfile.crew_voyage(data), 3)
 	assert_int(restored.river_index).is_equal(RiverDefs.index_of("murmur"))
 	assert_int(restored.leg_index).is_equal(2)
-	assert_int(restored.coins).is_equal(260)
+	assert_int(restored.coins).is_equal(260 + 75)
 	assert_str(str(SaveProfile.last_crew(data)["address"])).is_equal("127.0.0.1")
 
 

@@ -4,6 +4,7 @@ extends SceneTree
 ## legs have errands, how many of those get done, what they cost in crates, how long the river court
 ## takes and how big its packets are.
 ## godot --headless --path . -s res://tools/fault_probe.gd -- [runs] [players or 0 for 2 to 4]
+##     [errands]   only these, one a leg, for those the draw brings too rarely: fisher,overboard
 
 const STEP: float = 1.0 / 30.0
 
@@ -24,12 +25,16 @@ var _pictures: int = 0
 var _seconds: PackedFloat32Array = PackedFloat32Array()
 var _bytes: int = 0
 var _worn: Dictionary[int, int] = {}
+var _forced: PackedInt32Array = PackedInt32Array()
+var _turn: int = 0
 
 
 func _init() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	var runs: int = maxi(words[0].to_int() if words.size() > 0 else 2, 1)
 	var only: int = words[1].to_int() if words.size() > 1 else 0
+	for id: String in words[2].split(",") if words.size() > 2 else PackedStringArray():
+		_forced.append(ErrandDefs.IDS.find(id))
 	_given.resize(ErrandDefs.count())
 	_done.resize(ErrandDefs.count())
 	_cost.resize(ErrandDefs.count())
@@ -72,9 +77,9 @@ func _clear() -> void:
 
 
 func _row_river(river: int, players: int, seed_value: int) -> void:
-	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value)
 	voyage.fault.secret = seed_value * 7919 + river * 31 + players
-	var plain: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var plain: VoyageSim = VoyageSim.create(river, players, seed_value)
 	plain.fault.is_on = false
 	for leg: int in range(1, voyage.leg_total):
 		for one: VoyageSim in [voyage, plain]:
@@ -82,6 +87,7 @@ func _row_river(river: int, players: int, seed_value: int) -> void:
 			one.leg_index = leg
 			one.hull = -1.0
 			one.start_leg()
+		_force(voyage)
 		_row(voyage, seed_value)
 		_row(plain, seed_value)
 		_legs += 1
@@ -102,6 +108,20 @@ func _row_river(river: int, players: int, seed_value: int) -> void:
 		_sunk += 0 if voyage.last_result.is_success() else 1
 		_plain_sunk += 0 if plain.last_result.is_success() else 1
 		_hold_court(voyage, seed_value + leg)
+
+
+## The next of the wanted errands that this leg has room for, and nothing else.
+func _force(voyage: VoyageSim) -> void:
+	if _forced.is_empty():
+		return
+	var errands: ErrandSim = voyage.fault.errands
+	errands.errands.fill(ErrandSim.NONE)
+	for attempt: int in _forced.size():
+		_turn += 1
+		var errand: int = _forced[_turn % _forced.size()]
+		if ErrandSim.fits(errand, voyage.leg, voyage.player_count):
+			errands.give(_turn % voyage.player_count, errand)
+			return
 
 
 func _row(voyage: VoyageSim, seed_value: int) -> void:

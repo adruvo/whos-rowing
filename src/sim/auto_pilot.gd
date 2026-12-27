@@ -26,9 +26,8 @@ const DOOR_STILL: float = 0.5
 const CALL_TICKS: int = 40
 const CALL_VALID: int = 50
 const CALL_STEER: float = 0.75
-## Water level at which somebody takes the bucket, and when it is good enough.
+## Water level at which somebody asks a duck to take the bucket.
 const BAIL_FROM: float = 0.38
-const BAIL_TO: float = 0.12
 ## Everybody to the bow: where this rower goes, and how long it takes to understand (ticks).
 const BOW_SPOT: Vector2 = Vector2(0.5, 2.7)
 const WITS: int = 12
@@ -44,6 +43,8 @@ var talks: bool = true
 ## True for somebody who sits down at the dock at once and hoists the crates aboard by rowing.
 var hoists: bool = false
 var input: PlayerInput = PlayerInput.new()
+## What this one does at the pole, the pump, the tiller and the cargo.
+var places: StationPilot
 
 ## What this one does about trouble (TroublePilot).
 var trouble: TroublePilot
@@ -59,7 +60,6 @@ var _back: bool = false
 var _wait: int = 0
 var _power: float = 1.0
 var _call_in: int = 0
-var _bailing: bool = false
 var _stopped: bool = false
 var _hanging: int = 0
 ## Ticks since there was something only the whole crew can do.
@@ -70,6 +70,7 @@ func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> v
 	slot = new_slot
 	sloppy = new_sloppy
 	_rng = SimRng.new(seed_value + new_slot * 7919)
+	places = StationPilot.new(new_slot, input)
 	trouble = TroublePilot.new(new_slot, input)
 	arms = ArmPilot.new(new_slot, input, seed_value)
 
@@ -85,8 +86,8 @@ func step(leg: LegSim) -> PlayerInput:
 		_rest = 0
 		_wait = 0
 		_call_in = 0
-		_bailing = false
 		_stopped = false
+		places.clear()
 	if talks and leg.phase == LegSim.Phase.RIVER:
 		_speak(leg)
 	if _wait > 0:
@@ -97,29 +98,21 @@ func step(leg: LegSim) -> PlayerInput:
 		_go_to_the_bow(me)
 		return input
 	_hanging = 0
-	if trouble.act(leg, me) or arms.act(leg, me):
+	places.is_clueless = _is_clueless()
+	if trouble.act(leg, me) or arms.act(leg, me) or places.act(leg, me):
 		_hold = 0
 		_rest = 0
 		return input
 	match me.state:
 		CrewMember.State.SEATED:
 			if leg.phase == LegSim.Phase.RIVER:
-				if _must_bail(leg):
-					_bailing = true
-					_hold = 0
-					input.press_interact()
-					_wait = 4
-				else:
-					_row(leg, me)
+				_row(leg, me)
 			elif leg.cargo.aboard_count() < DockHand.ENOUGH:
 				_hoist(leg.tick)
 		CrewMember.State.STANDING:
 			if leg.phase == LegSim.Phase.DOCK:
 				_load(leg, me)
-			elif _bailing and leg.bilge.level > BAIL_TO and me.held < 0:
-				input.row = 1.0
 			else:
-				_bailing = false
 				_go_sit(leg, me)
 		CrewMember.State.SWIMMING:
 			_walk_world(leg.boat.position - me.position)
@@ -131,7 +124,7 @@ func _speak(leg: LegSim) -> void:
 	_call_in = maxi(_call_in - 1, 0)
 	if _call_in > 0:
 		return
-	var wait: bool = leg.floe_wait()
+	var wait: bool = LegHazards.floe_wait(leg)
 	if wait and leg.last_call != CallDefs.Call.STOP:
 		leg.hear(slot, CallDefs.Call.STOP)
 		_stopped = true
@@ -165,15 +158,15 @@ func _has_idle_duck(leg: LegSim) -> bool:
 	return found
 
 
-## Without ducks the last rower takes the bucket, the others go on rowing.
-func _must_bail(leg: LegSim) -> bool:
-	if leg.bilge.level < BAIL_FROM or leg.seat_owner.has(-1):
-		return false
-	return slot == leg.player_count() - 1 and leg.player_count() > 1
-
-
 ## Where this rower thinks the boat should turn: what it sees, else what it was told.
 func _steer(leg: LegSim, me: CrewMember) -> float:
+	# A friend has the tiller, or both oars are in these hands: then the boat is steered by leaning.
+	if leg.boat.helm != 0.0 or DoubleOar.is_double(leg, me.seat):
+		return 0.0
+	return _course(leg, me)
+
+
+func _course(leg: LegSim, me: CrewMember) -> float:
 	if leg.sees(me.seat):
 		return leg.steer_hint()
 	if leg.tick - leg.last_call_tick < CALL_VALID:
@@ -185,6 +178,8 @@ func _steer(leg: LegSim, me: CrewMember) -> float:
 
 
 func _row(leg: LegSim, me: CrewMember) -> void:
+	if leg.boat.helm == 0.0 and not _is_clueless() and DoubleOar.is_double(leg, me.seat):
+		input.move.x = _course(leg, me)
 	if _hold > 0:
 		_hold -= 1
 		if _back:
@@ -252,7 +247,7 @@ static func wants_one_beat(leg: LegSim) -> bool:
 
 ## The blade is out of the water: wait for a floe door, row on the beat or steer.
 func _row_free(leg: LegSim, me: CrewMember) -> void:
-	if leg.floe_wait() or leg.on_floe:
+	if LegHazards.floe_wait(leg) or leg.on_floe:
 		_hold_at_door(leg, me)
 		return
 	if style == Style.TOGETHER or leg.spec.has_drum or wants_one_beat(leg):

@@ -4,7 +4,7 @@ extends SceneTree
 ## ids] what: rows (which troubles come where, no rowing), well | crates | never (voyages with
 ## crews that answer like that).
 
-const SHOPPING: Array[String] = ["high_rails", "repair", "hull_plates", "grippy_deck"]
+const SHOPPING: Array[String] = ["repair", "tinker", "fisher"]
 const TICKS: float = 30.0
 
 var _voyages: int = 10

@@ -18,16 +18,12 @@ const HULL_RUNS: PackedVector3Array = [
 	Vector3(1.0, 2.0, 0.12), Vector3(2.0, 2.0, 0.12), Vector3(3.0, 4.0, 0.2), Vector3(4.0, 5.0, 0.3)
 ]
 const ALL_ADD_ONS: Dictionary = {
-	"pump": 1,
-	"perch": 1,
-	"bumpers": 1,
-	"tiller": 1,
-	"boathook": 1,
-	"drum": 1,
-	"ladder": 1,
-	"icebreaker": 1,
-	"sail": 1,
-	"horn": 1,
+	"racer": 3,
+	"fisher": 3,
+	"icebreaker": 3,
+	"circus": 3,
+	"smuggler": 3,
+	"tinker": 3,
 }
 
 

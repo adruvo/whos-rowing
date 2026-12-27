@@ -166,3 +166,11 @@ func test_what_hangs_in_an_arm_is_not_missing_from_a_full_load() -> void:
 	var find: PackedVector4Array = PackedVector4Array([Vector4(3.0, 50.0, 0.0, 5.0)])
 	leg.cargo.moor(find)
 	assert_int(Contract.pay(leg.contract, leg)).is_greater(0)
+
+
+func test_jugglers_draw_a_throw_that_misses() -> void:
+	var near: PackedVector2Array = PackedVector2Array([Vector2(8.0, 0.0)])
+	assert_float(ThrowAim.helped(Vector2(4.0, 0.0), near, true).x).is_greater(6.9)
+	assert_float(ThrowAim.helped(Vector2(3.0, 0.0), near, true).x).is_equal(3.0)
+	for step: int in 4:
+		assert_bool(BoatSpec.from_upgrades({"circus": step}, 2).has_jugglers).is_equal(step >= 2)

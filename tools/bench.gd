@@ -42,7 +42,7 @@ func _ready() -> void:
 	if not quality.is_empty() and Settings.has_method("set_graphics"):
 		Settings.call("set_graphics", quality.to_int() + 1)
 	_label = "river %d quality %s" % [river, quality if not quality.is_empty() else "default"]
-	var voyage: VoyageSim = VoyageSim.new(river, 4, SEED)
+	var voyage: VoyageSim = VoyageSim.create(river, 4, SEED)
 	voyage.leg_index = RiverDefs.leg_count(river) - 2
 	for id: String in ShopCatalog.IDS:
 		voyage.upgrades[id] = ShopCatalog.max_level(id)
@@ -213,7 +213,7 @@ func _triangles(mesh: Mesh) -> int:
 
 ## Average cost of one VoyageSim step, measured outside the scene.
 func _sim_cost() -> float:
-	var voyage: VoyageSim = VoyageSim.new(RiverDefs.count() - 1, 4, SEED)
+	var voyage: VoyageSim = VoyageSim.create(RiverDefs.count() - 1, 4, SEED)
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = []
 	for slot: int in 4:

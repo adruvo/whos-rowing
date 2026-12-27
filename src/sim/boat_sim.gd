@@ -95,6 +95,11 @@ var ease: float = 0.0
 ## Seconds the boat still whirls after it was pushed off the land: the water hardly holds the
 ## turn and the current does not bring it round yet.
 var whirl: float = 0.0
+## Set by the leg every tick: somebody keeps the bow off with the pole, a hit there costs nothing.
+var is_fended: bool = false
+## Rocks this boat went through (River.rocks), and the one of the last step, -1 for none.
+var broken: PackedInt32Array = PackedInt32Array()
+var rammed: int = -1
 ## Set by the leg every tick: only one person is aboard. See FLOE_YIELD.
 var lone: bool = false
 ## How much smaller the floes are for this boat right now, 0..1.
@@ -178,6 +183,7 @@ func step(
 	landing = 0.0
 	went_over = false
 	touch = Vector2.ZERO
+	rammed = -1
 	_was_on_floe = floe_hit
 	floe_hit = false
 	roll = move_toward(roll, 0.0, ROLL_SETTLE * DT)
@@ -241,7 +247,7 @@ func _apply_forces(
 	# The water of a whirlpool turns, and it takes the boat along.
 	var hold: float = WHIRL_HOLD if whirl > 0.0 else 1.0
 	var torque: float = (river.swirl_at(position) - turn_rate) * spec.drag_turn * hold * inertia
-	if helm != 0.0 and spec.has_tiller:
+	if helm != 0.0:
 		var way: float = clampf(relative.dot(ahead) / 2.0, TILLER_SLOW, 1.0)
 		torque += clampf(helm, -1.0, 1.0) * TILLER_TURN * way * inertia
 	var drift: float = drift_angle(river)
@@ -282,6 +288,8 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 	while index < river.rocks.size() and river.rocks[index].y <= position.y + reach:
 		var rock: Vector3 = river.rocks[index]
 		index += 1
+		if broken.has(index - 1):
+			continue
 		var rock_at: Vector2 = Vector2(rock.x, rock.y)
 		for along: float in HULL_OFFSETS:
 			var offset: Vector2 = forward() * along
@@ -291,14 +299,21 @@ func _collide_rocks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 			var overlap: float = (HULL_RADIUS + rock.z) * size - distance
 			if overlap <= 0.0 or distance < 0.001:
 				continue
-			touched = true
 			var normal: Vector2 = apart / distance
+			if spec.rams and along > 0.0 and -velocity.dot(normal) > KitRules.RAM_SPEED:
+				broken.append(index - 1)
+				rammed = index - 1
+				velocity *= KitRules.RAM_KEEPS
+				break
+			touched = true
 			touch += normal
 			position += normal * overlap
 			var bounce: float = ROCK_BOUNCE
 			var hurt: float = 1.0
 			if spec.has_bumpers and along > 0.0:
 				bounce = BUMPER_BOUNCE
+				hurt = 0.0
+			if is_fended and along > 0.0:
 				hurt = 0.0
 			_bounce(offset - normal * HULL_RADIUS, normal, bounce, spec, mass, inertia, hurt)
 	if not inside:

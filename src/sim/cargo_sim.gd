@@ -14,6 +14,8 @@ const STACK_GRIP: float = 0.6
 ## Share of a knock that reaches the cargo.
 const FELT: float = 0.7
 const CRACK_KNOCK: float = 1.1
+## A push (m/s) that would have moved a crate somebody leans on: worth a word.
+const HELD_BACK: float = 0.7
 const SUPPORT_RADIUS: float = 0.55
 const STACK_SNAP: float = 0.6
 const FLOAT_SPEED: float = 0.92
@@ -92,7 +94,10 @@ func count_in(zone: CrateState.Zone) -> int:
 
 
 func aboard_count() -> int:
-	return count_in(CrateState.Zone.DECK) + count_in(CrateState.Zone.HELD)
+	var total: int = 0
+	for crate: CrateState in crates:
+		total += 1 if crate.is_aboard() else 0
+	return total
 
 
 func aboard_mass() -> float:
@@ -219,7 +224,7 @@ func step(
 ## Throws every deck crate in a seeded random direction (waterfall landing).
 func scatter(strength: float, rng: SimRng, boat: BoatSim) -> void:
 	for crate: CrateState in crates:
-		if crate.zone != CrateState.Zone.DECK:
+		if crate.zone != CrateState.Zone.DECK or crate.guarded:
 			continue
 		var angle: float = rng.range_float(0.0, TAU)
 		var grip: float = CrateDefs.GRIP[crate.type]
@@ -244,6 +249,11 @@ func _slide(
 	var at: Vector2 = crate.position
 	var felt: Vector2 = -(knock + Vector2(at.y, -at.x) * spin.y) * FELT
 	felt += at * spin.x * spin.x * BoatSim.DT
+	if crate.guarded:
+		if (crate.slide + felt).length() > HELD_BACK:
+			emit(SimEvent.Type.CRATE_HELD, crate, boat.to_world(at))
+		crate.slide = Vector2.ZERO
+		return
 	CargoLife.knocked(crate, felt.length())
 	var grip: float = (
 		spec.grip * CrateDefs.GRIP[crate.type] * wet * CargoLife.stickiness(self, crate)

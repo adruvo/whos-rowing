@@ -149,28 +149,26 @@ func test_a_leg_ends_in_the_result_then_the_boatyard_then_the_next_leg() -> void
 	assert_object(shop).is_not_null()
 	assert_object(runner.find_child("ResultPanel", true, false)).is_null()
 	var coins: int = game.voyage.coins
-	assert_bool(shop.item_button("horn").disabled).is_false()
+	# Enough for one step of a kit, whatever the leg paid.
+	game.voyage.coins = 200
+	game.publish()
+	await runner.simulate_frames(2)
+	coins = 200
+	assert_bool(shop.item_button("tinker").disabled).is_false()
 	assert_bool(shop.item_button("repair").disabled).is_true()
-	shop.item_button("horn").pressed.emit()
+	shop.item_button("tinker").pressed.emit()
 	await runner.simulate_frames(3)
-	assert_int(game.voyage.coins).is_equal(coins - ShopCatalog.cost("horn"))
-	assert_bool(shop.item_button("horn").disabled).is_true()
+	assert_int(game.voyage.coins).is_equal(coins - ShopCatalog.cost("tinker", 1))
+	# The next step costs more than what is left.
+	assert_bool(shop.item_button("tinker").disabled).is_true()
 	var shown: Label = shop.find_child("Coins", true, false)
 	assert_str(shown.text).is_equal(str(game.voyage.coins))
 	var saved: VoyageSim = VoyageSim.from_dict(SaveProfile.voyage(Save.data))
-	assert_int(saved.level("horn")).is_equal(1)
-	# The whole catalog: beside the name stands the price or one word, never both.
-	shop.show_all()
-	await runner.simulate_frames(2)
-	for id: String in ShopCatalog.IDS:
-		var card: Button = shop.item_button(id)
-		if card.size.y > 100.0:
-			continue
-		var shown_labels: int = 0
-		for child: Node in card.get_children():
-			if child is Label and (child as Label).visible:
-				shown_labels += 1
-		assert_int(shown_labels).override_failure_message(id).is_equal(1)
+	assert_int(saved.level("tinker")).is_equal(2)
+	assert_bool(BoatSpec.from_upgrades(saved.upgrades, 1).has_pump).is_true()
+	# Only what is aboard is on sale.
+	assert_object(shop.item_button("fisher")).is_not_null()
+	assert_object(shop.item_button("circus")).is_null()
 	game.command_buy("nothing")
 	game.command_ready()
 	await runner.simulate_frames(5)
@@ -192,7 +190,7 @@ func test_winning_the_voyage_records_stats_and_offers_another() -> void:
 		if game.voyage.phase == VoyageSim.Phase.ENDED:
 			break
 		game.command_ready()
-		for id: String in ["high_rails", "grippy_deck", "repair", "hull_plates"]:
+		for id: String in ["repair", "tinker", "fisher"]:
 			game.command_buy(id)
 		game.command_ready()
 		await runner.simulate_frames(3)
@@ -268,7 +266,7 @@ func test_a_saved_voyage_resumes_in_the_boatyard() -> void:
 	var voyage: VoyageSim = VoyageSim.new(0, 1, 77)
 	voyage.phase = VoyageSim.Phase.SHOP
 	voyage.coins = 300
-	voyage.upgrades["keel"] = 1
+	voyage.upgrades = {"racer": 2, "circus": 1}
 	GameSession.start_solo(0, voyage.to_dict())
 	var runner: GdUnitSceneRunner = scene_runner(GAME)
 	await runner.simulate_frames(5)
@@ -280,7 +278,8 @@ func test_a_saved_voyage_resumes_in_the_boatyard() -> void:
 	game.command_ready()
 	await runner.simulate_frames(5)
 	assert_int(game.voyage.leg_index).is_equal(1)
-	assert_int(game.voyage.level("keel")).is_equal(1)
+	assert_int(game.voyage.level("racer")).is_equal(2)
+	assert_int(game.voyage.level("tinker")).is_equal(0)
 
 
 func test_host_and_guest_scenes_show_the_same_voyage() -> void:

@@ -23,7 +23,7 @@ var leg_total: int = 1
 var coins: int = 0
 ## Hull points carried between legs. Negative means a fresh boat.
 var hull: float = -1.0
-## ShopCatalog id to times bought.
+## The two kits and what else the yard sold (ShopCatalog id) to steps.
 var upgrades: Dictionary = {}
 var phase: Phase = Phase.LEG
 var leg: LegSim
@@ -101,7 +101,8 @@ static func create(
 	hull: int = 0,
 	level: int = DifficultyDefs.Level.NORMAL,
 	daily: int = -1,
-	full_game: bool = true
+	full_game: bool = true,
+	kits: PackedStringArray = PackedStringArray()
 ) -> VoyageSim:
 	var river: int = new_river_index
 	var seed_value: int = new_seed
@@ -121,6 +122,7 @@ static func create(
 		# The daily river is the same for every crew: the plain boat, the normal river.
 		voyage.boat_type = 0
 		voyage.difficulty = DifficultyDefs.Level.NORMAL
+	voyage.upgrades = KitDefs.pack(KitDefs.of_day(daily) if daily >= 0 else kits)
 	voyage.start_leg()
 	return voyage
 
@@ -160,6 +162,7 @@ func start_leg() -> void:
 	# The client's crates stand first in line, next to the boat.
 	for index: int in mini(ContractDefs.extra_count(contract), types.size()):
 		types[index] = ContractDefs.extra_type(contract)
+	KitRules.new(spec.kits).bring(types, rng)
 	leg = LegSim.new(river, spec, player_count, types, rng, hull)
 	leg.contract = contract
 	leg.troubles.memory = TroubleDefs.moods_from(moods)
@@ -254,7 +257,7 @@ func buy(id: String, slot: int = 0) -> String:
 	var reason: String = blocked_reason(id)
 	if not reason.is_empty():
 		return reason
-	coins -= ShopCatalog.cost(id)
+	coins -= ShopCatalog.cost(id, level(id))
 	buys += 1
 	last_buyer = clampi(slot, 0, BoatSpec.MAX_SEATS - 1)
 	last_bought = id
@@ -385,6 +388,7 @@ func to_dict() -> Dictionary:
 		"coins": coins,
 		"hull": hull,
 		"upgrades": upgrades.duplicate(),
+		"has_kits": true,
 		"earned": earned,
 		"delivered": delivered,
 		"loaded": loaded,
@@ -457,9 +461,7 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	var raw_upgrades: Variant = data.get("upgrades", {})
 	if raw_upgrades is Dictionary:
 		var saved: Dictionary = raw_upgrades
-		for id: String in ShopCatalog.IDS:
-			if saved.has(id):
-				voyage.upgrades[id] = clampi(Loose.number(saved, id), 0, 9)
+		voyage._unpack(saved, data.has("has_kits"))
 	voyage.earned = Loose.number(data, "earned")
 	voyage.delivered = Loose.number(data, "delivered")
 	voyage.loaded = Loose.number(data, "loaded")
@@ -479,6 +481,17 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 		var id: String = taken
 		voyage.contract = id if voyage.offers.has(id) else ""
 	return voyage
+
+
+## The kits of a saved voyage. One from before there were kits gets their worth (KitDefs.from_old).
+func _unpack(saved: Dictionary, has_kits: bool) -> void:
+	if not has_kits:
+		var worth: Dictionary = KitDefs.from_old(saved)
+		saved = worth["upgrades"]
+		coins += Loose.number(worth, "coins")
+	for id: String in ShopCatalog.IDS:
+		if saved.has(id):
+			upgrades[id] = clampi(Loose.number(saved, id), 0, maxi(ShopCatalog.max_level(id), 1))
 
 
 ## The voyage goes on under a new captain, where it was: in the yard, or on the leg everybody was

@@ -50,23 +50,6 @@ static func looks_out(member: CrewMember) -> bool:
 	)
 
 
-static func is_bailing(member: CrewMember, row: float) -> bool:
-	return row > OarSim.HOLD_THRESHOLD and member.held < 0 and member.stun <= 0
-
-
-## One tick with a bucket: standing, empty hands, the row button down. Returns true when
-## a full bucket goes over the rail. A character that bails does not walk.
-static func bail(member: CrewMember, row: float) -> bool:
-	if not is_bailing(member, row):
-		member.scoop = 0
-		return false
-	member.scoop += 1
-	if member.scoop < Bilge.SCOOP_TICKS:
-		return false
-	member.scoop = 1
-	return true
-
-
 ## One tick of swimming in world space: the current plus the swimmer's own strokes.
 static func swim(member: CrewMember, move: Vector2, heading: float, river: River) -> void:
 	var world: Vector2 = Vector2(move.x, -move.y).limit_length(1.0)
@@ -88,22 +71,12 @@ static func turn_to_local(world: Vector2, heading: float) -> Vector2:
 	return Vector2(world.dot(right), world.dot(forward))
 
 
-## The tiller sits at the stern: standing there with empty hands and back held, a character
-## holds it and does not walk (CrewSim lets it steer when the boat has one).
-static func holds_tiller(member: CrewMember, back: float) -> bool:
-	return (
-		member.held < 0
-		and member.stun <= 0
-		and back > OarSim.HOLD_THRESHOLD
-		and is_at_stern(member.position)
-	)
-
-
+## The tiller is at the stern.
 static func is_at_stern(at: Vector2) -> bool:
 	return at.y < -CrewSim.DECK_Y + 1.1 and absf(at.x) < 0.95
 
 
-## The lookout perch is at the bow.
+## The pole and the lookout are at the bow.
 static func is_at_bow(at: Vector2) -> bool:
 	return at.y > CrewSim.DECK_Y - 1.2 and absf(at.x) < 0.95
 

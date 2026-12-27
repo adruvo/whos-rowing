@@ -91,6 +91,10 @@ var mail: Mail = Mail.new()
 var throws: ThrowSim = ThrowSim.new()
 ## The way off a bank.
 var bank: BankPush = BankPush.new()
+## The hands on the pole, the pump, the tiller and the cargo.
+var stations: StationSim = StationSim.new()
+## What the kits of the voyage change.
+var kits: KitRules
 ## What each player did on this leg, for the crew awards.
 var crew_log: CrewLog
 var events: Array[SimEvent] = []
@@ -138,6 +142,7 @@ func _init(
 	cargo.is_merciful = river.leg_index == 0
 	crew.setup(players)
 	crew_log = CrewLog.new(players)
+	kits = KitRules.new(spec.kits)
 	troubles.setup(river.seed_value + river.leg_index)
 	LegHazards.fit_crew(self)
 	boat.hull = spec.hull_max if hull < 0.0 else minf(hull, spec.hull_max)
@@ -225,17 +230,13 @@ func sees(seat: int) -> bool:
 	return (_fog < 0 or seat == wisp_seat) and not ArmSim.is_blind(self)
 
 
-## Whether the ducks know the way: out of the fog, with the wisp, on the gentle river, perched.
+## Whether the ducks know the way: out of the fog, with the wisp, on the gentle river, or with
+## somebody at the bow.
 func sees_any_duck() -> bool:
 	if ArmSim.is_blind(self):
 		return is_lone()
-	var seen: bool = _fog < 0 or seat_owner[wisp_seat] < 0
-	return LegHazards.ducks_see(self, seen or DifficultyDefs.ducks_guide(difficulty))
-
-
-## True when the next floe door will be shut by the time the boat gets there: hold it now.
-func floe_wait() -> bool:
-	return LegHazards.floe_wait(self)
+	var seen: bool = _fog < 0 or seat_owner[wisp_seat] < 0 or crew.someone_at_bow()
+	return seen or DifficultyDefs.ducks_guide(difficulty)
 
 
 ## Whether the player in a slot sees through the fog from the lookout perch.
@@ -339,6 +340,7 @@ func _honks(inputs: Array[PlayerInput]) -> void:
 			var loud: float = 1.0 if spec.has_horn else 0.0
 			events.append(SimEvent.create(SimEvent.Type.HONK, member.slot, loud, boat.position))
 			crew.pranks.startle(member, self)
+			kits.honked(self)
 			for bot: RowBot in bots:
 				bot.shout()
 			for crate: CrateState in cargo.crates:
@@ -361,6 +363,7 @@ func _cast_off() -> void:
 		cargo.place_on_deck(crate, CargoSim.deck_slot(slot))
 		slot += 1
 	loaded = cargo.aboard_count()
+	kits.cast_off(self)
 	mail.cast_off(cargo)
 	phase = Phase.RIVER
 	cast_off_ticks = -1
@@ -372,6 +375,7 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	river_ticks += 1
 	river.notice(boat.position)
 	_step_fog()
+	stations.step(self, inputs)
 	_step_oars(inputs)
 	LegHazards.duck_buckets(self)
 	var old_velocity: Vector2 = boat.velocity
@@ -409,7 +413,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	var parrot: int = CargoLife.step(cargo, boat, bilge, crew.standing_spots(), _rng, last_call)
 	if parrot >= 0:
 		_parrot_says(parrot)
-	crew.step(inputs, boat, river, cargo, false, knock, bilge)
+	crew.step(inputs, boat, river, cargo, false, knock)
+	kits.step(self)
 	throws.step(self)
 	mail.step(self, _rng)
 	for event: SimEvent in crew.events:
@@ -500,19 +505,23 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 	var steer: float = steer_hint() if sees_any_duck() else 0.0
 	# Alone or on the gentle river the ducks wait for an open floe door by themselves; with
 	# people at the oars somebody has to call stop.
-	var hold: bool = (alone or guide) and floe_wait()
+	var hold: bool = (alone or guide) and LegHazards.floe_wait(self)
 	for seat: int in oars.size():
 		var oar: OarSim = oars[seat]
-		var owner: int = seat_owner[seat]
 		var change: OarSim.Change = OarSim.Change.NONE
+		var hands: int = DoubleOar.hands_on(self, seat)
 		var driven: float = troubles.oar(seat)
 		if driven != Trouble.FREE:
 			change = oar.step(maxf(driven, 0.0), maxf(-driven, 0.0))
-		elif not is_duck_at(seat):
-			var input: PlayerInput = inputs[owner]
-			if crew.members[owner].state != CrewMember.State.SEATED or boat.is_airborne():
-				input = _idle_input
-			change = oar.step(input.row, input.back)
+		elif not is_duck_at(seat) and (hands < 0 or not is_duck_at(hands)):
+			var input: PlayerInput = _idle_input
+			if hands >= 0 and not boat.is_airborne():
+				input = inputs[seat_owner[hands]]
+			var ease: float = DoubleOar.ease_of(self, seat, input)
+			change = oar.step(input.row * ease, input.back * ease)
+			if change == OarSim.Change.CRAB and hands != seat:
+				# It was in the water when the other hand took it over.
+				change = OarSim.Change.NONE
 			lead_started = lead_started or change == OarSim.Change.STARTED
 			lead_bracing = lead_bracing or oar.phase == OarSim.Phase.BRACE
 		else:
@@ -534,7 +543,8 @@ func _step_oars(inputs: Array[PlayerInput]) -> void:
 			if slip != RowBot.Slip.NONE:
 				events.append(SimEvent.create(SimEvent.Type.SLIP, seat, float(slip), boat.position))
 		_oar_changed(seat, change)
-		_forces[seat] = oar.force_factor() * troubles.strength(seat)
+		_forces[seat] = oar.force_factor() * DoubleOar.strength(self, seat)
+		_forces[seat] *= troubles.strength(seat)
 		_braces[seat] = oar.brace_factor()
 
 
@@ -547,10 +557,14 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 			oar.boost = spec.off_beat
 			if oar.direction < 0 and not is_duck_at(seat):
 				back_strokes += 1
-			var partner: int = rhythm.stroke_started(seat, tick)
-			LegHazards.rock(self, seat, partner >= 0)
+			var partner: int = -1
+			if DoubleOar.is_double(self, seat):
+				oar.boost = OarSim.SYNC_BOOST if kits.is_one_two() else 1.0
+			else:
+				partner = rhythm.stroke_started(seat, tick)
+			LegHazards.rock(self, seat, partner >= 0 or DoubleOar.is_double(self, seat))
 			LegHazards.push_off(self, seat)
-			var rower: int = -1 if is_duck_at(seat) else seat_owner[seat]
+			var rower: int = DoubleOar.rower_of(self, seat)
 			crew_log.add(CrewLog.Stat.STROKES, rower)
 			if partner >= 0:
 				crew_log.add(CrewLog.Stat.SYNCED, rower)
@@ -562,16 +576,16 @@ func _oar_changed(seat: int, change: OarSim.Change) -> void:
 				events.append(
 					SimEvent.create(SimEvent.Type.SYNC, seat, float(rhythm.streak), boat.position)
 				)
-		OarSim.Change.ENDED:
+		OarSim.Change.ENDED when not DoubleOar.is_double(self, seat):
 			rhythm.stroke_ended(seat)
 		OarSim.Change.CRAB:
 			crabs += 1
-			crew_log.add(CrewLog.Stat.CRABS, -1 if is_duck_at(seat) else seat_owner[seat])
+			crew_log.add(CrewLog.Stat.CRABS, DoubleOar.rower_of(self, seat))
 			events.append(SimEvent.create(SimEvent.Type.CRAB, seat, 0.0, at))
 
 
 func _check_end() -> void:
-	if boat.hull <= 0.0:
+	if boat.hull <= 0.0 and kits.sinks(self):
 		_finish(LegResult.Outcome.SUNK, SimEvent.Type.SUNK)
 	elif boat.position.y >= river.finish_y():
 		_finish(LegResult.Outcome.DELIVERED, SimEvent.Type.FINISH)

@@ -176,7 +176,8 @@ func test_every_data_driven_key_is_translated() -> void:
 		wanted.append(RiverDefs.name_key(river))
 	for id: String in ShopCatalog.IDS:
 		wanted.append(ShopCatalog.name_key(id))
-		wanted.append(ShopCatalog.description_key(id))
+		for level: int in maxi(ShopCatalog.max_level(id), 1):
+			wanted.append(ShopCatalog.description_key(id, level))
 	for id: String in HatDefs.IDS:
 		wanted.append(HatDefs.name_key(id))
 	for id: String in HullDefs.IDS:

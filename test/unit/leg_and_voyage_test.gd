@@ -421,7 +421,8 @@ func test_voyage_walks_result_shop_next_leg_and_ends_won() -> void:
 	var voyage: VoyageSim = VoyageSim.new(0, 1, 11, 2)
 	assert_bool(voyage.demo_capped).is_true()
 	assert_int(voyage.leg_total).is_equal(2)
-	assert_str(voyage.buy("horn")).is_equal("SHOP_CLOSED")
+	voyage.upgrades = {"circus": 1, "racer": 1}
+	assert_str(voyage.buy("circus")).is_equal("SHOP_CLOSED")
 	var pilot: AutoPilot = AutoPilot.new(0, 1, 0.0)
 	_play(voyage, [pilot])
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.RESULT)
@@ -430,11 +431,14 @@ func test_voyage_walks_result_shop_next_leg_and_ends_won() -> void:
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.RESULT)
 	voyage.set_ready(0)
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+	voyage.coins += 400
 	var coins: int = voyage.coins
-	assert_str(voyage.buy("horn")).is_equal("")
-	assert_int(voyage.coins).is_equal(coins - ShopCatalog.cost("horn"))
-	assert_str(voyage.buy("horn")).is_equal("SHOP_OWNED")
-	assert_int(voyage.level("horn")).is_equal(1)
+	assert_str(voyage.buy("circus")).is_equal("")
+	assert_int(voyage.coins).is_equal(coins - ShopCatalog.cost("circus", 1))
+	assert_str(voyage.buy("circus")).is_equal("")
+	assert_str(voyage.buy("circus")).is_equal("SHOP_OWNED")
+	assert_int(voyage.level("circus")).is_equal(KitDefs.STEPS)
+	voyage.coins -= 400
 	voyage.set_ready(0)
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 	assert_int(voyage.leg_index).is_equal(1)
@@ -476,40 +480,22 @@ func test_crew_voyage_waits_for_everyone() -> void:
 	assert_int(VoyageSim.new(9, 0, 1).river_index).is_equal(RiverDefs.count() - 1)
 
 
-func test_repair_and_hull_plates_change_the_hull() -> void:
-	var voyage: VoyageSim = VoyageSim.new(0, 1, 11)
-	voyage.phase = VoyageSim.Phase.SHOP
-	voyage.coins = 1000
-	voyage.hull = 30.0
-	assert_float(voyage.hull_now()).is_equal(30.0)
-	assert_str(voyage.buy("repair")).is_equal("")
-	assert_float(voyage.hull_now()).is_equal(80.0)
-	assert_str(voyage.buy("repair")).is_equal("")
-	assert_float(voyage.hull_now()).is_equal(100.0)
-	assert_str(voyage.buy("repair")).is_equal("SHOP_NOT_NEEDED")
-	voyage.hull = 60.0
-	assert_str(voyage.buy("hull_plates")).is_equal("")
-	assert_float(voyage.hull_max()).is_equal(140.0)
-	assert_float(voyage.hull_now()).is_equal(100.0)
-	voyage.coins = 0
-	assert_str(voyage.buy("keel")).is_equal("SHOP_TOO_EXPENSIVE")
-	assert_str(voyage.buy("nothing")).is_equal("SHOP_UNKNOWN")
-	voyage.upgrades["keel"] = "broken"
-	assert_int(voyage.level("keel")).is_equal(0)
-
-
 func test_voyage_save_round_trip_resumes_in_the_shop() -> void:
 	var voyage: VoyageSim = VoyageSim.new(0, 1, 11)
 	_play(voyage, [AutoPilot.new(0, 1, 0.0)])
 	voyage.set_ready(0)
-	voyage.buy("horn")
+	voyage.upgrades = {"circus": 1, "racer": 1}
+	voyage.coins += 100
+	assert_str(voyage.buy("circus")).is_empty()
 	var text: String = JSON.stringify(voyage.to_dict())
 	var parsed: Dictionary = JSON.parse_string(text)
 	var back: VoyageSim = VoyageSim.from_dict(parsed)
 	assert_int(back.phase).is_equal(VoyageSim.Phase.SHOP)
 	assert_int(back.coins).is_equal(voyage.coins)
 	assert_int(back.leg_index).is_equal(0)
-	assert_int(back.level("horn")).is_equal(1)
+	assert_int(back.level("circus")).is_equal(2)
+	assert_int(back.level("racer")).is_equal(1)
+	assert_int(back.level("tinker")).is_equal(0)
 	assert_float(back.hull_now()).is_equal_approx(voyage.hull_now(), 0.001)
 	assert_int(back.earned).is_equal(voyage.earned)
 	assert_int(back.last_result.total()).is_equal(voyage.last_result.total())
@@ -536,11 +522,12 @@ func test_voyage_from_dict_rejects_unusable_data() -> void:
 			"leg": 1.0,
 			"coins": -50,
 			"hull": "x",
-			"upgrades": {"keel": 99, "zz": 1}
+			"has_kits": true,
+			"upgrades": {"racer": 99, "zz": 1}
 		}
 	)
 	assert_int(odd.coins).is_equal(0)
-	assert_int(odd.level("keel")).is_equal(9)
+	assert_int(odd.level("racer")).is_equal(KitDefs.STEPS)
 	assert_bool(odd.upgrades.has("zz")).is_false()
 	assert_float(odd.hull_now()).is_equal(odd.hull_max())
 

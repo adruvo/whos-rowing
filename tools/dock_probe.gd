@@ -14,7 +14,7 @@ func _init() -> void:
 
 
 func _dock(players: int, hoisting: int, leg_index: int) -> Array[float]:
-	var voyage: VoyageSim = VoyageSim.new(0, players, 500)
+	var voyage: VoyageSim = VoyageSim.create(0, players, 500)
 	voyage.leg_index = leg_index
 	voyage.start_leg()
 	var pilots: Array[AutoPilot] = []

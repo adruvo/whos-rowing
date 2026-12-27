@@ -51,7 +51,8 @@ func test_the_crew_moves_on_without_the_last_one() -> void:
 	assert_bool(voyage.wait(VoyageSim.YARD_PATIENCE - 1.0)).is_false()
 	# Somebody buys at the last moment and gets time to look at it.
 	voyage.coins = 1000
-	assert_str(voyage.buy("horn", 3)).is_empty()
+	voyage.upgrades = KitDefs.pack(["circus", "racer"])
+	assert_str(voyage.buy("circus", 3)).is_empty()
 	assert_float(voyage.hurry).is_equal(VoyageSim.BUYER_PATIENCE)
 	assert_bool(voyage.wait(VoyageSim.BUYER_PATIENCE + 0.1)).is_true()
 	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
@@ -96,14 +97,15 @@ func test_a_purchase_names_its_buyer_in_the_state() -> void:
 	var voyage: VoyageSim = VoyageSim.new(0, 3, 11)
 	voyage.phase = VoyageSim.Phase.SHOP
 	voyage.coins = 1000
+	voyage.upgrades = {"circus": 2, "racer": 1}
 	assert_int(VoyageState.number(VoyageState.build(voyage, [], []), "buys")).is_equal(0)
-	assert_str(voyage.buy("horn", 2)).is_equal("")
-	assert_str(voyage.buy("horn", 1)).is_equal("SHOP_OWNED")
-	assert_str(voyage.buy("keel", 9)).is_equal("")
+	assert_str(voyage.buy("circus", 2)).is_equal("")
+	assert_str(voyage.buy("circus", 1)).is_equal("SHOP_OWNED")
+	assert_str(voyage.buy("racer", 9)).is_equal("")
 	var state: Dictionary = VoyageState.build(voyage, [], [])
 	assert_int(VoyageState.number(state, "buys")).is_equal(2)
 	assert_int(VoyageState.number(state, "buyer")).is_equal(BoatSpec.MAX_SEATS - 1)
-	assert_str(VoyageState.text(state, "bought")).is_equal("keel")
+	assert_str(VoyageState.text(state, "bought")).is_equal("racer")
 	# Who bought what is news for the crew, not part of the saved voyage.
 	assert_bool(voyage.to_dict().has("buys")).is_false()
 	# Every other player is told, the buyer is not.
@@ -131,7 +133,7 @@ func test_a_voyage_saved_on_the_river_goes_on_with_that_leg() -> void:
 	voyage.phase = VoyageSim.Phase.SHOP
 	voyage._open_yard()
 	voyage.coins = 500
-	assert_str(voyage.buy("bumpers")).is_empty()
+	assert_str(voyage.buy("tinker")).is_empty()
 	voyage.choose_contract(voyage.offers[0])
 	var yard: Dictionary = voyage.to_dict()
 	for slot: int in 3:

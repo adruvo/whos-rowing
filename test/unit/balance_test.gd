@@ -6,7 +6,7 @@ const RUNS: int = 6
 
 
 func _voyage(river: int, players: int, seed_value: int, sloppy: float) -> Dictionary:
-	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value)
 	# These crews row: no errands, and nobody to sit in the court.
 	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
@@ -26,7 +26,7 @@ func _voyage(river: int, players: int, seed_value: int, sloppy: float) -> Dictio
 				seconds.append(voyage.last_result.seconds)
 				pays.append(voyage.last_result.total())
 		else:
-			for id: String in ["high_rails", "repair", "hull_plates", "grippy_deck"]:
+			for id: String in ["repair", "tinker", "fisher"]:
 				voyage.buy(id)
 			for slot: int in players:
 				voyage.set_ready(slot)
@@ -65,12 +65,14 @@ func test_solo_crews_win_the_first_river_most_of_the_time() -> void:
 
 func test_the_boatyard_cannot_be_bought_out_in_one_leg() -> void:
 	var everything: int = 0
-	for id: String in ShopCatalog.IDS:
-		everything += ShopCatalog.cost(id) * maxi(ShopCatalog.max_level(id), 1)
+	for id: String in ShopCatalog.offers(KitDefs.pack(KitDefs.FIRST)):
+		for level: int in range(1 if ShopCatalog.is_kit(id) else 0, ShopCatalog.max_level(id)):
+			everything += ShopCatalog.cost(id, level)
+	# Both kits to the end and two ducks, against 50 to 300 a leg.
 	assert_int(everything).is_greater(1100)
 	var cheapest: int = 9999
 	for id: String in ShopCatalog.IDS:
-		cheapest = mini(cheapest, ShopCatalog.cost(id))
+		cheapest = mini(cheapest, ShopCatalog.cost(id, 1))
 	assert_int(cheapest).is_less(60)
 
 

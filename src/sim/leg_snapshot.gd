@@ -6,6 +6,8 @@ extends RefCounted
 ## Positions of players and crates are relative to the boat: in boat axes while aboard or
 ## on the dock, as a world offset from the boat while in the water.
 
+const MOST_RUBBLE: int = 12
+
 var tick: int = 0
 ## Leg of the voyage this snapshot belongs to, set by the sender.
 var leg: int = 0
@@ -34,6 +36,11 @@ var water: float = 0.0
 var ducklings: int = 0
 ## What the crew did together so far, see DeedSim.packed.
 var deeds: int = 0
+## What the kits remember (KitRules): one bit per crate that pays twice, and KitRules.packed.
+var golden: int = 0
+var kit_bits: int = 0
+## Rocks that an iron bow went through, the last MOST_RUBBLE of them.
+var rubble: PackedInt32Array = PackedInt32Array()
 ## Who makes trouble right now, two at most, and the oars the kraken broke (one bit per seat).
 var troubles: Array[TroubleRecord] = []
 var broken: int = 0
@@ -64,6 +71,8 @@ var player_held: PackedInt32Array = PackedInt32Array()
 var player_stun: PackedByteArray = PackedByteArray()
 ## Per player who wears their hat: the own slot when nobody took it (Pranks).
 var player_hat: PackedByteArray = PackedByteArray()
+## What the hands of each player do at a station (Station.Job).
+var player_job: PackedByteArray = PackedByteArray()
 ## 1 for a player who is throwing water out.
 var player_scoop: PackedByteArray = PackedByteArray()
 ## How far the arms went back with a crate (CrewMember.charge).
@@ -94,6 +103,7 @@ func resize(oars: int, players: int, crates: int) -> void:
 	player_held.resize(players)
 	player_stun.resize(players)
 	player_hat.resize(players)
+	player_job.resize(players)
 	player_scoop.resize(players)
 	player_charge.resize(players)
 	player_ack.resize(players)
@@ -130,6 +140,9 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	water = leg.bilge.level
 	ducklings = leg.ducklings
 	deeds = leg.deeds.packed()
+	golden = leg.kits.golden
+	kit_bits = leg.kits.packed()
+	rubble = boat.broken.slice(-MOST_RUBBLE)
 	troubles = leg.troubles.records()
 	broken = leg.troubles.broken
 	marks = leg.mail.packed()
@@ -154,6 +167,7 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 		player_held[slot] = member.held
 		player_stun[slot] = member.stun
 		player_hat[slot] = leg.crew.pranks.hat_at[slot]
+		player_job[slot] = member.job
 		player_scoop[slot] = 1 if member.scoop > 0 else 0
 		player_charge[slot] = member.charge
 		if member.state == CrewMember.State.SWIMMING:
@@ -198,6 +212,9 @@ func copy_from(other: LegSnapshot) -> void:
 	water = other.water
 	ducklings = other.ducklings
 	deeds = other.deeds
+	golden = other.golden
+	kit_bits = other.kit_bits
+	rubble = other.rubble.duplicate()
 	troubles = other.troubles
 	broken = other.broken
 	marks = other.marks
@@ -219,6 +236,7 @@ func copy_from(other: LegSnapshot) -> void:
 	player_held = other.player_held.duplicate()
 	player_stun = other.player_stun.duplicate()
 	player_hat = other.player_hat.duplicate()
+	player_job = other.player_job.duplicate()
 	player_scoop = other.player_scoop.duplicate()
 	player_charge = other.player_charge.duplicate()
 	player_ack = other.player_ack.duplicate()
@@ -261,6 +279,8 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 		if from.player_state[slot] == to.player_state[slot]:
 			player_position[slot] = from.player_position[slot].lerp(to.player_position[slot], t)
 			player_facing[slot] = lerp_angle(from.player_facing[slot], to.player_facing[slot], t)
+		var newer: int = maxi(to.player_ack[slot] - from.player_ack[slot], 0)
+		player_ack[slot] = to.player_ack[slot] - roundi(float(newer) * (1.0 - t))
 	if from.troubles.size() == to.troubles.size():
 		troubles = []
 		for index: int in to.troubles.size():
@@ -323,4 +343,5 @@ func throw_of(id: int) -> ThrowRecord:
 
 
 func aboard_count() -> int:
-	return crate_zone.count(CrateState.Zone.DECK) + crate_zone.count(CrateState.Zone.HELD)
+	var below: int = crate_zone.count(CrateState.Zone.HOLD)
+	return below + crate_zone.count(CrateState.Zone.DECK) + crate_zone.count(CrateState.Zone.HELD)

@@ -76,26 +76,31 @@ func test_crate_count_grows_with_legs_and_players() -> void:
 
 
 func test_shop_catalog_lookups() -> void:
-	assert_int(ShopCatalog.count()).is_equal(18)
-	assert_int(ShopCatalog.COSTS.size()).is_equal(ShopCatalog.count())
-	assert_int(ShopCatalog.MAX_LEVELS.size()).is_equal(ShopCatalog.count())
-	assert_int(ShopCatalog.index_of("keel")).is_greater_equal(0)
+	assert_int(ShopCatalog.count()).is_equal(KitDefs.count() + 2)
+	assert_int(ShopCatalog.index_of("racer")).is_greater_equal(0)
 	assert_int(ShopCatalog.index_of("nothing")).is_equal(-1)
-	assert_int(ShopCatalog.cost("horn")).is_equal(25)
+	assert_int(ShopCatalog.cost("racer")).is_equal(0)
+	assert_int(ShopCatalog.cost("racer", 1)).is_equal(150)
+	assert_int(ShopCatalog.cost("racer", 2)).is_equal(280)
+	assert_int(ShopCatalog.cost("racer", 3)).is_equal(0)
 	assert_int(ShopCatalog.cost("nothing")).is_equal(0)
 	assert_int(ShopCatalog.max_level("repair")).is_equal(0)
 	assert_int(ShopCatalog.max_level("nothing")).is_equal(0)
-	assert_str(ShopCatalog.name_key("big_blades")).is_equal("SHOP_BIG_BLADES")
-	assert_str(ShopCatalog.description_key("keel")).is_equal("SHOP_KEEL_DESC")
+	assert_str(ShopCatalog.name_key("racer")).is_equal("KIT_RACER")
+	assert_str(ShopCatalog.description_key("racer", 1)).is_equal("KIT_RACER_2")
+	assert_str(ShopCatalog.description_key("repair")).is_equal("SHOP_REPAIR_DESC")
 
 
 func test_shop_blocked_reasons() -> void:
 	assert_str(ShopCatalog.blocked_reason("nothing", 0, 999, 0.0)).is_equal("SHOP_UNKNOWN")
 	assert_str(ShopCatalog.blocked_reason("repair", 0, 999, 0.0)).is_equal("SHOP_NOT_NEEDED")
 	assert_str(ShopCatalog.blocked_reason("repair", 5, 999, 30.0)).is_equal("")
-	assert_str(ShopCatalog.blocked_reason("keel", 1, 999, 0.0)).is_equal("SHOP_OWNED")
-	assert_str(ShopCatalog.blocked_reason("keel", 0, 10, 0.0)).is_equal("SHOP_TOO_EXPENSIVE")
-	assert_str(ShopCatalog.blocked_reason("keel", 0, ShopCatalog.cost("keel"), 0.0)).is_equal("")
+	assert_str(ShopCatalog.blocked_reason("racer", 3, 999, 0.0)).is_equal("SHOP_OWNED")
+	assert_str(ShopCatalog.blocked_reason("racer", 0, 999, 0.0)).is_equal("SHOP_NOT_PACKED")
+	assert_str(ShopCatalog.blocked_reason("racer", 1, 10, 0.0)).is_equal("SHOP_TOO_EXPENSIVE")
+	assert_str(ShopCatalog.blocked_reason("racer", 1, ShopCatalog.cost("racer", 1), 0.0)).is_equal(
+		""
+	)
 
 
 func test_hats_unlock_from_stats_and_pirate_needs_the_full_game() -> void:

@@ -13,6 +13,10 @@ const HANG_PER_METER: float = 0.045
 ## The ring is drawn to somebody who can catch from so near (m), and by so much of the way.
 const HELP_REACH: float = 2.6
 const HELP: float = 0.32
+## The same with jugglers aboard (KitDefs.Kit.CIRCUS), and how much farther a friend reaches.
+const JUGGLED_REACH: float = 4.6
+const JUGGLED: float = 0.75
+const JUGGLED_CATCH: float = 1.7
 ## How near (m) a crate has to come down to be caught.
 const CATCH: float = 1.9
 const FRIEND_CATCH: float = 1.35
@@ -39,13 +43,13 @@ static func goal(from: Vector2, way: Vector2, distance: float, velocity: Vector2
 
 
 ## The goal, drawn a little to the nearest of those who can catch.
-static func helped(at: Vector2, catchers: PackedVector2Array) -> Vector2:
+static func helped(at: Vector2, catchers: PackedVector2Array, juggled: bool = false) -> Vector2:
 	var best: Vector2 = Vector2.INF
 	for catcher: Vector2 in catchers:
-		if at.distance_to(catcher) < HELP_REACH:
+		if at.distance_to(catcher) < (JUGGLED_REACH if juggled else HELP_REACH):
 			if not best.is_finite() or at.distance_to(catcher) < at.distance_to(best):
 				best = catcher
-	return at.lerp(best, HELP) if best.is_finite() else at
+	return at.lerp(best, JUGGLED if juggled else HELP) if best.is_finite() else at
 
 
 ## Everybody outside of the boat who can catch or be hit near a place: those on the piers, and the

@@ -90,7 +90,8 @@ func _hook(leg: LegSim) -> void:
 	_move(leg, _station(leg), leg.boat.velocity.length() + FOLLOW)
 	var is_there: bool = now.goods >= 0
 	if is_there:
-		is_there = leg.cargo.crates[now.goods].zone == CrateState.Zone.DECK
+		var hooked: CrateState = leg.cargo.crates[now.goods]
+		is_there = hooked.zone == CrateState.Zone.DECK and not hooked.guarded
 	if not is_there:
 		now.progress *= 0.5
 		_aim(leg)

@@ -135,24 +135,8 @@ SHOP_CLOSED,The boatyard is closed,Lodenica je zatvorená
 SHOP_UNKNOWN,Not for sale,Nie je na predaj
 SHOP_REPAIR,Patch the hull,Zaplátať trup
 SHOP_REPAIR_DESC,Hammer and tar: 50 hull points back.,Kladivo a smola: vráti 50 bodov trupu.
-SHOP_HULL_PLATES,Hull plates,Pláty na trup
-SHOP_HULL_PLATES_DESC,A tougher boat: 40 more hull points.,Odolnejší čln: o 40 bodov trupu viac.
-SHOP_HIGH_RAILS,High rails,Vysoké zábradlie
-SHOP_HIGH_RAILS_DESC,Crates on the deck go overboard less easily.,Debny z paluby len tak nevyletia.
-SHOP_GRIPPY_DECK,Grippy deck,Protišmyková paluba
-SHOP_GRIPPY_DECK_DESC,Rubber stripes: crates slide less.,Gumené pásy: debny sa šmýkajú menej.
-SHOP_BIG_BLADES,Big blades,Veľké lopatky
-SHOP_BIG_BLADES_DESC,Every stroke pushes harder.,Každý záber potiahne silnejšie.
-SHOP_KEEL,Keel,Kýl
-SHOP_KEEL_DESC,The boat spins less. Also turns less.,Čln sa menej točí. Aj menej zatáča.
-SHOP_ANCHOR,Lazy anchor,Lenivá kotva
-SHOP_ANCHOR_DESC,Stop rowing and the boat holds against the current.,Prestaň veslovať a čln odoláva prúdu.
-SHOP_SAIL,Tiny sail,Malá plachta
-SHOP_SAIL_DESC,"A small push forward, all the time.",Stále trochu tlačí dopredu.
 SHOP_SPARE_OAR,Spare oar and duck,Veslo s kačkou
 SHOP_SPARE_OAR_DESC,One more rubber duck rows with you.,Vesluje s vami ďalšia gumená kačka.
-SHOP_HORN,Horn,Trúba
-SHOP_HORN_DESC,Your shout becomes a honk. That is all.,Namiesto kriku budeš trúbiť. To je všetko.
 END_WON,Voyage complete!,Plavba dokončená!
 END_WON_TEXT,Every leg delivered. The river tips its hat.,Doplávali ste každý úsek. Rieka pred vami smeká klobúk.
 END_LOST,Voyage over,Koniec plavby
@@ -325,7 +309,6 @@ LOBBY_INVITE_FAILED,That crew is gone or full. Ask your friend for a new invite.
 LOBBY_STEAM_FAILED,Steam did not answer. Is it online? Host again to play over the home network instead.,Steam neodpovedá. Je online? Ďalším stlačením založíš posádku cez domácu sieť.
 LOBBY_NO_ANSWER,Nobody answered. Is your friend still on the crew screen? Try again or ask for a new invite.,Nikto neodpovedal. Je kamarát ešte na obrazovke posádky? Skús to znova alebo ho popros o novú pozvánku.
 LOBBY_NO_ADDRESS,Type the address your friend sees on their crew screen.,"Napíš adresu, ktorú vidí kamarát na obrazovke posádky."
-SHOP_MORE,All parts,Všetky diely
 END_NEW_TIDE,{tide} is open: {what},{tide} je otvorená: {what}
 END_NEW_RIVER,New river: {river}!,Nová rieka: {river}!
 END_NEXT_HAT,Next hat: {hat}. {what} {now}/{goal},Ďalší klobúk: {hat}. {what} {now}/{goal}
@@ -504,22 +487,6 @@ HULL_SHELL,Racing shell,Pretekársky skif
 HULL_SHELL_DESC,"Long, light and fast, but it rocks. A stroke nobody answers tips it, three in a row throw whoever stands into the river. Row in pairs.","Dlhý, ľahký a rýchly, ale kolíše sa. Záber, na ktorý nikto neodpovie, ho nakloní, tri za sebou zhodia do rieky každého, kto stojí. Veslujte v pároch."
 HULL_RAFT,Log raft,Plť
 HULL_RAFT_DESC,"Logs tied together. Slides sideways like on ice, so point it down the river early. Rocks hardly hurt it, but there is no rail at all.","Zviazané klady. Šmýka sa nabok ako po ľade, tak ju zavčasu natočte po prúde. Skaly jej skoro neublížia, ale nemá žiadne zábradlie."
-SHOP_PUMP,Bilge pump,Pumpa
-SHOP_PUMP_DESC,"Water runs out by itself, slowly. A hull that leaks still needs the bucket.",Voda z člna pomaly odteká sama. Deravý trup treba vylievať aj tak.
-SHOP_PERCH,Lookout perch,Strážny kôš
-SHOP_PERCH_DESC,Stand at the bow and see through the fog.,Postav sa na provu a uvidíš cez hmlu.
-SHOP_BUMPERS,Bow bumpers,Nárazníky na prove
-SHOP_BUMPERS_DESC,Bow hits cost no hull and bounce you off.,Nárazy provou nič nestoja a odrazia vás.
-SHOP_TILLER,Tiller,Kormidlo
-SHOP_TILLER_DESC,"Stand at the stern, hold back, steer left and right.","Stoj na korme, drž dozadu a kormidluj vľavo a vpravo."
-SHOP_BOATHOOK,Boathook,Hák
-SHOP_BOATHOOK_DESC,Fish crates out of the water from the deck.,Vylov debny z vody priamo z paluby.
-SHOP_DRUM,Drum,Bubon
-SHOP_DRUM_DESC,The ducks row to a drum beat. Follow the drum.,Kačky veslujú do rytmu bubna. Držte sa bubna.
-SHOP_LADDER,Rope ladder,Povrazový rebrík
-SHOP_LADDER_DESC,Swimmers are back aboard at once.,Plavci sú hneď späť na palube.
-SHOP_ICEBREAKER,Icebreaker bow,Ľadoborec
-SHOP_ICEBREAKER_DESC,The bow cuts through floes. Ice costs no hull.,Prova prereže kryhy. Ľad trupu neublíži.
 CONTRACT_FISH_MARKET,Fish market,Rybí trh
 CONTRACT_FISH_MARKET_DESC,"Three crates of live fish, two arrive fresh. Fish want a little water in the boat.","Tri debny živých rýb, dve doplávajú čerstvé. Ryby chcú v člne trochu vody."
 CONTRACT_BAKERY,Bakery,Pekáreň
@@ -778,6 +745,52 @@ HAT_DISGUISE,Nobody Saw Me,Nikto ma nevidel
 ACTION_LETTER,Read the secret letter,Čítať tajný list
 COURT_NEW_HAT,New hat for your tickets: {name},Nový klobúk za lístky: {name}
 STAT_TICKETS,Court tickets,Súdne lístky
+SHOP_NOT_PACKED,This kit stayed at home,Táto výbava ostala doma
+MENU_KIT,First kit,Prvá výbava
+MENU_KIT_TOO,Second kit,Druhá výbava
+KIT_RACER,Racers,Pretekári
+KIT_RACER_1,"A drum beats the time, the ducks row to it. Rowing in time pays a third.","Bubon udáva takt, kačky podľa neho veslujú. Súhra platí tretinu."
+KIT_RACER_2,"Big blades and a small sail: every stroke counts, and the wind helps.",Veľké lopatky a malá plachta: každý záber sedí a vietor pomáha.
+KIT_RACER_3,One is two: whoever has both oars rows like two people in time.,"Jeden za dvoch: kto má obe veslá, vesluje ako dvaja v takte."
+KIT_TINKER,Tinkers,Majstri
+KIT_TINKER_1,A big pump: one person pumps for two.,Veľká pumpa: jeden pumpuje za dvoch.
+KIT_TINKER_2,Tar: pumping a dry boat mends the hull. A shiny hull pays 35.,Smola: v suchom člne pumpa pláta trup. Zdravý trup platí 35.
+KIT_TINKER_3,"Not today: a boat that breaks can still be pumped dry, once a leg.",Dnes nie: rozbitý čln sa dá raz za úsek ešte odpumpovať.
+KIT_FISHER,Fishers,Rybári
+KIT_FISHER_1,"A long pole for the bow, and a rope ladder for swimmers.",Dlhá žrď na provu a povrazový rebrík pre plavcov.
+KIT_FISHER_2,A net: with somebody at the bow the crates come in by themselves.,"Sieť: keď niekto stojí na prove, debny sa vylovia samy."
+KIT_FISHER_3,The river pays: the first three crates you fish out pay double.,Rieka platí: prvé tri vylovené debny sú za dvojnásobok.
+KIT_ICEBREAKER,Icebreakers,Ľadoborci
+KIT_ICEBREAKER_1,An iron bow: it cuts through floes and ice costs nothing.,Železná prova: prereže kryhy a ľad nič nestojí.
+KIT_ICEBREAKER_2,"Rubber on the bow, higher rails and an anchor: bounce off and stand still.","Guma na prove, vyššie boky a kotva: odrazíte sa a viete zastať."
+KIT_ICEBREAKER_3,"Straight through: a fast bow breaks rocks, each pays 20. The cargo jumps!","Rovno cez to: rýchla prova rozbíja skaly, každá platí 20. Náklad poskočí!"
+KIT_CIRCUS,Circus,Cirkus
+KIT_CIRCUS_1,"Two more animals come along, on a deck with grip.",Pridajú sa dve zvieratá navyše. Paluba menej šmýka.
+KIT_CIRCUS_2,Jugglers: what you throw finds its catcher. And you get a horn.,"Žongléri: čo hodíte, to niekto chytí. A máte trúbu."
+KIT_CIRCUS_3,"Hop: honk, and every animal kicks the boat forward.",Hop: zatrúb a každé zviera kopne čln dopredu.
+KIT_SMUGGLER,Smugglers,Pašeráci
+KIT_SMUGGLER_1,"A hold: the dearest crate goes below, nobody loses or steals it.",Podpalubie: najdrahšia debna je dole. Nestratí sa ani ju neukradnú.
+KIT_SMUGGLER_2,A second crate goes below. A deep keel keeps the boat straight.,Dole sa zmestí druhá debna. Hlboký kýl drží smer.
+KIT_SMUGGLER_3,Hot goods: what is below pays double. Too much water ruins it.,Horúci tovar: debny dole platia dvojnásobne. Veľa vody ich zničí.
+HINT_PUMP,Hold: pump,Drž: pumpuj
+HINT_POLE,Hold: push off,Drž: odrážaj sa
+HINT_TILLER,"Hold, left and right: steer","Drž, vľavo a vpravo: kormidluj"
+HINT_CARGO,Hold: keep the crates down,Drž: držíš debny
+HINT_EASE,Ease one oar,Uber jedno veslo
+TEACH_PUMP,"Water! One of you to the pump behind the crates, the others row.","Voda! Jeden k pumpe za debnami, ostatní veslujú."
+TEACH_POLE,"Rock ahead! One of you to the bow: push off with the pole.","Pred vami skala! Jeden na provu: odraz sa žrďou."
+TEACH_TILLER,"One of you to the stern: the tiller turns the boat, the others only row.","Jeden na kormu: kormidlo točí čln, ostatní len veslujú."
+TEACH_CARGO,A waterfall! One of you to the crates: hold on to them.,"Vodopád! Jeden k debnám: pevne ich drž."
+KIT_SINKING,Everybody to the pump! {seconds},Všetci k pumpe! {seconds}
+POP_HELD,Got it!,Držím!
+POP_ROCK_BREAK,Straight through!,Rovno cez to!
+POP_STOWED,Down into the hold!,Do podpalubia!
+POP_RUINED,The hold is under water!,Podpalubie je pod vodou!
+POP_ALL_HOP,Hop!,Hop!
+POP_SINKING,We are breaking up!,Rozpadáme sa!
+POP_SAVED,Not today!,Dnes nie!
+POP_TREASURE,Worth double!,Za dvojnásobok!
+POP_MORE,"SMUGGLERS? MAKE THAT TWO!","PAŠERÁCI? TAK DVE DEBNY!"
 TROUBLE_BEAVERS,NIBBLE & SONS!,HRYZIAK A SYNOVIA!
 TROUBLE_GOOSE,LADY GERTRUDE!,LADY GERTRÚDA!
 TROUBLE_TROLL,BARTHOLOMEW THE TROLL,TROL BARTOLOMEJ
@@ -836,7 +849,7 @@ HINT_FORK,"LEFT: {left}. RIGHT: {right}. Call it!","VĽAVO: {left}. VPRAVO: {rig
 HINT_MILL,"The miller sleeps. Everybody honk at the SAME moment!","Mlynár spí. Zatrúbte všetci NARAZ!"
 HINT_MILL_SOLO,The miller sleeps. Honk!,Mlynár spí. Zatrúb!
 HINT_MILL_OPEN,"Row, before he nods off again!","Veslujte, kým zase nezaspí!"
-HINT_CAVE,Black as a boot. Somebody to the bow with the lantern!,Tma ako vo vreci. Niekto dopredu s lampášom!
+HINT_CAVE,"Black as a boot. Somebody to the bow: light the way, and push off with the pole!","Tma ako vo vreci. Niekto na provu: svieť a odrážaj sa žrďou!"
 HINT_CREEK,"Smugglers' crates on the buoys. Stand at the rail and grab them!","Pašerácke debny na bójach. Postav sa ku kraju a ber!"
 HINT_PIER,Throw the crate with the {mark} to the pier!,Hoď na mólo debnu s {mark}!
 HINT_AIM,Hold and let go to throw,"Podrž, pusti a hodíš"

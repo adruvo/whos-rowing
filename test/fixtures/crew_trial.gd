@@ -3,7 +3,7 @@ extends RefCounted
 ## Plays whole voyages with AutoPilots of one style and adds up how it went. Used by the
 ## balance test and tools/sim_probe.gd.
 
-const SHOPPING: Array[String] = ["high_rails", "repair", "hull_plates", "grippy_deck"]
+const SHOPPING: Array[String] = ["repair", "tinker", "fisher"]
 ## Pointing this far away from the river counts as "the boat is sideways".
 const SIDEWAYS: float = PI * 0.3
 
@@ -46,7 +46,7 @@ var _mark_tick: int = 0
 func play(
 	river: int, players: int, seed_value: int, style: AutoPilot.Style, sloppy: float = 0.0
 ) -> VoyageSim:
-	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value)
 	# These crews row: no errands, and nobody to sit in the court.
 	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []

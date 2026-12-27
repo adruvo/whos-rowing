@@ -64,7 +64,12 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 			_wake(leg, fork, people)
 		elif kind == RiverFork.Arm.CAVE and people.size() > 1 and last == slot:
 			if leg.boat.position.y < fork.end - RiverFork.DARK_TO:
-				_stand(me, BOW, 0.4)
+				# The lantern hangs on the pole: whoever lights the way also pushes the stones off.
+				if _stand(me, BOW, 0.4):
+					var reach: float = StationSim.pole_reach(leg.spec)
+					var at: Vector2 = leg.boat.position
+					var stone: Vector2 = PolePush.target(leg.river, at, _heading, reach)
+					_input.row = 1.0 if stone != Vector2.INF else 0.0
 				return true
 		var reaches: bool = kind == RiverFork.Arm.CAVE or kind == RiverFork.Arm.CREEK
 		if reaches and hand == slot and me.held < 0 and _fish(leg, me):
@@ -99,7 +104,9 @@ static func worth(leg: LegSim, fork: RiverFork, side: int) -> float:
 	var fear: float = cargo * lerpf(0.12, 0.01, hull) + 2.0 * float(fragile)
 	match fork.arm(side):
 		RiverFork.Arm.SHORT_CUT:
-			return 35.0 - fear
+			# With people in the middle the crates stay where they are.
+			var hands: float = 0.8 if leg.crew.active_count() > 2 else 1.0
+			return 35.0 - fear * hands
 		RiverFork.Arm.VILLAGE:
 			for index: int in leg.river.piers.size():
 				var pier: Vector4 = leg.river.piers[index]
@@ -126,7 +133,9 @@ static func worth(leg: LegSim, fork: RiverFork, side: int) -> float:
 			found += float(CrateDefs.VALUES[roundi(find.z)])
 	if fork.arm(side) == RiverFork.Arm.CAVE:
 		return found * CATCH_CAVE - fear
-	return found * CATCH_CREEK - cargo * 0.14
+	# Two of the crew at the rail take the second buoy too, and keep the brothers off the own crates.
+	var risk: float = 0.1 if leg.crew.active_count() > 2 else 0.14
+	return found * CATCH_CREEK - cargo * risk
 
 
 ## Everybody counts to three and honks.

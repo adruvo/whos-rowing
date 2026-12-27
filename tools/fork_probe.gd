@@ -6,7 +6,7 @@ extends SceneTree
 ## worth: what a crew that has just sailed expects of the arms, and which it takes.
 ## trace:mill:left follows an arm, or trace:pier:left the piers, tick by tick.
 
-const SHOPPING: Array[String] = ["high_rails", "repair", "hull_plates", "grippy_deck"]
+const SHOPPING: Array[String] = ["repair", "tinker", "fisher"]
 const CELL: float = 10.0
 
 var _voyages: int = 10
@@ -90,7 +90,7 @@ static func shared(a: PackedStringArray, b: PackedStringArray) -> float:
 func _worth(river: int) -> void:
 	_sums.clear()
 	for index: int in _voyages:
-		var voyage: VoyageSim = VoyageSim.new(river, _players, 5000 + index * 41)
+		var voyage: VoyageSim = VoyageSim.create(river, _players, 5000 + index * 41)
 		for part: int in RiverDefs.LEGS_PER_RIVER:
 			voyage.leg_index = part
 			voyage.start_leg()
@@ -180,7 +180,7 @@ func _map(river: int) -> void:
 
 
 func _voyage(river: int, seed_value: int, taste: ArmPilot.Taste) -> void:
-	var voyage: VoyageSim = VoyageSim.new(river, _players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, _players, seed_value)
 	voyage.fault.is_on = false
 	var pilots: Array[AutoPilot] = []
 	var inputs: Array[PlayerInput] = []

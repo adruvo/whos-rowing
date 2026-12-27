@@ -207,6 +207,33 @@ static func set_hat(data: Dictionary, id: String) -> void:
 	data["profile"] = profile
 
 
+## The places of the boat this player has worked at (Station.Job), so nobody is taught twice.
+static func knows(data: Dictionary, job: int) -> bool:
+	return Loose.number(_profile(data), "stations") & (1 << job) != 0
+
+
+static func learn(data: Dictionary, job: int) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["stations"] = Loose.number(profile, "stations") | (1 << job)
+	data["profile"] = profile
+
+
+## The two kits packed last time (KitDefs.IDS).
+static func kits(data: Dictionary) -> PackedStringArray:
+	var raw: Variant = _profile(data).get("kits", [])
+	var wanted: PackedStringArray = PackedStringArray()
+	if raw is Array:
+		for id: Variant in raw:
+			wanted.append(str(id))
+	return KitDefs.pair(wanted)
+
+
+static func set_kits(data: Dictionary, wanted: PackedStringArray) -> void:
+	var profile: Dictionary = _profile(data)
+	profile["kits"] = Array(KitDefs.pair(wanted))
+	data["profile"] = profile
+
+
 ## The paint of the boat (CosmeticDefs.PAINTS id).
 static func paint(data: Dictionary) -> String:
 	var raw: Variant = _profile(data).get("paint", "")

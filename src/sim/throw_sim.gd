@@ -25,7 +25,8 @@ static func aim(leg: LegSim, member: CrewMember, distance: float) -> Vector2:
 		boat.right() * member.facing_vector().x + boat.forward() * member.facing_vector().y
 	)
 	var at: Vector2 = ThrowAim.goal(from, way, distance, boat.velocity)
-	return ThrowAim.helped(at, ThrowAim.catchers(leg.river, from, leg.troubles.records()))
+	var near: PackedVector2Array = ThrowAim.catchers(leg.river, from, leg.troubles.records())
+	return ThrowAim.helped(at, near, leg.spec.has_jugglers)
 
 
 ## Somebody let go of the button.
@@ -132,6 +133,8 @@ static func _put_somewhere(cargo: CargoSim, crate: CrateState, local: Vector2) -
 static func _catcher(leg: LegSim, local: Vector2, by: int) -> CrewMember:
 	var best: CrewMember = null
 	var least: float = ThrowAim.FRIEND_CATCH
+	if leg.spec.has_jugglers:
+		least *= ThrowAim.JUGGLED_CATCH
 	for member: CrewMember in leg.crew.members:
 		if member.slot == by or member.held >= 0 or member.state > CrewMember.State.STANDING:
 			continue

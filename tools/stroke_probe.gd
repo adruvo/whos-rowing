@@ -96,4 +96,4 @@ func _place(leg: LegSim) -> Vector3:
 
 
 func _leg(river: int, players: int) -> LegSim:
-	return VoyageSim.new(river, players, SEED).leg
+	return VoyageSim.create(river, players, SEED).leg

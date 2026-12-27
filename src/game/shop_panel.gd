@@ -1,15 +1,14 @@
 class_name ShopPanel
 extends GamePanel
-## The boatyard between legs: boat parts and silly add-ons for coins, then cast off. Shows
-## a few parts that make sense now, the whole catalog opens with one button.
+## The boatyard between legs: the next step of the two kits aboard, a repair, a duck with an oar,
+## and the contracts. Four things to buy, each said in full.
 
 signal buy_pressed(id: String)
 signal contract_pressed(id: String)
 signal continue_pressed
 
-## Size of the picture on a tall and on a low card.
+## Size of the picture on a card.
 const PICTURE: Vector2 = Vector2(150.0, 104.0)
-const PICTURE_LOW: Vector2 = Vector2(76.0, 56.0)
 
 var _coins: Label
 var _buttons: Dictionary[String, Button] = {}
@@ -18,19 +17,16 @@ var _states: Dictionary[String, Label] = {}
 var _prices: Dictionary[String, Label] = {}
 var _contracts: Dictionary[String, ContractCard] = {}
 var _continue: Button
-var _description: Label
+var _texts: Dictionary[String, Label] = {}
+## The step each picture shows.
+var _drawn: Dictionary[String, int] = {}
 var _contract_box: VBoxContainer = VBoxContainer.new()
-var _all: GridContainer
-var _more: Button
-## The part whose description is shown, and the levels the boat has.
-var _described: String = ""
-var _levels: Dictionary = {}
 ## What the accept button does with the thing that has the focus.
 var _hints: HintBar
 ## Who of the crew bought what last, so a purchase is never silent.
 var _news: Label
-## The pictures of the parts, each a whole boat: one per frame after the panel is open. All 18 at
-## once stopped a captain's game, and with it the crew's, for 0.2 s and far longer on a busy PC.
+## The pictures of the parts, each a whole boat: one per frame after the panel is open, or the game
+## of the captain, and with it the crew's, stands still.
 var _pictures: Array[Callable] = []
 
 
@@ -53,31 +49,9 @@ func setup(state: Dictionary) -> void:
 	_coins.name = "Coins"
 	head.add_child(_coins)
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
-	var picks: PackedStringArray = ShopCatalog.picks(
-		upgrades,
-		VoyageState.number(state, "coins"),
-		_missing_hull(state),
-		VoyageState.number(state, "river"),
-		BoatSpec.free_seats(VoyageState.number(state, "players"))
-	)
 	var shelf: GridContainer = _grid(2)
-	for id: String in picks:
-		shelf.add_child(_item(id, true))
-	# Eighteen parts: three narrow columns keep the whole yard on a 1280x800 screen.
-	_all = _grid(3)
-	_all.visible = false
-	for id: String in ShopCatalog.IDS:
-		if not picks.has(id):
-			_all.add_child(_item(id, false))
-	_description = add_label("", "DimLabel")
-	_description.visible = false
-	_more = Button.new()
-	_more.name = "More"
-	_more.theme_type_variation = &"SmallButton"
-	_more.text = "SHOP_MORE"
-	_more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_more.pressed.connect(show_all)
-	column.add_child(_more)
+	for id: String in ShopCatalog.offers(upgrades):
+		shelf.add_child(_item(id))
 	column.add_child(_contract_box)
 	# The first boatyard of a voyage is enough to take in without a second list.
 	if VoyageState.number(state, "leg") > 0 or VoyageState.number(state, "river") > 0:
@@ -90,7 +64,6 @@ func setup(state: Dictionary) -> void:
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
 	_continue.focus_entered.connect(_hint.bind("HINT_SELECT"))
-	_more.focus_entered.connect(_hint.bind("HINT_SELECT"))
 	_hints = add_hints([&"ui_accept"], ["HINT_SELECT"])
 	refresh(state)
 
@@ -127,19 +100,6 @@ func news_text() -> String:
 	return _news.text if _news.visible else ""
 
 
-## The whole catalog instead of the few picks and the contracts.
-func show_all() -> void:
-	_more.visible = false
-	_all.visible = true
-	panel.custom_minimum_size.x = 1580.0
-	_description.visible = true
-	_contract_box.visible = false
-	for id: String in _buttons:
-		if _all.is_ancestor_of(_buttons[id]):
-			UiOverlay.focus(_buttons[id])
-			return
-
-
 func refresh(state: Dictionary) -> void:
 	super(state)
 	var coins: int = VoyageState.number(state, "coins")
@@ -158,15 +118,13 @@ func refresh(state: Dictionary) -> void:
 		_prices[id].modulate.a = 1.0 if reason.is_empty() else 0.4
 		var done: bool = reason in ["SHOP_OWNED", "SHOP_NOT_NEEDED", "SHOP_NO_SEAT"]
 		_states[id].text = tr(reason) if done else ShopPanel.level_text(id, level)
-		# A low card has room for one word beside the name: the price, or why there is none.
-		if _all.is_ancestor_of(_buttons[id]):
-			_states[id].visible = done
-			_prices[id].visible = not done
+		var is_full: bool = ShopCatalog.is_kit(id) and level >= KitDefs.STEPS
+		_prices[id].text = "" if is_full else str(ShopCatalog.cost(id, level))
+		# What it brings, and of a full kit the rule it has changed.
+		_texts[id].text = ShopCatalog.description_key(id, mini(level, KitDefs.STEPS - 1))
+		_show_picture(id, mini(level + 1, KitDefs.STEPS))
 	for id: String in _contracts:
 		_contracts[id].set_taken(id == VoyageState.text(state, "contract"))
-	_levels = upgrades
-	if not _described.is_empty():
-		_describe(_described)
 	_show_hint()
 
 
@@ -235,36 +193,29 @@ static func _missing_hull(state: Dictionary) -> float:
 	return float(VoyageState.number(state, "hull_max") - VoyageState.number(state, "hull"))
 
 
-## explained: a tall card that says what the part does.
-func _item(id: String, explained: bool) -> Control:
+func _item(id: String) -> Control:
 	var button: Button = Button.new()
 	button.name = "Buy_" + id
-	button.custom_minimum_size = Vector2(640.0, 128.0) if explained else Vector2(450.0, 66.0)
+	button.custom_minimum_size = Vector2(640.0, 162.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not explained:
-		button.add_theme_font_size_override("font_size", 25)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.text = ShopCatalog.name_key(id)
-	_picture(button, id, explained)
-	if explained:
-		_explain(button, id)
+	_make_room(button)
+	_explain(button, id)
 	button.pressed.connect(_on_buy.bind(id))
-	button.focus_entered.connect(_describe.bind(id))
 	button.focus_entered.connect(_hint.bind("SHOP_HINT_BUY"))
-	button.mouse_entered.connect(_describe.bind(id))
 	var price: Label = Label.new()
 	price.theme_type_variation = &"AccentLabel"
 	price.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	price.text = str(ShopCatalog.cost(id))
-	_pin_right(price, 30.0, explained)
+	_pin_right(price, 30.0)
 	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(price)
 	var owned: Label = Label.new()
 	owned.theme_type_variation = &"DimLabel"
 	owned.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_pin_right(owned, 30.0, explained)
-	# Under the price of a tall card: a long name needs the first line.
-	owned.position.y += 44.0 if explained else 0.0
+	_pin_right(owned, 30.0)
+	# Under the price: a long name needs the first line.
+	owned.position.y += 44.0
 	owned.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(owned)
 	_buttons[id] = button
@@ -273,29 +224,37 @@ func _item(id: String, explained: bool) -> Control:
 	return button
 
 
-## Beside the name: in the middle of a low card, at the top of a tall one.
-static func _pin_right(label: Label, inset: float, tall: bool) -> void:
-	label.set_anchors_and_offsets_preset(
-		Control.PRESET_TOP_RIGHT if tall else Control.PRESET_CENTER_RIGHT
-	)
-	label.position += Vector2(-inset, 12.0 if tall else 0.0)
+## Beside the name.
+static func _pin_right(label: Label, inset: float) -> void:
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	label.position += Vector2(-inset, 12.0)
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 
-## What the part looks like on the boat, at the left end of its card.
-func _picture(button: Button, id: String, tall: bool) -> void:
-	var extent: Vector2 = PICTURE if tall else PICTURE_LOW
-	_pictures.append(_draw_picture.bind(button, id, extent))
+## The left end of a card is for the picture.
+func _make_room(button: Button) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
-		box.content_margin_left = extent.x + 32.0
+		box.content_margin_left = PICTURE.x + 32.0
 		button.add_theme_stylebox_override(state, box)
 
 
-func _draw_picture(button: Button, id: String, extent: Vector2) -> void:
-	var stage: StagePicture = StagePicture.of_part(id, extent)
+## What the next step looks like on the boat.
+func _show_picture(id: String, step: int) -> void:
+	if _drawn.get(id, 0) == step or not ShopCatalog.is_kit(id) and _drawn.has(id):
+		return
+	_drawn[id] = step
+	_pictures.append(_draw_picture.bind(_buttons[id], id, step))
+
+
+func _draw_picture(button: Button, id: String, step: int) -> void:
+	var old: Node = button.find_child("Picture", false, false)
+	if old != null:
+		button.remove_child(old)
+		old.queue_free()
+	var stage: StagePicture = StagePicture.of_part(id, PICTURE, step)
 	stage.name = "Picture"
-	stage.position = Vector2(12.0, (button.custom_minimum_size.y - extent.y) * 0.5)
+	stage.position = Vector2(12.0, (button.custom_minimum_size.y - PICTURE.y) * 0.5)
 	button.add_child(stage)
 	button.move_child(stage, 0)
 
@@ -303,11 +262,11 @@ func _draw_picture(button: Button, id: String, extent: Vector2) -> void:
 func _explain(button: Button, id: String) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
-		box.content_margin_bottom = 74.0
+		box.content_margin_bottom = 86.0
 		button.add_theme_stylebox_override(state, box)
 	var text: Label = Label.new()
 	text.theme_type_variation = &"DimLabel"
-	text.text = ShopCatalog.description_key(id)
+	_texts[id] = text
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_constant_override("line_spacing", -4)
 	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -317,12 +276,6 @@ func _explain(button: Button, id: String) -> void:
 	text.offset_right = -150.0
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(text)
-
-
-func _describe(id: String) -> void:
-	_described = id
-	var level: String = ShopPanel.level_text(id, VoyageState.number(_levels, id))
-	_description.text = "  ".join([tr(ShopCatalog.description_key(id)), level]).strip_edges()
 
 
 func _on_buy(id: String) -> void:

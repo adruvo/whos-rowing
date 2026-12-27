@@ -77,25 +77,6 @@ func test_the_dock_banner_follows_what_the_player_can_do() -> void:
 	assert_str(GameHints.dock_text(hud, snapshot, 0, names)).is_not_equal(more)
 
 
-func test_the_yard_recommends_a_few_parts_that_can_be_paid() -> void:
-	var rich: PackedStringArray = ShopCatalog.picks({}, 9999, 0.0)
-	assert_int(rich.size()).is_equal(ShopCatalog.PICKS)
-	assert_bool(rich.has("repair")).is_false()
-	assert_str(ShopCatalog.picks({}, 9999, 40.0)[0]).is_equal("repair")
-	var owned: Dictionary = {"high_rails": ShopCatalog.max_level("high_rails")}
-	assert_bool(ShopCatalog.picks(owned, 9999, 0.0).has("high_rails")).is_false()
-	for id: String in ShopCatalog.PICK_ORDER:
-		assert_bool(ShopCatalog.IDS.has(id)).is_true()
-	var coins: int = 60
-	var picks: PackedStringArray = ShopCatalog.picks({}, coins, 0.0)
-	var dear: bool = false
-	for id: String in picks:
-		if ShopCatalog.cost(id) > coins:
-			dear = true
-		else:
-			assert_bool(dear).is_false()
-
-
 func test_the_next_hat_is_the_closest_one() -> void:
 	var goal: Dictionary = HatDefs.next_goal({"crates_delivered": 11, "swims": 1}, true)
 	assert_str(str(goal["id"])).is_equal("duck")

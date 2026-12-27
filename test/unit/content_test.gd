@@ -107,16 +107,16 @@ func test_the_crew_waits_for_a_shut_floe_door() -> void:
 	leg.boat.velocity = Vector2(0.0, 4.0)
 	# Three seconds away: at 60 the door is shut on arrival, at 116 it is open the whole way.
 	river.clock = 60.0
-	assert_bool(leg.floe_wait()).is_true()
+	assert_bool(LegHazards.floe_wait(leg)).is_true()
 	# For somebody alone the ice gives way: rowing on is quicker.
 	leg.crew.members[1].state = CrewMember.State.AWAY
-	assert_bool(leg.floe_wait()).is_false()
+	assert_bool(LegHazards.floe_wait(leg)).is_false()
 	leg.crew.members[1].state = CrewMember.State.SEATED
 	river.clock = 116.0
 	assert_bool(LegHazards.floe_wait(leg)).is_false()
 	leg.boat.position.y = 0.0
 	river.clock = 100.0
-	assert_bool(leg.floe_wait()).is_false()
+	assert_bool(LegHazards.floe_wait(leg)).is_false()
 	assert_str(GameHints.hazard_key(river, _snapshot_of(leg))).is_equal("")
 
 
@@ -222,16 +222,14 @@ func test_a_tipped_shell_throws_whoever_stands_and_the_top_crates_overboard() ->
 
 func test_every_add_on_switches_on_its_rule() -> void:
 	var levels: Dictionary = {}
-	for id: String in ["pump", "perch", "bumpers", "tiller", "boathook", "drum"]:
+	for id: String in ["pump", "bumpers", "boathook", "drum"]:
 		levels[id] = 1
 	levels["ladder"] = 1
 	levels["icebreaker"] = 1
 	var spec: BoatSpec = BoatSpec.from_upgrades(levels, 1)
 	for flag: bool in [
 		spec.has_pump,
-		spec.has_perch,
 		spec.has_bumpers,
-		spec.has_tiller,
 		spec.has_hook,
 		spec.has_drum,
 		spec.has_ladder,
@@ -239,40 +237,14 @@ func test_every_add_on_switches_on_its_rule() -> void:
 	]:
 		assert_bool(flag).is_true()
 	var bare: BoatSpec = BoatSpec.from_upgrades({}, 1)
-	assert_bool(bare.has_pump or bare.has_tiller or bare.has_ladder).is_false()
+	assert_bool(bare.has_pump or bare.has_ladder).is_false()
 	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0], SimRng.new(1))
 	assert_bool(leg.crew.has_ladder).is_true()
-	assert_bool(leg.crew.has_hook).is_true()
-	assert_int(ShopCatalog.count()).is_equal(18)
+	assert_float(StationSim.pole_reach(spec)).is_greater(StationSim.pole_reach(bare))
 
 
-func test_the_pump_empties_the_boat_slowly() -> void:
-	var spec: BoatSpec = BoatSpec.from_upgrades({"pump": 1}, 1)
-	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0], SimRng.new(1))
-	leg.bilge.level = 0.5
-	for tick: int in LegSim.TICKS_PER_SECOND * 2:
-		LegHazards.after_boat(leg)
-	assert_float(leg.bilge.level).is_equal_approx(0.5 - LegHazards.PUMP_PER_SECOND * 2.0, 0.002)
-
-
-func test_the_tiller_steers_only_for_somebody_standing_at_the_stern() -> void:
-	var leg: LegSim = SimFixtures.leg_on_river(SimFixtures.straight())
-	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
-	var member: CrewMember = leg.crew.members[0]
-	member.state = CrewMember.State.STANDING
-	member.position = Vector2(0.0, -CrewSim.DECK_Y + 0.5)
-	inputs[0].back = 1.0
-	inputs[0].move = Vector2(1.0, 0.0)
-	assert_float(leg.crew.helm(inputs)).is_equal(1.0)
-	inputs[0].back = 0.0
-	assert_float(leg.crew.helm(inputs)).is_equal(0.0)
-	inputs[0].back = 1.0
-	member.position = Vector2(0.0, 0.0)
-	assert_float(leg.crew.helm(inputs)).is_equal(0.0)
-
-
-func test_the_perch_lets_whoever_stands_at_the_bow_see() -> void:
-	var spec: BoatSpec = BoatSpec.from_upgrades({"perch": 1}, 1)
+func test_whoever_stands_at_the_bow_sees() -> void:
+	var spec: BoatSpec = BoatSpec.from_upgrades({}, 1)
 	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0], SimRng.new(1))
 	var member: CrewMember = leg.crew.members[0]
 	member.state = CrewMember.State.STANDING
@@ -281,21 +253,6 @@ func test_the_perch_lets_whoever_stands_at_the_bow_see() -> void:
 	assert_bool(leg.perched(5)).is_false()
 	member.position = Vector2.ZERO
 	assert_bool(leg.perched(0)).is_false()
-	member.position = Vector2(0.0, CrewSim.DECK_Y - 0.4)
-	leg.spec = BoatSpec.from_upgrades({}, 1)
-	assert_bool(leg.perched(0)).is_false()
-
-
-func test_the_yard_offers_the_perch_only_for_fog_and_the_icebreaker_only_for_ice() -> void:
-	var murmur: int = RiverDefs.IDS.find("murmur")
-	var floes: int = RiverDefs.IDS.find("floes")
-	assert_bool(ShopCatalog.suits("perch", murmur)).is_true()
-	assert_bool(ShopCatalog.suits("perch", 0)).is_false()
-	assert_bool(ShopCatalog.suits("icebreaker", floes)).is_true()
-	assert_bool(ShopCatalog.suits("icebreaker", murmur)).is_false()
-	assert_bool(ShopCatalog.suits("pump", 0)).is_true()
-	assert_bool(ShopCatalog.suits("perch", -1)).is_true()
-	assert_bool(Array(ShopCatalog.picks({}, 9999, 0.0, 0)).has("perch")).is_false()
 
 
 func test_the_drum_beats_and_the_crew_waits_at_a_shut_door() -> void:
@@ -513,10 +470,13 @@ func test_the_demo_never_points_at_a_full_game_cosmetic() -> void:
 
 
 func test_a_duck_takes_the_free_tiller_and_steers_to_the_lane() -> void:
-	var spec: BoatSpec = BoatSpec.from_upgrades({"tiller": 1}, 1)
+	var spec: BoatSpec = BoatSpec.from_upgrades({}, 1)
 	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0, 3], SimRng.new(1))
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(1)
 	leg.boat.position.x = 3.0
+	# A boat that lies still does not listen to a tiller.
+	assert_float(LegHazards.helm(leg, inputs)).is_equal(0.0)
+	leg.boat.velocity = leg.boat.forward() * 2.0
 	var hint: float = leg.steer_hint()
 	assert_float(absf(hint)).is_greater(0.0)
 	var helm: float = LegHazards.helm(leg, inputs)
@@ -526,19 +486,6 @@ func test_a_duck_takes_the_free_tiller_and_steers_to_the_lane() -> void:
 	member.state = CrewMember.State.STANDING
 	member.position = Vector2(0.0, -CrewSim.DECK_Y + 0.5)
 	assert_float(LegHazards.helm(leg, inputs)).is_equal(0.0)
-	leg.spec = BoatSpec.from_upgrades({}, 1)
-	member.position = Vector2.ZERO
-	assert_float(LegHazards.helm(leg, inputs)).is_equal(0.0)
-
-
-func test_a_duck_in_the_perch_knows_the_way_through_fog() -> void:
-	var plain: LegSim = SimFixtures.leg_on_river(SimFixtures.straight())
-	assert_bool(LegHazards.ducks_see(plain, false)).is_false()
-	assert_bool(LegHazards.ducks_see(plain, true)).is_true()
-	var spec: BoatSpec = BoatSpec.from_upgrades({"perch": 1}, 1)
-	var leg: LegSim = LegSim.new(SimFixtures.straight(), spec, 1, [0, 3], SimRng.new(1))
-	assert_bool(LegHazards.ducks_see(leg, false)).is_true()
-	assert_bool(leg.sees_any_duck()).is_true()
 
 
 ## With a drum aboard the pilots start their strokes on the drum beat only, all together.

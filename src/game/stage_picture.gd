@@ -15,7 +15,9 @@ const PARTS: Dictionary[String, Vector4] = {
 	"sail": Vector4(0.0, 1.9, -2.6, 6.4),
 	"spare_oar": Vector4(2.4, 0.5, 1.6, 5.2),
 	"horn": Vector4(0.45, 0.95, -3.1, 2.5),
-	"pump": Vector4(1.0, 0.45, 0.6, 2.6),
+	"pump": Vector4(0.0, 0.5, 1.62, 3.0),
+	"net": Vector4(0.7, 0.5, -3.0, 3.0),
+	"hatch": Vector4(0.0, 0.1, 0.0, 3.8),
 	"perch": Vector4(-0.4, 1.1, -2.9, 3.9),
 	"bumpers": Vector4(0.0, 0.3, -3.6, 3.4),
 	"tiller": Vector4(0.0, 0.2, 3.5, 3.6),
@@ -23,6 +25,16 @@ const PARTS: Dictionary[String, Vector4] = {
 	"drum": Vector4(-0.7, 0.35, 2.9, 2.5),
 	"ladder": Vector4(1.5, 0.1, 1.9, 2.8),
 	"icebreaker": Vector4(0.0, 0.2, -3.9, 3.6),
+}
+## What to show of each step of a kit: the part it is about, or for a step without one the place
+## where it happens.
+const STEPS: Dictionary[String, Array] = {
+	"racer": ["drum", "big_blades", "spare_oar"],
+	"tinker": ["pump", "hull_plates", "pump"],
+	"fisher": ["boathook", "net", "ladder"],
+	"icebreaker": ["icebreaker", "bumpers", "icebreaker"],
+	"circus": ["grippy_deck", "horn", "grippy_deck"],
+	"smuggler": ["hatch", "keel", "hatch"],
 }
 
 ## The crates around the rower: types (CrateDefs) and places.
@@ -64,12 +76,14 @@ func _init(extent: Vector2) -> void:
 	_view.add_child(sun)
 
 
-## The boat with one part on it, seen from close to the part.
-static func of_part(id: String, extent: Vector2) -> StagePicture:
+## The boat with a part, or with a kit up to a step, seen from close to what is new.
+static func of_part(id: String, extent: Vector2, step: int = 1) -> StagePicture:
 	var picture: StagePicture = StagePicture.new(extent)
 	var boat: BoatModel = BoatModel.new()
 	picture._view.add_child(boat)
-	boat.build(2, {id: 1}, 1)
+	boat.build(2, {id: step}, 1)
+	if STEPS.has(id):
+		id = STEPS[id][clampi(step, 1, KitDefs.STEPS) - 1]
 	boat.set_water(0.0, 0.0, Color.WHITE)
 	var spot: Vector4 = PARTS.get(id, Vector4(0.0, 0.2, 0.0, 9.0))
 	var from: Vector3 = Vector3(0.62, 0.52, 0.85)
@@ -77,7 +91,7 @@ static func of_part(id: String, extent: Vector2) -> StagePicture:
 		from = Vector3(0.7, 0.5, -0.8)
 	elif id == "keel":
 		from = Vector3(1.0, -0.12, 0.5)
-	elif id == "grippy_deck":
+	elif id == "grippy_deck" or id == "hatch":
 		from = Vector3(0.4, 0.95, 0.6)
 	if spot.x < -0.6:
 		from.x = -from.x
@@ -117,7 +131,11 @@ static func of_rower(slot: int, hat: String, glad: bool, extent: Vector2) -> Sta
 
 ## A river with the boat on it and the captain aboard. look: paint, pennant and hat.
 static func of_voyage(
-	river: int, hull: int, look: PackedStringArray, extent: Vector2
+	river: int,
+	hull: int,
+	look: PackedStringArray,
+	extent: Vector2,
+	kits: PackedStringArray = PackedStringArray()
 ) -> StagePicture:
 	var picture: StagePicture = StagePicture.new(extent)
 	var colors: PackedColorArray = PackedColorArray()
@@ -137,7 +155,7 @@ static func of_voyage(
 	picture._shore(river, colors)
 	var boat: BoatModel = BoatModel.new()
 	picture._view.add_child(boat)
-	boat.build(2, {}, 1, hull, look[0], look[1])
+	boat.build(2, {} if kits.is_empty() else KitDefs.pack(kits), 1, hull, look[0], look[1])
 	boat.set_water(0.0, 0.0, Color.WHITE)
 	boat.rotation.y = -0.5
 	picture._actor = CharacterModel.new()

@@ -54,7 +54,7 @@ func _run() -> void:
 		return
 	await get_tree().create_timer(3.0).timeout
 	var river: int = clampi(argument.to_int(), 0, RiverDefs.count() - 1)
-	var voyage: VoyageSim = VoyageSim.new(river, 2, SEED)
+	var voyage: VoyageSim = VoyageSim.create(river, 2, SEED)
 	voyage.leg_index = RiverDefs.leg_count(river) - 2
 	voyage.phase = VoyageSim.Phase.SHOP
 	GameSession.seed_value = SEED

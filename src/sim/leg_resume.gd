@@ -31,6 +31,8 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 	_float(leg, picture)
 	leg.bilge.level = clampf(picture.water, 0.0, 1.0)
 	leg.deeds.adopt(picture.deeds)
+	leg.boat.broken = picture.rubble.duplicate()
+	leg.kits.adopt(picture.golden, picture.kit_bits)
 	leg.troubles.adopt(leg, picture.troubles, picture.broken)
 	leg.mail.adopt(picture.marks, picture.served, picture.mail_pay)
 	leg.arms.adopt(leg, picture.arms)
@@ -117,7 +119,7 @@ static func _load(leg: LegSim, picture: LegSnapshot) -> void:
 	var first: int = types.size() - finds.size()
 	for crate: CrateState in leg.cargo.crates:
 		var id: int = crate.id
-		crate.zone = clampi(picture.crate_zone[id], 0, CrateState.Zone.MOORED) as CrateState.Zone
+		crate.zone = clampi(picture.crate_zone[id], 0, CrateState.Zone.HOLD) as CrateState.Zone
 		crate.level = clampi(picture.crate_level[id], 0, CargoSim.MAX_LEVEL)
 		crate.position = picture.crate_position[id]
 		crate.condition = clampf(picture.crate_condition[id], 0.0, 1.0)

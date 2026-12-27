@@ -37,12 +37,16 @@ static func of(leg: LegSim) -> LegResult:
 		leg.rhythm,
 		leg.crew.total_swims()
 	)
+	if leg.spec.has_drum:
+		# The drum has the rhythm, not the crew.
+		scored.sync_bonus /= 3
 	scored.contract = leg.contract
 	if scored.is_success():
 		scored.mail_pay = leg.mail.earned
 		scored.ducklings = Ducklings.count(leg.ducklings)
 		scored.deeds = leg.deeds.count
 		scored.contract_pay = Contract.pay(leg.contract, leg)
+		scored.cargo_pay += leg.kits.extra(leg)
 		scored.bonus_pay = DifficultyDefs.bonus(leg.difficulty, scored.total())
 	return scored
 

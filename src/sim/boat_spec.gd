@@ -35,23 +35,32 @@ var damage_scale: float = 1.0
 var off_beat: float = 1.0
 ## How far a stroke nobody answers rocks the hull (HullDefs.ROLL).
 var roll_kick: float = 0.0
-## Add-ons of the boatyard that change a rule, see ShopCatalog.
+## Step of each kit, index = KitDefs.Kit. The rules are in KitRules.
+var kits: PackedByteArray = [0, 0, 0, 0, 0, 0]
+## The bow goes through rocks when it is fast (KitRules.RAM_SPEED).
+var rams: bool = false
+## Jugglers aboard: a thrown crate finds whoever can catch it (ThrowAim.helped).
+var has_jugglers: bool = false
+## Parts that change a rule, they come with the kits (KitDefs.PARTS).
 var has_pump: bool = false
-var has_perch: bool = false
 var has_bumpers: bool = false
-var has_tiller: bool = false
 var has_hook: bool = false
 var has_drum: bool = false
 var has_ladder: bool = false
 var has_icebreaker: bool = false
 
 
-## levels: ShopCatalog id to how many times it was bought. players: humans aboard.
+## upgrades: kits and parts to steps (KitDefs.parts). players: humans aboard.
 ## hull: HullDefs index, difficulty: DifficultyDefs.Level.
 static func from_upgrades(
-	levels: Dictionary, players: int, hull: int = 0, difficulty: int = DifficultyDefs.Level.NORMAL
+	upgrades: Dictionary, players: int, hull: int = 0, difficulty: int = DifficultyDefs.Level.NORMAL
 ) -> BoatSpec:
 	var spec: BoatSpec = BoatSpec.new()
+	var levels: Dictionary = KitDefs.parts(upgrades)
+	for kit: int in KitDefs.count():
+		spec.kits[kit] = KitDefs.step_of(upgrades, KitDefs.IDS[kit])
+	spec.rams = spec.kits[KitDefs.Kit.ICEBREAKER] >= 3
+	spec.has_jugglers = spec.kits[KitDefs.Kit.CIRCUS] >= 2
 	spec.hull_type = clampi(hull, 0, HullDefs.count() - 1)
 	var kind: int = spec.hull_type
 	spec.inertia_scale *= HullDefs.INERTIA[kind]
@@ -76,13 +85,11 @@ static func from_upgrades(
 	spec.rail_speed += 0.8 * float(Loose.number(levels, "high_rails"))
 	spec.grip *= 1.0 + 0.35 * float(Loose.number(levels, "grippy_deck"))
 	spec.hull_max += 40.0 * float(Loose.number(levels, "hull_plates"))
-	spec.sail_force = 170.0 * float(Loose.number(levels, "sail"))
+	spec.sail_force = 150.0 * float(Loose.number(levels, "sail"))
 	spec.has_anchor = Loose.number(levels, "anchor") > 0
 	spec.has_horn = Loose.number(levels, "horn") > 0
 	spec.has_pump = Loose.number(levels, "pump") > 0
-	spec.has_perch = Loose.number(levels, "perch") > 0
 	spec.has_bumpers = Loose.number(levels, "bumpers") > 0
-	spec.has_tiller = Loose.number(levels, "tiller") > 0
 	spec.has_hook = Loose.number(levels, "boathook") > 0
 	spec.has_drum = Loose.number(levels, "drum") > 0
 	spec.has_ladder = Loose.number(levels, "ladder") > 0

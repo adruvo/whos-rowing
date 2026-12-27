@@ -18,7 +18,8 @@ var held: int = -1
 ## Ticks left lying on the deck after a knock.
 var stun: int = 0
 var timer: int = 0
-## Ticks into the current bucket of water, 0 = not bailing.
+## What the hands do at one of the four places (Station.Job), and for how many ticks.
+var job: int = 0
 var scoop: int = 0
 ## Ticks the arms have gone back with a crate, 0 = not throwing (ThrowAim).
 var charge: int = 0

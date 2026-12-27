@@ -26,6 +26,8 @@ var oar: OarSim = OarSim.new()
 ## What happened to the own character on the last step.
 var events: Array[SimEvent] = []
 var has_horn: bool = false
+## Turns the boat on screen with the own hand on the tiller.
+var tiller: TillerLead = TillerLead.new()
 ## For reports: how often the host disagreed and the largest jump it caused.
 var oar_corrections: int = 0
 var worst_error: float = 0.0
@@ -52,6 +54,7 @@ func clear(new_slot: int, new_river: River) -> void:
 	member.slot = slot
 	member.seat = slot
 	oar = OarSim.new()
+	tiller.clear()
 	_numbers.clear()
 	_inputs.clear()
 	_oar_phases.clear()
@@ -84,6 +87,8 @@ func step(number: int, input: PlayerInput) -> void:
 		_emit(SimEvent.Type.HONK, slot, 1.0 if has_horn else 0.0)
 	_step_oar(copy, true)
 	_step_member(copy, true)
+	var hand: float = copy.move.x if member.job == Station.Job.TILLER else 0.0
+	tiller.step(number, hand, _way())
 	_numbers.append(number)
 	_inputs.append(copy)
 	_oar_phases.append(oar.phase)
@@ -150,16 +155,39 @@ func apply(shown: LegSnapshot, alpha: float, delta: float) -> void:
 	shown.player_position[slot] = _relative(at) + _error
 	shown.player_facing[slot] = member.facing
 	shown.player_stun[slot] = member.stun
-	shown.player_scoop[slot] = member.scoop
+	shown.player_job[slot] = member.job
 	shown.player_charge[slot] = member.charge
 	shown.oar_phase[slot] = oar.phase
 	shown.oar_direction[slot] = oar.direction
 	shown.oar_progress[slot] = _smooth_progress(alpha)
+	_show_both_oars(shown)
+	if shown.phase == LegSim.Phase.RIVER:
+		shown.boat_heading += tiller.lead(float(shown.player_ack[slot]), alpha)
 
 
 ## True for an event of the host that the prediction has already played.
 func is_own_event(event: SimEvent) -> bool:
 	return is_ready() and event.who == slot and OWN_EVENTS.has(event.type)
+
+
+## With both oars in the hands the second one goes along with the own.
+func _show_both_oars(shown: LegSnapshot) -> void:
+	var mate: int = DoubleOar.mate_of(slot)
+	if member.state != CrewMember.State.SEATED or not DoubleOar.is_shown(shown, slot):
+		return
+	var steer: float = _inputs[-1].move.x if not _inputs.is_empty() else 0.0
+	var is_eased: bool = DoubleOar.eased(1.0, BoatSpec.seat_side(mate), steer) < 0.2
+	shown.oar_phase[mate] = OarSim.Phase.READY if is_eased else shown.oar_phase[slot]
+	shown.oar_direction[mate] = shown.oar_direction[slot]
+	shown.oar_progress[mate] = 0.0 if is_eased else shown.oar_progress[slot]
+
+
+## How fast the boat goes through the water.
+func _way() -> float:
+	if _base.phase != LegSim.Phase.RIVER:
+		return 0.0
+	var through: Vector2 = _base.boat_velocity - river.water_velocity(_base.boat_position)
+	return through.dot(_base.boat_forward())
 
 
 func _smooth_progress(alpha: float) -> float:
@@ -177,7 +205,10 @@ func _step_oar(input: PlayerInput, loud: bool) -> void:
 		return
 	var rowing: bool = member.state == CrewMember.State.SEATED and _base.air_ticks <= _ahead
 	var used: PlayerInput = input if rowing else _idle
-	var change: OarSim.Change = oar.step(used.row, used.back)
+	var ease: float = 1.0
+	if rowing and DoubleOar.is_shown(_base, slot):
+		ease = DoubleOar.eased(1.0, BoatSpec.seat_side(slot), used.move.x)
+	var change: OarSim.Change = oar.step(used.row * ease, used.back * ease)
 	if not loud:
 		return
 	if change == OarSim.Change.STARTED:
@@ -190,6 +221,8 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 	var interact: bool = input.interact != member.last_interact
 	member.last_interact = input.interact
 	var docked: bool = _base.phase == LegSim.Phase.DOCK
+	if member.state != CrewMember.State.STANDING:
+		member.job = Station.Job.NONE
 	match member.state:
 		CrewMember.State.SEATED:
 			if interact:
@@ -203,13 +236,11 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 			if not docked and CrewMotion.swing(member, input.row) > 0:
 				# It flies. Who catches it is up to the captain.
 				member.held = -1
-			var bailing: bool = not docked and CrewMotion.is_bailing(member, input.row)
-			if bailing:
-				member.scoop = 1
-			elif not docked and CrewMotion.holds_tiller(member, input.back):
-				member.scoop = 0
-			else:
-				member.scoop = 0
+			member.job = Station.Job.NONE
+			if not docked:
+				var crates: PackedVector2Array = Station.crates_in(_base)
+				member.job = Station.job_of(member, input.row, input.back, crates)
+			if member.job == Station.Job.NONE:
 				CrewMotion.walk(member, input.move, _heading(), docked)
 			if not docked and CrewMotion.is_off_deck(member.position):
 				var push: Vector2 = member.position.normalized() * 0.8

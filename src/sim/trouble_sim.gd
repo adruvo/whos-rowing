@@ -66,7 +66,7 @@ func step(leg: LegSim, inputs: Array[PlayerInput]) -> void:
 			_tell(leg, trouble, inputs, hands)
 		trouble.step(leg)
 		if trouble.now.is_over() and not trouble.is_noted:
-			_note(trouble)
+			_note(leg, trouble)
 	for index: int in range(active.size() - 1, -1, -1):
 		if active[index].is_gone():
 			active.remove_at(index)
@@ -190,7 +190,8 @@ func hit(leg: LegSim, crate: CrateState, slot: int) -> bool:
 	return false
 
 
-func _note(trouble: Trouble) -> void:
+func _note(leg: LegSim, trouble: Trouble) -> void:
+	leg.kits.has_paid = false
 	trouble.is_noted = true
 	var is_paid: bool = trouble.now.goods >= 0 and trouble.now.phase == TroubleRecord.Phase.PLEASED
 	_quiet = PEACE if is_paid else QUIET
@@ -218,6 +219,8 @@ func _tell(
 		if crate == null or trouble.now.is_over():
 			continue
 		if crate.zone == CrateState.Zone.WATER:
+			if trouble.now.phase == TroubleRecord.Phase.HERE and leg.kits.wants_more(leg, crate):
+				continue
 			trouble.fed(leg, crate, slot)
 		elif crate.zone == CrateState.Zone.DECK:
 			trouble.placed(leg, crate, slot)

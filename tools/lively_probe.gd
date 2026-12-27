@@ -32,7 +32,7 @@ func _init() -> void:
 		for style: int in AutoPilot.Style.values():
 			_clear()
 			for run: int in runs:
-				var voyage: VoyageSim = VoyageSim.new(river, players, 500 + run)
+				var voyage: VoyageSim = VoyageSim.create(river, players, 500 + run)
 				for leg: int in RiverDefs.leg_count(river):
 					_row(river, leg, 500 + run, players, style as AutoPilot.Style)
 			_print(river, str(AutoPilot.Style.keys()[style]), runs)
@@ -54,7 +54,7 @@ func _clear() -> void:
 func _row(
 	river: int, leg_index: int, seed_value: int, players: int, style: AutoPilot.Style
 ) -> void:
-	var voyage: VoyageSim = VoyageSim.new(river, players, seed_value)
+	var voyage: VoyageSim = VoyageSim.create(river, players, seed_value)
 	voyage.leg_index = leg_index
 	voyage.start_leg()
 	var leg: LegSim = voyage.leg

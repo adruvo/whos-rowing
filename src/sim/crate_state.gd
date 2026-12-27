@@ -4,7 +4,8 @@ extends RefCounted
 ## deck, and in world space everywhere else.
 
 ## AIR: thrown (ThrowSim). MOORED: on a buoy or a chute in an arm, until somebody has it.
-enum Zone { DOCK, DECK, HELD, WATER, LOST, AIR, MOORED }
+## HOLD: below the deck, where the smugglers put it (KitRules).
+enum Zone { DOCK, DECK, HELD, WATER, LOST, AIR, MOORED, HOLD }
 
 var id: int = 0
 var type: int = 0
@@ -20,6 +21,8 @@ var condition: float = 1.0
 var stress: float = 0.0
 ## Player slot that carries the crate, -1 when nobody does.
 var holder: int = -1
+## Somebody leans on it (Station.Job.CARGO): no knock moves it.
+var guarded: bool = false
 ## Where it waited: RiverFork.Arm, 0 for the cargo from the dock.
 var arm: int = 0
 
@@ -30,4 +33,4 @@ static func is_outside(in_zone: int) -> bool:
 
 
 func is_aboard() -> bool:
-	return zone == Zone.DECK or zone == Zone.HELD
+	return zone == Zone.DECK or zone == Zone.HELD or zone == Zone.HOLD

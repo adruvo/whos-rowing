@@ -84,6 +84,15 @@ enum Type {
 	SIGNPOST,
 	## The miller woke up, value 1 when the crew did it.
 	MILLER,
+	## The pole at the bow: who is the player slot, value 1 when it stood on something (the position)
+	## and pushed the boat, 0 for a poke into nothing.
+	POLE,
+	## A knock that would have moved a crate, and somebody leaned on it. Who is the crate.
+	CRATE_HELD,
+	## The bow went through a rock: value is its number in River.rocks.
+	ROCK_BREAK,
+	## A kit did something (KitRules.Beat in value). Who is a crate or a count.
+	KIT,
 }
 
 ## Added to who when a duck did it.

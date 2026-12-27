@@ -251,9 +251,9 @@ func _stroke(seat: int, way: float, leg: LegSim) -> void:
 	for slot: int in errands.size():
 		if errands[slot] == ErrandDefs.Errand.STANDSTILL and done[slot] == 0:
 			progress[slot] = 0
-	if leg.is_duck_at(seat) or leg.phase != LegSim.Phase.RIVER:
+	if leg.phase != LegSim.Phase.RIVER:
 		return
-	var rower: int = leg.seat_owner[seat]
+	var rower: int = DoubleOar.rower_of(leg, seat)
 	if not has(rower) or done[rower] == 1:
 		return
 	if errands[rower] == ErrandDefs.Errand.NAP:

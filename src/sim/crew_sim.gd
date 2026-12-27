@@ -93,6 +93,7 @@ func set_away(slot: int, away: bool, boat: BoatSim, cargo: CargoSim, docked: boo
 	member.facing = 0.0
 	member.stun = 0
 	member.scoop = 0
+	member.job = Station.Job.NONE
 	member.timer = 0
 
 
@@ -146,8 +147,7 @@ func step(
 	river: River,
 	cargo: CargoSim,
 	docked: bool,
-	knock: Vector2,
-	bilge: Bilge = null
+	knock: Vector2
 ) -> void:
 	throwers.clear()
 	for member: CrewMember in members:
@@ -164,8 +164,6 @@ func step(
 					pranks.unload(member, cargo)
 					_stand_up(member, boat)
 			CrewMember.State.STANDING:
-				if not docked and bilge != null:
-					_bail(member, input, boat, bilge)
 				var pulled: int = 0 if docked else CrewMotion.swing(member, input.row)
 				_step_standing(member, input, boat, cargo, docked, knock)
 				if pulled > 0 and member.held >= 0 and member.state == CrewMember.State.STANDING:
@@ -227,16 +225,23 @@ func tip_standing(boat: BoatSim, cargo: CargoSim, side: float) -> int:
 	return tipped
 
 
-## How the crew holds the tiller: the sum of the walk keys of everyone at it, -1 to 1.
-func helm(inputs: Array[PlayerInput]) -> float:
-	var total: float = 0.0
-	for member: CrewMember in members:
-		if member.state != CrewMember.State.STANDING:
-			continue
-		var input: PlayerInput = inputs[member.slot]
-		if CrewMotion.holds_tiller(member, input.back):
-			total += input.move.x
-	return clampf(total, -1.0, 1.0)
+## The pole pulls the nearest crate in the river aboard, into the hands. False when there is none.
+func hook(member: CrewMember, boat: BoatSim, cargo: CargoSim, reach: float) -> bool:
+	var here: Vector2 = boat.to_world(member.position)
+	var crate: CrateState = cargo.nearest(CrateState.Zone.WATER, here, reach)
+	if crate == null:
+		return false
+	_take(member, crate, cargo, here)
+	fished += 1
+	return true
+
+
+func _take(member: CrewMember, crate: CrateState, cargo: CargoSim, here: Vector2) -> void:
+	cargo.pick_up(crate, member.slot)
+	member.held = crate.id
+	member.scoop = 0
+	member.job = Station.Job.NONE
+	_emit(SimEvent.Type.GRAB, member.slot, 0.0, here)
 
 
 ## Somebody stands at the stern, where the tiller is.
@@ -247,7 +252,7 @@ func someone_at_stern() -> bool:
 	return false
 
 
-## Somebody stands at the bow, where the perch is.
+## Somebody stands at the bow, with the pole and the lookout.
 func someone_at_bow() -> bool:
 	for member: CrewMember in members:
 		if member.state == CrewMember.State.STANDING and CrewMotion.is_at_bow(member.position):
@@ -299,9 +304,7 @@ func _step_standing(
 	if not docked and knock.length() > STUN_KNOCK:
 		member.stun = STUN_TICKS
 		member.slide = -knock * 0.8
-	var move: Vector2 = input.move if member.scoop == 0 else Vector2.ZERO
-	if not docked and CrewMotion.holds_tiller(member, input.back):
-		move = Vector2.ZERO
+	var move: Vector2 = input.move if member.job == Station.Job.NONE else Vector2.ZERO
 	CrewMotion.walk(member, move, boat.heading, docked)
 	if docked:
 		return
@@ -314,16 +317,10 @@ func _step_standing(
 		member.stun = 0
 
 
-func _bail(member: CrewMember, input: PlayerInput, boat: BoatSim, bilge: Bilge) -> void:
-	if CrewMotion.bail(member, input.row):
-		# Nobody stops anybody from emptying a dry boat (ErrandDefs.Errand.BUCKET).
-		var level: float = bilge.level if bilge.scoop() else DRY_BUCKET
-		_emit(SimEvent.Type.BAIL, member.slot, level, boat.to_world(member.position))
-
-
 func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
 	member.state = CrewMember.State.SWIMMING
 	member.scoop = 0
+	member.job = Station.Job.NONE
 	member.charge = 0
 	member.position = boat.to_world(member.position + push)
 	member.swims += 1
@@ -425,9 +422,7 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 	if crate == null:
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)
 		return
-	cargo.pick_up(crate, member.slot)
-	member.held = crate.id
-	_emit(SimEvent.Type.GRAB, member.slot, 0.0, here)
+	_take(member, crate, cargo, here)
 
 
 func _place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: bool) -> void:

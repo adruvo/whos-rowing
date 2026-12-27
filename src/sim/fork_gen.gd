@@ -299,6 +299,11 @@ static func _finds(river: River, fork: RiverFork, side: int, count: int, rng: Si
 				var other: int = rng.weighted_index(weights)
 				if CrateDefs.VALUES[other] > CrateDefs.VALUES[type]:
 					type = other
+		elif kind == RiverFork.Arm.CAVE and index == 0:
+			# What somebody lost in the dark and did not come back for: the first one is a cheap one.
+			var other: int = rng.weighted_index(weights)
+			if CrateDefs.VALUES[other] < CrateDefs.VALUES[type]:
+				type = other
 		var at: Vector2 = Vector2(_lane(river, fork, side, y) + turn * FIND_ASIDE, y)
 		_clear_spot(river, at)
 		river.finds.append(Vector4(at.x, at.y, float(type), float(kind)))

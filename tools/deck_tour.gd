@@ -126,8 +126,7 @@ func _evening() -> void:
 	await _check("menu_after")
 
 
-## Buys the first part the pad comes to, takes a contract when there is one, opens the whole
-## catalog and walks it.
+## Buys the first part the pad comes to, takes a contract when there is one and walks the yard.
 func _yard(label: String) -> void:
 	await _pad_to("Continue")
 	for part: String in ShopCatalog.IDS:
@@ -142,10 +141,7 @@ func _yard(label: String) -> void:
 		await _pad_to(card.name)
 		await _pad(JOY_BUTTON_A)
 		break
-	await _pad_to("More")
-	await _pad(JOY_BUTTON_A)
-	await _check(label + "_all")
-	await _walk(label + "_all", 8)
+	await _walk(label, 8)
 
 
 ## Opens the crew screen: B has to leave it from the address field too.

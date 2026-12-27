@@ -190,6 +190,7 @@ static func take(crate: CrateState) -> void:
 
 
 ## The crates one can take from the deck, the ones on top first asked by a score. Null for none.
+## What somebody leans on (Station.Job.CARGO) stays where it is.
 ## The last crate of a boat is nobody's.
 static func pick(leg: LegSim, score: Callable) -> CrateState:
 	var best: CrateState = null
@@ -197,7 +198,7 @@ static func pick(leg: LegSim, score: Callable) -> CrateState:
 	if leg.cargo.aboard_count() <= 1:
 		return null
 	for crate: CrateState in leg.cargo.crates:
-		if crate.zone != CrateState.Zone.DECK or leg.cargo.is_covered(crate):
+		if crate.zone != CrateState.Zone.DECK or crate.guarded or leg.cargo.is_covered(crate):
 			continue
 		var worth: float = score.call(crate)
 		if worth > most:
