@@ -53,12 +53,21 @@ static func rules(kind: int) -> Trouble:
 			return TroubleNet.new()
 		TroubleDefs.Kind.KRAKEN:
 			return TroubleKraken.new()
+		TroubleDefs.Kind.WEDDING:
+			return TroubleWedding.new()
+		TroubleDefs.Kind.REGATTA:
+			return TroubleRegatta.new()
+		TroubleDefs.Kind.BELL:
+			return TroubleBell.new()
+		TroubleDefs.Kind.LUNCH:
+			return TroubleLunch.new()
 	return null
 
 
 func step(leg: LegSim, inputs: Array[PlayerInput]) -> void:
 	if is_paused:
 		return
+	StageRules.step(leg)
 	_deal(leg)
 	var hands: Array[CrateState] = _hands(leg)
 	for trouble: Trouble in active:
@@ -150,19 +159,32 @@ func _deal(leg: LegSim) -> void:
 	if y < due.z - _ahead(due):
 		return
 	var kind: int = TroubleDefs.clamp_kind(roundi(due.x))
+	if TroubleDefs.is_big(kind):
+		_next += 1
+		start(leg, due)
+		return
 	var is_meant: bool = due.w > 0.5 and not leg.is_lone()
 	# Nobody stretches a rope behind a boat that has passed.
 	var is_passed: bool = TroubleDefs.HAS_PLACE[kind] == 1 and y > due.z - BoatSpec.HALF_LENGTH
 	if is_passed or y > leg.river.finish_y() - LAST_METERS or (due.w > 0.5 and leg.is_lone()):
 		_next += 1
 		return
-	var is_free: bool = active.is_empty() and _quiet == 0
+	var is_free: bool = not _is_taken_up() and _quiet == 0
 	if not is_free and not (is_meant and active.size() < MOST):
 		if TroubleDefs.HAS_PLACE[kind] == 1 and y > due.z - TOO_NEAR:
 			_next += 1
 		return
 	_next += 1
 	start(leg, due)
+
+
+## Somebody has the crew to himself. The bell waits between two doors, others may come then.
+func _is_taken_up() -> bool:
+	for trouble: Trouble in active:
+		var is_bell: bool = trouble.now.kind == TroubleDefs.Kind.BELL
+		if not is_bell or trouble.now.phase != TroubleRecord.Phase.COMING:
+			return true
+	return false
 
 
 ## Lets one begin now. Also for tools and tests.
@@ -182,7 +204,7 @@ func hit(leg: LegSim, crate: CrateState, slot: int) -> bool:
 	for trouble: Trouble in active:
 		if trouble.now.is_over():
 			continue
-		var is_tub: bool = trouble.now.kind == TroubleDefs.Kind.HADDOCK
+		var is_tub: bool = trouble.now.kind in [TroubleDefs.Kind.HADDOCK, TroubleDefs.Kind.REGATTA]
 		if is_tub and crate.position.distance_to(trouble.now.place) > ThrowSim.TUB_REACH:
 			continue
 		trouble.fed(leg, crate, slot)
@@ -219,7 +241,9 @@ func _tell(
 		if crate == null or trouble.now.is_over():
 			continue
 		if crate.zone == CrateState.Zone.WATER:
-			if trouble.now.phase == TroubleRecord.Phase.HERE and leg.kits.wants_more(leg, crate):
+			var may_haggle: bool = trouble.now.phase == TroubleRecord.Phase.HERE
+			may_haggle = may_haggle and not TroubleDefs.is_big(trouble.now.kind)
+			if may_haggle and leg.kits.wants_more(leg, crate):
 				continue
 			trouble.fed(leg, crate, slot)
 		elif crate.zone == CrateState.Zone.DECK:

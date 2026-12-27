@@ -29,6 +29,11 @@ var river_index: int = 0
 var leg_index: int = 0
 ## The voyage seed it was made from, so a view can build the next leg ahead of time.
 var seed_value: int = 0
+## The stage of the season it is made for (StageDefs), NONE for none.
+var stage: int = StageDefs.NONE
+## The floe door the ice bell keeps shut, -1 for none, and half of its gap (TroubleBell).
+var shut: int = -1
+var shut_gap: float = 0.0
 var center: PackedFloat32Array = PackedFloat32Array()
 var half_width: PackedFloat32Array = PackedFloat32Array()
 var current: PackedFloat32Array = PackedFloat32Array()
@@ -170,6 +175,8 @@ func notice(boat: Vector2) -> void:
 
 ## Black as a boot: inside a cave.
 func is_dark(point: Vector2) -> bool:
+	if StageDefs.rule(stage) == StageDefs.Rule.NIGHT:
+		return point.y > DOCK_Y + 14.0 and point.y < finish_y() - 6.0
 	var fork: RiverFork = fork_at(point.y)
 	return fork != null and fork.is_dark(point.y) and arm_at(point) == RiverFork.Arm.CAVE
 
@@ -267,6 +274,8 @@ func whirl_at(point: Vector2) -> int:
 ## Half of the gap of a floe gate at a tick: 0 shut, FLOE_GAP wide open. The door stays
 ## shut and open for a while, it does not only swing.
 func floe_gap(gate: int, at_tick: float) -> float:
+	if gate == shut:
+		return shut_gap
 	var data: Vector4 = floe_gates[gate]
 	var wave: float = sin(TAU * (at_tick / maxf(data.z, 1.0) + data.w))
 	return FLOE_GAP * clampf(0.9 + 0.8 * wave, 0.0, 1.0)

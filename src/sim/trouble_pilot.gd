@@ -39,6 +39,8 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 		if now.is_over() or now.phase == TroubleRecord.Phase.COMING:
 			continue
 		var key: int = now.kind * 8 + now.phase
+		if now.kind == TroubleDefs.Kind.LUNCH:
+			key += (now.goods + 1) * 256
 		_seen = _seen + 1 if key == _phase else 0
 		_phase = key
 		if _seen < WITS + slot * 7:
@@ -68,6 +70,10 @@ func _answer(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 			return _net(leg, me, now)
 		TroubleDefs.Kind.KRAKEN:
 			return _pull_together(leg, me, now)
+		TroubleDefs.Kind.WEDDING:
+			return now.phase == TroubleRecord.Phase.BUSY and _sing(leg, now)
+		TroubleDefs.Kind.LUNCH:
+			return now.goods < 0 or _serve(leg, me, now)
 	return false
 
 
@@ -100,7 +106,8 @@ func _beavers(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 	var at: Vector2 = _nearest_beaver(now, hands.position)
 	var is_there: bool = hands.position.distance_to(at) < TroubleBeavers.REACH * 0.8
 	var is_awake: bool = roundi(now.way) == TroubleBeavers.Ears.OPEN
-	if is_there and is_awake and _caller(leg, doer) == slot:
+	var is_hushed: bool = StageDefs.rule(leg.river.stage) == StageDefs.Rule.HUSH
+	if is_there and is_awake and _caller(leg, doer) == slot and not is_hushed:
 		_honk()
 	if doer != slot:
 		return false
@@ -121,7 +128,8 @@ static func _nearest_beaver(now: TroubleRecord, from: Vector2) -> Vector2:
 func _goose(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 	var doer: int = _doer(leg, now.place)
 	var caller: int = _caller(leg, doer)
-	if caller == slot and doer != slot:
+	var is_hushed: bool = StageDefs.rule(leg.river.stage) == StageDefs.Rule.HUSH
+	if caller == slot and doer != slot and not is_hushed:
 		_honk()
 	if doer != slot:
 		return false
@@ -184,8 +192,24 @@ func _pull_together(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 func _buy_off(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 	if _doer(leg, Vector2.ZERO) != slot:
 		return now.kind == TroubleDefs.Kind.TROLL
+	return _throw(leg, me, now, null)
+
+
+## The crate she wants, brought by whoever is nearest to it. The others rest on their oars.
+func _serve(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	var crate: CrateState = leg.cargo.crates[now.goods]
+	var doer: int = crate.holder if crate.holder >= 0 else _doer(leg, crate.position)
+	if doer != slot:
+		return me.held < 0
+	return _throw(leg, me, now, crate)
+
+
+## Takes that crate, null for the nearest, and throws it over the rail.
+func _throw(leg: LegSim, me: CrewMember, now: TroubleRecord, wanted: CrateState) -> bool:
 	if me.held < 0:
-		var crate: CrateState = leg.cargo.nearest(CrateState.Zone.DECK, me.position, 100.0)
+		var crate: CrateState = wanted
+		if crate == null:
+			crate = leg.cargo.nearest(CrateState.Zone.DECK, me.position, 100.0)
 		if crate == null or leg.cargo.aboard_count() <= 1:
 			return false
 		return _reach(me, crate.position, 0.9, true)

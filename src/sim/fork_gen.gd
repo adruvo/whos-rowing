@@ -34,6 +34,8 @@ const LESSONS: PackedInt32Array = [
 ]
 const PIERS_PER_LEG: int = 3
 ## Where the piers of the mail river are looked for (share of the way), and how far around.
+## The late post: twice as many.
+const PIER_SHARES_LATE: PackedFloat32Array = [0.14, 0.28, 0.42, 0.56, 0.7, 0.84]
 const PIER_SHARES: PackedFloat32Array = [0.2, 0.47, 0.76]
 const PIER_SEARCH: float = 3.0
 const PIER_STEPS: int = 24
@@ -325,7 +327,8 @@ static func _pier(river: River, y: float, side: int) -> void:
 
 
 static func _mail_piers(river: River, rng: SimRng) -> void:
-	for share: float in PIER_SHARES:
+	var is_late: bool = StageDefs.rule(river.stage) == StageDefs.Rule.POST
+	for share: float in PIER_SHARES_LATE if is_late else PIER_SHARES:
 		var wanted: float = lerpf(River.DOCK_Y, river.finish_y(), share)
 		var side: int = 1 if rng.chance(0.5) else -1
 		for step: int in PIER_STEPS:

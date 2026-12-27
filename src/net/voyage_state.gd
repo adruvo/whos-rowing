@@ -24,6 +24,8 @@ static func build(
 		"river": voyage.river_index,
 		"seed": voyage.seed_value,
 		"leg": voyage.leg_index,
+		"stage": voyage.stage,
+		"seals": voyage.seals,
 		"legs": voyage.leg_total,
 		"players": voyage.player_count,
 		"coins": voyage.coins,
@@ -75,10 +77,29 @@ static func read(body: PackedByteArray) -> Dictionary:
 	return {}
 
 
+## The stage of the season, NONE for a voyage without the map.
+static func stage(state: Dictionary) -> int:
+	var found: int = number(state, "stage") if state.has("stage") else StageDefs.NONE
+	return found if StageDefs.is_stage(found) else StageDefs.NONE
+
+
+## The leg of this voyage counted from 1, and how many it has.
+static func leg_of(state: Dictionary) -> Vector2i:
+	var first: int = StageDefs.first_leg(stage(state))
+	return Vector2i(number(state, "leg") - first + 1, number(state, "legs") - first)
+
+
+## The river of the leg, as every machine makes it for itself.
+static func river(state: Dictionary, ahead: int = 0) -> River:
+	return RiverGen.generate(
+		number(state, "river"), number(state, "leg") + ahead, number(state, "seed"), stage(state)
+	)
+
+
 ## What tells one leg from another. A river rowed again from its start counts as a new one.
 static func leg_key(state: Dictionary) -> String:
 	var parts: Array[int] = []
-	for key: String in ["river", "leg", "seed", "start"]:
+	for key: String in ["river", "leg", "seed", "start", "stage"]:
 		parts.append(number(state, key))
 	return str(parts)
 

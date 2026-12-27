@@ -176,6 +176,25 @@ func finish(leg: LegSim, phase: TroubleRecord.Phase, slot: int = -1) -> void:
 			tell(leg, Beat.WON, now.who)
 
 
+## The pump hit it with a jet of water.
+func hosed(_leg: LegSim, _slot: int) -> void:
+	pass
+
+
+## The pole was planted on it.
+func poled(_leg: LegSim, _slot: int) -> void:
+	pass
+
+
+## A rope or an arm across the river holds the boat at y, softly over the last meters.
+static func hold(boat: BoatSim, y: float, soft: float = 5.0) -> void:
+	var gap: float = DeedSim.jam_gap(boat, Vector3(0.0, 0.0, y))
+	if gap > soft:
+		return
+	boat.velocity.y = minf(boat.velocity.y, maxf(gap, 0.0) * 1.4)
+	boat.position.y += minf(gap, 0.0)
+
+
 ## The share of the time of the table that passes in a tick.
 func pace(times: float = 1.0) -> float:
 	return BoatSim.DT / maxf(TroubleDefs.SECONDS[now.kind] * ease * times, 0.1)

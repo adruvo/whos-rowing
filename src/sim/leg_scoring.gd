@@ -41,8 +41,11 @@ static func of(leg: LegSim) -> LegResult:
 		# The drum has the rhythm, not the crew.
 		scored.sync_bonus /= 3
 	scored.contract = leg.contract
+	scored.needed = StageDefs.needed(leg.river.stage, leg.cargo.from_dock())
+	if scored.outcome == LegResult.Outcome.DELIVERED:
+		scored.delivered = StageRules.arrived(leg)
 	if scored.is_success():
-		scored.mail_pay = leg.mail.earned
+		scored.mail_pay = leg.mail.earned + StageRules.lunch_pay(leg)
 		scored.ducklings = Ducklings.count(leg.ducklings)
 		scored.deeds = leg.deeds.count
 		scored.contract_pay = Contract.pay(leg.contract, leg)

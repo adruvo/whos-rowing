@@ -4,19 +4,32 @@ extends RefCounted
 ## is a row here, a rule file (Trouble), a view file (TroubleActor) and its words. New ones go to
 ## the end: the number travels in packets. Kind 0 is nobody.
 
-enum Kind { NONE, BEAVERS, GOOSE, TROLL, HADDOCK, NET, KRAKEN }
+enum Kind { NONE, BEAVERS, GOOSE, TROLL, HADDOCK, NET, KRAKEN, WEDDING, REGATTA, BELL, LUNCH }
 
-const IDS: PackedStringArray = ["none", "beavers", "goose", "troll", "haddock", "net", "kraken"]
+const IDS: PackedStringArray = [
+	"none",
+	"beavers",
+	"goose",
+	"troll",
+	"haddock",
+	"net",
+	"kraken",
+	"wedding",
+	"regatta",
+	"bell",
+	"lunch",
+]
 ## The same people: never one after the other.
-const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5]
-## First leg (four per river, counted over all rivers) on which they show up, and there they open.
-const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23]
+const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9]
+## First leg (four per river, counted over all rivers) on which they show up, and there they open. The big
+## ones of the season (StageDefs) never come by themselves.
+const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23, 255, 255, 255, 255]
 ## Seconds a crew has before it is over without them.
-const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0]
+const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0, 45.0, 9.0, 42.0, 15.0]
 ## How far ahead of the boat (m) it begins: those with a place of their own are seen from afar.
-const AHEAD: PackedFloat32Array = [0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0]
+const AHEAD: PackedFloat32Array = [0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 46.0]
 ## True for those who stand in the river and need open water around them.
-const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0]
+const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1]
 ## How likely each one is, a row of kinds per river.
 const WEIGHTS: Array[Array] = [
 	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0],
@@ -41,6 +54,11 @@ static func clamp_kind(kind: int) -> int:
 	return kind if kind > 0 and kind < IDS.size() else Kind.NONE
 
 
+## One that ends a chapter of the season.
+static func is_big(kind: int) -> bool:
+	return kind >= Kind.WEDDING and kind <= Kind.LUNCH
+
+
 static func name_key(kind: int) -> String:
 	return "TROUBLE_" + IDS[clamp_kind(kind)].to_upper()
 
@@ -52,7 +70,7 @@ static func stage(river: int, leg: int) -> int:
 
 static func weight(kind: int, river: int) -> float:
 	var row: Array = WEIGHTS[clampi(river, 0, WEIGHTS.size() - 1)]
-	return row[clamp_kind(kind)]
+	return row[clamp_kind(kind)] if clamp_kind(kind) < row.size() else 0.0
 
 
 ## The kind a crew meets here for the first time, NONE for none.

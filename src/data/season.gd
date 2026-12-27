@@ -1,0 +1,97 @@
+class_name Season
+extends RefCounted
+## What a player has reached on the map (docs/season.md): the seals of every stage, by id in the
+## save file, and what follows from them. Pure functions, nothing is stored here.
+
+## What a crew can go for next, see tonight().
+enum Goal { ARRIVE, BIG, WISH, FOLLY, DONE }
+
+
+## The seals of a stage (StageDefs.ARRIVED, WISH, FOLLY).
+static func seals(saved: Dictionary, stage: int) -> int:
+	return Loose.number(saved, StageDefs.IDS[stage]) & 7 if StageDefs.is_stage(stage) else 0
+
+
+static func has(saved: Dictionary, stage: int, seal: int) -> bool:
+	return seals(saved, stage) & seal != 0
+
+
+## The map with more seals on a stage. The given one is left as it was.
+static func with(saved: Dictionary, stage: int, more: int) -> Dictionary:
+	var after: Dictionary = saved.duplicate()
+	if StageDefs.is_stage(stage):
+		after[StageDefs.IDS[stage]] = seals(saved, stage) | (more & 7)
+	return after
+
+
+## Open: the first one, whatever has a seal, what comes after an arrival, and up to `free` the
+## stages of the rivers a crew had won before there was a map.
+static func is_open(saved: Dictionary, stage: int, full_game: bool = true) -> bool:
+	if not StageDefs.is_stage(stage) or not full_game and stage >= StageDefs.IN_DEMO:
+		return false
+	if stage == 0 or stage < Loose.number(saved, "free") or seals(saved, stage) != 0:
+		return true
+	return has(saved, stage - 1, StageDefs.ARRIVED)
+
+
+static func total(saved: Dictionary) -> int:
+	var found: int = 0
+	for stage: int in StageDefs.count():
+		var mine: int = seals(saved, stage)
+		for bit: int in StageDefs.SEALS:
+			found += 1 if mine & (1 << bit) else 0
+	return found
+
+
+static func most() -> int:
+	return StageDefs.count() * StageDefs.SEALS
+
+
+## The first open stage nobody has arrived on, NONE when all are done.
+static func next(saved: Dictionary, full_game: bool = true) -> int:
+	for stage: int in StageDefs.count():
+		if is_open(saved, stage, full_game) and not has(saved, stage, StageDefs.ARRIVED):
+			return stage
+	return StageDefs.NONE
+
+
+## The goal of tonight, x: Goal, y: its stage.
+static func tonight(saved: Dictionary, full_game: bool = true) -> Vector2i:
+	var ahead: int = next(saved, full_game)
+	if ahead >= 0:
+		return Vector2i(Goal.BIG if StageDefs.is_big(ahead) else Goal.ARRIVE, ahead)
+	for seal: int in [StageDefs.WISH, StageDefs.FOLLY]:
+		for stage: int in StageDefs.count():
+			if is_open(saved, stage, full_game) and not has(saved, stage, seal):
+				return Vector2i(Goal.WISH if seal == StageDefs.WISH else Goal.FOLLY, stage)
+	return Vector2i(Goal.DONE, StageDefs.count() - 1)
+
+
+## The goal of the season: the next big one nobody has beaten, the last one when all are.
+static func big_ahead(saved: Dictionary) -> int:
+	for stage: int in StageDefs.count():
+		if StageDefs.is_big(stage) and not has(saved, stage, StageDefs.ARRIVED):
+			return stage
+	return StageDefs.count() - 1
+
+
+## The map of a save file from before there was one: stats as in SaveProfile.stats.
+static func from_old(stats: Dictionary) -> Dictionary:
+	var free: int = 0
+	for stage: int in StageDefs.count():
+		if Loose.number(stats, "won_" + StageDefs.RIVERS[stage]) > 0:
+			free = stage + 1
+	return {"free": free} if free > 0 else {}
+
+
+## What a save file or another machine says, without what this build does not know.
+static func clean(raw: Dictionary) -> Dictionary:
+	var saved: Dictionary = {}
+	for id: String in StageDefs.IDS:
+		var mine: int = Loose.number(raw, id) & 7
+		if mine != 0:
+			saved[id] = mine
+	var free: int = clampi(Loose.number(raw, "free"), 0, StageDefs.count())
+	if free > 0:
+		saved["free"] = free
+	return saved

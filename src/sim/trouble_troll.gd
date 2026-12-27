@@ -45,7 +45,7 @@ func _arrive(leg: LegSim, y: float) -> void:
 
 func _step(leg: LegSim) -> void:
 	var gap: float = DeedSim.jam_gap(leg.boat, Vector3(0.0, 0.0, now.place.y))
-	_hold(leg.boat, gap)
+	hold(leg.boat, now.place.y, SOFT)
 	if now.phase == TroubleRecord.Phase.COMING:
 		if gap < REACH:
 			enter(TroubleRecord.Phase.HERE)
@@ -112,13 +112,6 @@ func _note(leg: LegSim, slot: int) -> void:
 	tell(leg, Beat.HIT, -1, slot)
 	if now.count >= notes(now, leg.is_lone()):
 		finish(leg, TroubleRecord.Phase.PLEASED, slot)
-
-
-func _hold(boat: BoatSim, gap: float) -> void:
-	if gap > SOFT:
-		return
-	boat.velocity.y = minf(boat.velocity.y, maxf(gap, 0.0) * 1.4)
-	boat.position.y += minf(gap, 0.0)
 
 
 func _conduct(leg: LegSim) -> void:

@@ -510,7 +510,7 @@ func show_state(fresh: Dictionary) -> void:
 
 
 func _build_world() -> void:
-	_river = RiverGen.generate(state_int("river"), state_int("leg"), state_int("seed"))
+	_river = VoyageState.river(state)
 	world.setup_leg(_river)
 	hud.set_title(RiverDefs.name_key(state_int("river")), state_int("leg"), state_int("legs"))
 	_feedback.leg_key = LegWonders.name_key(state_int("river"), state_int("leg"))

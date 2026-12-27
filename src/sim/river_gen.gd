@@ -27,12 +27,16 @@ const WHIRL_RADIUS: float = 5.2
 const WHIRL_OUT: float = 0.42
 
 
-static func generate(river_index: int, leg_index: int, seed_value: int) -> River:
+## stage: the stage of the season it is made for, its rule changes who waits on it.
+static func generate(
+	river_index: int, leg_index: int, seed_value: int, stage: int = StageDefs.NONE
+) -> River:
 	var rng: SimRng = SimRng.new(leg_seed(river_index, leg_index, seed_value))
 	var river: River = River.new()
 	river.river_index = river_index
 	river.leg_index = leg_index
 	river.seed_value = seed_value
+	river.stage = stage
 	var plan: PackedInt32Array = RiverDefs.leg_plan(river_index, leg_index)
 	var seg_kinds: PackedInt32Array = PackedInt32Array()
 	var seg_lengths: PackedFloat32Array = PackedFloat32Array()

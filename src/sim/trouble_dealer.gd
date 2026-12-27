@@ -40,6 +40,9 @@ const PAIR_AHEAD: float = 7.0
 
 ## The troubles of a leg as (TroubleDefs.Kind, twist, y, 1 for the second one of a pair), by y.
 static func deal(river: River) -> PackedVector4Array:
+	var big: int = StageDefs.big_kind(river.stage, river.leg_index)
+	if big == TroubleDefs.Kind.WEDDING or big == TroubleDefs.Kind.REGATTA:
+		return StageRules.deal(river, big)
 	var found: PackedVector4Array = PackedVector4Array()
 	var stage: int = TroubleDefs.stage(river.river_index, river.leg_index)
 	var rng: SimRng = SimRng.new(
@@ -80,6 +83,12 @@ static func deal(river: River) -> PackedVector4Array:
 	_part(river, found, after, stage, rng)
 	_meet_the_kraken(river, stage, found)
 	_pair(river, found)
+	if big == TroubleDefs.Kind.LUNCH:
+		found = StageRules.make_room(river, found)
+	elif big == TroubleDefs.Kind.BELL:
+		found.insert(0, Vector4(float(big), 0.0, StageRules.FROM, 0.0))
+	elif StageDefs.rule(river.stage) == StageDefs.Rule.PAIRS:
+		found = StageRules.pair_up(found)
 	for place: Vector4 in found:
 		if TroubleDefs.HAS_PLACE[roundi(place.x)] == 1:
 			clear(river, place.z)

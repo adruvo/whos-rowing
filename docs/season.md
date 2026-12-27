@@ -51,10 +51,10 @@ they are. They come on the second leg of their stage and nobody else shows up in
   three chords, everybody honks at the same moment. Burnt cake, or nobody sings: lost.
 - **The Haddock regatta.** A tub starts beside the boat and wants to be first. Close by, it throws a hook
   and lets itself be pulled along. **The pole pushes the hook off**, a ram stops the tub for a moment.
-- **The ice bell.** It rings before every second door: that door is shut and stays shut, and the ice
+- **The ice bell.** It rings before every door: that door is shut and stays shut, and the ice
   presses the hull. **The pole opens it**, three pushes. By itself it takes very long.
 - **The kraken's lunch.** Auntie lies across the mouth of the river. She points at a crate: over the rail
-  with it. The wrong one is eaten and does not count, and who lets her wait gets a bath and a broken oar.
+  with it. The wrong one she spits into the river, and who lets her wait gets a bath and a broken oar.
   Three courses, four for a full boat.
 
 That is also the answer to the question what pump and pole are for: each has a moment where nothing else

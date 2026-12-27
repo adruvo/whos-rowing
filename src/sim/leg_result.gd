@@ -7,6 +7,8 @@ enum Outcome { NONE, DELIVERED, SUNK, LATE }
 var outcome: Outcome = Outcome.NONE
 var loaded: int = 0
 var delivered: int = 0
+## Crates that had to arrive, one on a voyage without the map (StageDefs.needed).
+var needed: int = 1
 var cargo_pay: int = 0
 var time_bonus: int = 0
 var sync_bonus: int = 0
@@ -41,9 +43,9 @@ func deed_pay() -> int:
 	return deeds * Deeds.PAY
 
 
-## True when the voyage may go on: the boat arrived with at least one crate.
+## True when the voyage may go on: the boat arrived with enough crates.
 func is_success() -> bool:
-	return outcome == Outcome.DELIVERED and delivered > 0
+	return outcome == Outcome.DELIVERED and delivered >= maxi(needed, 1)
 
 
 func to_dict() -> Dictionary:
@@ -51,6 +53,7 @@ func to_dict() -> Dictionary:
 		"outcome": int(outcome),
 		"loaded": loaded,
 		"delivered": delivered,
+		"needed": needed,
 		"cargo_pay": cargo_pay,
 		"time_bonus": time_bonus,
 		"sync_bonus": sync_bonus,
@@ -72,6 +75,7 @@ static func from_dict(data: Dictionary) -> LegResult:
 	result.outcome = clampi(Loose.number(data, "outcome"), 0, Outcome.LATE) as Outcome
 	result.loaded = Loose.number(data, "loaded")
 	result.delivered = Loose.number(data, "delivered")
+	result.needed = maxi(Loose.number(data, "needed"), 1)
 	result.cargo_pay = Loose.number(data, "cargo_pay")
 	result.time_bonus = Loose.number(data, "time_bonus")
 	result.sync_bonus = Loose.number(data, "sync_bonus")

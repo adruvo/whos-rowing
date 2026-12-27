@@ -50,6 +50,9 @@ var leg_crew: CrewLog = CrewLog.new()
 var voyage_crew: CrewLog = CrewLog.new()
 ## HullDefs index of the boat.
 var boat_type: int = 0
+## The stage of the season (StageDefs), NONE for a voyage without the map, and the seals it has earned.
+var stage: int = StageDefs.NONE
+var seals: int = 0
 var difficulty: int = DifficultyDefs.Level.NORMAL
 ## Day number of a daily river (DailyDefs.day_of), -1 for an ordinary voyage.
 var day: int = -1
@@ -127,6 +130,31 @@ static func create(
 	return voyage
 
 
+## A stage of the season: two legs of its river, the client's wish as the contract of both.
+static func on_stage(
+	new_stage: int,
+	players: int,
+	new_seed: int,
+	hull: int = 0,
+	level: int = DifficultyDefs.Level.NORMAL,
+	kits: PackedStringArray = PackedStringArray()
+) -> VoyageSim:
+	var voyage: VoyageSim = VoyageSim.new(StageDefs.river(new_stage), players, new_seed, 0, false)
+	voyage.boat_type = clampi(hull, 0, HullDefs.count() - 1)
+	voyage.difficulty = DifficultyDefs.clamp_level(level)
+	voyage._enter_stage(new_stage)
+	voyage.upgrades = KitDefs.pack(StageDefs.kits(new_stage, kits))
+	voyage.start_leg()
+	return voyage
+
+
+func _enter_stage(new_stage: int) -> void:
+	stage = new_stage
+	leg_total = StageDefs.last_leg(stage) + 1
+	leg_index = StageDefs.first_leg(stage)
+	demo_capped = false
+
+
 func spec_for(players: int) -> BoatSpec:
 	return BoatSpec.from_upgrades(upgrades, players, boat_type, difficulty)
 
@@ -148,11 +176,14 @@ func remember(saved: Dictionary) -> void:
 
 
 func start_leg() -> void:
-	var river: River = RiverGen.generate(river_index, leg_index, seed_value)
+	var river: River = RiverGen.generate(river_index, leg_index, seed_value, stage)
 	var rng: SimRng = SimRng.new(RiverGen.leg_seed(river_index, leg_index, seed_value) + 1)
 	var spec: BoatSpec = spec_for(player_count)
 	var types: PackedInt32Array = PackedInt32Array()
 	var weights: PackedFloat32Array = DailyDefs.weights(twist)
+	if StageDefs.is_stage(stage):
+		weights = StageDefs.weights(stage)
+		contract = StageDefs.wish(stage)
 	if weights.is_empty() and DifficultyDefs.is_alive(difficulty):
 		weights = DailyDefs.weights("zoo")
 	if weights.is_empty():
@@ -179,7 +210,7 @@ func start_leg() -> void:
 
 ## The leg after the saved one, only to have something to draw behind the boatyard.
 func preview_leg() -> LegSim:
-	var river: River = RiverGen.generate(river_index, leg_index, seed_value)
+	var river: River = RiverGen.generate(river_index, leg_index, seed_value, stage)
 	var spec: BoatSpec = spec_for(player_count)
 	return LegSim.new(river, spec, player_count, PackedInt32Array(), SimRng.new(1))
 
@@ -373,8 +404,9 @@ func _open_yard() -> void:
 	phase = Phase.SHOP
 	# The yard patches the worst holes for free: a bad leg must not doom the next one.
 	hull = maxf(hull_now(), hull_max() * DifficultyDefs.yard_hull(difficulty))
-	contract = ""
-	offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
+	contract = StageDefs.wish(stage)
+	if stage == StageDefs.NONE:
+		offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
 
 
 ## State worth saving. Taken in the yard the voyage goes on there; taken on the river it goes on in
@@ -399,6 +431,8 @@ func to_dict() -> Dictionary:
 		"last": last_result.to_dict(),
 		"boat": HullDefs.id_at(boat_type),
 		"difficulty": DifficultyDefs.IDS[difficulty],
+		"stage": StageDefs.IDS[stage] if StageDefs.is_stage(stage) else "",
+		"seals": seals,
 		"day": day,
 		"twist": twist,
 		"tally": tally.duplicate(),
@@ -446,12 +480,17 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	if raw_fault is Dictionary:
 		var saved_fault: Dictionary = raw_fault
 		voyage.fault.from_dict(saved_fault)
-	voyage.leg_index = clampi(Loose.number(data, "leg"), 0, voyage.leg_total - 1)
+	var place: int = StageDefs.index_of(str(data.get("stage", "")))
+	if place >= 0 and voyage.day < 0 and StageDefs.river(place) == river:
+		voyage._enter_stage(place)
+		voyage.seals = Loose.number(data, "seals") & 7
+	var first: int = StageDefs.first_leg(voyage.stage)
+	voyage.leg_index = clampi(Loose.number(data, "leg"), first, voyage.leg_total - 1)
 	var raw_moods: Variant = data.get("moods", {})
 	if raw_moods is Dictionary:
 		var saved_moods: Dictionary = raw_moods
 		voyage.moods = TroubleDefs.moods_to(TroubleDefs.moods_from(saved_moods))
-	var is_first: bool = Loose.number(data, "leg") < 0
+	var is_first: bool = Loose.number(data, "leg") < first
 	if voyage.is_last_leg() and not is_first:
 		return null
 	voyage.coins = maxi(Loose.number(data, "coins"), 0)
@@ -552,6 +591,8 @@ func _finish_leg() -> void:
 	if last_result.contract_pay > 0:
 		add_tally({"contract_" + last_result.contract: 1})
 	contract = ""
+	if last_result.is_success():
+		seals |= StageRules.seals(leg)
 	ready.fill(0)
 	fault.end_leg(last_result.is_success(), away)
 	if not last_result.is_success():
@@ -559,6 +600,7 @@ func _finish_leg() -> void:
 		won = false
 	elif is_last_leg():
 		phase = Phase.ENDED
-		won = true
+		won = StageRules.is_big_beaten(leg)
+		seals |= StageDefs.ARRIVED if won and StageDefs.is_stage(stage) else 0
 	else:
 		phase = Phase.RESULT

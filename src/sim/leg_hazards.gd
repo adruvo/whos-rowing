@@ -12,6 +12,8 @@ const TIP_WATER: float = 0.06
 const TIP_SHOVE: float = 1.6
 ## Floe doors: how far ahead the crew looks, and how close a door must be to row on through.
 const FLOE_LOOK: float = 22.0
+## The pole reaches a door that is shut from here (m).
+const DOOR_NEAR: float = 4.4
 const FLOE_COMMIT: float = 3.0
 ## A waiting crew that starts to row reaches about this speed (m/s): a slow boat is judged
 ## as it will go, or it would wait for a door that is never open long enough.
@@ -40,6 +42,11 @@ static func floe_wait(leg: LegSim) -> bool:
 	if leg.is_lone():
 		return false
 	var bow: float = leg.boat.position.y + BoatSpec.HALF_LENGTH
+	if river.shut >= 0 and river.shut_gap < River.FLOE_PASS:
+		# It opens for nobody but the pole: go near enough for that, and no nearer.
+		var door: float = river.floe_gates[river.shut].x - bow
+		if door > -BoatSpec.HALF_LENGTH and door < FLOE_LOOK:
+			return door < DOOR_NEAR
 	var gate: int = river.next_floe_gate(bow + FLOE_COMMIT)
 	if gate >= river.floe_gates.size():
 		return false

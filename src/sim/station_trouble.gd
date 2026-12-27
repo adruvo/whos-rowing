@@ -21,7 +21,7 @@ static func pole_place(
 	for record: TroubleRecord in records:
 		if not _is_within(record, bow, boat, heading, reach):
 			continue
-		if record.kind == TroubleDefs.Kind.NET:
+		if record.kind in [TroubleDefs.Kind.NET, TroubleDefs.Kind.REGATTA]:
 			return bow + ahead * 0.9
 		return record.world(boat, heading)
 	return Vector2.INF
@@ -48,6 +48,8 @@ static func push(leg: LegSim, slot: int, reach: float) -> bool:
 					trouble.finish(leg, TroubleRecord.Phase.BEATEN, slot)
 			TroubleDefs.Kind.KRAKEN:
 				now.progress = minf(now.progress + TroubleKraken.TICKLE, 1.0)
+			_:
+				trouble.poled(leg, slot)
 		return true
 	return false
 
@@ -57,14 +59,21 @@ static func hose(leg: LegSim, slot: int) -> void:
 	var beavers: Trouble = leg.troubles.find(TroubleDefs.Kind.BEAVERS)
 	if beavers != null and beavers.now.goods == TroubleRecord.NOBODY:
 		beavers.honked(leg, slot)
+	for trouble: Trouble in leg.troubles.active:
+		if not trouble.now.is_over():
+			trouble.hosed(leg, slot)
 
 
 static func _is_within(
 	record: TroubleRecord, bow: Vector2, boat: Vector2, heading: float, reach: float
 ) -> bool:
+	if record.kind == TroubleDefs.Kind.REGATTA:
+		return record.phase == TroubleRecord.Phase.BUSY
 	if record.phase != TroubleRecord.Phase.HERE:
 		return false
 	match record.kind:
+		TroubleDefs.Kind.BELL:
+			return absf(record.place.y - bow.y) < reach + BULK
 		TroubleDefs.Kind.NET:
 			return true
 		TroubleDefs.Kind.HADDOCK, TroubleDefs.Kind.KRAKEN:

@@ -55,6 +55,7 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 	if leg.tick % THINK == slot or job == Station.Job.NONE and _stay == 0:
 		var next: Station.Job = _wanted(leg)
 		var is_urgent: bool = next == Station.Job.CARGO or next == Station.Job.PUMP
+		is_urgent = is_urgent or _big_job(leg) == next
 		if next != job and (_stay == 0 or is_urgent):
 			job = next
 			_stay = STAY if next != Station.Job.NONE else STAY / 2
@@ -77,6 +78,8 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 func _shout(leg: LegSim) -> void:
 	if slot > 0 or leg.tick % THINK != 0 or not leg.kits.has(KitDefs.Kit.CIRCUS, 3):
 		return
+	if StageDefs.rule(leg.river.stage) == StageDefs.Rule.HUSH:
+		return
 	if leg.kits.hop_in == 0 and not _rock_ahead(leg) and not _fall_ahead(leg):
 		input.press_honk()
 
@@ -98,7 +101,8 @@ func _work(leg: LegSim, me: CrewMember) -> void:
 			var here: Vector2 = boat.to_world(me.position)
 			var place: Vector2 = PolePush.target(leg.river, boat.position, boat.heading, reach)
 			var crate: CrateState = leg.cargo.nearest(CrateState.Zone.WATER, here, reach)
-			input.row = 1.0 if place != Vector2.INF or crate != null else 0.0
+			var is_big: bool = _big_job(leg) == Station.Job.POLE
+			input.row = 1.0 if is_big or place != Vector2.INF or crate != null else 0.0
 		_:
 			input.row = 1.0
 
@@ -134,6 +138,9 @@ func _wanted(leg: LegSim) -> Station.Job:
 	if is_clueless:
 		var is_last: bool = slot == leg.player_count() - 1 and not leg.seat_owner.has(-1)
 		return Station.Job.PUMP if is_last and _is_wet(leg, WET * 2.2) else Station.Job.NONE
+	var big: Station.Job = _big_job(leg)
+	if big != Station.Job.NONE and _is_for_me(leg, big):
+		return big
 	if not _is_my_turn(leg):
 		return Station.Job.NONE
 	if leg.crew.active_count() == 3 and slot == 2:
@@ -142,6 +149,42 @@ func _wanted(leg: LegSim) -> Station.Job:
 	if leg.crew.active_count() == 4:
 		return _at_the_stern(leg) if slot < 2 else _at_the_bow(leg)
 	return _anywhere(leg)
+
+
+## What nothing else than one place of the boat helps against now: the cake burns, the tub hangs on
+## its hook, a door is shut, and beavers where nobody may honk.
+static func _big_job(leg: LegSim) -> Station.Job:
+	for trouble: Trouble in leg.troubles.active:
+		var now: TroubleRecord = trouble.now
+		var is_here: bool = now.phase == TroubleRecord.Phase.HERE
+		match now.kind:
+			TroubleDefs.Kind.WEDDING:
+				if is_here and now.count > 0:
+					return Station.Job.PUMP
+			TroubleDefs.Kind.REGATTA:
+				if now.phase == TroubleRecord.Phase.BUSY:
+					return Station.Job.POLE
+			TroubleDefs.Kind.BELL:
+				if is_here:
+					return Station.Job.POLE
+			TroubleDefs.Kind.BEAVERS:
+				var is_hushed: bool = StageDefs.rule(leg.river.stage) == StageDefs.Rule.HUSH
+				if is_here and is_hushed and now.goods == TroubleRecord.NOBODY:
+					return Station.Job.PUMP
+	return Station.Job.NONE
+
+
+## The one who stands there already, else one of the bench beside it, taking turns.
+func _is_for_me(leg: LegSim, wanted: Station.Job) -> bool:
+	for member: CrewMember in leg.crew.members:
+		if member.job == wanted and member.slot != slot:
+			return false
+	if leg.crew.active_count() < 4:
+		var last: int = -1
+		for member: CrewMember in leg.crew.members:
+			last = member.slot if member.state != CrewMember.State.AWAY else last
+		return slot == last
+	return _is_my_turn(leg) and (slot >= 2) == (wanted == Station.Job.POLE)
 
 
 ## Two or three aboard: whoever is free goes where it matters most.
