@@ -99,6 +99,11 @@ Choices of a voyage live in `VoyageSim` and travel in its save dictionary and th
   inertia, drag, brace strength (`brace_scale`), damage per hit (`damage_scale`), the push of a
   stroke nobody matched (`off_beat`). `LegSim.difficulty` lets ducks steer on the gentle river.
   `VoyageSim.has_arrows()` is published as `arrows`; the view hides the course line without it.
+- `VoyageSim.on_stage(stage, ...)` rows a stage of the season (docs/season.md): `StageDefs` is the table, `StageRules`
+  what its rule changes on a leg, `Folly` and `Contract` the two seals that are not the arrival. `leg_index` stays the leg of
+  the river, so the river, its light and its tune are the usual ones; `River.stage` tells every machine the rule. `Season`
+  reads and writes the seals in the save: names of stages, never numbers, so a stage can move on the map later. The captain's plan and
+  the voyage state name the stage, every machine credits its own save when the voyage ends (`VoyageKeeper.new_seals`).
 - `VoyageSim.create(..., daily)` builds the daily river: `DailyDefs` turns a day number (the
   caller reads the clock, the sim never does) into river, seed and twist. The twist replaces the
   crate weights or takes the arrows away.
@@ -141,6 +146,10 @@ number and the last three inputs, unreliable, every tick), COMMAND (ready, buy, 
 CALL (reliable), VOICE (unreliable) and PLAN (the voyage picked on the crew screen, reliable, sent on
 every change and to every guest who sits down; `NetWire.read_plan` clamps it). Guests rebuild the river from the seed in the voyage
 state; it is never sent.
+
+**The season** (protocol 18): the plan of the captain is version 3 and names the stage in one byte (-1 for a long voyage or the
+daily river), the voyage state carries `stage` and `seals`. No packet of a leg changed: the four big ones are four more kinds of
+`TroubleRecord`, and the shut door of the ice bell is read from its record on every machine (`TroubleBell.show`).
 
 **Stations and kits** (protocol 15): `SnapshotCodec` version 8 says in the state of a player that they pump, pole or hold something;
 which of two it is follows from the place (`Station.place_of`), so nothing else is sent. Two new fields: a bit per crate that pays
@@ -625,7 +634,8 @@ Game code asks `owns(...)` and never calls a store SDK.
 
 To change the format: bump `CURRENT_VERSION`, add one migration step, add
 `test/fixtures/saves/vN.json` and a test. Old steps are never edited. Version 7 (0.4.0) adds
-the paint and pennant of the profile.
+the paint and pennant of the profile. Version 8 (0.22.0) adds the season: seals by stage id, and `free`, how many stages
+are open because their river was won before there was a map.
 
 ## Settings
 

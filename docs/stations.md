@@ -66,6 +66,13 @@ a number; they come along with a step that somebody does something with.
 **An old voyage keeps its worth.** A saved one counts what was paid for the parts of each kit, packs the
 two kits with the most in them, gives the steps that were paid for and pays the rest back in coins.
 
+## Where only one place helps
+
+The bots were at the pump and at the pole for less than five percent of the time, because something else did the job as well.
+Two moments of the season (`season.md`) belong to them alone: **only the pump puts the burning wedding cake out**, and
+**only the pole opens the door the ice bell has shut** and takes the hook of the regatta tub off the bow. In "Shh" the pump is
+the quiet way to send beavers home, because a horn wakes the freight.
+
 ## Over the net
 
 The captain's rules decide, as always. A guest predicts walking, both oars and the hands on every

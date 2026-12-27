@@ -55,12 +55,32 @@ Milestones:
    0.19.0 is trouble on the river: six characters who want something from this boat, and need two of the crew to be sent away.
    0.20.0 is a river that asks: islands with two arms, piers, and crates that fly.
    0.21.0 is something to do beside rowing: four places on the boat, both oars for whoever stays, and six kits that change a rule.
+   0.22.0 is a season: a map from the harbour to the sea, twelve different evenings, three seals for each, and four big ones.
 
 ## Next: content first
 
 An independent audit of 0.16.0 found that the game has about one evening of new things: the river never acted, and beside rowing nearly everything is
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
-was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0). A season is next.
+was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0), the season fifth: its map in
+0.22.0, the harbour, seven rules of high water and the daily pair in 0.23.0.
+
+## Done in the first half of the season (0.22.0)
+
+Protocol 18 (it was 17): the plan and the voyage name a stage, and there are four more kinds of trouble. 0.21.0 and 0.22.0 do not row together, everybody
+needs the new build. Old saves load: every river, boat and kit stays open, and so are the stages of rivers that were won. Design: [season.md](season.md).
+
+**The map** stands above the choices of a voyage and in the lobby: twelve stages of two legs, each with a client, a rule, a wish and a folly. The long voyages
+and the daily river are one step away in the same place. **Three seals**: arrive with half of the crates, the wish, the folly. Less than half loses the stage.
+**Four big ones** end the chapters: the troll wedding, the Haddock regatta, the ice bell and Auntie's lunch. The pump and the pole each have a job there that nothing else does.
+**After every voyage** the panel names what is in reach tonight and what the season is about.
+
+**Measures** (`tools/stage_probe.gd`, crews of four pilots): MEASURES
+
+**Weak points**
+
+1. A pilot alone loses too many crates for the half rule on the cold and the wild stages. A person with ducks has not been watched there.
+2. Pilots never try a folly on purpose, so how often a crew gets that seal is not known.
+3. The night is dark on purpose. Whether people find the lantern without being told more than once is not known.
 
 ## Done in the round of stations and kits (0.21.0)
 

@@ -39,7 +39,7 @@ do it), odd oars and low bridges (they are for high water, part B).
 3. **The crew's folly.** Something no sensible crew would do. One leg is enough here too.
 
 Fewer than half of the crates: the leg is lost, on the map only. A long voyage goes on with one crate, as
-it always did. What a pier caught and what Auntie ate has arrived.
+it always did. What Auntie ate has arrived, and on the round of the post what a pier caught.
 
 ## The big ones
 

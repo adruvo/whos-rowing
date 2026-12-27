@@ -40,6 +40,13 @@ The old answers stay, whoever is nearest does what is nearest.
 | **Net** | the pole at the bow loosens it, while the others row back |
 | **Auntie** | the pole tickles the arm from the bow |
 
+## The big ones
+
+Four more kinds end the chapters of the season (`season.md`): the troll wedding, the Haddock regatta, the ice bell
+and Auntie's lunch. They are built like the others, with the same record and an actor each, but `StageRules` deals
+them, never `TroubleDealer`: they start at once, a crate over the rail does not buy them off, and a stage is only won
+when the big one is beaten. A line under the river bar (`SeasonNews.river_line`) says how it stands.
+
 ## By number of players
 
 - **1:** the ducks do the second job. A duck quacks at the goose so that she looks away, the ducks sing

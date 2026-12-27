@@ -136,6 +136,11 @@ Picked with the boat. Every step changes what the crew does, not only numbers:
   it and adds one: short dock, hard rocks, a leaking hull, no free patch, living cargo only, no arrows, only strokes in rhythm pull fully.
   Why this and not something else: `third-evening.md`.
 
+## The season
+
+A map takes a crew from the harbour to the sea in twelve stages of two legs. Each has a client, one rule that changes the evening, and three seals: arrive
+with half of the crates, keep the client's wish, dare the crew's folly. Every third one ends with a big one. Everything about it is in [season.md](season.md).
+
 ## Daily river
 
 One river a day (UTC), the same for every crew: river, seed, crates and one **twist** come from the
