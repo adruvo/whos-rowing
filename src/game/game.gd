@@ -512,7 +512,7 @@ func show_state(fresh: Dictionary) -> void:
 func _build_world() -> void:
 	_river = VoyageState.river(state)
 	world.setup_leg(_river)
-	hud.set_title(RiverDefs.name_key(state_int("river")), state_int("leg"), state_int("legs"))
+	hud.show_voyage(state)
 	_feedback.leg_key = LegWonders.name_key(state_int("river"), state_int("leg"))
 	hud.set_marks(_river.marks())
 	Audio.music.play(MusicBook.river(state_int("river")))

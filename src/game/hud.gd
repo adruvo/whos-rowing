@@ -10,6 +10,8 @@ const FALLS: String = "falls"
 
 ## Contract of the leg (ContractDefs id), "" for none.
 var contract: String = ""
+## The stage of the season, for the line of its big one (SeasonNews).
+var stage: int = StageDefs.NONE
 ## The key over the own head (TroubleCue): no text covers it either.
 var cue_cap: Control
 
@@ -22,6 +24,7 @@ var _hull_label: Label
 var _water: MeterBar
 var _water_panel: PanelContainer
 var _contract: Label
+var _big_line: Label
 var _contract_state: int = -1
 var _contract_shown: String = ""
 var _sync: MeterBar
@@ -75,7 +78,6 @@ func _ready() -> void:
 	# On a plate like the other panels: the fog behind it is nearly as light as the text.
 	_banner_plate = _panel(self)
 	_banner_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_banner_plate.position.y = 176.0
 	_banner_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner_plate.visible = false
 	_banner_plate.resized.connect(
@@ -84,6 +86,7 @@ func _ready() -> void:
 			_place_card()
 	)
 	_banner_plate.visibility_changed.connect(_place_card)
+	_big_line.visibility_changed.connect(_place_card)
 	_banner = _label("BigLabel", "")
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_plate.add_child(_banner)
@@ -93,6 +96,13 @@ func _ready() -> void:
 		pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(pop)
 		_free_pops.append(pop)
+
+
+## Which stage or river this is, and the leg of it.
+func show_voyage(state: Dictionary) -> void:
+	var leg: Vector2i = VoyageState.leg_of(state)
+	set_title(VoyageState.title_key(state), leg.x - 1, leg.y)
+	stage = VoyageState.stage(state)
 
 
 ## leg counts from 0. The numbers of a guest come from the network, so they are kept in range.
@@ -151,6 +161,8 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_water.fill = Palette.WATER if snapshot.water < 0.6 else Palette.negative()
 	_water_panel.visible = snapshot.water > 0.02
 	_show_contract(snapshot.contract)
+	_big_line.text = SeasonNews.river_line(snapshot, stage)
+	_big_line.visible = not _big_line.text.is_empty()
 	_sync.value = snapshot.sync_meter
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""
 	var seated: bool = my_seat >= 0 and my_seat < snapshot.oar_phase.size()
@@ -186,7 +198,8 @@ func _show_contract(now: int) -> void:
 	_contract_shown = contract
 	_contract.visible = now != Contract.State.NONE and not contract.is_empty()
 	var failed: bool = now == Contract.State.FAILED
-	_contract.text = tr("CONTRACT_FAILED" if failed else "CONTRACT_OPEN").format(
+	var open_key: String = "CONTRACT_OPEN" if stage < 0 else "CONTRACT_WISH"
+	_contract.text = tr("CONTRACT_FAILED" if failed else open_key).format(
 		{"name": tr(ContractDefs.name_key(contract))}
 	)
 	_contract.theme_type_variation = &"DimLabel" if failed else &"AccentLabel"
@@ -272,7 +285,13 @@ func banner_rect() -> Rect2:
 	return _banner_plate.get_global_rect()
 
 
+## Below the river bar, however many lines that has.
 func _place_card() -> void:
+	var high: float = 214.0 if _big_line.visible and _contract.visible else 176.0
+	if not is_equal_approx(_banner_plate.offset_top, high):
+		_banner_plate.offset_top = high
+		# As high as its lines and no higher.
+		_banner_plate.offset_bottom = high
 	_card.make_room(_banner_plate.position.y + _banner_plate.size.y if has_banner() else 0.0)
 
 
@@ -428,6 +447,11 @@ func _build_center(top: HBoxContainer) -> void:
 	_contract.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_contract.visible = false
 	column.add_child(_contract)
+	_big_line = _label("AccentLabel", "")
+	_big_line.name = "BigLine"
+	_big_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_big_line.visible = false
+	column.add_child(_big_line)
 
 
 func _build_right(top: HBoxContainer) -> void:

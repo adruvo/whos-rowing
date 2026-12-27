@@ -44,6 +44,7 @@ func setup(state: Dictionary) -> void:
 		_line(title, result.contract_pay)
 	if result.bonus_pay > 0:
 		_line("RESULT_WILD", result.bonus_pay)
+	_add_folly(state)
 	column.add_child(HSeparator.new())
 	var total: Label = add_row("RESULT_TOTAL", "+%d" % result.total())
 	total.theme_type_variation = &"ScoreLabel"
@@ -60,6 +61,21 @@ func setup(state: Dictionary) -> void:
 	if awards <= FEW:
 		_portrait(state, result)
 	refresh(state)
+
+
+## The folly of a stage: done, or what it is, because there is another leg to try it on.
+func _add_folly(state: Dictionary) -> void:
+	var stage: int = VoyageState.stage(state)
+	if not StageDefs.is_stage(stage):
+		return
+	var done: bool = VoyageState.number(state, "seals") & StageDefs.FOLLY != 0
+	var key: String = "RESULT_FOLLY_DONE" if done else "RESULT_FOLLY_OPEN"
+	var what: String = tr(Folly.name_key(StageDefs.folly(stage)))
+	var line: Label = add_label(
+		tr(key).format({"what": what}), "AccentLabel" if done else "DimLabel", false
+	)
+	line.name = "Folly"
+	_rows.append(line)
 
 
 ## With few awards the own rower stands beside the pay slip, proud or sorry.

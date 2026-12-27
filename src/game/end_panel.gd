@@ -32,9 +32,14 @@ func setup(
 	if not badge.is_empty():
 		add_label(badge, "SectionLabel", false).name = "Badge"
 	var result: LegResult = LegResult.from_dict(VoyageState.dictionary(state, "result"))
+	var why: String = SeasonNews.lost(state, result)
 	var text: Label = add_label(EndPanel.reason_key(won, demo, result), "DimLabel")
+	if not why.is_empty():
+		text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		text.text = why
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(700.0, 0.0)
+	_add_seals(state, keeper)
 	add_gap(4.0)
 	if won:
 		_add_last_leg(result)
@@ -67,15 +72,21 @@ func setup(
 		for id: String in keeper.new_achievements:
 			entries.append(tr(AchievementDefs.name_key(id)))
 		_add_news("END_NEW_LOG", entries, "NewLog")
+	if not daily and not demo:
+		_add_season()
 	if not _add_tide(state, won):
-		_add_goal(won)
+		if VoyageState.stage(state) < 0:
+			_add_goal(won)
 	add_gap(6.0)
 	if won and demo:
 		var wishlist: Button = add_button("END_WISHLIST", true)
 		wishlist.name = "Wishlist"
 		wishlist.pressed.connect(_on_wishlist)
 	if captain and not (won and demo) and not daily:
-		_add_river_choice(won)
+		if VoyageState.stage(state) >= 0:
+			_add_stage_choice(state)
+		else:
+			_add_river_choice(won)
 	add_waiting()
 	_again = add_button("END_TRY_AGAIN" if daily else "END_AGAIN", not (won and demo))
 	_again.name = "Again"
@@ -112,7 +123,7 @@ func _add_last_leg(result: LegResult) -> void:
 		side
 	)
 	leg.get_parent().name = "LastLeg"
-	if result.contract.is_empty():
+	if result.contract.is_empty() or result.needed > 1:
 		return
 	var met: bool = result.contract_pay > 0
 	var title: String = tr("RESULT_CONTRACT").format(
@@ -170,6 +181,55 @@ func _ready() -> void:
 	UiOverlay.focus(first if first != null else _again)
 
 
+## The seals of a stage: those of this voyage shine, the others say what is still to do.
+func _add_seals(state: Dictionary, keeper: VoyageKeeper) -> void:
+	var stage: int = VoyageState.stage(state)
+	if stage < 0:
+		return
+	var now: int = VoyageState.number(state, "seals")
+	var mine: int = Season.seals(SaveProfile.season(Save.data), stage) | now
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Seals"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	column.add_child(row)
+	var names: PackedStringArray = PackedStringArray()
+	var fresh: int = keeper.new_seals if keeper != null else now
+	var keys: PackedStringArray = ["SEAL_NAME_ARRIVED", "SEAL_NAME_WISH", "SEAL_NAME_FOLLY"]
+	for index: int in StageDefs.SEALS:
+		row.add_child(WaxSeal.create(1 << index, mine & (1 << index) != 0))
+		if fresh & (1 << index):
+			names.append(tr(keys[index]))
+	_add_news("END_SEALS", names, "NewSeals")
+
+
+func _add_season() -> void:
+	var full: bool = Platform.entitlements.is_full_game()
+	var saved: Dictionary = SaveProfile.season(Save.data)
+	_side_label(SeasonNews.tonight(saved, full), "AccentLabel").name = "Tonight"
+	_side_label(SeasonNews.season(saved, full), "SectionLabel").name = "ThisSeason"
+
+
+## The captain goes on along the map: what has just opened, or the same again.
+func _add_stage_choice(state: Dictionary) -> void:
+	var full: bool = Platform.entitlements.is_full_game()
+	var saved: Dictionary = SaveProfile.season(Save.data)
+	var stages: PackedInt32Array = PackedInt32Array()
+	var names: PackedStringArray = PackedStringArray()
+	for stage: int in StageDefs.count():
+		if Season.is_open(saved, stage, full):
+			stages.append(stage)
+			names.append(StageDefs.name_key(stage))
+	var rowed: int = VoyageState.stage(state)
+	var next: int = Season.next(saved, full)
+	GameSession.stage = next if VoyageState.flag(state, "won") and next >= 0 else rowed
+	if stages.size() < 2:
+		return
+	var choice: OptionCycle = _choice("SEASON_KIND_STAGE", "Stage", names)
+	choice.show_option(maxi(stages.find(GameSession.stage), 0))
+	choice.selected.connect(func(index: int) -> void: GameSession.stage = stages[index])
+
+
 func _add_river_choice(won: bool) -> void:
 	var wins: int = SaveProfile.stats(Save.data)["voyages_won"]
 	var rivers: PackedInt32Array = RiverDefs.unlocked(wins, Platform.entitlements.is_full_game())
@@ -180,17 +240,23 @@ func _add_river_choice(won: bool) -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for river: int in rivers:
 		names.append(RiverDefs.name_key(river))
+	var choice: OptionCycle = _choice("MENU_RIVER", "River", names)
+	choice.show_option(maxi(rivers.find(GameSession.river_index), 0))
+	choice.selected.connect(func(index: int) -> void: GameSession.river_index = rivers[index])
+
+
+func _choice(caption_key: String, id: String, names: PackedStringArray) -> OptionCycle:
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
 	var caption: Label = Label.new()
-	caption.text = "MENU_RIVER"
+	caption.text = caption_key
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
 	var choice: OptionCycle = OptionCycle.new()
-	choice.name = "River"
-	choice.set_options(names, maxi(rivers.find(GameSession.river_index), 0))
-	choice.selected.connect(func(index: int) -> void: GameSession.river_index = rivers[index])
+	choice.name = id
+	choice.set_options(names, 0)
 	row.add_child(choice)
+	return choice
 
 
 ## True when the last won voyage is the one that opened the last river of the list.

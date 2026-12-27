@@ -19,6 +19,9 @@ var new_looks: PackedStringArray = PackedStringArray()
 var daily_best: int = 0
 var is_daily_best: bool = false
 
+## The seals this voyage added to the map (StageDefs.ARRIVED, WISH, FOLLY).
+var new_seals: int = 0
+
 var _recorded: bool = false
 ## The copy written last. In the boatyard the state changes with every click, the copy does not.
 var _written: int = 0
@@ -93,6 +96,10 @@ func finish(state: Dictionary) -> PackedStringArray:
 		daily_best = SaveProfile.daily_best(Save.data, day)
 		# Refused by the platform layer while the game runs as the Steam test app.
 		Platform.backend.submit_score(DailyDefs.board(day), earned)
+	var stage: int = VoyageState.stage(state)
+	var seals: int = VoyageState.number(state, "seals")
+	new_seals = seals & ~Season.seals(SaveProfile.season(Save.data), stage)
+	SaveProfile.add_seals(Save.data, stage, seals)
 	is_best = SaveProfile.record_voyage(
 		Save.data,
 		VoyageState.number(state, "earned"),
