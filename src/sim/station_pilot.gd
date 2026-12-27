@@ -55,7 +55,7 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 	if leg.tick % THINK == slot or job == Station.Job.NONE and _stay == 0:
 		var next: Station.Job = _wanted(leg)
 		var is_urgent: bool = next == Station.Job.CARGO or next == Station.Job.PUMP
-		is_urgent = is_urgent or _big_job(leg) == next
+		is_urgent = is_urgent or next != Station.Job.NONE and next == _big_job(leg)
 		if next != job and (_stay == 0 or is_urgent):
 			job = next
 			_stay = STAY if next != Station.Job.NONE else STAY / 2
