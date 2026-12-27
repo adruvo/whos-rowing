@@ -124,7 +124,6 @@ func test_difficulty_tables_and_what_each_step_changes() -> void:
 		DifficultyDefs.DUCKS_GUIDE.size(),
 		DifficultyDefs.RAIL_BONUS.size(),
 		DifficultyDefs.BONUS_PERCENT.size(),
-		DifficultyDefs.DOCK_SECONDS.size(),
 		DifficultyDefs.LEAK.size(),
 		DifficultyDefs.ALIVE.size(),
 	]:

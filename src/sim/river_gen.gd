@@ -37,6 +37,7 @@ static func generate(
 	river.leg_index = leg_index
 	river.seed_value = seed_value
 	river.stage = stage
+	river.is_night = StageDefs.rule(stage) == StageDefs.Rule.NIGHT
 	var plan: PackedInt32Array = RiverDefs.leg_plan(river_index, leg_index)
 	var seg_kinds: PackedInt32Array = PackedInt32Array()
 	var seg_lengths: PackedFloat32Array = PackedFloat32Array()

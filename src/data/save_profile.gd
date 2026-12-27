@@ -118,6 +118,12 @@ static func voyage_facts(
 	return facts
 
 
+## Lunch with Auntie, for the logbook. Every machine tells its own save.
+static func stage_facts(stage: int, seals: int) -> Dictionary:
+	var is_lunch: bool = StageDefs.rule(stage) == StageDefs.Rule.LUNCH
+	return {"auntie": 1} if is_lunch and seals & StageDefs.ARRIVED else {}
+
+
 ## The boat picked last time (HullDefs id).
 static func boat(data: Dictionary) -> String:
 	var raw: Variant = _profile(data).get("boat", "")

@@ -57,8 +57,8 @@ func test_fixture_v4_is_migrated() -> void:
 	assert_int(restored.leg_index).is_equal(1)
 
 
-func test_fixture_v8_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v8.json")
+func test_fixture_v9_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v9.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
 	var season: Dictionary = SaveProfile.season(data)
@@ -66,6 +66,17 @@ func test_fixture_v8_loads_unchanged() -> void:
 	assert_int(Season.seals(season, 1)).is_equal(StageDefs.ARRIVED)
 	assert_int(Season.total(season)).is_equal(4)
 	assert_str(SaveProfile.paint(data)).is_equal("frost")
+
+
+func test_fixture_v8_keeps_the_kits_it_had() -> void:
+	var store: SaveStore = _store_with("v8.json")
+	var season: Dictionary = SaveProfile.season(store.load_data())
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	assert_int(Season.total(season)).is_equal(4)
+	assert_int(Harbour.kits(season).size()).is_equal(KitDefs.count())
+	assert_int(Harbour.bits(season) & Harbour.LETTERS).is_equal(Harbour.LETTERS)
+	assert_bool(Harbour.has(season, "water")).is_true()
+	assert_bool(Harbour.has(season, "step")).is_false()
 
 
 func test_fixture_v7_finds_the_stages_of_its_rivers_open() -> void:
@@ -88,7 +99,7 @@ func test_fixture_v6_gets_the_classic_paint_and_no_pennant() -> void:
 	var store: SaveStore = _store_with("v6.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
-	assert_int(SaveMigrations.version_of(data)).is_equal(8)
+	assert_int(SaveMigrations.version_of(data)).is_equal(9)
 	assert_str(SaveProfile.boat(data)).is_equal("tub")
 	assert_int(SaveProfile.daily_best(data, 20437)).is_equal(540)
 	assert_str(SaveProfile.paint(data)).is_equal("classic")

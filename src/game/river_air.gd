@@ -343,8 +343,7 @@ func update(snapshot: LegSnapshot, slot: int, delta: float, perched: bool = fals
 
 
 func _is_always_clear() -> bool:
-	var is_night: bool = StageDefs.rule(_river.stage) == StageDefs.Rule.NIGHT
-	return _river.fogs.is_empty() and _river.forks.is_empty() and not is_night
+	return _river.fogs.is_empty() and _river.forks.is_empty() and not _river.is_night
 
 
 ## The cave takes the sky away. Everybody sees as little, or as much with the lantern.

@@ -77,11 +77,20 @@ const PAINT_PATTERNS: PackedStringArray = [
 	"rivets",
 	"waves",
 ]
-const PENNANTS: PackedStringArray = ["none", "stripes", "duck", "skull", "star", "checker", "waves"]
-const PENNANT_STATS: PackedStringArray = [
-	"", "voyages_won", "delivered_ducks", "won_raft", "daily_done", "contract_kinds", "tide"
+const PENNANTS: PackedStringArray = [
+	"none", "stripes", "duck", "skull", "star", "checker", "waves", "auntie"
 ]
-const PENNANT_VALUES: PackedInt32Array = [0, 2, 30, 1, 3, 12, 3]
+const PENNANT_STATS: PackedStringArray = [
+	"",
+	"voyages_won",
+	"delivered_ducks",
+	"won_raft",
+	"daily_done",
+	"contract_kinds",
+	"tide",
+	"auntie"
+]
+const PENNANT_VALUES: PackedInt32Array = [0, 2, 30, 1, 3, 12, 3, 1]
 
 
 static func ids(kind: Kind) -> PackedStringArray:
@@ -97,7 +106,7 @@ static func count(kind: Kind) -> int:
 	return ids(kind).size()
 
 
-## All kinds together: the forty things a crew can earn to wear and fly.
+## All kinds together: the forty one things a crew can earn to wear and fly.
 static func total() -> int:
 	return HatDefs.count() + PAINTS.size() + PENNANTS.size()
 

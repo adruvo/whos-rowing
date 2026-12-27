@@ -19,7 +19,7 @@ extends RefCounted
 ## v8: season: {} holds the seals of the map by stage id (Season); "free" says how many stages
 ##     are open because their rivers were won before there was a map
 
-const CURRENT_VERSION: int = 8
+const CURRENT_VERSION: int = 9
 ## The rivers of version 4, whose numbers were saved.
 const V4_RIVERS: PackedStringArray = ["mellow", "gravel", "thunder"]
 
@@ -95,6 +95,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v6_to_v7(result)
 			7:
 				result = _v7_to_v8(result)
+			8:
+				result = _v8_to_v9(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -180,6 +182,16 @@ static func _v7_to_v8(data: Dictionary) -> Dictionary:
 	var result: Dictionary = data.duplicate(true)
 	result["season"] = Season.from_old(SaveProfile.stats(result))
 	result["version"] = 8
+	return result
+
+
+## Whoever played before the harbour grew keeps what was open to everybody.
+static func _v8_to_v9(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	var season: Dictionary = Loose.table(result, "season")
+	season[Harbour.HAD] = 1
+	result["season"] = season
+	result["version"] = 9
 	return result
 
 

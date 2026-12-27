@@ -10,6 +10,7 @@ const EXTENT: Vector2 = Vector2(1430.0, 258.0)
 const LAND: PackedStringArray = ["7fae55", "a9b75a", "c99a58", "6f8f6a", "c9dbe2", "56687f"]
 const RIVER: Color = Color("3fa9c4")
 const RIVER_EDGE: Color = Color("2b6f86")
+const ROOFS: PackedStringArray = ["e4572e", "3d74b8", "b5552f", "3f7d7a", "d9a441"]
 const SAND: Color = Color("e6d3a0")
 
 var picked: int = 0
@@ -147,17 +148,33 @@ func _thing(at: Vector2, river: int, rng: SimRng) -> void:
 		)
 
 
+## A house for everybody who was served, and pegs where the next ones will stand.
 func _harbour() -> void:
-	var at: Vector2 = Vector2(16.0, course(0.0).y - 66.0)
-	var roofs: PackedColorArray = [Palette.CORAL, Color("3d74b8"), Color("b5552f")]
-	for house: int in 3:
-		var foot: Vector2 = at + Vector2(float(house) * 27.0, float(house % 2) * 9.0)
-		draw_rect(Rect2(foot, Vector2(22.0, 20.0)), Palette.TEXT.darkened(0.06 * float(house)))
-		draw_colored_polygon(
-			[foot + Vector2(-3.0, 0.0), foot + Vector2(11.0, -14.0), foot + Vector2(25.0, 0.0)],
-			roofs[house]
-		)
-		draw_rect(Rect2(foot + Vector2(8.0, 8.0), Vector2(6.0, 12.0)), Color("6b4a2f"))
+	var living: PackedInt32Array = Harbour.residents(_saved)
+	for stage: int in StageDefs.count():
+		var foot: Vector2 = plot(stage)
+		if living.has(stage):
+			_house(foot, Color(ROOFS[stage % ROOFS.size()]))
+			continue
+		for peg: int in 3:
+			var at: Vector2 = foot + Vector2(3.0 + 8.0 * float(peg), 14.0)
+			draw_line(at, at + Vector2(0.0, 6.0), Color("6b4a2f"), 2.5)
+		draw_line(foot + Vector2(3.0, 16.0), foot + Vector2(19.0, 16.0), Color("6b4a2f"), 1.5)
+
+
+## Where the house of a client stands: three in a row, above the river and below it.
+static func plot(stage: int) -> Vector2:
+	var row: int = stage / 3
+	var y: float = 18.0 + 34.0 * float(row) if row < 3 else course(0.0).y + 44.0
+	return Vector2(8.0 + 30.0 * float(stage % 3), y + float(stage % 2) * 5.0)
+
+
+func _house(foot: Vector2, roof: Color) -> void:
+	draw_rect(Rect2(foot, Vector2(22.0, 20.0)), Palette.TEXT)
+	draw_colored_polygon(
+		[foot + Vector2(-3.0, 0.0), foot + Vector2(11.0, -14.0), foot + Vector2(25.0, 0.0)], roof
+	)
+	draw_rect(Rect2(foot + Vector2(8.0, 8.0), Vector2(6.0, 12.0)), Color("6b4a2f"))
 
 
 func _sea() -> void:

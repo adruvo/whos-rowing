@@ -31,6 +31,11 @@ var leg_index: int = 0
 var seed_value: int = 0
 ## The stage of the season it is made for (StageDefs), NONE for none.
 var stage: int = StageDefs.NONE
+## The difficulty and the day of its voyage (VoyageRiver), for the leg after this one.
+var level: int = DifficultyDefs.Level.NORMAL
+var day: int = -1
+## Dark from the dock to the yard.
+var is_night: bool = false
 ## The floe door the ice bell keeps shut, -1 for none, and half of its gap (TroubleBell).
 var shut: int = -1
 var shut_gap: float = 0.0
@@ -175,7 +180,7 @@ func notice(boat: Vector2) -> void:
 
 ## Black as a boot: inside a cave.
 func is_dark(point: Vector2) -> bool:
-	if StageDefs.rule(stage) == StageDefs.Rule.NIGHT:
+	if is_night:
 		return point.y > DOCK_Y + 14.0 and point.y < finish_y() - 6.0
 	var fork: RiverFork = fork_at(point.y)
 	return fork != null and fork.is_dark(point.y) and arm_at(point) == RiverFork.Arm.CAVE

@@ -29,6 +29,8 @@ func _ready() -> void:
 	)
 	river.name = "River"
 	add_text(DailyDefs.description_key(twist), "")
+	add_text(DailyScreen.pair_text(_today), "AccentLabel", false).name = "Pair"
+	add_text(DailyScreen.kits_text(_today), "", false).name = "Kits"
 	add_text("MENU_DAILY_TEXT")
 	var best: int = SaveProfile.daily_best(Save.data, _today)
 	var tries: int = SaveProfile.daily_tries(Save.data, _today)
@@ -54,6 +56,35 @@ func _ready() -> void:
 	UiOverlay.focus(row)
 	Platform.backend.leaderboard_received.connect(_on_board)
 	Platform.backend.fetch_top(DailyDefs.board(_today), BOARD_ROWS)
+
+
+## "Out today: Bartholomew, and Lady Gertrude".
+static func pair_text(day: int) -> String:
+	var pair: Vector2i = DailyDefs.pair_of(day)
+	return (
+		TranslationServer
+		. translate("MENU_DAILY_PAIR")
+		. format(
+			{
+				"first": TranslationServer.translate(TroubleDefs.name_key(pair.x)),
+				"second": TranslationServer.translate(TroubleDefs.name_key(pair.y)),
+			}
+		)
+	)
+
+
+static func kits_text(day: int) -> String:
+	var kits: PackedStringArray = KitDefs.of_day(day)
+	return (
+		TranslationServer
+		. translate("MENU_DAILY_KITS")
+		. format(
+			{
+				"first": TranslationServer.translate(KitDefs.name_key(kits[0])),
+				"second": TranslationServer.translate(KitDefs.name_key(kits[1])),
+			}
+		)
+	)
 
 
 ## True when the scores of other crews can be on the board: a real Steam app, not the test one.

@@ -6,8 +6,9 @@ extends RefCounted
 
 ## One line for the river, "" for nothing to say: how the big one stands, or that too few crates are
 ## left to arrive.
-static func river_line(picture: LegSnapshot, stage: int) -> String:
-	if not StageDefs.is_stage(stage) or picture.phase != LegSim.Phase.RIVER:
+static func river_line(picture: LegSnapshot, stage: int, level: int = 0) -> String:
+	var asks: bool = StageDefs.is_stage(stage) or DifficultyDefs.is_counted(level)
+	if not asks or picture.phase != LegSim.Phase.RIVER:
 		return ""
 	for record: TroubleRecord in picture.troubles:
 		if TroubleDefs.is_big(record.kind) and not record.is_over():
@@ -23,7 +24,7 @@ static func river_line(picture: LegSnapshot, stage: int) -> String:
 		all += 1 if zone == CrateState.Zone.DOCK else 0
 	if StageDefs.rule(stage) == StageDefs.Rule.POST:
 		aboard = StageRules.post_count(aboard, picture.served, all)
-	var needed: int = StageDefs.needed(stage, all)
+	var needed: int = StageRules.needed(stage, level, all)
 	if aboard < needed:
 		return _say("LINE_TOO_FEW", {"count": aboard, "needed": needed})
 	return ""

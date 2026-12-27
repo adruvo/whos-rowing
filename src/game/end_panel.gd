@@ -201,6 +201,12 @@ func _add_seals(state: Dictionary, keeper: VoyageKeeper) -> void:
 		if fresh & (1 << index):
 			names.append(tr(keys[index]))
 	_add_news("END_SEALS", names, "NewSeals")
+	if fresh & StageDefs.ARRIVED:
+		var had: bool = Harbour.was_had(SaveProfile.season(Save.data), Harbour.GIFTS[stage])
+		var moved: String = tr("END_LIVES_HERE" if had else "END_MOVED_IN").format(
+			{"client": tr(Harbour.resident_key(stage)), "gift": tr(Harbour.gift_key(stage))}
+		)
+		_side_label(moved, "AccentLabel").name = "MovedIn"
 
 
 func _add_season() -> void:
@@ -268,10 +274,10 @@ static func _has_opened_one(rivers: PackedInt32Array, wins: int) -> bool:
 ## for once it has seen every river.
 func _add_tide(state: Dictionary, won: bool) -> bool:
 	var stats: Dictionary = SaveProfile.stats(Save.data)
-	var open: int = DifficultyDefs.open_count(stats, Platform.entitlements.is_full_game()) - 1
+	var open: int = DifficultyDefs.open_count(stats, Platform.entitlements.is_full_game(), true) - 1
 	var rowed: int = VoyageState.number(state, "difficulty")
-	var is_first: bool = Loose.number(stats, "voyages_won") == DifficultyDefs.TIDE_FROM
-	var is_new: bool = is_first if DifficultyDefs.tide(rowed) == 0 else open == rowed + 1
+	# The first step is a gift of the harbour (_add_seals).
+	var is_new: bool = DifficultyDefs.tide(rowed) > 0 and open == rowed + 1
 	if not won or not is_new or DifficultyDefs.tide(open) == 0:
 		return false
 	var text: String = tr("END_NEW_TIDE").format(

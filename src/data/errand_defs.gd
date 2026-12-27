@@ -103,6 +103,11 @@ const GOALS: PackedByteArray = [
 const EASY: PackedByteArray = [
 	1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0
 ]
+## The bundle a letter comes in (Harbour.GIFTS): among friends, about trouble, wet ones, and those
+## the river has a place for.
+const PACKS: PackedByteArray = [
+	0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 2, 2, 2, 0, 2, 3, 3, 0, 0, 0, 2, 1, 1, 1, 3, 3
+]
 ## Crates that must stand on the dock before one of them may go overboard.
 const SPARE_CRATES: int = 3
 ## Those that cost the crew a crate come half as often.

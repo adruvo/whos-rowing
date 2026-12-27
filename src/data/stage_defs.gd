@@ -180,7 +180,11 @@ static func weights(stage: int) -> PackedFloat32Array:
 
 ## Crates that have to arrive, of so many on the dock. A voyage without the map needs one.
 static func needed(stage: int, crates: int) -> int:
-	return ceili(float(crates) * 0.5) if is_stage(stage) else 1
+	return half(crates) if is_stage(stage) else 1
+
+
+static func half(crates: int) -> int:
+	return ceili(float(crates) * 0.5)
 
 
 static func name_key(stage: int) -> String:

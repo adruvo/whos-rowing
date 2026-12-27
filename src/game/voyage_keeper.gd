@@ -33,6 +33,7 @@ func _init(crew: bool = false) -> void:
 
 ## A new voyage: the old copy is gone, the stats may be written again.
 func begin(fresh: bool) -> void:
+	GameSession.gifts = Harbour.bits(SaveProfile.season(Save.data))
 	_recorded = false
 	_written = 0
 	if fresh:
@@ -98,6 +99,7 @@ func finish(state: Dictionary) -> PackedStringArray:
 		Platform.backend.submit_score(DailyDefs.board(day), earned)
 	var stage: int = VoyageState.stage(state)
 	var seals: int = VoyageState.number(state, "seals")
+	SaveProfile.add_stats(Save.data, SaveProfile.stage_facts(stage, seals))
 	new_seals = seals & ~Season.seals(SaveProfile.season(Save.data), stage)
 	SaveProfile.add_seals(Save.data, stage, seals)
 	is_best = SaveProfile.record_voyage(

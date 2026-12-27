@@ -385,9 +385,9 @@ static func leg_limit() -> int:
 
 
 func _start_voyage() -> void:
-	var limit: int = leg_limit()
 	if _desk != null:
 		_desk.guests.clear()
+	var limit: int = leg_limit()
 	voyage = GameSession.take_resume(limit)
 	_keeper.begin(voyage == null)
 	if voyage == null:

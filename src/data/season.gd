@@ -97,4 +97,6 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var free: int = clampi(Loose.number(raw, "free"), 0, StageDefs.count())
 	if free > 0:
 		saved["free"] = free
+	if Loose.number(raw, Harbour.HAD) > 0:
+		saved[Harbour.HAD] = 1
 	return saved

@@ -14,6 +14,8 @@ var bare: PackedByteArray = PackedByteArray()
 ## func(incident: Incident) -> bool: is there a good photograph of it? The game knows.
 var has_picture: Callable = Callable()
 var errands: ErrandSim = ErrandSim.new()
+## The bundles of letters that are open (ErrandDefs.PACKS), a bit each.
+var packs: int = Harbour.LETTERS
 var diary: IncidentLog = IncidentLog.new()
 var court: CourtSim
 ## Who wears the bucket on this leg: a slot, CourtSim.DUCK, or CourtSim.NOBODY.
@@ -96,6 +98,8 @@ func _pick(leg: LegSim, is_easy: bool, people: int, kinds: Array[int]) -> int:
 	var known: Array[int] = []
 	for errand: int in ErrandDefs.count():
 		if not ErrandSim.fits(errand, leg, people) or ErrandDefs.kind(errand) in kinds:
+			continue
+		if packs & (1 << ErrandDefs.PACKS[errand]) == 0:
 			continue
 		if is_easy and ErrandDefs.EASY[errand] == 0:
 			continue

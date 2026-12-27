@@ -3,9 +3,9 @@ extends RefCounted
 ## What the rule of a stage (StageDefs) changes on a leg: who waits on the river, what the cargo
 ## does, how much has arrived and whether the big one was beaten.
 
-## The big ones that go on for a whole leg begin so far from the dock (m).
 ## Piers a leg can have (LegSnapshot.served is a byte).
 const PIERS: int = 8
+## The big ones that go on for a whole leg begin so far from the dock (m).
 const FROM: float = 24.0
 ## The rope or the arm across the river, from the finish (m).
 const GATE: float = 26.0
@@ -48,6 +48,9 @@ static func pair_up(found: PackedVector4Array) -> PackedVector4Array:
 	for place: Vector4 in found:
 		if place.w > 0.5:
 			continue
+		if TroubleDefs.is_big(roundi(place.x)):
+			both.append(place)
+			continue
 		var is_goose: bool = roundi(place.x) == TroubleDefs.Kind.GOOSE
 		var friend: int = TroubleDefs.Kind.BEAVERS if is_goose else TroubleDefs.Kind.GOOSE
 		both.append(place)
@@ -61,6 +64,13 @@ static func gate_y(river: River) -> float:
 	while y > river.finish_y() * 0.6 and river.is_forked(y, 8.0):
 		y -= 4.0
 	return y
+
+
+## Crates that have to arrive, 0 when nobody counts them: on a stage, and on the highest water.
+static func needed(stage: int, level: int, crates: int) -> int:
+	if DifficultyDefs.is_counted(level):
+		return StageDefs.half(crates)
+	return StageDefs.needed(stage, crates)
 
 
 ## Once per tick on the river.

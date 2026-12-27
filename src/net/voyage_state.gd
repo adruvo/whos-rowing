@@ -97,8 +97,13 @@ static func title_key(state: Dictionary) -> String:
 
 ## The river of the leg, as every machine makes it for itself.
 static func river(state: Dictionary, ahead: int = 0) -> River:
-	return RiverGen.generate(
-		number(state, "river"), number(state, "leg") + ahead, number(state, "seed"), stage(state)
+	return VoyageRiver.make(
+		number(state, "river"),
+		number(state, "leg") + ahead,
+		number(state, "seed"),
+		stage(state),
+		number(state, "difficulty"),
+		number(state, "day") if state.has("day") else -1
 	)
 
 

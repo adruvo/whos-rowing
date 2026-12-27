@@ -30,6 +30,11 @@ func show_stage(stage: int, saved: Dictionary, full_game: bool) -> void:
 		var kit: String = tr(KitDefs.name_key(StageDefs.LENT[stage]))
 		_line(tr("SEASON_LENT").format({"kit": kit}), &"DimLabel").name = "Lent"
 	var mine: int = Season.seals(saved, stage)
+	if mine & StageDefs.ARRIVED == 0 and not Harbour.has(saved, Harbour.GIFTS[stage]):
+		var gift: String = tr("SEASON_GIFT").format({"gift": tr(Harbour.gift_key(stage))})
+		var opens: Label = _line(gift, &"AccentLabel")
+		opens.name = "Gift"
+		opens.add_theme_font_size_override("font_size", ThemeBuilder.FONT_SIZE_SMALL)
 	_seal(StageDefs.ARRIVED, mine, tr("SEAL_BIG" if StageDefs.is_big(stage) else "SEAL_ARRIVED"))
 	var wish: String = StageDefs.wish(stage)
 	_seal(StageDefs.WISH, mine, tr("SEAL_WISH").format({"what": StageCard.wish_text(wish)}))

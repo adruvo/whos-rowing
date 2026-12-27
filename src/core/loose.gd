@@ -11,3 +11,15 @@ static func number(data: Dictionary, key: String) -> int:
 		var value: float = raw
 		return int(value)
 	return 0
+
+
+## A text, "" when the key is missing or holds something else.
+static func word(data: Dictionary, key: String) -> String:
+	var raw: Variant = data.get(key, "")
+	return raw if raw is String else ""
+
+
+## A dictionary, an empty one when the key is missing or holds something else.
+static func table(data: Dictionary, key: String) -> Dictionary:
+	var raw: Variant = data.get(key, {})
+	return raw if raw is Dictionary else {}

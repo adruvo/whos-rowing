@@ -16,6 +16,15 @@ const ZOO: PackedStringArray = [
 ]
 const FRAGILE: PackedStringArray = ["china", "pickles", "soup", "egg"]
 const HEAVY: PackedStringArray = ["anvils", "bowling", "anvils", "socks"]
+## Who comes with whom. The second one climbs aboard while the first one is at work.
+const PAIRS: Array[Vector2i] = [
+	Vector2i(TroubleDefs.Kind.TROLL, TroubleDefs.Kind.GOOSE),
+	Vector2i(TroubleDefs.Kind.HADDOCK, TroubleDefs.Kind.BEAVERS),
+	Vector2i(TroubleDefs.Kind.NET, TroubleDefs.Kind.GOOSE),
+	Vector2i(TroubleDefs.Kind.GOOSE, TroubleDefs.Kind.BEAVERS),
+	Vector2i(TroubleDefs.Kind.TROLL, TroubleDefs.Kind.BEAVERS),
+	Vector2i(TroubleDefs.Kind.HADDOCK, TroubleDefs.Kind.GOOSE),
+]
 ## Legs of a daily voyage: short enough for a lunch break.
 const LEGS: int = 3
 ## Unix seconds of a day.
@@ -40,6 +49,11 @@ static func seed_of(day: int) -> int:
 
 static func twist_of(day: int) -> String:
 	return TWISTS[posmod(_mix(day, 3), TWISTS.size())]
+
+
+## The two who are out on this day (TroubleDefs.Kind): nobody else comes, and they come together.
+static func pair_of(day: int) -> Vector2i:
+	return PAIRS[posmod(day * 5 + day / PAIRS.size(), PAIRS.size())]
 
 
 static func name_key(twist: String) -> String:

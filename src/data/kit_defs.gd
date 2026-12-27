@@ -99,11 +99,11 @@ static func pair(wanted: PackedStringArray) -> PackedStringArray:
 	return found
 
 
-## The upgrades of a voyage that begins with these kits.
-static func pack(kits: PackedStringArray) -> Dictionary:
+## The upgrades of a voyage that begins with these kits at this step.
+static func pack(kits: PackedStringArray, step: int = 1) -> Dictionary:
 	var upgrades: Dictionary = {}
 	for id: String in pair(kits):
-		upgrades[id] = 1
+		upgrades[id] = step
 	return upgrades
 
 

@@ -493,7 +493,7 @@ func _prepare_next(snapshot: LegSnapshot) -> void:
 		var key: Vector3i = Vector3i(_river.river_index, _river.leg_index + 1, _river.seed_value)
 		if key != _loader.key:
 			_loader.key = key
-			prepare_leg(RiverGen.generate(key.x, key.y, key.z, _river.stage))
+			prepare_leg(VoyageRiver.after(_river))
 
 
 func _place_wisp(snapshot: LegSnapshot, delta: float) -> void:

@@ -12,6 +12,7 @@ const FALLS: String = "falls"
 var contract: String = ""
 ## The stage of the season, for the line of its big one (SeasonNews).
 var stage: int = StageDefs.NONE
+var level: int = DifficultyDefs.Level.NORMAL
 ## The key over the own head (TroubleCue): no text covers it either.
 var cue_cap: Control
 
@@ -103,6 +104,7 @@ func show_voyage(state: Dictionary) -> void:
 	var leg: Vector2i = VoyageState.leg_of(state)
 	set_title(VoyageState.title_key(state), leg.x - 1, leg.y)
 	stage = VoyageState.stage(state)
+	level = VoyageState.number(state, "difficulty")
 
 
 ## leg counts from 0. The numbers of a guest come from the network, so they are kept in range.
@@ -161,7 +163,7 @@ func update_leg(snapshot: LegSnapshot, progress: float, my_seat: int) -> void:
 	_water.fill = Palette.WATER if snapshot.water < 0.6 else Palette.negative()
 	_water_panel.visible = snapshot.water > 0.02
 	_show_contract(snapshot.contract)
-	_big_line.text = SeasonNews.river_line(snapshot, stage)
+	_big_line.text = SeasonNews.river_line(snapshot, stage, level)
 	_big_line.visible = not _big_line.text.is_empty()
 	_sync.value = snapshot.sync_meter
 	_streak.text = "x%d" % snapshot.streak if snapshot.streak > 1 else ""

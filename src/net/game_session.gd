@@ -19,6 +19,8 @@ static var difficulty: int = DifficultyDefs.Level.NORMAL
 static var stage: int = StageDefs.NONE
 ## The two kits of a new voyage (KitDefs.IDS).
 static var kits: PackedStringArray = KitDefs.FIRST
+## What the harbour of the captain has opened (Harbour.bits).
+static var gifts: int = Harbour.LETTERS
 ## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
 static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
@@ -101,7 +103,7 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 		seed_now = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
 	if StageDefs.is_stage(stage) and daily < 0:
 		return VoyageSim.on_stage(
-			stage, player_count(), seed_now & 0x7FFFFFFF, boat, difficulty, kits
+			stage, player_count(), seed_now & 0x7FFFFFFF, boat, difficulty, kits, gifts
 		)
 	return VoyageSim.create(
 		river_index,
@@ -112,7 +114,8 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 		difficulty,
 		daily,
 		full,
-		kits
+		kits,
+		gifts
 	)
 
 
