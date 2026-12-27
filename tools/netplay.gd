@@ -213,6 +213,9 @@ func _host() -> void:
 	await _wait(0.5)
 	await _shot("crew_%d_players" % crew)
 	screen.cast_off()
+	# A long voyage, not the first stage of the season, unless one is named.
+	var place: String = DevTools.argument(OS.get_cmdline_user_args(), "--stage")
+	GameSession.stage = StageDefs.index_of(place) if not place.is_empty() else StageDefs.NONE
 	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
 	if not river.is_empty():
 		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
@@ -276,7 +279,11 @@ func _host() -> void:
 	)
 	_report_frames()
 	if not game.voyage.won and not _clumsy:
-		_fail("the crew voyage should be won")
+		var last: LegResult = game.voyage.last_result
+		var how: String = (
+			"outcome %d, %d of %d crates" % [last.outcome, last.delivered, last.loaded]
+		)
+		_fail("the crew voyage should be won, last leg: " + how)
 	# Give the guest time to see the end before the session closes.
 	await _wait(4.0)
 
