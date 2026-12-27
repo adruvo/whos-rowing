@@ -89,6 +89,12 @@ static func leg_of(state: Dictionary) -> Vector2i:
 	return Vector2i(number(state, "leg") - first + 1, number(state, "legs") - first)
 
 
+## What the voyage is called: the stage of the season, else its river.
+static func title_key(state: Dictionary) -> String:
+	var found: int = stage(state)
+	return StageDefs.name_key(found) if found >= 0 else RiverDefs.name_key(number(state, "river"))
+
+
 ## The river of the leg, as every machine makes it for itself.
 static func river(state: Dictionary, ahead: int = 0) -> River:
 	return RiverGen.generate(

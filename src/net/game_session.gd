@@ -15,6 +15,8 @@ static var seed_value: int = 0
 ## Boat (HullDefs index) and DifficultyDefs.Level of a new voyage.
 static var boat: int = 0
 static var difficulty: int = DifficultyDefs.Level.NORMAL
+## The stage of the season to row (StageDefs), NONE for a voyage without the map.
+static var stage: int = StageDefs.NONE
 ## The two kits of a new voyage (KitDefs.IDS).
 static var kits: PackedStringArray = KitDefs.FIRST
 ## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
@@ -33,14 +35,20 @@ static func start_solo(river: int, resume_data: Dictionary = {}) -> void:
 	daily = -1
 
 
-## How the next new voyage is rowed: boat, difficulty, the day for a daily river, and the kits.
+## How the next new voyage is rowed: boat, difficulty, the day for a daily river, the kits, and the
+## stage of the season.
 static func choose(
-	hull: int, level: int, day: int = -1, new_kits: PackedStringArray = PackedStringArray()
+	hull: int,
+	level: int,
+	day: int = -1,
+	new_kits: PackedStringArray = PackedStringArray(),
+	new_stage: int = StageDefs.NONE
 ) -> void:
 	kits = KitDefs.pair(new_kits)
 	boat = clampi(hull, 0, HullDefs.count() - 1)
 	difficulty = DifficultyDefs.clamp_level(level)
 	daily = day
+	stage = new_stage if day < 0 else StageDefs.NONE
 
 
 static func start_host(session: NetSession, river: int, resume_data: Dictionary = {}) -> void:
@@ -91,6 +99,10 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 	var seed_now: int = seed_value
 	if seed_now == 0:
 		seed_now = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
+	if StageDefs.is_stage(stage) and daily < 0:
+		return VoyageSim.on_stage(
+			stage, player_count(), seed_now & 0x7FFFFFFF, boat, difficulty, kits
+		)
 	return VoyageSim.create(
 		river_index,
 		player_count(),
