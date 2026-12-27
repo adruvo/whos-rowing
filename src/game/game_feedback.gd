@@ -107,9 +107,6 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 		SimEvent.Type.CRAB:
 			Audio.play_sfx(&"crab", 0.1)
 			world.fumble(event.who)
-			if _is_worth_saying("crab%d" % event.who):
-				var whose: int = _rower(snapshot, event.who)
-				hud.pop(_blame(hud.tr("POP_CRAB"), whose), at, Palette.CORAL, "slip")
 		SimEvent.Type.BUMP:
 			_bump(event)
 		SimEvent.Type.CRATE_OVERBOARD:
@@ -131,7 +128,6 @@ func handle(event: SimEvent, snapshot: LegSnapshot) -> void:
 			Audio.play_sfx(&"splash_big", 0.1)
 			Audio.play_sfx(&"scream", 0.1)
 			world.add_jolt(0.7)
-			world.camera.nudge(0.7)
 			_squash_crew(0.8)
 			world.wobble_crew(1.0)
 			hud.pop(hud.tr("POP_TIP"), world.project(snapshot.boat_position, 3.0), Palette.CORAL)

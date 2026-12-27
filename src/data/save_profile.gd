@@ -287,6 +287,11 @@ static func add_seals(data: Dictionary, stage: int, seals: int) -> void:
 	data["season"] = Season.with(season(data), stage, seals)
 
 
+## A lost stage opens the next one all the same.
+static func lose_stage(data: Dictionary, stage: int) -> void:
+	data["season"] = Season.with_loss(season(data), stage)
+
+
 ## The voyage in progress (VoyageSim.to_dict), empty when there is none.
 static func voyage(data: Dictionary) -> Dictionary:
 	return _child(data, "voyage")

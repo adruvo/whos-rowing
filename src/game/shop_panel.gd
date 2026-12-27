@@ -50,7 +50,11 @@ func setup(state: Dictionary) -> void:
 	head.add_child(_coins)
 	var upgrades: Dictionary = VoyageState.dictionary(state, "upgrades")
 	var shelf: GridContainer = _grid(2)
+	var free: int = BoatSpec.free_seats(VoyageState.number(state, "players"))
 	for id: String in ShopCatalog.offers(upgrades):
+		# A full boat has no use for one more oar, and nothing to read about it.
+		if id == ShopCatalog.SPARE_OAR and free <= 0:
+			continue
 		shelf.add_child(_item(id))
 	column.add_child(_contract_box)
 	# The first boatyard of a voyage is enough to take in without a second list.

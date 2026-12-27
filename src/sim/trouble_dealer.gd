@@ -89,6 +89,8 @@ static func deal(river: River) -> PackedVector4Array:
 		found.insert(0, Vector4(float(big), 0.0, StageRules.FROM, 0.0))
 	elif StageDefs.rule(river.stage) == StageDefs.Rule.PAIRS:
 		found = StageRules.pair_up(found)
+	else:
+		found = StageRules.thin_out(river.stage, river.leg_index, found)
 	for place: Vector4 in found:
 		if TroubleDefs.HAS_PLACE[roundi(place.x)] == 1:
 			clear(river, place.z)

@@ -38,7 +38,6 @@ SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
 SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
-SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
 SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
 SETTINGS_CONTROLS,Controls,Ovládanie
 SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
@@ -95,7 +94,6 @@ HINT_HOIST,Hoist crates,Vyťahovať debny
 DOCK_SIT,Sit at your oar! {seconds} s,Sadni si k veslu! {seconds} s
 DOCK_CAST_OFF,Casting off!,Vyrážame!
 POP_SYNC,IN SYNC!,V RYTME!
-POP_CRAB,TOO FAST!,PRIRÝCHLO!
 POP_OUCH,CRUNCH!,CHRUP!
 POP_OVERBOARD,{crate} overboard!,{crate} cez palubu!
 POP_LOST,{crate} lost,{crate}: stratené
@@ -584,6 +582,16 @@ CREDITS_MADE,"Design, code, models, sounds and music were made for this game, al
 WELCOME_TITLE,Welcome aboard,Vitajte na palube
 WELCOME_TEXT,"A few things first, so the game reads and feels right for you.","Najprv pár vecí, aby sa vám hra dobre čítala a hrala."
 WELCOME_LATER,All of this can be changed later in the settings.,Všetko sa dá neskôr zmeniť v nastaveniach.
+VOICE_ASK_TITLE,Talk while you row?,Chcete sa pri veslovaní rozprávať?
+VOICE_ASK_TEXT,The crew is funnier when you can hear it. Nothing is recorded or kept.,"S hlasmi je posádka zábavnejšia. Nič sa nenahráva, ani neukladá."
+VOICE_ASK,Talk with the crew,Rozprávať sa s posádkou
+VOICE_ASK_NO,Not now,Teraz nie
+VOICE_ASK_NO_TEXT,The microphone stays off and you do not hear the others.,Mikrofón ostane vypnutý a ostatných nepočuješ.
+VOICE_ASK_PUSH_TEXT,They hear you while you hold {key}.,"Počujú ťa, kým držíš {key}."
+VOICE_ASK_OPEN_TEXT,They hear you all the time you are in a boat together.,"Počujú ťa celý čas, kým ste spolu v člne."
+VOICE_ASK_TONE,Play a test tone,Prehrať skúšobný tón
+VOICE_ASK_LEVEL,Your voice,Tvoj hlas
+COMMON_DONE,Done,Hotovo
 WELCOME_GO,Let's row,Poďme veslovať
 POP_OUCH_B,OOF!,AU!
 POP_OUCH_C,WHOOPS!,JAJ!
@@ -594,8 +602,6 @@ RESULT_CREW,Crew awards,Ocenenia posádky
 END_CREW,Crew of the voyage,Posádka plavby
 AWARD_SWIMMER,Swimmer,Plavec
 AWARD_SWIMMER_TEXT,{count}x in the water,{count}x vo vode
-AWARD_HASTY,Hasty hands,Splašené ruky
-AWARD_HASTY_TEXT,{count}x too fast,{count}x prirýchlo
 AWARD_BRIDGE,Bridge tester,Skúšač mostov
 AWARD_BRIDGE_TEXT,{count}x bonk,{count}x bum
 AWARD_LIFEGUARD,Lifeguard,Plavčík
@@ -723,10 +729,11 @@ COURT_PHOTO_CRASH,That rock has been there for years.,Tá skala tam stojí už r
 COURT_PHOTO_FALL,Nobody said anything about a waterfall.,O vodopáde nikto nič nehovoril.
 COURT_PHOTO_BLAST,Somebody shook the soda.,Niekto potriasol sódu.
 COURT_PHOTO_OVERBOARD,{name} and a crate that had to go.,"{name} a debna, ktorá musela preč."
-COURT_PHOTO_HEAD,{name} with a crate on the head. Signed: {by}.,{name} s debnou na hlave. Podpis: {by}.
-COURT_PHOTO_HAT,"The hat of {name}, last seen on {by}.",{name} hľadá klobúk. Naposledy videný tu: {by}.
-COURT_PHOTO_EAR,{by} had something to say. {name} heard it.,{by} trúbi. {name} už nepočuje.
-COURT_PHOTO_TOSS,{name} learns to fly. Pilot: {by}.,{name} sa učí lietať. Pilot: {by}.
+COURT_PHOTO_HEAD,{name} with a crate on the head. How did it get there?,{name} s debnou na hlave. Ako sa tam dostala?
+COURT_PHOTO_HAT,"The hat of {name}, last seen on somebody else.",{name} hľadá klobúk. Naposledy bol na cudzej hlave.
+COURT_PHOTO_EAR,Somebody had something to say. {name} heard it.,Niekto zatrúbil. {name} už nepočuje.
+COURT_PHOTO_TOSS,{name} learns to fly. Somebody else was the pilot.,{name} sa učí lietať. Pilotuje niekto iný.
+COURT_PHOTO_BY,It was {by}!,Urobil to: {by}!
 COURT_PHOTO_RESCUE,"{by} pulls, {name} drips. But who pushed?","{by} ťahá, {name} kvapká. Ale kto strčil?"
 COURT_PHOTO_SUNK,The boat is down there somewhere.,Loď je niekde tam dole.
 HINT_TAKE_HAT,Take the hat,Vziať klobúk
@@ -780,6 +787,7 @@ HINT_EASE,Ease one oar,Uber jedno veslo
 TEACH_PUMP,"Water! One of you to the pump behind the crates, the others row.","Voda! Jeden k pumpe za debnami, ostatní veslujú."
 TEACH_POLE,"Rock ahead! One of you to the bow: push off with the pole.","Pred vami skala! Jeden na provu: odraz sa žrďou."
 TEACH_TILLER,"One of you to the stern: the tiller turns the boat, the others only row.","Jeden na kormu: kormidlo točí čln, ostatní len veslujú."
+TEACH_CARGO_SOFT,White water! One of you to the crates: lean on them.,Divá voda! Jeden k debnám: opri sa o ne.
 TEACH_CARGO,A waterfall! One of you to the crates: hold on to them.,"Vodopád! Jeden k debnám: pevne ich drž."
 KIT_SINKING,Everybody to the pump! {seconds},Všetci k pumpe! {seconds}
 POP_HELD,Got it!,Držím!
@@ -879,10 +887,11 @@ SEASON_CHOOSE,Row this one,Ideme na túto
 SEASON_KIND_STAGE,A stage of the season,Etapa sezóny
 SEASON_KIND_LONG,A long voyage,Dlhá plavba
 SEASON_WHERE,Chapter {chapter} - stage {stage},Kapitola {chapter} - etapa {stage}
-SEASON_LOCKED,Closed. Arrive first with: {stage},Zatvorené. Najprv doraz s: {stage}
+SEASON_LOCKED,Closed. Row this one first: {stage},Zatvorené. Najprv si zaveslujte: {stage}
 SEASON_DEMO,Part of the full game,Súčasť plnej hry
 SEASON_LENT,The client lends a kit: {kit},Klient požičia výbavu: {kit}
-SEAL_ARRIVED,Arrive twice with at least half of the crates,Doraz dvakrát aspoň s polovicou debien
+SEAL_ARRIVED,"Arrive twice with half of the crates, alone with a quarter","Doraz dvakrát s polovicou debien, v jednom so štvrtinou"
+SEAL_ARRIVED_EASY,Arrive twice. One crate is enough,Doraz dvakrát. Stačí jedna debna
 SEAL_BIG,Arrive and get the better of the big one,Doraz a zvládni veľkú udalosť
 SEAL_WISH,The client's wish: {what},Želanie klienta: {what}
 SEAL_FOLLY,The crew's folly: {what},Bláznovstvo posádky: {what}
@@ -942,6 +951,7 @@ END_BIG_LOST_WEDDING,"The crates arrived, the cake did not.","Debny dorazili, to
 END_BIG_LOST_REGATTA,The brothers were over the line first.,Bratia boli v cieli prví.
 END_BIG_LOST_LUNCH,Auntie is still hungry.,Tetuška je stále hladná.
 END_FEW_TEXT,Crates that arrived: {count}. The client wanted {needed} at least.,Dorazené debny: {count}. Klient chcel aspoň {needed}.
+END_OPENED_ANYWAY,The river goes on all the same: {stage} is open.,Rieka tečie ďalej: otvorená je etapa {stage}.
 END_TONIGHT,Tonight: {goal},Dnes: {goal}
 END_SEASON,"This season: {goal}. {now} of {total} seals","Sezóna: {goal}. {now} z {total} pečatí"
 GOAL_ARRIVE,stage {number} is open - {stage},otvorená je etapa {number} - {stage}

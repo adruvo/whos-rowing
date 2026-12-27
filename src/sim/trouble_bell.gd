@@ -10,7 +10,8 @@ extends Trouble
 const RING: float = 20.0
 const PUSH: float = 0.34
 const PRESS_NEAR: float = 6.5
-const PRESS: float = 1.1
+## By the number of the crew, hull per second.
+const PRESS: PackedFloat32Array = [0.5, 0.8, 1.1, 1.1]
 const DUCKS: float = 4.0
 const OPENS: float = 0.05
 
@@ -72,7 +73,8 @@ func _step(leg: LegSim) -> void:
 			# It creaks open a little with every push, too little for a boat.
 			now.way = move_toward(now.way, now.progress * River.FLOE_PASS * 0.4, OPENS)
 			if gap < PRESS_NEAR:
-				var press: float = PRESS * leg.spec.damage_scale * BoatSim.DT
+				var press: float = StageDefs.for_crew(PRESS, leg.crew.active_count())
+				press *= leg.spec.damage_scale * BoatSim.DT
 				leg.boat.hull = maxf(leg.boat.hull - press, 1.0)
 				leg.hull_lost += press
 			if now.progress >= 1.0:

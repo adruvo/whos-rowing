@@ -33,6 +33,8 @@ const ROLL_CRACK: float = 0.55
 ## On the first leg one knock (everything within so many ticks) throws half of the load overboard
 ## at most: the first pay should not hang on the first rock.
 const SPILL_TICKS: int = 45
+## spills: no limit.
+const ANY: int = -1
 
 ## The parcel for the pier ahead: hands find it among the others (Mail), -1 for none.
 var wanted: int = -1
@@ -40,9 +42,14 @@ var crates: Array[CrateState] = []
 var events: Array[SimEvent] = []
 ## The first leg of a voyage forgives.
 var is_merciful: bool = false
+## What white water may still take on this leg, ANY for all of it.
+var spills: int = ANY
+## So many crates are tied down: one, more for somebody who has nobody to hold them.
+var tied: int = 1
 
 var _spill_ticks: int = 0
 var _spill_left: int = 0
+var _is_white: bool = false
 
 
 ## Puts one crate per entry of types on the dock.
@@ -215,6 +222,7 @@ func step(
 	wet: float = 1.0
 ) -> void:
 	_spill_ticks = maxi(_spill_ticks - 1, 0)
+	_is_white = river.current_at(boat.position.y) > StationSim.WILD
 	for crate: CrateState in crates:
 		if crate.zone == CrateState.Zone.DECK:
 			_slide(crate, boat, spec, knock, Vector2(spin, spin_change), wet)
@@ -273,7 +281,7 @@ func _slide(
 	var over_y: bool = absf(at.y) > BoatSpec.HALF_LENGTH - 0.42
 	if over_x or over_y:
 		var out_speed: float = absf(slide.x) if over_x else absf(slide.y)
-		# The very last crate is tied down: nobody arrives with nothing to laugh about.
+		# Nobody arrives with nothing to laugh about (tied).
 		var loose: bool = crate.level > 0 or out_speed > spec.rail_speed
 		if loose and _may_leave():
 			var outward: Vector2 = (
@@ -294,8 +302,13 @@ func _slide(
 ## Whether one more crate may go over the rail now.
 func _may_leave() -> bool:
 	var aboard: int = aboard_count()
-	if aboard <= 1 or not is_merciful:
-		return aboard > 1
+	if aboard <= tied or _is_white and spills == 0:
+		return false
+	if _is_white and spills > 0:
+		spills -= 1
+		return true
+	if not is_merciful:
+		return true
 	if _spill_ticks == 0:
 		_spill_ticks = SPILL_TICKS
 		_spill_left = aboard / 2

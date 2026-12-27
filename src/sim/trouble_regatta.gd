@@ -1,21 +1,24 @@
 class_name TroubleRegatta
 extends Trouble
-## The Haddock regatta: a tub against the boat, from the dock to the line. Near enough they throw a
-## hook and let themselves be pulled, and only the pole pushes it off. A ram stops them for a while.
+## The Haddock regatta: a tub against the boat, from the dock to the line. Whoever overtakes them
+## gets their hook into the stern, and only the pole pushes it off. A ram stops them for a while.
 ##
 ## Record: place and way of the tub in the world, progress how well the hook still holds (BUSY),
 ## count above 0 while they are dazed.
 
 const START_AHEAD: float = 5.0
-## How much faster than the water they row (m/s), and how far they let the crew get away or fall
-## behind before they hurry or show off (m).
-const SPEED: float = 1.26
-const HURRY: float = 1.0
-const SHOW_OFF: float = 0.75
+## How much faster than the water they row (m/s), by the number of the crew: about as fast as one
+## that loses its time at every fall. How much they hurry behind it and show off before it, and how
+## far away they do all of that (m).
+const SPEED: PackedFloat32Array = [0.55, 0.75, 0.9, 1.0]
+const HURRY: float = 0.7
+const SHOW_OFF: float = 0.7
 const BAND: float = 22.0
 ## On the last stretch nobody waits for anybody (m).
 const SPRINT: float = 55.0
 const HOOK_NEAR: float = 9.0
+## They only throw it at a boat that is about to get away (m they may still be ahead).
+const HOOK_AHEAD: float = 0.5
 const HOOK_PAUSE: int = 10 * 30
 const FIRST_HOOK: int = 5 * 30
 ## What the hook does to the boat, what one push takes off it.
@@ -71,7 +74,7 @@ func fed(leg: LegSim, crate: CrateState, slot: int) -> void:
 func _row(leg: LegSim) -> void:
 	var y: float = now.place.y
 	var ahead: float = y - leg.boat.position.y
-	var speed: float = SPEED / ease
+	var speed: float = StageDefs.for_crew(SPEED, leg.crew.active_count())
 	if leg.river.finish_y() - leg.boat.position.y > SPRINT:
 		speed += HURRY * clampf(-ahead / BAND, 0.0, 1.0)
 		speed -= SHOW_OFF * clampf(ahead / BAND, 0.0, 1.0)
@@ -99,6 +102,8 @@ func _look_for_a_hook(leg: LegSim) -> void:
 	if _pause > 0 or now.count > 0 or leg.boat.is_airborne():
 		return
 	if now.place.distance_to(leg.boat.position) > HOOK_NEAR:
+		return
+	if now.place.y - leg.boat.position.y > HOOK_AHEAD:
 		return
 	now.progress = 1.0
 	enter(TroubleRecord.Phase.BUSY)

@@ -24,7 +24,10 @@ static func river_line(picture: LegSnapshot, stage: int, level: int = 0) -> Stri
 		all += 1 if zone == CrateState.Zone.DOCK else 0
 	if StageDefs.rule(stage) == StageDefs.Rule.POST:
 		aboard = StageRules.post_count(aboard, picture.served, all)
-	var needed: int = StageRules.needed(stage, level, all)
+	var crew: int = 0
+	for state: int in picture.player_state:
+		crew += 1 if state != CrewMember.State.AWAY else 0
+	var needed: int = StageRules.needed(stage, level, all, crew)
 	if aboard < needed:
 		return _say("LINE_TOO_FEW", {"count": aboard, "needed": needed})
 	return ""

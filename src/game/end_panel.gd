@@ -40,6 +40,12 @@ func setup(
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(700.0, 0.0)
 	_add_seals(state, keeper)
+	if keeper != null and keeper.opened_anyway >= 0:
+		var opened: String = tr(StageDefs.name_key(keeper.opened_anyway))
+		var open: Label = add_label("END_OPENED_ANYWAY", "AccentLabel")
+		open.name = "OpenedAnyway"
+		open.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		open.text = tr("END_OPENED_ANYWAY").format({"stage": opened})
 	add_gap(4.0)
 	if won:
 		_add_last_leg(result)

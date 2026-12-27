@@ -174,3 +174,67 @@ func test_a_horn_wakes_the_freight() -> void:
 	leg.events.append(SimEvent.create(SimEvent.Type.HONK, 0, 0.0, Vector2.ZERO))
 	StageRules.step(leg)
 	assert_float(leg.cargo.crates[0].condition).is_less(1.0)
+
+
+func test_the_first_three_stages_count_no_crates_and_the_fourth_does() -> void:
+	for stage: int in StageDefs.count():
+		var is_easy: bool = stage < StageDefs.COUNTED_FROM
+		assert_bool(StageDefs.is_easy(stage)).is_equal(is_easy)
+		assert_int(StageDefs.needed(stage, 8)).is_equal(1 if is_easy else 4)
+		assert_str(StageCard.arrive_key(stage)).is_not_empty()
+	assert_int(StageDefs.needed(StageDefs.NONE, 8)).is_equal(1)
+	var guests: PackedVector4Array = PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE])
+	assert_int(StageRules.thin_out(0, 0, guests).size()).is_equal(1)
+	assert_int(StageRules.thin_out(0, 1, guests).size()).is_equal(StageRules.EASY_GUESTS)
+	assert_int(StageRules.thin_out(4, 0, guests).size()).is_equal(3)
+	var voyage: VoyageSim = _voyage("parcels", 4)
+	voyage.fault.is_on = false
+	_arrive(voyage, voyage.leg.cargo.crates.size() - 1)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.RESULT)
+
+
+func test_white_water_takes_two_crates_at_most_from_a_new_crew() -> void:
+	for id: String in ["parcels", "post"]:
+		var leg: LegSim = _voyage(id, 4).leg
+		leg.crew.seat_all(leg.cargo)
+		leg.phase = LegSim.Phase.RIVER
+		var types: PackedInt32Array = PackedInt32Array()
+		types.resize(8)
+		leg.cargo.setup(types)
+		for crate: CrateState in leg.cargo.crates:
+			leg.cargo.place_on_deck(crate, CargoSim.deck_slot(crate.id))
+		leg.river.current.fill(StationSim.WILD + 1.0)
+		leg.cargo.is_merciful = false
+		for knock: int in 40:
+			var side: Vector2 = Vector2(9.0 if knock % 2 == 0 else -9.0, 0.0)
+			leg.cargo.step(leg.boat, leg.river, leg.spec, side, 0.0, 0.0)
+			for crate: CrateState in leg.cargo.crates:
+				# Nobody falls back aboard, and nobody drifts away meanwhile.
+				crate.level = 0 if crate.zone == CrateState.Zone.DECK else crate.level
+		var left: int = leg.cargo.aboard_count()
+		assert_int(left).is_equal(6 if id == "parcels" else 1)
+
+
+func test_the_last_scene_has_the_river_to_itself() -> void:
+	for id: String in ["wedding", "lunch"]:
+		var stage: int = StageDefs.index_of(id)
+		for seed_value: int in 12:
+			var last: int = StageDefs.last_leg(stage)
+			var river: River = RiverGen.generate(StageDefs.river(stage), last, seed_value, stage)
+			var gate: float = StageRules.gate_y(river)
+			assert_float(river.finish_y() - gate).is_equal_approx(StageRules.GATE, 0.1)
+			for fork: RiverFork in river.forks:
+				assert_float(gate - fork.end).is_greater(12.0)
+
+
+func test_somebody_alone_brings_a_quarter_and_the_last_three_are_tied_down() -> void:
+	var bell: int = StageDefs.index_of("bell")
+	assert_int(StageDefs.needed(bell, 8, 1)).is_equal(2)
+	assert_int(StageDefs.needed(bell, 8, 2)).is_equal(4)
+	var alone: VoyageSim = _voyage("bell", 1)
+	assert_int(alone.leg.cargo.tied).is_equal(StageRules.TIED_ALONE)
+	assert_int(_voyage("bell", 2).leg.cargo.tied).is_equal(1)
+	alone.fault.is_on = false
+	var crates: int = alone.leg.cargo.crates.size()
+	_arrive(alone, crates - StageDefs.needed(bell, crates, 1))
+	assert_int(alone.phase).is_equal(VoyageSim.Phase.RESULT)

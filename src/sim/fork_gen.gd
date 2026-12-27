@@ -9,6 +9,8 @@ const LENGTH: float = 94.0
 const LENGTH_ON_ICE: float = 78.0
 ## Open water before one when what comes before it takes the eyes.
 const CLEAR_VIEW: float = 36.0
+## And before the rope or the arm across the river: the last scene has the river to itself.
+const GATE_VIEW: float = 34.0
 ## Open water from one island to the next: out of one arm, then a look at the next sign. A
 ## leg may be drawn a third shorter.
 const BETWEEN: float = (RiverFork.LEAD + RiverFork.OUT) * 1.4
@@ -82,8 +84,11 @@ static func insert(
 			lengths.insert(index, BETWEEN if is_second else CLEAR_VIEW)
 	var last: int = kinds.size() - 1
 	if kinds[last - 1] == RiverDefs.Seg.FORK:
-		# The two arms meet well before the yard.
-		lengths[last] = maxf(lengths[last], CLEAR_VIEW + River.FINISH_MARGIN)
+		# The two arms meet well before the yard, and before the gate of a big one.
+		var clear: float = CLEAR_VIEW
+		if StageRules.has_gate(river.stage, river.leg_index):
+			clear = StageRules.GATE + GATE_VIEW
+		lengths[last] = maxf(lengths[last], clear + River.FINISH_MARGIN)
 
 
 static func _takes_the_eyes(kind: int) -> bool:

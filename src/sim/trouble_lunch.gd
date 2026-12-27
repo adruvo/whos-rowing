@@ -7,8 +7,9 @@ extends Trouble
 ## Record: place the middle of the arm across the river, goods the crate she wants, progress her
 ## patience, count the courses she had, and 8 more when she was angry once.
 
-const COURSES: int = 3
-const COURSES_FULL: int = 4
+## By the number of the crew: how many courses she wants, and how much longer she waits for one.
+const COURSES: PackedByteArray = [2, 2, 3, 4]
+const PATIENCE: PackedFloat32Array = [1.9, 1.5, 1.1, 1.0]
 ## Let her wait twice and there is no lunch.
 const MOST_ANGER: int = 2
 const REACH: float = 3.0
@@ -30,7 +31,7 @@ static func anger(record: TroubleRecord) -> int:
 
 
 static func wanted(leg: LegSim) -> int:
-	return COURSES_FULL if leg.crew.active_count() >= 4 else COURSES
+	return COURSES[clampi(leg.crew.active_count(), 1, COURSES.size()) - 1]
 
 
 func _arrive(leg: LegSim, y: float) -> void:
@@ -54,7 +55,8 @@ func _step(leg: LegSim) -> void:
 	if now.goods < 0 or not leg.cargo.crates[now.goods].is_aboard():
 		_order(leg)
 		return
-	now.progress = minf(now.progress + pace(FIRST if now.count == 0 else 1.0), 1.0)
+	var waits: float = StageDefs.for_crew(PATIENCE, leg.crew.active_count())
+	now.progress = minf(now.progress + pace(waits * (FIRST if now.count == 0 else 1.0)), 1.0)
 	if now.progress >= 1.0:
 		_rage(leg)
 

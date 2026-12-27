@@ -6,6 +6,9 @@ extends RefCounted
 ## What a crew can go for next, see tonight().
 enum Goal { ARRIVE, BIG, WISH, FOLLY, DONE }
 
+## The bits of the stages a crew has rowed and lost: the one after such a stage is open as well.
+const LOST: String = "lost"
+
 
 ## The seals of a stage (StageDefs.ARRIVED, WISH, FOLLY).
 static func seals(saved: Dictionary, stage: int) -> int:
@@ -24,14 +27,14 @@ static func with(saved: Dictionary, stage: int, more: int) -> Dictionary:
 	return after
 
 
-## Open: the first one, whatever has a seal, what comes after an arrival, and up to `free` the
+## Open: the first one, whatever has a seal, what comes after an arrival or a loss, up to `free` the
 ## stages of the rivers a crew had won before there was a map.
 static func is_open(saved: Dictionary, stage: int, full_game: bool = true) -> bool:
 	if not StageDefs.is_stage(stage) or not full_game and stage >= StageDefs.IN_DEMO:
 		return false
 	if stage == 0 or stage < Loose.number(saved, "free") or seals(saved, stage) != 0:
 		return true
-	return has(saved, stage - 1, StageDefs.ARRIVED)
+	return has(saved, stage - 1, StageDefs.ARRIVED) or is_lost(saved, stage - 1)
 
 
 static func total(saved: Dictionary) -> int:
@@ -47,12 +50,17 @@ static func most() -> int:
 	return StageDefs.count() * StageDefs.SEALS
 
 
-## The first open stage nobody has arrived on, NONE when all are done.
+## The first open stage nobody has arrived on, those that were lost last: a crew sees all of the
+## river first and comes back for what it owes. NONE when all are done.
 static func next(saved: Dictionary, full_game: bool = true) -> int:
+	var owed: int = StageDefs.NONE
 	for stage: int in StageDefs.count():
-		if is_open(saved, stage, full_game) and not has(saved, stage, StageDefs.ARRIVED):
+		if not is_open(saved, stage, full_game) or has(saved, stage, StageDefs.ARRIVED):
+			continue
+		if not is_lost(saved, stage):
 			return stage
-	return StageDefs.NONE
+		owed = stage if owed < 0 else owed
+	return owed
 
 
 ## The goal of tonight, x: Goal, y: its stage.
@@ -87,6 +95,18 @@ static func from_old(stats: Dictionary) -> Dictionary:
 	return {"free": free} if free > 0 else {}
 
 
+## The map after a stage was lost: the river goes on, only the seal is missing.
+static func with_loss(saved: Dictionary, stage: int) -> Dictionary:
+	var after: Dictionary = saved.duplicate()
+	if StageDefs.is_stage(stage):
+		after[LOST] = Loose.number(saved, LOST) | 1 << stage
+	return after
+
+
+static func is_lost(saved: Dictionary, stage: int) -> bool:
+	return StageDefs.is_stage(stage) and Loose.number(saved, LOST) & (1 << stage) != 0
+
+
 ## What a save file or another machine says, without what this build does not know.
 static func clean(raw: Dictionary) -> Dictionary:
 	var saved: Dictionary = {}
@@ -97,6 +117,9 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var free: int = clampi(Loose.number(raw, "free"), 0, StageDefs.count())
 	if free > 0:
 		saved["free"] = free
+	var lost: int = Loose.number(raw, LOST) & ((1 << StageDefs.count()) - 1)
+	if lost > 0:
+		saved[LOST] = lost
 	if Loose.number(raw, Harbour.HAD) > 0:
 		saved[Harbour.HAD] = 1
 	return saved

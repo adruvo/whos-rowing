@@ -34,6 +34,8 @@ var _shown_stage: int = -1
 var _pointed: int = 0
 var _mine: int = CourtSim.NOBODY
 var _photos: Array[Control] = []
+## What is written under a picture, and who did it: only said with the verdict.
+var _inks: Dictionary[Label, int] = {}
 var _next_photo: float = 0.0
 
 
@@ -140,7 +142,10 @@ func _photo(kind: int, slot: int, by: int, tick: int) -> Control:
 		plate.add_child(StagePicture.of_rower(maxi(slot, 0), hat, false, PICTURE))
 		rows.add_child(plate)
 	var words: Dictionary = {"name": who(slot), "by": who(by) if by >= 0 else ""}
-	rows.add_child(_ink(tr(Incident.text_key(kind)).format(words), PICTURE.x))
+	var ink: Label = _ink(tr(Incident.text_key(kind)).format(words), PICTURE.x)
+	rows.add_child(ink)
+	if by >= 0 and kind != Incident.Kind.RESCUE:
+		_inks[ink] = by
 	return card
 
 
@@ -287,6 +292,9 @@ func _show_pointed(court: Dictionary) -> void:
 func _show_verdict(court: Dictionary) -> void:
 	for photo: Control in _photos:
 		photo.modulate.a = 1.0
+	for ink: Label in _inks:
+		ink.text = tr("COURT_PHOTO_BY").format({"by": who(_inks[ink])})
+	_inks.clear()
 	var guilty: int = VoyageState.number(court, "guilty")
 	var wears: int = VoyageState.number(court, "wears")
 	var points: PackedInt32Array = PackedInt32Array()

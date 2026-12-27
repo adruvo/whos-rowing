@@ -35,7 +35,7 @@ func show_stage(stage: int, saved: Dictionary, full_game: bool) -> void:
 		var opens: Label = _line(gift, &"AccentLabel")
 		opens.name = "Gift"
 		opens.add_theme_font_size_override("font_size", ThemeBuilder.FONT_SIZE_SMALL)
-	_seal(StageDefs.ARRIVED, mine, tr("SEAL_BIG" if StageDefs.is_big(stage) else "SEAL_ARRIVED"))
+	_seal(StageDefs.ARRIVED, mine, tr(StageCard.arrive_key(stage)))
 	var wish: String = StageDefs.wish(stage)
 	_seal(StageDefs.WISH, mine, tr("SEAL_WISH").format({"what": StageCard.wish_text(wish)}))
 	_seal(
@@ -43,6 +43,12 @@ func show_stage(stage: int, saved: Dictionary, full_game: bool) -> void:
 		mine,
 		tr("SEAL_FOLLY").format({"what": tr(Folly.name_key(StageDefs.folly(stage)))})
 	)
+
+
+static func arrive_key(stage: int) -> String:
+	if StageDefs.is_big(stage):
+		return "SEAL_BIG"
+	return "SEAL_ARRIVED_EASY" if StageDefs.is_easy(stage) else "SEAL_ARRIVED"
 
 
 static func wish_text(id: String) -> String:

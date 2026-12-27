@@ -196,3 +196,21 @@ func test_the_choice_rows_a_stage_or_a_long_voyage() -> void:
 	assert_int(GameSession.stage).is_equal(StageDefs.NONE)
 	GameSession.leave()
 	Save.data = before
+
+
+func test_a_lost_stage_opens_the_next_one_without_its_seal() -> void:
+	var saved: Dictionary = Season.with_loss({}, 0)
+	assert_bool(Season.is_open(saved, 1)).is_true()
+	assert_bool(Season.is_open(saved, 2)).is_false()
+	assert_int(Season.seals(saved, 0)).is_equal(0)
+	assert_int(Season.total(saved)).is_equal(0)
+	# On to what nobody has seen yet, then back for what is owed.
+	assert_int(Season.next(saved)).is_equal(1)
+	for stage: int in StageDefs.count():
+		saved = Season.with_loss(saved, stage)
+	assert_int(Season.next(saved)).is_equal(0)
+	assert_int(Season.next(Season.with(saved, 0, StageDefs.ARRIVED))).is_equal(1)
+	assert_dict(Season.clean(saved)).is_equal(saved)
+	assert_dict(Season.clean({"lost": 1 << 20})).is_empty()
+	assert_dict(Season.with_loss({}, StageDefs.NONE)).is_empty()
+	assert_bool(Season.is_open(Season.with_loss({}, 0), 1, false)).is_false()

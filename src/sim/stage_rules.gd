@@ -13,11 +13,15 @@ const GATE: float = 26.0
 const ROOM: float = 86.0
 ## The second of a pair comes so much later (m), while the first one is at work.
 const LATER: float = 5.0
-## Ice for the king melts so much faster than elsewhere.
-const MELT_MORE: float = 2.0
+## So many come on a leg of the first two stages.
+const EASY_GUESTS: int = 2
+## Ice for the king melts so much faster than elsewhere, by the number of the crew.
+const MELT_MORE: PackedFloat32Array = [1.4, 1.7, 2.0, 2.0]
 ## What a call or a horn does to a cargo that sleeps: to the nerves of an animal, and to all.
 const FRIGHT: float = 0.4
 const SCRATCH: float = 0.04
+## Crates the water never takes from somebody alone on the map.
+const TIED_ALONE: int = 3
 ## What Auntie leaves on the plate for a course.
 const COURSE_PAY: int = 40
 
@@ -66,20 +70,44 @@ static func gate_y(river: River) -> float:
 	return y
 
 
+## True for a leg that ends with something across the river.
+static func has_gate(stage: int, river_leg: int) -> bool:
+	var big: int = StageDefs.big_kind(stage, river_leg)
+	return big == TroubleDefs.Kind.WEDDING or big == TroubleDefs.Kind.LUNCH
+
+
+## The first stages are for a new crew: fewer who want something of it, or none of the guests.
+static func thin_out(stage: int, river_leg: int, found: PackedVector4Array) -> PackedVector4Array:
+	if not StageDefs.is_easy(stage) or StageDefs.is_big(stage):
+		return found
+	var is_opening: bool = stage == 0 and river_leg == StageDefs.first_leg(stage)
+	return found.slice(0, 1 if is_opening else EASY_GUESTS)
+
+
+## How gentle a leg is to its cargo. Alone nobody can hold the crates: on the map no knock takes
+## more than half of them then.
+static func forgive(cargo: CargoSim, river: River, players: int) -> void:
+	var is_lost_alone: bool = players == 1 and StageDefs.is_stage(river.stage)
+	cargo.is_merciful = river.leg_index == 0 or is_lost_alone
+	cargo.tied = TIED_ALONE if is_lost_alone else 1
+	cargo.spills = StageDefs.EASY_SPILLS if StageDefs.is_easy(river.stage) else CargoSim.ANY
+
+
 ## Crates that have to arrive, 0 when nobody counts them: on a stage, and on the highest water.
-static func needed(stage: int, level: int, crates: int) -> int:
+static func needed(stage: int, level: int, crates: int, players: int = StageDefs.CREW) -> int:
 	if DifficultyDefs.is_counted(level):
 		return StageDefs.half(crates)
-	return StageDefs.needed(stage, crates)
+	return StageDefs.needed(stage, crates, players)
 
 
 ## Once per tick on the river.
 static func step(leg: LegSim) -> void:
 	match StageDefs.rule(leg.river.stage):
 		StageDefs.Rule.MELTS:
+			var faster: float = StageDefs.for_crew(MELT_MORE, leg.crew.active_count())
 			for crate: CrateState in leg.cargo.crates:
 				if CrateDefs.NATURES[crate.type] == CrateDefs.Nature.MELTS and crate.is_aboard():
-					var more: float = CargoLife.MELT_PER_SECOND * (MELT_MORE - 1.0) * BoatSim.DT
+					var more: float = CargoLife.MELT_PER_SECOND * (faster - 1.0) * BoatSim.DT
 					crate.condition = maxf(crate.condition - more, CargoLife.MELT_FLOOR)
 		StageDefs.Rule.HUSH:
 			if _is_loud(leg):

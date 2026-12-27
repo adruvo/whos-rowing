@@ -16,6 +16,12 @@ const LESSONS: Dictionary[Station.Job, String] = {
 	Station.Job.TILLER: "TEACH_TILLER",
 	Station.Job.CARGO: "TEACH_CARGO",
 }
+## The first stages of the season teach one thing each, and only that one.
+const STAGE_LESSONS: Array[Station.Job] = [
+	Station.Job.NONE,
+	Station.Job.CARGO,
+	Station.Job.PUMP,
+]
 const LESSON_SECONDS: float = 7.0
 ## A rock or an edge this far ahead (m) is worth getting up for.
 const ROCK_AHEAD: float = 18.0
@@ -55,14 +61,20 @@ static func lesson(hud: Hud, river: River, snapshot: LegSnapshot, slot: int) -> 
 	if LESSONS.has(job) and not SaveProfile.knows(Save.data, job):
 		SaveProfile.learn(Save.data, job)
 	var leg: int = river.river_index * 100 + river.leg_index
+	if _lesson != Station.Job.NONE and (_told != leg or not is_due(_lesson, river, snapshot)):
+		# Said once, by the river, and then never again: whoever stays on the oar has chosen to.
+		SaveProfile.learn(Save.data, _lesson)
+		_lesson = Station.Job.NONE
 	if _told != leg:
 		var due: Station.Job = due_job(river, snapshot)
 		if due == Station.Job.NONE or SaveProfile.knows(Save.data, due):
 			return ""
 		_told = leg
 		_lesson = due
-	elif not is_due(_lesson, river, snapshot) or SaveProfile.knows(Save.data, _lesson):
+	elif _lesson == Station.Job.NONE or SaveProfile.knows(Save.data, _lesson):
 		return ""
+	if _lesson == Station.Job.CARGO and StageDefs.rule(river.stage) == StageDefs.Rule.FRAGILE:
+		return hud.tr("TEACH_CARGO_SOFT")
 	return hud.tr(LESSONS[_lesson]) if LESSONS.has(_lesson) else ""
 
 
@@ -70,6 +82,11 @@ static func lesson(hud: Hud, river: River, snapshot: LegSnapshot, slot: int) -> 
 static func due_job(river: River, snapshot: LegSnapshot) -> Station.Job:
 	if river.river_index + river.leg_index == 0:
 		return Station.Job.NONE
+	if river.stage >= 0 and river.stage < STAGE_LESSONS.size():
+		var only: Station.Job = STAGE_LESSONS[river.stage]
+		if only == Station.Job.NONE or SaveProfile.knows(Save.data, only):
+			return Station.Job.NONE
+		return only if is_due(only, river, snapshot) else Station.Job.NONE
 	for job: Station.Job in [
 		Station.Job.CARGO, Station.Job.PUMP, Station.Job.POLE, Station.Job.TILLER
 	]:
@@ -84,6 +101,8 @@ static func is_due(job: Station.Job, river: River, snapshot: LegSnapshot) -> boo
 		Station.Job.PUMP:
 			return snapshot.water > WET
 		Station.Job.CARGO:
+			if StageDefs.rule(river.stage) == StageDefs.Rule.FRAGILE:
+				return river.current_at(bow + ROCK_AHEAD) > StationSim.WILD
 			for edge: float in river.falls:
 				if edge > bow and edge - bow < FALL_AHEAD:
 					return true

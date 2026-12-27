@@ -21,6 +21,8 @@ var is_daily_best: bool = false
 
 ## The seals this voyage added to the map (StageDefs.ARRIVED, WISH, FOLLY).
 var new_seals: int = 0
+## The stage a lost one has opened, NONE for none.
+var opened_anyway: int = StageDefs.NONE
 
 var _recorded: bool = false
 ## The copy written last. In the boatyard the state changes with every click, the copy does not.
@@ -101,7 +103,14 @@ func finish(state: Dictionary) -> PackedStringArray:
 	var seals: int = VoyageState.number(state, "seals")
 	SaveProfile.add_stats(Save.data, SaveProfile.stage_facts(stage, seals))
 	new_seals = seals & ~Season.seals(SaveProfile.season(Save.data), stage)
+	var before_it: Dictionary = SaveProfile.season(Save.data)
 	SaveProfile.add_seals(Save.data, stage, seals)
+	if not won:
+		SaveProfile.lose_stage(Save.data, stage)
+	var after: int = stage + 1
+	var is_new: bool = StageDefs.is_stage(stage) and not Season.is_open(before_it, after, full)
+	is_new = is_new and Season.is_open(SaveProfile.season(Save.data), after, full)
+	opened_anyway = after if is_new and not won else StageDefs.NONE
 	is_best = SaveProfile.record_voyage(
 		Save.data,
 		VoyageState.number(state, "earned"),

@@ -1,13 +1,12 @@
 class_name CrewAwards
 extends RefCounted
-## The awards after a leg and a voyage: who swam most, who rowed too fast, who kept the beat.
+## The awards after a leg and a voyage: who swam most, who kept the beat.
 ## Mishaps come first, they are what a crew laughs about. Each award goes to one player;
 ## a player gets a second one only when nobody else is left to get it. The last four are for
 ## somebody alone and tell what kind of a leg it was, or the metronome would win every time.
 
 enum Award {
 	SWIMMER,
-	HASTY,
 	BRIDGE,
 	LIFEGUARD,
 	METRONOME,
@@ -22,7 +21,6 @@ enum Award {
 
 const TITLE_KEYS: Array[String] = [
 	"AWARD_SWIMMER",
-	"AWARD_HASTY",
 	"AWARD_BRIDGE",
 	"AWARD_LIFEGUARD",
 	"AWARD_METRONOME",
@@ -36,7 +34,6 @@ const TITLE_KEYS: Array[String] = [
 ]
 const DETAIL_KEYS: Array[String] = [
 	"AWARD_SWIMMER_TEXT",
-	"AWARD_HASTY_TEXT",
 	"AWARD_BRIDGE_TEXT",
 	"AWARD_LIFEGUARD_TEXT",
 	"AWARD_METRONOME_TEXT",
@@ -137,8 +134,6 @@ static func _score(award: int, log: CrewLog, slot: int, present: PackedInt32Arra
 	match award:
 		Award.SWIMMER:
 			return float(log.count(CrewLog.Stat.SWIMS, slot))
-		Award.HASTY:
-			return float(log.count(CrewLog.Stat.CRABS, slot))
 		Award.BRIDGE:
 			return float(log.count(CrewLog.Stat.BONKS, slot))
 		Award.LIFEGUARD:
@@ -175,8 +170,6 @@ static func _shown(award: int, log: CrewLog, slot: int) -> int:
 	match award:
 		Award.SWIMMER:
 			return log.count(CrewLog.Stat.SWIMS, slot)
-		Award.HASTY:
-			return log.count(CrewLog.Stat.CRABS, slot)
 		Award.BRIDGE:
 			return log.count(CrewLog.Stat.BONKS, slot)
 		Award.LIFEGUARD:

@@ -139,7 +139,7 @@ func _init(
 	cargo.setup(crate_types)
 	mail.setup(river, crate_types.size())
 	cargo.moor(river.finds)
-	cargo.is_merciful = river.leg_index == 0
+	StageRules.forgive(cargo, river, players)
 	crew.setup(players)
 	crew_log = CrewLog.new(players)
 	kits = KitRules.new(spec.kits)

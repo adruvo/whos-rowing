@@ -97,6 +97,12 @@ const BIG: Dictionary[int, int] = {
 	Rule.BELL: TroubleDefs.Kind.BELL,
 	Rule.LUNCH: TroubleDefs.Kind.LUNCH,
 }
+## The first stages teach one thing each (row, hold on to the crates, pump) and count no crates: one
+## that arrives is enough. From this stage on half of them have to.
+const COUNTED_FROM: int = 3
+const CREW: int = 4
+## Crates white water takes at most on a leg of those.
+const EASY_SPILLS: int = 2
 ## Stages of the demo: the first one.
 const IN_DEMO: int = 1
 
@@ -178,9 +184,20 @@ static func weights(stage: int) -> PackedFloat32Array:
 	return result
 
 
+static func is_easy(stage: int) -> bool:
+	return is_stage(stage) and stage < COUNTED_FROM
+
+
 ## Crates that have to arrive, of so many on the dock. A voyage without the map needs one.
-static func needed(stage: int, crates: int) -> int:
-	return half(crates) if is_stage(stage) else 1
+static func needed(stage: int, crates: int, players: int = CREW) -> int:
+	if stage < COUNTED_FROM:
+		return 1
+	return ceili(float(crates) * 0.25) if players == 1 else half(crates)
+
+
+## What a number of the season is for a crew of so many: tables[0] for somebody alone.
+static func for_crew(table: PackedFloat32Array, players: int) -> float:
+	return table[clampi(players, 1, table.size()) - 1]
 
 
 static func half(crates: int) -> int:

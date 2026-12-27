@@ -2,11 +2,16 @@ extends SceneTree
 ## Rows the stages of the season (docs/season.md) with bots and says how often a crew arrives, how
 ## long it takes and what the big one did, without a screen.
 ## godot --headless --path . -s res://tools/stage_probe.gd -- [stage ids] [voyages] [players]
-## [trace]
+## [good|first] [trace]
+## good: they know every place of the boat. first: people who have read nothing and buy nothing
+## (tools/beginner_pilot.gd). players may be a list: 1,2,4
 
 const SHOPPING: Array[String] = ["repair", "tinker", "fisher"]
 
+const BEGINNER: GDScript = preload("res://tools/beginner_pilot.gd")
+
 var _trace: bool = false
+var _is_first: bool = false
 var _rowed: float = 0.0
 
 
@@ -16,10 +21,12 @@ func _init() -> void:
 	if args.size() > 0 and args[0] != "all":
 		ids = args[0].split(",")
 	var voyages: int = args[1].to_int() if args.size() > 1 else 6
-	var players: int = args[2].to_int() if args.size() > 2 else 4
-	_trace = args.size() > 3
-	for id: String in ids:
-		_row(StageDefs.index_of(id), voyages, players)
+	var crews: PackedStringArray = (args[2] if args.size() > 2 else "4").split(",")
+	_is_first = args.has("first")
+	_trace = args.has("trace")
+	for players: String in crews:
+		for id: String in ids:
+			_row(StageDefs.index_of(id), voyages, players.to_int())
 	quit(0)
 
 
@@ -30,7 +37,7 @@ func _row(stage: int, voyages: int, players: int) -> void:
 	var seconds: float = 0.0
 	var ends: Dictionary[String, int] = {}
 	for number: int in voyages:
-		var voyage: VoyageSim = VoyageSim.on_stage(stage, players, 7000 + number * 131)
+		var voyage: VoyageSim = VoyageSim.on_stage(stage, players, 40 + number * 7)
 		voyage.fault.is_on = false
 		var end: String = _voyage(voyage, number)
 		ends[end] = Loose.number(ends, end) + 1
@@ -40,8 +47,9 @@ func _row(stage: int, voyages: int, players: int) -> void:
 		seconds += _rowed
 	print(
 		(
-			"S %-8s arrived %d/%d wish %d folly %d, %.0f s, %s"
+			"S %d %-8s arrived %d/%d wish %d folly %d, %.0f s, %s"
 			% [
+				players,
 				StageDefs.IDS[stage],
 				arrived,
 				voyages,
@@ -57,7 +65,11 @@ func _row(stage: int, voyages: int, players: int) -> void:
 func _voyage(voyage: VoyageSim, number: int) -> String:
 	var pilots: Array[AutoPilot] = []
 	for slot: int in voyage.player_count:
-		pilots.append(AutoPilot.new(slot, 100 + number * 17, 0.06))
+		if _is_first:
+			var one: AutoPilot = BEGINNER.new(slot, 7 + slot + number * 31, 0.3)
+			pilots.append(one)
+		else:
+			pilots.append(AutoPilot.new(slot, 100 + number * 17, 0.1))
 	_rowed = 0.0
 	var inputs: Array[PlayerInput] = []
 	inputs.resize(voyage.player_count)
@@ -70,7 +82,7 @@ func _voyage(voyage: VoyageSim, number: int) -> String:
 			if _trace:
 				_tell(voyage.leg)
 			continue
-		if voyage.phase == VoyageSim.Phase.SHOP:
+		if voyage.phase == VoyageSim.Phase.SHOP and not _is_first:
 			for item: String in SHOPPING:
 				while voyage.buy(item) == "":
 					pass

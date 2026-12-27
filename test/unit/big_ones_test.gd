@@ -105,7 +105,7 @@ func test_only_the_pole_takes_the_hook_off() -> void:
 	var leg: LegSim = _leg("regatta", 40.0).leg
 	var tub: TroubleRegatta = _big(leg)
 	for tick: int in 40 * TICKS:
-		tub.now.place = leg.boat.to_world(Vector2(5.0, 3.0))
+		tub.now.place = leg.boat.to_world(Vector2(5.0, -3.0))
 		_step(leg)
 		if tub.now.phase == TroubleRecord.Phase.BUSY:
 			break
@@ -176,7 +176,7 @@ func test_auntie_eats_what_she_ordered_and_nothing_else() -> void:
 	var aunt: TroubleLunch = _big(leg)
 	_step(leg, 2)
 	assert_int(aunt.now.phase).is_equal(TroubleRecord.Phase.HERE)
-	for course: int in TroubleLunch.COURSES:
+	for course: int in TroubleLunch.wanted(leg):
 		for tick: int in 100:
 			if aunt.now.goods >= 0:
 				break
@@ -196,7 +196,9 @@ func test_auntie_eats_what_she_ordered_and_nothing_else() -> void:
 		assert_int(leg.cargo.crates[wanted].zone).is_equal(CrateState.Zone.LOST)
 	assert_int(aunt.now.phase).is_equal(TroubleRecord.Phase.PLEASED)
 	# What she ate has arrived.
-	assert_int(StageRules.arrived(leg)).is_equal(leg.cargo.aboard_count() + TroubleLunch.COURSES)
+	assert_int(StageRules.arrived(leg)).is_equal(
+		leg.cargo.aboard_count() + TroubleLunch.wanted(leg)
+	)
 	assert_int(StageRules.lunch_pay(leg)).is_greater(0)
 
 

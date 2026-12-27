@@ -241,13 +241,24 @@ func test_a_place_is_taught_when_the_river_asks_and_never_twice() -> void:
 	assert_str(StationHints.lesson(hud, river, shown, 0)).is_equal(line)
 	shown.water = 0.0
 	assert_str(StationHints.lesson(hud, river, shown, 0)).is_empty()
+	# Said once: whoever stays on the oar does not hear it again.
 	shown.water = 0.5
+	assert_str(StationHints.lesson(hud, river, shown, 0)).is_empty()
 	shown.player_job[0] = Station.Job.PUMP
 	assert_str(StationHints.lesson(hud, river, shown, 0)).is_empty()
 	assert_bool(SaveProfile.knows(Save.data, Station.Job.PUMP)).is_true()
 	river.leg_index = 2
 	shown.player_job[0] = Station.Job.NONE
 	assert_str(StationHints.lesson(hud, river, shown, 0)).is_equal(hud.tr("TEACH_POLE"))
+	# The first stages of the season teach one thing each.
+	StationHints.forget()
+	Save.data["profile"] = {}
+	shown.water = 0.5
+	for stage: int in StationHints.STAGE_LESSONS.size():
+		river.stage = stage
+		river.leg_index = 1 + stage * 2
+		var said: String = StationHints.lesson(hud, river, shown, 0)
+		assert_str(said).is_equal(hud.tr("TEACH_PUMP") if stage == 2 else "")
 	Save.data = before
 
 
