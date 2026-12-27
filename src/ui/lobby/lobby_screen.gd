@@ -274,22 +274,7 @@ func _build_voyage_options() -> void:
 	var can_resume: bool = VoyageSim.can_resume(_resume, full)
 	var voyages: PackedStringArray = ["LOBBY_VOYAGE_NEW"]
 	if can_resume:
-		var saved_river: int = VoyageSim.saved_river(_resume)
-		(
-			voyages
-			. insert(
-				0,
-				(
-					tr("LOBBY_VOYAGE_SAVED")
-					. format(
-						{
-							"river": tr(RiverDefs.name_key(saved_river)),
-							"leg": VoyageState.number(_resume, "leg") + 2,
-						}
-					)
-				)
-			)
-		)
+		voyages.insert(0, VoyageChoice.saved_line(_resume))
 	_voyage = _option("LOBBY_VOYAGE", voyages, 0)
 	_voyage.name = "Voyage"
 	_voyage.visible = can_resume
@@ -297,6 +282,7 @@ func _build_voyage_options() -> void:
 	_choice = VoyageChoice.new()
 	_voyage_box.add_child(_choice)
 	_choice.setup(river, DailyDefs.day_of(int(Time.get_unix_time_from_system())))
+	_choice.offer_map(_panel, self)
 	_choice.changed.connect(_send_plan)
 
 

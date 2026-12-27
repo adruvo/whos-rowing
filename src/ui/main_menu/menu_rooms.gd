@@ -17,7 +17,7 @@ func continue_voyage() -> void:
 
 func first_voyage(river: int) -> void:
 	GameSession.start_solo(river)
-	GameSession.choose(0, DifficultyDefs.Level.NORMAL)
+	GameSession.choose(0, DifficultyDefs.Level.NORMAL, -1, KitDefs.FIRST, 0)
 	SceneRouter.go_to_game()
 
 

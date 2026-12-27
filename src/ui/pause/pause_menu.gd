@@ -77,9 +77,9 @@ static func describe(state: Dictionary) -> PackedStringArray:
 	if not state.has("river") or not state.has("legs"):
 		return PackedStringArray()
 	var parts: PackedStringArray = [
-		TranslationServer.translate(RiverDefs.name_key(VoyageState.number(state, "river"))),
+		TranslationServer.translate(VoyageState.title_key(state)),
 		TranslationServer.translate("PAUSE_LEG").format(
-			{"leg": VoyageState.number(state, "leg") + 1, "legs": VoyageState.number(state, "legs")}
+			{"leg": VoyageState.leg_of(state).x, "legs": VoyageState.leg_of(state).y}
 		),
 	]
 	var boat: int = VoyageState.number(state, "boat")

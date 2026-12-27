@@ -8,6 +8,14 @@ signal changed
 ## The boat would look different now.
 signal look_changed
 
+## What is rowed: a stage of the map, or one of the long voyages without it.
+enum Kind { STAGE, LONG }
+
+## The stage of the map this is about, also while a long voyage is picked.
+var stage: int = 0
+
+var _kind: OptionCycle
+var _map: Button
 var _rivers: PackedInt32Array = PackedInt32Array()
 var _boats: PackedStringArray = PackedStringArray()
 var _river: OptionCycle
@@ -39,6 +47,12 @@ func setup(river: int, today: int) -> void:
 	var full: bool = Platform.entitlements.is_full_game()
 	var stats: Dictionary = SaveProfile.stats(Save.data)
 	_rivers = RiverDefs.unlocked(Loose.number(stats, "voyages_won"), full)
+	var last: int = StageDefs.count() - 1 if full else StageDefs.IN_DEMO - 1
+	var next: int = Season.next(SaveProfile.season(Save.data), full)
+	stage = next if next >= 0 else last
+	_kind = _option("MENU_VOYAGE", ["SEASON_KIND_STAGE", "SEASON_KIND_LONG"], Kind.STAGE)
+	_kind.name = "Kind"
+	_kind.selected.connect(_on_changed.unbind(1))
 	var river_names: PackedStringArray = PackedStringArray()
 	for index: int in _rivers:
 		river_names.append(RiverDefs.name_key(index))
@@ -95,14 +109,51 @@ func _notification(what: int) -> void:
 
 
 func first_focus() -> Control:
-	return _river
+	return _kind
+
+
+## A stage of the map instead of whatever was picked.
+func pick_stage(picked: int) -> void:
+	stage = picked
+	_kind.show_option(Kind.STAGE)
+	_on_changed()
+
+
+## One of the long voyages: the rivers and the daily one.
+func pick_long() -> void:
+	_kind.show_option(Kind.LONG)
+	_on_changed()
+
+
+func is_stage() -> bool:
+	return _kind.index == Kind.STAGE
+
+
+## For the crew screen, which has no room for the map: a button that opens it over the panel.
+func offer_map(panel: Control, screen: Control) -> void:
+	_map = Button.new()
+	_map.name = "Map"
+	_map.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_map.custom_minimum_size = Vector2(0.0, 60.0)
+	add_child(_map)
+	move_child(_map, 1)
+	_map.pressed.connect(
+		func() -> void:
+			var map: SeasonScreen = SeasonScreen.new()
+			map.stage = stage
+			map.chosen.connect(pick_stage)
+			UiOverlay.open(panel, map, screen)
+	)
+	_refresh()
 
 
 func is_daily() -> bool:
-	return _today >= 0 and _river.index >= _rivers.size()
+	return not is_stage() and _today >= 0 and _river.index >= _rivers.size()
 
 
 func river() -> int:
+	if is_stage():
+		return StageDefs.river(stage)
 	if is_daily():
 		return DailyDefs.river_of(_today, Platform.entitlements.is_full_game())
 	return _rivers[clampi(_river.index, 0, _rivers.size() - 1)]
@@ -129,7 +180,11 @@ func kits() -> PackedStringArray:
 	if is_daily():
 		return KitDefs.of_day(_today)
 	if not _has_kits:
-		return KitDefs.FIRST
+		return StageDefs.kits(stage if is_stage() else StageDefs.NONE, KitDefs.FIRST)
+	return StageDefs.kits(stage if is_stage() else StageDefs.NONE, _own_kits())
+
+
+func _own_kits() -> PackedStringArray:
 	return [KitDefs.IDS[_kits[0].index], KitDefs.IDS[_kits[1].index]]
 
 
@@ -140,7 +195,8 @@ func day() -> int:
 
 ## The pick for the crew.
 func plan() -> PackedByteArray:
-	return NetWire.plan(river(), boat(), level(), day(), -1, kits())
+	var on: int = stage if is_stage() else StageDefs.NONE
+	return NetWire.plan(river(), boat(), level(), day(), -1, kits(), on)
 
 
 ## A saved voyage for the crew.
@@ -150,8 +206,21 @@ static func plan_of(saved: VoyageSim) -> PackedByteArray:
 		saved.boat_type,
 		saved.difficulty,
 		saved.day,
-		saved.next_leg(),
-		KitDefs.packed(saved.upgrades)
+		saved.next_leg() - StageDefs.first_leg(saved.stage),
+		KitDefs.packed(saved.upgrades),
+		saved.stage
+	)
+
+
+## The voyage a crew did not finish, in one line.
+static func saved_line(saved: Dictionary) -> String:
+	var stage_now: int = StageDefs.index_of(VoyageState.text(saved, "stage"))
+	var key: String = RiverDefs.name_key(maxi(VoyageSim.saved_river(saved), 0))
+	if stage_now >= 0:
+		key = StageDefs.name_key(stage_now)
+	var leg: int = VoyageState.number(saved, "leg") + 2 - StageDefs.first_leg(stage_now)
+	return TranslationServer.translate("LOBBY_VOYAGE_SAVED").format(
+		{"river": TranslationServer.translate(key), "leg": leg}
 	)
 
 
@@ -160,9 +229,11 @@ static func plan_of(saved: VoyageSim) -> PackedByteArray:
 static func describe(plan: Dictionary) -> PackedStringArray:
 	if plan.is_empty():
 		return PackedStringArray()
-	var river_name: String = TranslationServer.translate(
-		RiverDefs.name_key(Loose.number(plan, "river"))
-	)
+	var stage_now: int = Loose.number(plan, "stage") if plan.has("stage") else StageDefs.NONE
+	var river_key: String = RiverDefs.name_key(Loose.number(plan, "river"))
+	if StageDefs.is_stage(stage_now):
+		river_key = StageDefs.name_key(stage_now)
+	var river_name: String = TranslationServer.translate(river_key)
 	var day_number: int = Loose.number(plan, "day")
 	var leg: int = Loose.number(plan, "leg")
 	var level_index: int = DifficultyDefs.clamp_level(Loose.number(plan, "level"))
@@ -191,7 +262,13 @@ static func describe(plan: Dictionary) -> PackedStringArray:
 		[
 			"%s  \u00b7  %s  \u00b7  %s" % [where, boat_name, level_name],
 			VoyageChoice.describe_kits(plan),
-			TranslationServer.translate(DifficultyDefs.description_key(level_index)),
+			TranslationServer.translate(
+				(
+					StageDefs.rule_key(stage_now)
+					if StageDefs.is_stage(stage_now)
+					else DifficultyDefs.description_key(level_index)
+				)
+			),
 		]
 	)
 
@@ -207,9 +284,10 @@ static func describe_kits(plan: Dictionary) -> String:
 ## Hands the choice to the next game and keeps it in the profile for next time.
 func apply() -> void:
 	GameSession.river_index = river()
-	GameSession.choose(boat(), level(), _today if is_daily() else -1, kits())
+	var on: int = stage if is_stage() else StageDefs.NONE
+	GameSession.choose(boat(), level(), _today if is_daily() else -1, kits(), on)
 	if not is_daily():
-		SaveProfile.set_kits(Save.data, kits())
+		SaveProfile.set_kits(Save.data, _own_kits())
 	SaveProfile.set_boat(Save.data, HullDefs.id_at(boat()))
 	SaveProfile.set_difficulty(Save.data, level())
 	SaveProfile.set_paint(Save.data, paint())
@@ -225,10 +303,17 @@ func _on_changed() -> void:
 func _refresh() -> void:
 	_refresh_swatch()
 	var daily: bool = is_daily()
+	(_river.get_parent() as Control).visible = not is_stage()
+	if _map != null:
+		_map.visible = is_stage()
+		_map.text = "%d.  %s" % [stage + 1, tr(StageDefs.name_key(stage))]
 	_boat_row.visible = not daily and _boats.size() > 1
 	_level_row.visible = not daily
 	for cycle: OptionCycle in _kits:
 		(cycle.get_parent() as Control).visible = not daily and _has_kits
+	if is_stage() and not StageDefs.LENT[stage].is_empty():
+		# The client brings the other one.
+		(_kits[1].get_parent() as Control).visible = false
 	_kit_info.visible = daily or _has_kits
 	var steps: PackedStringArray = PackedStringArray()
 	for id: String in kits():
