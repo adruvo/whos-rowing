@@ -235,12 +235,16 @@ func test_guest_joins_and_both_see_the_same_roster() -> void:
 
 
 func test_plan_is_read_back_clamped_and_rejects_garbage() -> void:
-	var plan: Dictionary = NetWire.read_plan(NetWire.plan(2, 1, 2, 20500, -1))
+	var plan: Dictionary = NetWire.read_plan(NetWire.plan(2, 1, 2, 20500, -1, ["circus", "racer"]))
 	assert_int(plan["river"]).is_equal(2)
 	assert_int(plan["boat"]).is_equal(1)
 	assert_int(plan["level"]).is_equal(2)
 	assert_int(plan["day"]).is_equal(20500)
 	assert_int(plan["leg"]).is_equal(-1)
+	assert_array(plan["kits"]).is_equal(["circus", "racer"])
+	var bent: PackedByteArray = NetWire.plan(0, 0, 0, -1, 0)
+	bent.encode_u8(10, 255)
+	assert_int(VoyageState.strings(NetWire.read_plan(bent), "kits").size()).is_equal(2)
 	var wild: Dictionary = NetWire.read_plan(NetWire.plan(250, 250, 250, -7, 400))
 	assert_int(wild["river"]).is_equal(RiverDefs.count() - 1)
 	assert_int(wild["boat"]).is_equal(HullDefs.count() - 1)
@@ -250,10 +254,10 @@ func test_plan_is_read_back_clamped_and_rejects_garbage() -> void:
 	assert_dict(NetWire.read_plan(PackedByteArray([1, 2, 3]))).is_empty()
 	assert_dict(NetWire.read_plan(PackedByteArray())).is_empty()
 	var lines: PackedStringArray = VoyageChoice.describe(plan)
-	assert_int(lines.size()).is_equal(3)
+	assert_int(lines.size()).is_equal(4)
 	(
 		assert_int(VoyageChoice.describe(NetWire.read_plan(NetWire.plan(0, 0, 1, -1, 3))).size())
-		. is_equal(2)
+		. is_equal(3)
 	)
 	assert_int(VoyageChoice.describe({}).size()).is_equal(0)
 
@@ -264,12 +268,12 @@ func test_the_captains_pick_reaches_guests_now_and_later() -> void:
 	_guest.plan_changed.connect(
 		func() -> void: heard.append(NetWire.read_plan(_guest.plan_bytes).get("river", -1))
 	)
-	_host.set_plan(3, 0, 2, -1, -1)
+	_host.set_plan(NetWire.plan(3, 0, 2, -1, -1))
 	await _until(func() -> bool: return not heard.is_empty())
 	assert_array(heard).is_equal([3])
 	assert_int(NetWire.read_plan(_guest.plan_bytes)["level"]).is_equal(2)
 	# Guests cannot send a plan.
-	_guest.set_plan(1, 0, 0, -1, -1)
+	_guest.set_plan(NetWire.plan(1, 0, 0, -1, -1))
 	await _pump(10)
 	assert_int(NetWire.read_plan(_host.plan_bytes)["river"]).is_equal(3)
 	# A guest who comes in later is told at once.

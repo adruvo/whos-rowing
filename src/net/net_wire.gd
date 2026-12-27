@@ -24,7 +24,7 @@ enum Message {
 
 ## Both sides must have the same number. Raise it with every change of a packet, of the
 ## SnapshotCodec or of the simulation that guests predict.
-const PROTOCOL: int = 16
+const PROTOCOL: int = 17
 ## "WR". Typed packed arrays in constants are unreliable, so two numbers.
 const MAGIC_A: int = 87
 const MAGIC_B: int = 82
@@ -153,29 +153,43 @@ static func read_pings(body: PackedByteArray) -> PackedInt32Array:
 
 ## The voyage the captain picked on the crew screen, for the guests to read before it starts.
 ## {"river", "boat", "level", "day" (-1 = not the daily river), "leg" (-1 = a new voyage, else
-## the saved leg it goes on from)}.
-static func plan(river: int, boat: int, level: int, day: int, leg: int) -> PackedByteArray:
+## the saved leg it goes on from), "kits"}.
+static func plan(
+	river: int,
+	boat: int,
+	level: int,
+	day: int,
+	leg: int,
+	kits: PackedStringArray = PackedStringArray()
+) -> PackedByteArray:
 	var body: PackedByteArray = PackedByteArray()
-	body.resize(10)
+	body.resize(11)
 	body.encode_u8(0, clampi(river, 0, 255))
 	body.encode_u8(1, clampi(boat, 0, 255))
 	body.encode_u8(2, clampi(level, 0, 255))
 	body.encode_s32(3, day)
 	body.encode_s16(7, clampi(leg, -1, 255))
-	body.encode_u8(9, 1)
+	body.encode_u8(9, 2)
+	var pair: PackedStringArray = KitDefs.pair(kits)
+	body.encode_u8(10, KitDefs.index_of(pair[0]) | (KitDefs.index_of(pair[1]) << 4))
 	return body
 
 
 ## The plan, every index clamped to what this build knows, or {} when it is broken.
 static func read_plan(body: PackedByteArray) -> Dictionary:
-	if body.size() != 10 or body[9] != 1:
+	if body.size() != 11 or body[9] != 2:
 		return {}
+	var last: int = KitDefs.count() - 1
+	var kits: PackedStringArray = [
+		KitDefs.IDS[mini(body[10] & 15, last)], KitDefs.IDS[mini(body[10] >> 4, last)]
+	]
 	return {
 		"river": clampi(body[0], 0, RiverDefs.count() - 1),
 		"boat": clampi(body[1], 0, HullDefs.count() - 1),
 		"level": DifficultyDefs.clamp_level(body[2]),
 		"day": maxi(body.decode_s32(3), -1),
 		"leg": clampi(body.decode_s16(7), -1, 255),
+		"kits": Array(KitDefs.pair(kits)),
 	}
 
 

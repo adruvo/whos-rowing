@@ -104,7 +104,7 @@ func test_whoever_takes_the_helm_gets_this_very_leg() -> void:
 ## stands still and never jumps.
 func test_a_guest_sees_no_stop_and_no_jump() -> void:
 	var view: GuestView = GuestView.new()
-	view.begin_leg(_voyage.leg_index, 1, _voyage.leg.river, false)
+	view.begin_leg(_voyage.leg_index, 1, _voyage.leg.river, BoatSpec.new())
 	view.remember(_state(), 2, 0)
 	var shown: LegSnapshot = LegSnapshot.new()
 	var idle: PlayerInput = PlayerInput.new()

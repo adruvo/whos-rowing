@@ -231,7 +231,7 @@ func _to_the_yard(game: Game) -> void:
 	# net_trouble.gd presses the pay slip away on every machine.
 	await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.SHOP, 60.0)
 	game.voyage.coins += 400
-	game.command_buy("horn")
+	game.command_buy("tinker")
 	await _wait(0.4)
 
 
@@ -344,7 +344,7 @@ func _tell_voyage(moment: String) -> void:
 		aboard += 1 if zone == CrateState.Zone.DECK or zone == CrateState.Zone.HELD else 0
 	_say(
 		(
-			"%s: term %d seat %d phase %d leg %d y %.1f docked %d crates %d aboard %d coins %d horn %d"
+			"%s: term %d seat %d phase %d leg %d y %.1f docked %d crates %d aboard %d coins %d tinker %d"
 			% [
 				moment,
 				GameSession.net.term(),
@@ -356,7 +356,7 @@ func _tell_voyage(moment: String) -> void:
 				picture.crate_zone.size(),
 				aboard,
 				game.state_int("coins"),
-				VoyageState.number(VoyageState.dictionary(game.state, "upgrades"), "horn")
+				VoyageState.number(VoyageState.dictionary(game.state, "upgrades"), "tinker")
 			]
 		)
 	)

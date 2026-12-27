@@ -3,12 +3,15 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 9
+const VERSION: int = 10
 const MAX_EVENTS: int = 10
-## State number of a standing player with the bucket. Only on the wire.
-const BAILING: int = 5
-## The same for one who throws: how far the arms are back stands where else the knock stands.
-const THROWING: int = 6
+## State numbers of a standing player who works at a station (Station.Job). Only on the wire. Which
+## of two it is follows from the place: SCOOPING is the pump or the bucket, HOLDING the tiller or
+## the cargo. HOLDING with a crate in the hands is a throw: how far the arms are back stands where
+## else the knock stands.
+const SCOOPING: int = 5
+const POLING: int = 6
+const HOLDING: int = 7
 ## Bit beside the ducklings: the boat leans on the land.
 const LEANING: int = 1 << 15
 const CM: float = 100.0
@@ -41,6 +44,11 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 	var brood: int = snapshot.ducklings & Ducklings.ALL
 	out.put_u16(brood | (LEANING if snapshot.leaning else 0))
 	out.put_u16(snapshot.deeds & 0x1FFF)
+	out.put_u32(snapshot.golden)
+	out.put_u8(snapshot.kit_bits)
+	out.put_u8(snapshot.rubble.size())
+	for rock: int in snapshot.rubble:
+		out.put_u16(rock)
 	var oars: int = snapshot.oar_phase.size()
 	var players: int = snapshot.player_state.size()
 	var crates: int = snapshot.crate_zone.size()
@@ -53,12 +61,12 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		out.put_u8(progress | (snapshot.oar_bail[seat] << 7))
 	for slot: int in players:
 		var state: int = snapshot.player_state[slot]
-		if snapshot.player_scoop[slot] == 1 and state == CrewMember.State.STANDING:
-			state = BAILING
 		var ticks: int = snapshot.player_stun[slot]
-		if snapshot.player_charge[slot] > 0 and state == CrewMember.State.STANDING:
-			state = THROWING
-			ticks = snapshot.player_charge[slot]
+		if state == CrewMember.State.STANDING:
+			state = _pack_job(snapshot.player_job[slot])
+			if snapshot.player_charge[slot] > 0 and snapshot.player_held[slot] >= 0:
+				state = HOLDING
+				ticks = snapshot.player_charge[slot]
 		out.put_u8(state | (mini(ticks, 31) << 3))
 		_put_cm(out, snapshot.player_position[slot])
 		out.put_8(clampi(roundi(snapshot.player_facing[slot] * 40.0), -127, 127))
@@ -98,7 +106,7 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 ## Returns null for data that is too short or from another version. Every index in the
 ## result is safe to use: values a broken or hostile sender made up are clamped.
 static func decode(bytes: PackedByteArray) -> LegSnapshot:
-	if bytes.size() < 36 or bytes[0] != VERSION:
+	if bytes.size() < 42 or bytes[0] != VERSION:
 		return null
 	var data: StreamPeerBuffer = StreamPeerBuffer.new()
 	data.data_array = bytes
@@ -132,6 +140,14 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	snapshot.ducklings = brood & Ducklings.ALL
 	snapshot.leaning = brood & LEANING != 0
 	snapshot.deeds = data.get_u16() & 0x1FFF
+	snapshot.golden = data.get_u32()
+	snapshot.kit_bits = data.get_u8()
+	var stones: int = data.get_u8()
+	var left: int = data.get_size() - data.get_position()
+	if stones > LegSnapshot.MOST_RUBBLE or left < stones * 2 + 2:
+		return null
+	for index: int in stones:
+		snapshot.rubble.append(data.get_u16())
 	var sizes: int = data.get_u8()
 	var oars: int = sizes & 15
 	var players: int = sizes >> 4
@@ -151,19 +167,22 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 	for slot: int in players:
 		var packed: int = data.get_u8()
 		var state: int = packed & 7
-		snapshot.player_scoop[slot] = 1 if state == BAILING else 0
-		snapshot.player_charge[slot] = packed >> 3 if state == THROWING else 0
-		snapshot.player_stun[slot] = 0 if state == THROWING else packed >> 3
-		snapshot.player_state[slot] = CrewMember.State.STANDING if state >= BAILING else state
+		snapshot.player_state[slot] = CrewMember.State.STANDING if state >= SCOOPING else state
 		snapshot.player_position[slot] = _get_cm(data)
+		snapshot.player_job[slot] = _unpack_job(state, snapshot.player_position[slot])
 		snapshot.player_facing[slot] = float(data.get_8()) / 40.0
 		var hands: int = data.get_u8()
 		snapshot.player_held[slot] = mini((hands & 63) - 1, crates - 1)
+		var is_throw: bool = state == HOLDING and snapshot.player_held[slot] >= 0
+		if is_throw:
+			snapshot.player_job[slot] = Station.Job.NONE
+		snapshot.player_charge[slot] = packed >> 3 if is_throw else 0
+		snapshot.player_stun[slot] = 0 if is_throw else packed >> 3
 		snapshot.player_hat[slot] = mini(hands >> 6, players - 1)
 		snapshot.player_ack[slot] = data.get_32()
 	for id: int in crates:
 		var packed: int = data.get_u8()
-		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.MOORED)
+		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.HOLD)
 		snapshot.crate_level[id] = (packed >> 3) & 3
 		snapshot.crate_condition[id] = float((packed >> 5) + 1) / 8.0
 		var kind: int = data.get_u8()
@@ -204,6 +223,29 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		var position: Vector2 = _get_cm(data) + snapshot.boat_position
 		snapshot.events.append(SimEvent.create(type, who, value, position))
 	return snapshot
+
+
+static func _pack_job(job: int) -> int:
+	match job:
+		Station.Job.PUMP, Station.Job.BUCKET:
+			return SCOOPING
+		Station.Job.POLE:
+			return POLING
+		Station.Job.TILLER, Station.Job.CARGO:
+			return HOLDING
+	return CrewMember.State.STANDING
+
+
+static func _unpack_job(state: int, at: Vector2) -> Station.Job:
+	match state:
+		SCOOPING:
+			var is_pump: bool = at.distance_to(Station.PUMP_AT) < Station.PUMP_REACH + 0.02
+			return Station.Job.PUMP if is_pump else Station.Job.BUCKET
+		POLING:
+			return Station.Job.POLE
+		HOLDING:
+			return Station.Job.TILLER if CrewMotion.is_at_stern(at) else Station.Job.CARGO
+	return Station.Job.NONE
 
 
 static func _angle(value: float) -> int:

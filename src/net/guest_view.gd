@@ -14,6 +14,7 @@ var newest: LegSnapshot = LegSnapshot.new()
 ## Rows on while nothing comes.
 var caretaker: Caretaker = Caretaker.new()
 
+var _spec: BoatSpec = BoatSpec.new()
 var _leg: int = -1
 ## The leg of the last picture that was on screen.
 var _seen_leg: int = -2
@@ -22,14 +23,16 @@ var _waiting: Array[LegSnapshot] = []
 
 
 ## Starts a leg with an empty buffer.
-func begin_leg(leg: int, slot: int, river: River, has_horn: bool) -> void:
+func begin_leg(leg: int, slot: int, river: River, spec: BoatSpec) -> void:
 	_leg = leg
 	_seen_seq = 0
 	_waiting.clear()
 	newest = LegSnapshot.new()
 	buffer.clear()
 	predictor.clear(slot, river)
-	predictor.has_horn = has_horn
+	_spec = spec
+	predictor.has_horn = spec.has_horn
+	predictor.tiller.drag = spec.drag_turn
 
 
 ## Takes a packet. Returns false when it is broken, old or from another leg.
@@ -46,7 +49,7 @@ func receive(bytes: PackedByteArray) -> bool:
 
 ## The line to the captain is new, the leg is the same: whoever rows on meanwhile goes on.
 func begin_again(slot: int) -> void:
-	begin_leg(_leg, slot, predictor.river, predictor.has_horn)
+	begin_leg(_leg, slot, predictor.river, _spec)
 
 
 ## The state of a leg that has just begun, or goes on under this captain: from it this machine

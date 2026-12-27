@@ -95,6 +95,16 @@ static func boat_parts(state: Dictionary) -> Array:
 	]
 
 
+## The boat of this voyage.
+static func spec(state: Dictionary) -> BoatSpec:
+	return BoatSpec.from_upgrades(
+		dictionary(state, "upgrades"),
+		number(state, "players"),
+		number(state, "boat"),
+		number(state, "difficulty")
+	)
+
+
 ## Between two legs, where a voyage can be saved and continued another day.
 static func is_yard(phase: int) -> bool:
 	return phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP

@@ -522,8 +522,7 @@ func _build_world() -> void:
 
 
 func _begin_guest_leg() -> void:
-	var horn: bool = VoyageState.dictionary(state, "upgrades").get("horn", 0) != 0
-	_guest.begin_leg(state_int("leg"), my_slot(), _river, horn)
+	_guest.begin_leg(state_int("leg"), my_slot(), _river, VoyageState.spec(state))
 
 
 func _on_snapshot(bytes: PackedByteArray) -> void:

@@ -139,7 +139,7 @@ func test_a_guest_without_a_picture_waits_behind_the_curtain() -> void:
 	assert_bool(curtain.is_down()).is_false()
 	var view: GuestView = GuestView.new()
 	assert_bool(view.is_blind()).is_true()
-	view.begin_leg(0, 1, RiverGen.generate(0, 0, 1), false)
+	view.begin_leg(0, 1, RiverGen.generate(0, 0, 1), BoatSpec.new())
 	assert_bool(view.is_blind()).is_true()
 
 

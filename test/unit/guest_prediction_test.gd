@@ -24,7 +24,7 @@ func _start(round_trip: float, jitter: float, loss: float) -> void:
 	_leg = SimFixtures.leg_on_river(_river, 2, [0, 3])
 	_queue = InputQueue.new()
 	_guest = GuestView.new()
-	_guest.begin_leg(0, 1, _river, false)
+	_guest.begin_leg(0, 1, _river, BoatSpec.new())
 	_shown = LegSnapshot.new()
 	_up = NetConditions.new(round_trip, jitter, loss, 3)
 	_down = NetConditions.new(round_trip, jitter, loss, 4)

@@ -23,6 +23,10 @@ var _swatch: ColorRect
 var _trim: ColorRect
 var _looks: Label
 var _info: Label
+var _kits: Array[OptionCycle] = []
+var _kit_info: Label
+## Nobody chooses kits before the first voyage: they come with the ones that need no words.
+var _has_kits: bool = false
 var _today: int = -1
 
 
@@ -30,7 +34,7 @@ var _today: int = -1
 ## daily river out of the list.
 func setup(river: int, today: int) -> void:
 	name = "VoyageChoice"
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 4)
 	_today = today
 	var full: bool = Platform.entitlements.is_full_game()
 	var stats: Dictionary = SaveProfile.stats(Save.data)
@@ -56,6 +60,8 @@ func setup(river: int, today: int) -> void:
 	_level = _option("MENU_LEVEL", level_names, SaveProfile.difficulty(Save.data))
 	_level.name = "Difficulty"
 	_level_row = _level.get_parent()
+	_has_kits = Loose.number(stats, "crates_delivered") > 0
+	_build_kits()
 	# What the boat looks like: only offered once there is more than one to pick.
 	_paints = CosmeticDefs.unlocked(CosmeticDefs.Kind.PAINT, stats, full)
 	_paint = _look_option(
@@ -118,9 +124,35 @@ func level() -> int:
 	return DifficultyDefs.clamp_level(_level.index)
 
 
+## The two kits, the ones of the day for a daily river.
+func kits() -> PackedStringArray:
+	if is_daily():
+		return KitDefs.of_day(_today)
+	if not _has_kits:
+		return KitDefs.FIRST
+	return [KitDefs.IDS[_kits[0].index], KitDefs.IDS[_kits[1].index]]
+
+
 ## The day of the daily river, -1 for a river of choice.
 func day() -> int:
 	return _today if is_daily() else -1
+
+
+## The pick for the crew.
+func plan() -> PackedByteArray:
+	return NetWire.plan(river(), boat(), level(), day(), -1, kits())
+
+
+## A saved voyage for the crew.
+static func plan_of(saved: VoyageSim) -> PackedByteArray:
+	return NetWire.plan(
+		saved.river_index,
+		saved.boat_type,
+		saved.difficulty,
+		saved.day,
+		saved.next_leg(),
+		KitDefs.packed(saved.upgrades)
+	)
 
 
 ## What a guest reads about the captain's pick (NetWire.read_plan): the voyage in one line,
@@ -147,6 +179,7 @@ static func describe(plan: Dictionary) -> PackedStringArray:
 					{"twist": TranslationServer.translate(DailyDefs.name_key(twist))}
 				),
 				TranslationServer.translate(DailyDefs.description_key(twist)),
+				VoyageChoice.describe_kits(plan),
 			]
 		)
 	var where: String = river_name
@@ -157,15 +190,26 @@ static func describe(plan: Dictionary) -> PackedStringArray:
 	return PackedStringArray(
 		[
 			"%s  \u00b7  %s  \u00b7  %s" % [where, boat_name, level_name],
+			VoyageChoice.describe_kits(plan),
 			TranslationServer.translate(DifficultyDefs.description_key(level_index)),
 		]
 	)
 
 
+## The kits of a plan in one line.
+static func describe_kits(plan: Dictionary) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for id: String in VoyageState.strings(plan, "kits"):
+		names.append(TranslationServer.translate(KitDefs.name_key(id)))
+	return "  \u00b7  ".join(names)
+
+
 ## Hands the choice to the next game and keeps it in the profile for next time.
 func apply() -> void:
 	GameSession.river_index = river()
-	GameSession.choose(boat(), level(), _today if is_daily() else -1)
+	GameSession.choose(boat(), level(), _today if is_daily() else -1, kits())
+	if not is_daily():
+		SaveProfile.set_kits(Save.data, kits())
 	SaveProfile.set_boat(Save.data, HullDefs.id_at(boat()))
 	SaveProfile.set_difficulty(Save.data, level())
 	SaveProfile.set_paint(Save.data, paint())
@@ -183,6 +227,13 @@ func _refresh() -> void:
 	var daily: bool = is_daily()
 	_boat_row.visible = not daily and _boats.size() > 1
 	_level_row.visible = not daily
+	for cycle: OptionCycle in _kits:
+		(cycle.get_parent() as Control).visible = not daily and _has_kits
+	_kit_info.visible = daily or _has_kits
+	var steps: PackedStringArray = PackedStringArray()
+	for id: String in kits():
+		steps.append("%s: %s" % [tr(KitDefs.name_key(id)), tr(KitDefs.step_key(id, 1))])
+	_kit_info.text = "\n".join(steps)
 	var lines: PackedStringArray = PackedStringArray()
 	if daily:
 		var twist: String = DailyDefs.twist_of(_today)
@@ -192,7 +243,34 @@ func _refresh() -> void:
 		if _boats.size() > 1:
 			lines.append(tr(HullDefs.description_key(HullDefs.id_at(boat()))))
 		lines.append(tr(DifficultyDefs.description_key(level())))
-	_info.text = "\n\n".join(lines) if not daily else "\n".join(lines)
+	_info.text = "\n".join(lines)
+
+
+func _build_kits() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for id: String in KitDefs.IDS:
+		names.append(KitDefs.name_key(id))
+	var last: PackedStringArray = SaveProfile.kits(Save.data)
+	for index: int in KitDefs.PACKED:
+		var title: String = "MENU_KIT" if index == 0 else "MENU_KIT_TOO"
+		var cycle: OptionCycle = _option(title, names, KitDefs.index_of(last[index]))
+		cycle.name = "Kit%d" % (index + 1)
+		cycle.selected.connect(_on_kit.bind(index))
+		_kits.append(cycle)
+	_kit_info = Label.new()
+	_kit_info.name = "KitInfo"
+	_kit_info.theme_type_variation = &"DimLabel"
+	_kit_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_kit_info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	add_child(_kit_info)
+
+
+## Nobody packs the same kit twice: the other one steps aside.
+func _on_kit(kit: int, index: int) -> void:
+	var other: OptionCycle = _kits[1 - index]
+	if other.index == kit:
+		other.show_option(posmod(kit + 1, KitDefs.count()))
+	_on_changed()
 
 
 func _look_option(

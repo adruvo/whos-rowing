@@ -17,7 +17,7 @@ extends "res://tools/playtest_base.gd"
 
 const SEED: int = 4242
 ## What the captain buys in each boatyard, comma separated.
-const PURCHASES: PackedStringArray = ["high_rails", "repair,hull_plates", "horn,grippy_deck"]
+const PURCHASES: PackedStringArray = ["tinker", "repair,fisher", "tinker,fisher"]
 const TRACK_SECONDS: float = 0.25
 ## The host writes down every tick, so a guest's row always finds its partner.
 const HOST_TRACK_SECONDS: float = 0.03

@@ -162,11 +162,11 @@ func _send_all(type: NetWire.Message, body: PackedByteArray) -> void:
 		_lines.send(guest, type, body)
 
 
-## Host: the voyage picked on the crew screen, for every guest now and every new one.
-func set_plan(river: int, boat: int, level: int, day: int, leg: int) -> void:
+## Host: the voyage picked on the crew screen (NetWire.plan), for every guest now and every new one.
+func set_plan(plan: PackedByteArray) -> void:
 	if role != Role.HOST:
 		return
-	plan_bytes = NetWire.plan(river, boat, level, day, leg)
+	plan_bytes = plan
 	_send_all(NetWire.Message.PLAN, plan_bytes)
 
 

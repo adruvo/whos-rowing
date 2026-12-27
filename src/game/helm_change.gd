@@ -103,7 +103,8 @@ func cast_off_again() -> bool:
 	if not _net.is_host():
 		return false
 	GameSession.start_host(_net, GameSession.river_index)
-	GameSession.choose(_game.state_int("boat"), _game.state_int("difficulty"))
+	var kits: PackedStringArray = KitDefs.packed(VoyageState.dictionary(_game.state, "upgrades"))
+	GameSession.choose(_game.state_int("boat"), _game.state_int("difficulty"), -1, kits)
 	SceneRouter.go_to_game()
 	return true
 

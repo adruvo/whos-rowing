@@ -179,7 +179,7 @@ func _without_captain(who: String, others: PackedStringArray) -> int:
 
 ## The voyage goes on where it was: the same leg, coins and parts, the boat and its load.
 func _compare(who: String, role: String, before: String, after: String) -> void:
-	for word: String in ["phase", "leg", "coins", "horn"]:
+	for word: String in ["phase", "leg", "coins", "tinker"]:
 		if _value(before, word) != _value(after, word):
 			_problems.append(
 				"%s sees another %s than %s: %s | %s" % [role, word, who, before, after]

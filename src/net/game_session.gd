@@ -15,6 +15,8 @@ static var seed_value: int = 0
 ## Boat (HullDefs index) and DifficultyDefs.Level of a new voyage.
 static var boat: int = 0
 static var difficulty: int = DifficultyDefs.Level.NORMAL
+## The two kits of a new voyage (KitDefs.IDS).
+static var kits: PackedStringArray = KitDefs.FIRST
 ## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
 static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
@@ -31,8 +33,11 @@ static func start_solo(river: int, resume_data: Dictionary = {}) -> void:
 	daily = -1
 
 
-## How the next new voyage is rowed: boat, difficulty, and the day for a daily river.
-static func choose(hull: int, level: int, day: int = -1) -> void:
+## How the next new voyage is rowed: boat, difficulty, the day for a daily river, and the kits.
+static func choose(
+	hull: int, level: int, day: int = -1, new_kits: PackedStringArray = PackedStringArray()
+) -> void:
+	kits = KitDefs.pair(new_kits)
 	boat = clampi(hull, 0, HullDefs.count() - 1)
 	difficulty = DifficultyDefs.clamp_level(level)
 	daily = day
@@ -87,7 +92,15 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 	if seed_now == 0:
 		seed_now = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
 	return VoyageSim.create(
-		river_index, player_count(), seed_now & 0x7FFFFFFF, limit, boat, difficulty, daily, full
+		river_index,
+		player_count(),
+		seed_now & 0x7FFFFFFF,
+		limit,
+		boat,
+		difficulty,
+		daily,
+		full,
+		kits
 	)
 
 

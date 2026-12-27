@@ -51,6 +51,9 @@ func test_a_standing_player_bails_with_the_oar_button() -> void:
 	leg.step(inputs)
 	assert_int(leg.crew.members[0].state).is_equal(CrewMember.State.STANDING)
 	inputs[0].row = 1.0
+	# On the bench side of the pump, with nothing else in reach.
+	leg.crew.members[0].position = Vector2(-1.0, -0.4)
+	leg.cargo.crates[0].position = Vector2(0.6, 1.6)
 	var buckets: int = 0
 	for tick: int in 60:
 		leg.step(inputs)
@@ -315,7 +318,10 @@ func test_snapshots_carry_the_new_things_over_the_wire() -> void:
 	leg.wisp_seat = 1
 	leg.cargo.crates[1].stress = 0.6
 	leg.crew.members[0].state = CrewMember.State.STANDING
-	leg.crew.members[0].scoop = 4
+	leg.crew.members[0].job = Station.Job.CARGO
+	leg.crew.members[0].position = leg.cargo.crates[0].position + Vector2(0.4, 0.0)
+	leg.kits.golden = 2
+	leg.kits.is_chance_used = true
 	leg.set_away(1, true)
 	var none: Array[SimEvent] = []
 	var sent: LegSnapshot = LegSnapshot.new()
@@ -327,6 +333,8 @@ func test_snapshots_carry_the_new_things_over_the_wire() -> void:
 	assert_bool(got.sees(1)).is_true()
 	assert_bool(got.sees(0)).is_false()
 	assert_float(got.crate_stress[1]).is_equal_approx(0.6, 0.08)
-	assert_int(got.player_scoop[0]).is_equal(1)
+	assert_int(got.player_job[0]).is_equal(Station.Job.CARGO)
+	assert_int(got.golden).is_equal(2)
+	assert_bool(got.kit_bits & 32 != 0).is_true()
 	assert_int(got.player_state[1]).is_equal(CrewMember.State.AWAY)
 	assert_int(got.oar_owner[1]).is_equal(-1)

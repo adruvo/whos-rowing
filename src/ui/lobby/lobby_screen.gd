@@ -255,6 +255,7 @@ func _build_crew(column: VBoxContainer) -> void:
 	_cast_off = _button(_crew_box, "LOBBY_CAST_OFF", true)
 	_cast_off.name = "CastOff"
 	_cast_off.pressed.connect(cast_off)
+	_cast_off.focus_neighbor_left = _cast_off.get_path_to(_more)  # A pad found no way there.
 
 
 func _crew_column(columns: HBoxContainer) -> VBoxContainer:
@@ -504,6 +505,7 @@ func _on_more() -> void:
 	if access is Control:
 		var cycle: Control = access
 		cycle.grab_focus()
+		_cast_off.focus_neighbor_left = _cast_off.get_path_to(cycle)
 
 
 func _on_kick(slot: int) -> void:
@@ -522,11 +524,9 @@ func _send_plan() -> void:
 	if _voyage.visible and _voyage.index == 0:
 		saved = VoyageSim.from_dict(_resume)
 	if saved != null:
-		_session.set_plan(
-			saved.river_index, saved.boat_type, saved.difficulty, saved.day, saved.next_leg()
-		)
+		_session.set_plan(VoyageChoice.plan_of(saved))
 		return
-	_session.set_plan(_choice.river(), _choice.boat(), _choice.level(), _choice.day(), -1)
+	_session.set_plan(_choice.plan())
 
 
 func _show_plan() -> void:
