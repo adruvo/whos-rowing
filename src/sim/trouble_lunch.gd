@@ -84,9 +84,7 @@ func fed(leg: LegSim, crate: CrateState, slot: int) -> void:
 	else:
 		# Not what she ordered: she spits it out beside the boat.
 		var side: float = signf(leg.boat.to_local(crate.position).x)
-		leg.cargo.drop_in_water(
-			crate, leg.boat.to_world(SPIT * Vector2(side, 1.0))
-		)
+		leg.cargo.drop_in_water(crate, leg.boat.to_world(SPIT * Vector2(side, 1.0)))
 	now.goods = TroubleRecord.NOBODY
 	_nap = NAP
 	if not is_right:

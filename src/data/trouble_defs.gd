@@ -21,23 +21,23 @@ const IDS: PackedStringArray = [
 ]
 ## The same people: never one after the other.
 const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9]
-## First leg (four per river, counted over all rivers) on which they show up, and there they open. The big
-## ones of the season (StageDefs) never come by themselves.
+## First leg (four per river, counted over all rivers) on which they show up, and there they open.
+## The big ones of the season (StageDefs) never come by themselves.
 const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23, 255, 255, 255, 255]
 ## Seconds a crew has before it is over without them.
-const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0, 45.0, 9.0, 42.0, 15.0]
+const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0, 45.0, 9.0, 42.0, 8.0]
 ## How far ahead of the boat (m) it begins: those with a place of their own are seen from afar.
 const AHEAD: PackedFloat32Array = [0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 46.0]
 ## True for those who stand in the river and need open water around them.
 const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1]
 ## How likely each one is, a row of kinds per river.
 const WEIGHTS: Array[Array] = [
-	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0],
-	[0.0, 0.7, 1.0, 0.6, 0.8, 1.3, 0.0],
-	[0.0, 1.0, 0.8, 1.3, 1.0, 0.7, 0.0],
-	[0.0, 0.8, 1.0, 0.7, 1.4, 0.8, 0.0],
-	[0.0, 1.2, 1.2, 0.8, 0.7, 0.8, 0.0],
-	[0.0, 0.9, 1.0, 1.0, 1.1, 0.9, 0.0],
+	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.7, 1.0, 0.6, 0.8, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 1.0, 0.8, 1.3, 1.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.8, 1.0, 0.7, 1.4, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 1.2, 1.2, 0.8, 0.7, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.9, 1.0, 1.0, 1.1, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0],
 ]
 ## How much longer everything takes the first time, and for somebody alone.
 const FIRST_TIME: float = 1.35
@@ -70,7 +70,7 @@ static func stage(river: int, leg: int) -> int:
 
 static func weight(kind: int, river: int) -> float:
 	var row: Array = WEIGHTS[clampi(river, 0, WEIGHTS.size() - 1)]
-	return row[clamp_kind(kind)] if clamp_kind(kind) < row.size() else 0.0
+	return row[clamp_kind(kind)]
 
 
 ## The kind a crew meets here for the first time, NONE for none.

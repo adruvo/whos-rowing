@@ -57,10 +57,26 @@ func test_fixture_v4_is_migrated() -> void:
 	assert_int(restored.leg_index).is_equal(1)
 
 
-func test_fixture_v7_loads_unchanged() -> void:
-	var store: SaveStore = _store_with("v7.json")
+func test_fixture_v8_loads_unchanged() -> void:
+	var store: SaveStore = _store_with("v8.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	var season: Dictionary = SaveProfile.season(data)
+	assert_int(Season.seals(season, 0)).is_equal(7)
+	assert_int(Season.seals(season, 1)).is_equal(StageDefs.ARRIVED)
+	assert_int(Season.total(season)).is_equal(4)
+	assert_str(SaveProfile.paint(data)).is_equal("frost")
+
+
+func test_fixture_v7_finds_the_stages_of_its_rivers_open() -> void:
+	var store: SaveStore = _store_with("v7.json")
+	var data: Dictionary = store.load_data()
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
+	# Two won voyages: every stage of the first two rivers is open, no seal is given away.
+	var season: Dictionary = SaveProfile.season(data)
+	assert_int(Season.total(season)).is_equal(0)
+	assert_bool(Season.is_open(season, 2)).is_true()
+	assert_bool(Season.is_open(season, 3)).is_false()
 	assert_str(SaveProfile.boat(data)).is_equal("tub")
 	assert_str(SaveProfile.paint(data)).is_equal("frost")
 	assert_str(SaveProfile.pennant(data)).is_equal("duck")
@@ -72,7 +88,7 @@ func test_fixture_v6_gets_the_classic_paint_and_no_pennant() -> void:
 	var store: SaveStore = _store_with("v6.json")
 	var data: Dictionary = store.load_data()
 	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
-	assert_int(SaveMigrations.version_of(data)).is_equal(7)
+	assert_int(SaveMigrations.version_of(data)).is_equal(8)
 	assert_str(SaveProfile.boat(data)).is_equal("tub")
 	assert_int(SaveProfile.daily_best(data, 20437)).is_equal(540)
 	assert_str(SaveProfile.paint(data)).is_equal("classic")

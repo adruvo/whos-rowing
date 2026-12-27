@@ -78,8 +78,11 @@ static func big_ahead(saved: Dictionary) -> int:
 ## The map of a save file from before there was one: stats as in SaveProfile.stats.
 static func from_old(stats: Dictionary) -> Dictionary:
 	var free: int = 0
+	var wins: int = Loose.number(stats, "voyages_won")
 	for stage: int in StageDefs.count():
-		if Loose.number(stats, "won_" + StageDefs.RIVERS[stage]) > 0:
+		# Every won voyage opened one more river.
+		var is_won: bool = Loose.number(stats, "won_" + StageDefs.RIVERS[stage]) > 0
+		if is_won or StageDefs.river(stage) < wins:
 			free = stage + 1
 	return {"free": free} if free > 0 else {}
 

@@ -50,7 +50,7 @@ var leg_crew: CrewLog = CrewLog.new()
 var voyage_crew: CrewLog = CrewLog.new()
 ## HullDefs index of the boat.
 var boat_type: int = 0
-## The stage of the season (StageDefs), NONE for a voyage without the map, and the seals it has earned.
+## The stage of the season (StageDefs), NONE for none, and the seals the voyage has earned.
 var stage: int = StageDefs.NONE
 var seals: int = 0
 var difficulty: int = DifficultyDefs.Level.NORMAL
@@ -457,18 +457,11 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	voyage.day = maxi(daily, -1)
 	if voyage.day >= 0:
 		voyage.demo_capped = leg_limit > 0 and leg_limit < DailyDefs.LEGS
-	var raw_twist: Variant = data.get("twist", "")
-	if raw_twist is String and voyage.day >= 0:
-		var saved_twist: String = raw_twist
-		voyage.twist = saved_twist if DailyDefs.is_twist(saved_twist) else ""
-	var raw_boat: Variant = data.get("boat", "")
-	if raw_boat is String:
-		var boat_id: String = raw_boat
-		voyage.boat_type = HullDefs.index_of(boat_id)
-	var raw_level: Variant = data.get("difficulty", "")
-	if raw_level is String:
-		var level_id: String = raw_level
-		voyage.difficulty = DifficultyDefs.index_of(level_id)
+	var saved_twist: String = _word(data, "twist")
+	if voyage.day >= 0 and DailyDefs.is_twist(saved_twist):
+		voyage.twist = saved_twist
+	voyage.boat_type = HullDefs.index_of(_word(data, "boat"))
+	voyage.difficulty = DifficultyDefs.index_of(_word(data, "difficulty"))
 	var raw_tally: Variant = data.get("tally", {})
 	if raw_tally is Dictionary:
 		var saved_tally: Dictionary = raw_tally
@@ -480,7 +473,7 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	if raw_fault is Dictionary:
 		var saved_fault: Dictionary = raw_fault
 		voyage.fault.from_dict(saved_fault)
-	var place: int = StageDefs.index_of(str(data.get("stage", "")))
+	var place: int = StageDefs.index_of(_word(data, "stage"))
 	if place >= 0 and voyage.day < 0 and StageDefs.river(place) == river:
 		voyage._enter_stage(place)
 		voyage.seals = Loose.number(data, "seals") & 7
@@ -501,11 +494,8 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 	if raw_upgrades is Dictionary:
 		var saved: Dictionary = raw_upgrades
 		voyage._unpack(saved, data.has("has_kits"))
-	voyage.earned = Loose.number(data, "earned")
-	voyage.delivered = Loose.number(data, "delivered")
-	voyage.loaded = Loose.number(data, "loaded")
-	voyage.swims = Loose.number(data, "swims")
-	voyage.synced = Loose.number(data, "synced")
+	for sum: String in ["earned", "delivered", "loaded", "swims", "synced"]:
+		voyage.set(sum, Loose.number(data, sum))
 	var raw_last: Variant = data.get("last", {})
 	if raw_last is Dictionary:
 		var last: Dictionary = raw_last
@@ -515,11 +505,15 @@ static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) ->
 		voyage.start_leg()
 		return voyage
 	voyage._open_yard()
-	var taken: Variant = data.get("contract", "")
-	if taken is String:
-		var id: String = taken
-		voyage.contract = id if voyage.offers.has(id) else ""
+	if voyage.stage < 0:
+		var taken: String = _word(data, "contract")
+		voyage.contract = taken if voyage.offers.has(taken) else ""
 	return voyage
+
+
+static func _word(data: Dictionary, key: String) -> String:
+	var raw: Variant = data.get(key, "")
+	return raw if raw is String else ""
 
 
 ## The kits of a saved voyage. One from before there were kits gets their worth (KitDefs.from_old).

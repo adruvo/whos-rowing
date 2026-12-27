@@ -70,11 +70,10 @@ func _answer(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 			return _net(leg, me, now)
 		TroubleDefs.Kind.KRAKEN:
 			return _pull_together(leg, me, now)
-		TroubleDefs.Kind.WEDDING:
-			return now.phase == TroubleRecord.Phase.BUSY and _sing(leg, now)
-		TroubleDefs.Kind.LUNCH:
-			return now.goods < 0 or _serve(leg, me, now)
-	return false
+	var is_song: bool = now.kind == TroubleDefs.Kind.WEDDING
+	if now.kind == TroubleDefs.Kind.LUNCH:
+		return now.goods < 0 or _serve(leg, me, now)
+	return is_song and now.phase == TroubleRecord.Phase.BUSY and _sing(leg, now)
 
 
 ## Who does the job of the hands: somebody on their feet first, then whoever sits nearest.

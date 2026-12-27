@@ -4,6 +4,8 @@ extends RefCounted
 ## does, how much has arrived and whether the big one was beaten.
 
 ## The big ones that go on for a whole leg begin so far from the dock (m).
+## Piers a leg can have (LegSnapshot.served is a byte).
+const PIERS: int = 8
 const FROM: float = 24.0
 ## The rope or the arm across the river, from the finish (m).
 const GATE: float = 26.0
@@ -12,7 +14,7 @@ const ROOM: float = 86.0
 ## The second of a pair comes so much later (m), while the first one is at work.
 const LATER: float = 5.0
 ## Ice for the king melts so much faster than elsewhere.
-const MELT_MORE: float = 2.5
+const MELT_MORE: float = 2.0
 ## What a call or a horn does to a cargo that sleeps: to the nerves of an animal, and to all.
 const FRIGHT: float = 0.4
 const SCRATCH: float = 0.04
@@ -94,7 +96,17 @@ static func _wake(leg: LegSim) -> void:
 
 ## What counts as arrived: what is aboard, and what Auntie had for lunch.
 static func arrived(leg: LegSim) -> int:
-	return leg.cargo.aboard_count() + _courses(leg)
+	var aboard: int = leg.cargo.aboard_count() + _courses(leg)
+	if StageDefs.rule(leg.river.stage) != StageDefs.Rule.POST:
+		return aboard
+	return post_count(aboard, leg.mail.served, leg.cargo.from_dock())
+
+
+## With the post, a parcel in the hands of its pier has arrived, whoever dropped the next one.
+static func post_count(aboard: int, served: int, loaded: int) -> int:
+	for pier: int in PIERS:
+		aboard += 1 if served & (1 << pier) != 0 else 0
+	return mini(aboard, loaded)
 
 
 static func lunch_pay(leg: LegSim) -> int:

@@ -271,6 +271,16 @@ static func set_moods(data: Dictionary, saved: Dictionary) -> void:
 	data["profile"] = profile
 
 
+## The seals of the map (Season).
+static func season(data: Dictionary) -> Dictionary:
+	return Season.clean(_child(data, "season"))
+
+
+## Whoever was aboard gets the seals of a stage, also of one that was not open at home.
+static func add_seals(data: Dictionary, stage: int, seals: int) -> void:
+	data["season"] = Season.with(season(data), stage, seals)
+
+
 ## The voyage in progress (VoyageSim.to_dict), empty when there is none.
 static func voyage(data: Dictionary) -> Dictionary:
 	return _child(data, "voyage")

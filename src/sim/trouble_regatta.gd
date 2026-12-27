@@ -9,7 +9,7 @@ extends Trouble
 const START_AHEAD: float = 5.0
 ## How much faster than the water they row (m/s), and how far they let the crew get away or fall
 ## behind before they hurry or show off (m).
-const SPEED: float = 1.65
+const SPEED: float = 1.26
 const HURRY: float = 1.0
 const SHOW_OFF: float = 0.75
 const BAND: float = 22.0

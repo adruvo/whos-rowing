@@ -16,8 +16,10 @@ extends RefCounted
 ## v6: profile gains counts: {} (stats for the logbook), boat and difficulty (the last
 ##     choice); daily: {day, best, tries} is the best score of the daily river of that day
 ## v7: profile gains paint and pennant (CosmeticDefs ids, the captain's boat)
+## v8: season: {} holds the seals of the map by stage id (Season); "free" says how many stages
+##     are open because their rivers were won before there was a map
 
-const CURRENT_VERSION: int = 7
+const CURRENT_VERSION: int = 8
 ## The rivers of version 4, whose numbers were saved.
 const V4_RIVERS: PackedStringArray = ["mellow", "gravel", "thunder"]
 
@@ -46,6 +48,7 @@ static func defaults() -> Dictionary:
 		"unlocked": [],
 		"daily": {"day": -1, "best": 0, "tries": 0},
 		"voyage": {},
+		"season": {},
 		"crew_voyage": {},
 		"last_crew": {},
 	}
@@ -90,6 +93,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 				result = _v5_to_v6(result)
 			6:
 				result = _v6_to_v7(result)
+			7:
+				result = _v7_to_v8(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -167,6 +172,14 @@ static func _v6_to_v7(data: Dictionary) -> Dictionary:
 	profile["pennant"] = "none"
 	result["profile"] = profile
 	result["version"] = 7
+	return result
+
+
+## Whoever has won a river finds its stages on the map open. The seals are still to be earned.
+static func _v7_to_v8(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	result["season"] = Season.from_old(SaveProfile.stats(result))
+	result["version"] = 8
 	return result
 
 

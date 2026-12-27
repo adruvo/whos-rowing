@@ -873,3 +873,116 @@ ERRAND_SIGNPOST,"At the fork, let the boat meet the signpost.","Na rázcestí ne
 COURT_PHOTO_MISS,{name} delivers a parcel to the fish.,{name} doručuje balík rybám.
 COURT_PHOTO_PARCEL,{name} signs for a parcel.,{name} preberá balík.
 COURT_PHOTO_SIGN,"Left, said some. Right, said the others.","Vľavo, hovorili jedni. Vpravo, hovorili druhí."
+MENU_VOYAGE,Voyage,Plavba
+SEASON_TITLE,The river season,Riečna sezóna
+SEASON_CHOOSE,Row this one,Ideme na túto
+SEASON_KIND_STAGE,A stage of the season,Etapa sezóny
+SEASON_KIND_LONG,A long voyage,Dlhá plavba
+SEASON_WHERE,Chapter {chapter} - stage {stage},Kapitola {chapter} - etapa {stage}
+SEASON_LOCKED,Closed. Arrive first with: {stage},Zatvorené. Najprv doraz s: {stage}
+SEASON_DEMO,Part of the full game,Súčasť plnej hry
+SEASON_LENT,The client lends a kit: {kit},Klient požičia výbavu: {kit}
+SEAL_ARRIVED,Arrive twice with at least half of the crates,Doraz dvakrát aspoň s polovicou debien
+SEAL_BIG,Arrive and get the better of the big one,Doraz a zvládni veľkú udalosť
+SEAL_WISH,The client's wish: {what},Želanie klienta: {what}
+SEAL_FOLLY,The crew's folly: {what},Bláznovstvo posádky: {what}
+STAGE_PARCELS,First parcels,Prvé balíky
+STAGE_PARCELS_CLIENT,For the harbour master,Pre prístavného majstra
+STAGE_PARCELS_RULE,Crates from the dock to the boatyard. Twice.,Debny z móla do lodenice. Dvakrát.
+STAGE_GRANDMA,Grandma moves house,Babka sa sťahuje
+STAGE_GRANDMA_CLIENT,For Grandma and her china,Pre babku a jej porcelán
+STAGE_GRANDMA_RULE,Everything she owns breaks. Somebody should lean on it.,Všetko čo má sa rozbíja. Nech sa o to niekto opiera.
+STAGE_WEDDING,The troll wedding,Trolia svadba
+STAGE_WEDDING_CLIENT,For Bartholomew and his bride,Pre Bartolomeja a jeho nevestu
+STAGE_WEDDING_RULE,The cake rides on the bow and burns: only the pump puts it out. The guests want three chords.,Torta sa vezie na prove a horí: uhasí ju iba pumpa. Hostia chcú tri akordy.
+STAGE_POST,The post is late,Pošta mešká
+STAGE_POST_CLIENT,For the post office,Pre poštový úrad
+STAGE_POST_RULE,A pier around every corner. Throw them their parcels as you go by.,Za každým rohom mólo. Hádžte im balíky cestou okolo.
+STAGE_VET,Everything with legs,"Všetko, čo má nohy"
+STAGE_VET_CLIENT,For the vet,Pre zverolekára
+STAGE_VET_RULE,"Only animals, and two waterfalls. They get bored.","Samé zvieratá, a k tomu vodopády. Nudia sa."
+STAGE_REGATTA,The Haddock regatta,Regata Treskovcov
+STAGE_REGATTA_CLIENT,Nobody's client: it is a bet,Nie je to zákazka: je to stávka
+STAGE_REGATTA_RULE,Be over the line before the tub. Only the pole gets their hook off.,Buď v cieli skôr než ich vaňa. Hák zloží iba žrď.
+STAGE_KING,Ice for the king,Ľad pre kráľa
+STAGE_KING_CLIENT,For the king's cook,Pre kráľovského kuchára
+STAGE_KING_RULE,It melts as you look at it. The quick way is the right one.,Topí sa pred očami. Rýchla cesta je tá správna.
+STAGE_NIGHT,The night shift,Nočná smena
+STAGE_NIGHT_CLIENT,For the lighthouse,Pre maják
+STAGE_NIGHT_RULE,Dark from the dock to the yard. Somebody at the bow holds the lamp.,Tma od móla po lodenicu. Niekto na prove drží lampu.
+STAGE_BELL,The ice bell,Ľadový zvon
+STAGE_BELL_CLIENT,For the bell ringer,Pre zvonára
+STAGE_BELL_RULE,When it rings the next door is shut. Only the pole at the bow opens it.,"Keď zazvoní, ďalšia brána sa zavrie. Otvorí ju iba žrď na prove."
+STAGE_HUSH,Shh,Psst
+STAGE_HUSH_CLIENT,For the night nurse,Pre nočnú sestru
+STAGE_HUSH_RULE,The freight sleeps. No horn and no calls: the hose is quiet.,Náklad spí. Žiadny klaksón ani povely: hadica je tichá.
+STAGE_PAIRS,Two at the door,Dvaja pri dverách
+STAGE_PAIRS_CLIENT,For Nibble and Sons,Pre firmu Hryz a synovia
+STAGE_PAIRS_RULE,"Whoever comes, brings a friend.","Kto príde, privedie kamaráta."
+STAGE_LUNCH,The kraken's lunch,Obed pre krakena
+STAGE_LUNCH_CLIENT,For Auntie,Pre Tetušku
+STAGE_LUNCH_RULE,"At the mouth of the river she orders. That crate over the rail, and no other.","Pri ústí si objedná. Túto debnu cez palubu, a žiadnu inú."
+FOLLY_PIROUETTE,turn the boat all the way around,otočte loď celú dookola
+FOLLY_POLAR_DIP,everybody goes for a swim,všetci sa vykúpu
+FOLLY_STERN_FIRST,arrive backwards,doplávajte cúvaním
+FOLLY_SCENIC,take the scenic pace: a third longer than usual,"vyhliadkové tempo: o tretinu dlhšie, než treba"
+FOLLY_TOWER,arrive with crates three high,doneste debny na troch poschodiach
+FOLLY_WET_FEET,arrive with water in the boat,doplávajte s vodou v lodi
+FOLLY_CONCERT,honk 25 times on one leg,zatrúbte 25-krát na jednom úseku
+FOLLY_SWIMMER,arrive with somebody in the water,"doplávajte, keď je niekto vo vode"
+FOLLY_DUCKS,bring every lost duckling,prineste všetky stratené káčatká
+FOLLY_ALL_UP,arrive with nobody on a bench,"doplávajte, keď nikto nesedí"
+FOLLY_PINBALL,hit something 12 times on one leg,narazte 12-krát na jednom úseku
+FOLLY_CRABS,catch 6 crabs with the oars on one leg,chyťte 6 krabov veslami na jednom úseku
+TROUBLE_WEDDING,THE CAKE!,TORTA!
+TROUBLE_REGATTA,THE REGATTA!,REGATA!
+TROUBLE_BELL,THE BELL!,ZVON!
+TROUBLE_LUNCH,LUNCH!,OBED!
+END_BIG_LOST_WEDDING,"The crates arrived, the cake did not.","Debny dorazili, torta nie."
+END_BIG_LOST_REGATTA,The brothers were over the line first.,Bratia boli v cieli prví.
+END_BIG_LOST_LUNCH,Auntie is still hungry.,Tetuška je stále hladná.
+END_FEW_TEXT,Crates that arrived: {count}. The client wanted {needed} at least.,Dorazené debny: {count}. Klient chcel aspoň {needed}.
+END_TONIGHT,Tonight: {goal},Dnes: {goal}
+END_SEASON,"This season: {goal}. {now} of {total} seals","Sezóna: {goal}. {now} z {total} pečatí"
+GOAL_ARRIVE,stage {number} is open - {stage},otvorená je etapa {number} - {stage}
+GOAL_BIG,the big one - {stage},veľká udalosť - {stage}
+GOAL_WISH,the client's wish on {stage},želanie klienta - {stage}
+GOAL_FOLLY,the crew's folly on {stage},bláznovstvo posádky - {stage}
+GOAL_DONE,every seal is yours,všetky pečate sú vaše
+GOAL_FAR,{count} more stages to {stage},ešte {count} etapy po {stage}
+GOAL_NEAR,{stage} is next,na rade je {stage}
+END_SEALS,New seals: {list},Nové pečate: {list}
+SEAL_NAME_ARRIVED,arrived,dorazili sme
+SEAL_NAME_WISH,the client's wish,želanie klienta
+SEAL_NAME_FOLLY,the crew's folly,bláznovstvo posádky
+END_NEXT_STAGE,Next stage,Ďalšia etapa
+POP_TROUBLE_WEDDING_HURT,THE CAKE IS ON FIRE!,TORTA HORÍ!
+POP_TROUBLE_WEDDING_SLIP,ALL TOGETHER!,VŠETCI NARAZ!
+POP_TROUBLE_WEDDING_BEATEN,LONG LIVE THE BRIDE!,NECH ŽIJE NEVESTA!
+POP_TROUBLE_WEDDING_PLEASED,LONG LIVE THE BRIDE!,NECH ŽIJE NEVESTA!
+POP_TROUBLE_WEDDING_WON,NO CAKE. NO WEDDING.,BEZ TORTY NIE JE SVADBA.
+POP_TROUBLE_REGATTA_HURT,THEY ARE ON THE HOOK!,CHYTILI SA HÁKOM!
+POP_TROUBLE_REGATTA_SLIP,OOPS!,HOPLA!
+POP_TROUBLE_REGATTA_BEATEN,FIRST!,PRVÍ!
+POP_TROUBLE_REGATTA_PLEASED,FIRST!,PRVÍ!
+POP_TROUBLE_REGATTA_WON,SECOND PLACE. OUT OF TWO.,DRUHÉ MIESTO. Z DVOCH.
+POP_TROUBLE_BELL_HURT,OUCH!,AU!
+POP_TROUBLE_BELL_SLIP,OOPS!,HOPLA!
+POP_TROUBLE_BELL_BEATEN,THE LAST DOOR!,POSLEDNÁ BRÁNA!
+POP_TROUBLE_BELL_PLEASED,THE LAST DOOR!,POSLEDNÁ BRÁNA!
+POP_TROUBLE_BELL_WON,SHUT.,ZATVORENÉ.
+POP_TROUBLE_LUNCH_HURT,SHE IS TIRED OF WAITING!,UŽ JU NEBAVÍ ČAKAŤ!
+POP_TROUBLE_LUNCH_SLIP,NOT THAT ONE!,TÚTO NIE!
+POP_TROUBLE_LUNCH_BEATEN,"COMPLIMENTS TO THE CREW","POCHVALA PRE POSÁDKU"
+POP_TROUBLE_LUNCH_PLEASED,"COMPLIMENTS TO THE CREW","POCHVALA PRE POSÁDKU"
+POP_TROUBLE_LUNCH_WON,SHE WILL EAT ELSEWHERE,NAJE SA INDE
+LINE_TOO_FEW,Too few crates: {count} of {needed},Málo debien: {count} z {needed}
+LINE_CHORDS,Chords: {now} of {total},Akordy: {now} z {total}
+LINE_CAKE,The cake: {part} %,Torta: {part} %
+LINE_BEHIND,The tub leads by {far} m,Vaňa vedie o {far} m
+LINE_LEAD,You lead by {far} m,Vediete o {far} m
+LINE_DOOR,The pole at the bow! {count} more,Žrď na prove! Ešte {count}
+LINE_LUNCH,Auntie wants: {crate} - {now} eaten,Tetuška chce: {crate} - zjedla {now}
+CONTRACT_WISH,Wish: {name},Želanie: {name}
+RESULT_FOLLY_DONE,The folly is done: {what},Bláznovstvo splnené: {what}
+RESULT_FOLLY_OPEN,Still to dare: {what},Ešte skúste: {what}
