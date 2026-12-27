@@ -93,6 +93,8 @@ func _host() -> void:
 		return
 	_say("guest is in the lobby")
 	screen.cast_off()
+	# The long voyage: a stage is lost with less than half of its crates.
+	GameSession.stage = StageDefs.NONE
 	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
 	if not river.is_empty():
 		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)

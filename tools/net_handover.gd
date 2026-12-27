@@ -102,6 +102,8 @@ func _first_captain() -> void:
 	var first: int = _size - 1 if _moment == "join" else _size
 	await _until(func() -> bool: return net.player_count() == maxi(first, 2), 60.0)
 	screen.cast_off()
+	# The long voyage: a stage is lost with less than half of its crates.
+	GameSession.stage = StageDefs.NONE
 	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
 	if not river.is_empty():
 		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)

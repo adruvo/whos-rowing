@@ -174,6 +174,8 @@ func _host() -> void:
 	if _failed:
 		return
 	screen.cast_off()
+	# The long voyage: a stage is lost with less than half of its crates.
+	GameSession.stage = StageDefs.NONE
 	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
 	GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
 	await _until(func() -> bool: return _game() != null and _game().voyage != null, LONGEST_WAIT)
