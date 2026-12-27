@@ -151,6 +151,7 @@ func apply(shown: LegSnapshot, alpha: float, delta: float) -> void:
 	shown.player_facing[slot] = member.facing
 	shown.player_stun[slot] = member.stun
 	shown.player_scoop[slot] = member.scoop
+	shown.player_charge[slot] = member.charge
 	shown.oar_phase[slot] = oar.phase
 	shown.oar_direction[slot] = oar.direction
 	shown.oar_progress[slot] = _smooth_progress(alpha)
@@ -199,6 +200,9 @@ func _step_member(input: PlayerInput, loud: bool) -> void:
 				if loud:
 					_emit(SimEvent.Type.STAND, slot, 0.0)
 		CrewMember.State.STANDING:
+			if not docked and CrewMotion.swing(member, input.row) > 0:
+				# It flies. Who catches it is up to the captain.
+				member.held = -1
 			var bailing: bool = not docked and CrewMotion.is_bailing(member, input.row)
 			if bailing:
 				member.scoop = 1
@@ -238,6 +242,7 @@ func _reset_member(snapshot: LegSnapshot, acked: int) -> void:
 		member.position += snapshot.boat_position
 	member.facing = snapshot.player_facing[slot]
 	member.held = snapshot.player_held[slot]
+	member.charge = snapshot.player_charge[slot]
 	member.stun = snapshot.player_stun[slot]
 	# The slide of a knocked down character is not sent: it stays where the host says.
 	member.slide = slide if member.stun > 0 else Vector2.ZERO

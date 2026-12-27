@@ -3,10 +3,12 @@ extends RefCounted
 ## Packs a LegSnapshot into a few hundred bytes and back. Positions relative to the boat
 ## are whole centimeters in 16 bits, angles are 1/10000 radian in 16 bits.
 
-const VERSION: int = 8
+const VERSION: int = 9
 const MAX_EVENTS: int = 10
 ## State number of a standing player with the bucket. Only on the wire.
 const BAILING: int = 5
+## The same for one who throws: how far the arms are back stands where else the knock stands.
+const THROWING: int = 6
 ## Bit beside the ducklings: the boat leans on the land.
 const LEANING: int = 1 << 15
 const CM: float = 100.0
@@ -53,7 +55,11 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		var state: int = snapshot.player_state[slot]
 		if snapshot.player_scoop[slot] == 1 and state == CrewMember.State.STANDING:
 			state = BAILING
-		out.put_u8(state | (mini(snapshot.player_stun[slot], 31) << 3))
+		var ticks: int = snapshot.player_stun[slot]
+		if snapshot.player_charge[slot] > 0 and state == CrewMember.State.STANDING:
+			state = THROWING
+			ticks = snapshot.player_charge[slot]
+		out.put_u8(state | (mini(ticks, 31) << 3))
 		_put_cm(out, snapshot.player_position[slot])
 		out.put_8(clampi(roundi(snapshot.player_facing[slot] * 40.0), -127, 127))
 		# The crate in the hands, and in the upper two bits who wears the hat of this player.
@@ -65,6 +71,14 @@ static func encode(snapshot: LegSnapshot) -> PackedByteArray:
 		var stress: int = clampi(roundi(snapshot.crate_stress[id] * 7.0), 0, 7)
 		out.put_u8(snapshot.crate_type[id] | (stress << 5))
 		_put_cm(out, snapshot.crate_position[id])
+	out.put_u32(snapshot.marks)
+	out.put_u8(snapshot.served & 255)
+	out.put_u16(clampi(snapshot.mail_pay, 0, 65535))
+	out.put_u8(snapshot.arms & 255)
+	var throws: int = mini(snapshot.throws.size(), ThrowSim.MOST)
+	out.put_u8(throws)
+	for index: int in throws:
+		snapshot.throws[index].write(out, snapshot.boat_position)
 	var troubles: int = mini(snapshot.troubles.size(), TroubleSim.MOST)
 	out.put_u8(troubles | (snapshot.broken & 15) << 4)
 	for index: int in troubles:
@@ -138,10 +152,9 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		var packed: int = data.get_u8()
 		var state: int = packed & 7
 		snapshot.player_scoop[slot] = 1 if state == BAILING else 0
-		if state >= BAILING:
-			state = CrewMember.State.STANDING
-		snapshot.player_state[slot] = state
-		snapshot.player_stun[slot] = packed >> 3
+		snapshot.player_charge[slot] = packed >> 3 if state == THROWING else 0
+		snapshot.player_stun[slot] = 0 if state == THROWING else packed >> 3
+		snapshot.player_state[slot] = CrewMember.State.STANDING if state >= BAILING else state
 		snapshot.player_position[slot] = _get_cm(data)
 		snapshot.player_facing[slot] = float(data.get_8()) / 40.0
 		var hands: int = data.get_u8()
@@ -150,13 +163,26 @@ static func decode(bytes: PackedByteArray) -> LegSnapshot:
 		snapshot.player_ack[slot] = data.get_32()
 	for id: int in crates:
 		var packed: int = data.get_u8()
-		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.LOST)
+		snapshot.crate_zone[id] = mini(packed & 7, CrateState.Zone.MOORED)
 		snapshot.crate_level[id] = (packed >> 3) & 3
 		snapshot.crate_condition[id] = float((packed >> 5) + 1) / 8.0
 		var kind: int = data.get_u8()
 		snapshot.crate_type[id] = mini(kind & 31, CrateDefs.count() - 1)
 		snapshot.crate_stress[id] = float(kind >> 5) / 7.0
 		snapshot.crate_position[id] = _get_cm(data)
+	if data.get_size() - data.get_position() < 15:
+		return null
+	snapshot.marks = data.get_u32()
+	snapshot.served = data.get_u8()
+	snapshot.mail_pay = data.get_u16()
+	snapshot.arms = data.get_u8()
+	var throws: int = data.get_u8()
+	if throws > ThrowSim.MOST:
+		return null
+	if data.get_size() - data.get_position() < throws * ThrowRecord.BYTES + 6:
+		return null
+	for index: int in throws:
+		snapshot.throws.append(ThrowRecord.read(data, snapshot.boat_position, crates))
 	var trouble: int = data.get_u8()
 	snapshot.broken = trouble >> 4
 	if data.get_size() - data.get_position() < (trouble & 15) * TroubleRecord.BYTES + 5:
