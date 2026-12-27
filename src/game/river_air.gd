@@ -325,7 +325,7 @@ func sight() -> float:
 ## slot: the seat of the player at this screen, -1 for nobody (menu). perched: that player
 ## stands in the lookout perch and sees like the wisp's rower.
 func update(snapshot: LegSnapshot, slot: int, delta: float, perched: bool = false) -> void:
-	if _river == null or (_river.fogs.is_empty() and _river.forks.is_empty()):
+	if _river == null or _is_always_clear():
 		return
 	var y: float = snapshot.boat_position.y
 	var near: bool = false
@@ -340,6 +340,11 @@ func update(snapshot: LegSnapshot, slot: int, delta: float, perched: bool = fals
 	_sight = move_toward(_sight, 1.0 if sees else 0.0, delta * CLOSE_SPEED * 1.6)
 	_level = RiverScenery.surface_height(_river, y)
 	_apply()
+
+
+func _is_always_clear() -> bool:
+	var is_night: bool = StageDefs.rule(_river.stage) == StageDefs.Rule.NIGHT
+	return _river.fogs.is_empty() and _river.forks.is_empty() and not is_night
 
 
 ## The cave takes the sky away. Everybody sees as little, or as much with the lantern.

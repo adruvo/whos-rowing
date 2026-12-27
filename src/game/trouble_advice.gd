@@ -8,13 +8,17 @@ const NOTHING: StringName = &""
 const WASTED: float = 0.45
 ## Somebody has to be this near before a key for the hands makes sense (m).
 const HANDS: float = 1.7
+const BELL_NEAR: float = 16.0
 
 
 static func key(picture: LegSnapshot, slot: int) -> StringName:
 	if slot < 0 or slot >= picture.player_state.size() or picture.phase != LegSim.Phase.RIVER:
 		return NOTHING
 	for record: TroubleRecord in picture.troubles:
-		if record.phase != TroubleRecord.Phase.HERE or not _is_needed(record):
+		var is_on: bool = record.phase == TroubleRecord.Phase.HERE
+		if TroubleDefs.is_big(record.kind):
+			is_on = is_on or record.phase == TroubleRecord.Phase.BUSY
+		if not is_on or not _is_needed(record):
 			continue
 		var found: StringName = _for_kind(picture, record, slot)
 		if found != NOTHING:
@@ -23,7 +27,7 @@ static func key(picture: LegSnapshot, slot: int) -> StringName:
 
 
 static func _is_needed(record: TroubleRecord) -> bool:
-	if record.mood == TroubleRecord.Mood.FIRST:
+	if record.mood == TroubleRecord.Mood.FIRST or TroubleDefs.is_big(record.kind):
 		return true
 	# The arm of the kraken wins downward, a net has its time in the brother that comes.
 	match record.kind:
@@ -57,7 +61,46 @@ static func _for_kind(picture: LegSnapshot, now: TroubleRecord, slot: int) -> St
 			return &"grab" if now.progress <= TroubleNet.LOOSE else NOTHING
 		TroubleDefs.Kind.KRAKEN:
 			return &"action_primary" if _is_seated(picture, slot) else &"grab"
+		_:
+			return _for_big_one(picture, now, slot)
 	return NOTHING
+
+
+## The big ones of the season: a place of the boat, a chord, or a crate over the rail.
+static func _for_big_one(picture: LegSnapshot, now: TroubleRecord, slot: int) -> StringName:
+	match now.kind:
+		TroubleDefs.Kind.WEDDING:
+			if now.phase == TroubleRecord.Phase.BUSY:
+				return &"honk" if now.who == TroubleWedding.ALL else NOTHING
+			if now.count > 0:
+				return _at_place(picture, slot, Station.Job.PUMP)
+		TroubleDefs.Kind.REGATTA:
+			if now.phase == TroubleRecord.Phase.BUSY:
+				return _at_place(picture, slot, Station.Job.POLE)
+		TroubleDefs.Kind.BELL:
+			var is_near: bool = now.place.y - picture.boat_position.y < BELL_NEAR
+			if now.phase == TroubleRecord.Phase.HERE and is_near:
+				return _at_place(picture, slot, Station.Job.POLE)
+		TroubleDefs.Kind.LUNCH:
+			if now.goods < 0:
+				return NOTHING
+			if picture.player_held[slot] == now.goods:
+				var out: float = absf(picture.player_position[slot].x)
+				return &"grab" if out > 0.8 else InputHints.MOVE
+			if doer(picture, picture.crate_position[now.goods]) == slot:
+				return _hands(picture, slot, picture.crate_position[now.goods])
+	return NOTHING
+
+
+static func _at_place(picture: LegSnapshot, slot: int, job: Station.Job) -> StringName:
+	var spot: Vector2 = Station.spot_of(job)
+	if doer(picture, spot) != slot:
+		return NOTHING
+	if _is_seated(picture, slot):
+		return &"interact"
+	if picture.player_job[slot] == job or picture.player_position[slot].distance_to(spot) < 0.6:
+		return &"action_primary"
+	return InputHints.MOVE
 
 
 ## The one for the hands gets up and takes hold, the others make noise while it is awake.

@@ -42,7 +42,12 @@ func _record(kind: int, phase: int, mood: int) -> TroubleRecord:
 	now.progress = 0.6
 	now.who = 1
 	var stands: PackedInt32Array = [
-		TroubleDefs.Kind.TROLL, TroubleDefs.Kind.HADDOCK, TroubleDefs.Kind.NET
+		TroubleDefs.Kind.TROLL,
+		TroubleDefs.Kind.HADDOCK,
+		TroubleDefs.Kind.NET,
+		TroubleDefs.Kind.REGATTA,
+		TroubleDefs.Kind.BELL,
+		TroubleDefs.Kind.LUNCH,
 	]
 	now.is_aboard = phase > 0 and not stands.has(kind)
 	now.place = Vector2(0.5, 1.0) if now.is_aboard else Vector2(1.0, 60.0)
@@ -53,6 +58,9 @@ func test_everybody_plays_every_phase_and_beat() -> void:
 	var picture: LegSnapshot = _picture()
 	_stage.picture = picture
 	for kind: int in range(1, TroubleDefs.count()):
+		# Bells hang beside doors of floes, and those are on one river only.
+		var is_bell: bool = kind == TroubleDefs.Kind.BELL
+		_stage.river = RiverGen.generate(4 if is_bell else 2, 1, 77)
 		for mood: int in TroubleRecord.Mood.size():
 			var actor: TroubleActor = TroubleView.actor_of(kind)
 			assert_object(actor).is_not_null()
@@ -133,7 +141,7 @@ func test_the_key_goes_to_whoever_can_do_something() -> void:
 	troll.mood = TroubleRecord.Mood.BEATEN
 	troll.progress = 0.1
 	assert_str(TroubleAdvice.key(picture, 1)).is_empty()
-	for kind: int in range(1, TroubleDefs.count()):
+	for kind: int in range(1, TroubleDefs.Kind.WEDDING):
 		var told: int = 0
 		picture.troubles = [_record(kind, 1, 0)]
 		for slot: int in 4:

@@ -425,7 +425,8 @@ func test_auntie_gives_back_what_was_lost_when_she_is_fed() -> void:
 
 
 func test_a_crate_over_the_rail_buys_peace_from_everybody() -> void:
-	for kind: int in range(1, TroubleDefs.count()):
+	# Not from the big ones of the season: they want something else (big_ones_test.gd).
+	for kind: int in range(1, TroubleDefs.Kind.WEDDING):
 		var sim: LegSim = _leg(2, kind)
 		if kind == TroubleDefs.Kind.NET:
 			sim.boat.position.x = sim.river.center_at(64.0) + (3.0 if _side(sim) < 0.0 else -3.0)

@@ -54,6 +54,14 @@ static func actor_of(kind: int) -> TroubleActor:
 			return NetActor.new()
 		TroubleDefs.Kind.KRAKEN:
 			return KrakenActor.new()
+		TroubleDefs.Kind.WEDDING:
+			return WeddingActor.new()
+		TroubleDefs.Kind.REGATTA:
+			return RegattaActor.new()
+		TroubleDefs.Kind.BELL:
+			return BellActor.new()
+		TroubleDefs.Kind.LUNCH:
+			return LunchActor.new()
 	return null
 
 
@@ -169,7 +177,8 @@ func _put_up_waiting(y: float) -> void:
 static func place_of(river: River, record: TroubleRecord, y: float) -> Vector2:
 	if record.kind == TroubleDefs.Kind.TROLL:
 		return TroubleTroll.stone(river, record, y)
-	record.way = TroubleNet.gap(river, record, y)
+	if record.kind == TroubleDefs.Kind.NET:
+		record.way = TroubleNet.gap(river, record, y)
 	return Vector2(river.center_at(y), y)
 
 

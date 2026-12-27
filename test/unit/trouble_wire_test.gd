@@ -85,7 +85,7 @@ func test_rubbish_is_clamped() -> void:
 
 
 func test_who_joins_late_sees_everybody_who_is_there() -> void:
-	for kind: int in range(1, TroubleDefs.count()):
+	for kind: int in range(1, TroubleDefs.Kind.WEDDING):
 		var voyage: VoyageSim = _middle(kind)
 		(
 			assert_object(voyage)
@@ -107,7 +107,7 @@ func test_who_joins_late_sees_everybody_who_is_there() -> void:
 
 
 func test_a_new_captain_goes_on_in_the_middle_of_each() -> void:
-	for kind: int in range(1, TroubleDefs.count()):
+	for kind: int in range(1, TroubleDefs.Kind.WEDDING):
 		var old: VoyageSim = _middle(kind)
 		if old == null:
 			fail("%s never came" % TroubleDefs.IDS[kind])
