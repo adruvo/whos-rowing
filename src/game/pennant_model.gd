@@ -88,6 +88,10 @@ static func _figure(tool: SurfaceTool, flag: Flag, name: String, field: Color, i
 					var u: float = 0.1 + 0.075 * float(step)
 					var up: float = 0.16 if step % 2 == 0 else -0.16
 					flag.bar(tool, Vector2(u, low - up), Vector2(u + 0.075, low + up), 0.22, ink)
+		"auntie":
+			flag.fan(tool, Vector2(0.27, 0.0), _round(Vector2(0.13, 0.6), 16), Color("fff7e6"))
+			flag.fan(tool, Vector2(0.27, 0.0), _round(Vector2(0.075, 0.36), 14), ink, 0.012)
+			flag.fan(tool, Vector2(0.28, 0.08), _round(Vector2(0.03, 0.14), 10), field, 0.02)
 		"star":
 			var points: PackedVector2Array = []
 			for corner: int in 10:

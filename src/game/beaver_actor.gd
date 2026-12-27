@@ -45,6 +45,21 @@ func bodies() -> PackedVector3Array:
 	return all
 
 
+## One of the family without a tail.
+static func figure(parent: Node3D, is_father: bool) -> Puppet:
+	var made: Puppet = Puppet.new()
+	parent.add_child(made)
+	var trunk: Callable = _trunk.bind(is_father)
+	var skull: Callable = _skull.bind(is_father)
+	made.setup("beaver%s" % is_father, trunk, skull, Vector3(0.0, 0.78, -0.03), RADII, FUR, FUR)
+	for side: float in [-1.0, 1.0]:
+		made.add_arm(
+			side, Vector3(0.24, 0.5, -0.06), Vector2(0.2, 0.2), 0.075, [FUR, FUR.darkened(0.35)]
+		)
+	made.scale = Vector3.ONE * (SIZE if is_father else SIZE * 0.82)
+	return made
+
+
 func _build() -> void:
 	for index: int in 3:
 		if now.count & (1 << index) == 0:
@@ -52,17 +67,8 @@ func _build() -> void:
 			_tails.append(null)
 			_hats.append([])
 			continue
-		var one: Puppet = Puppet.new()
-		add_child(one)
 		var is_father: bool = index == 0
-		var trunk: Callable = _trunk.bind(is_father)
-		var skull: Callable = _skull.bind(is_father)
-		one.setup("beaver%s" % is_father, trunk, skull, Vector3(0.0, 0.78, -0.03), RADII, FUR, FUR)
-		for side: float in [-1.0, 1.0]:
-			one.add_arm(
-				side, Vector3(0.24, 0.5, -0.06), Vector2(0.2, 0.2), 0.075, [FUR, FUR.darkened(0.35)]
-			)
-		one.scale = Vector3.ONE * (SIZE if is_father else SIZE * 0.82)
+		var one: Puppet = BeaverActor.figure(self, is_father)
 		var tail: Node3D = Node3D.new()
 		tail.position = Vector3(0.0, 0.14, 0.24)
 		one.body.add_child(tail)

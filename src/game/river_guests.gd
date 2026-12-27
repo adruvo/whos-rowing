@@ -13,6 +13,8 @@ var deeds: DeedView = DeedView.new()
 var troubles: TroubleView = TroubleView.new()
 ## The islands, the piers and who waits there.
 var forks: ForkView = ForkView.new()
+## The own harbour behind the dock.
+var harbour: HarbourCrowd = HarbourCrowd.new()
 
 var _river: River
 var _acts: BankActs
@@ -27,6 +29,7 @@ func _ready() -> void:
 	add_child(deeds)
 	add_child(troubles)
 	add_child(forks)
+	add_child(harbour)
 	deeds.splashed.connect(_on_splashed)
 	troubles.splashed.connect(_on_trouble_splashed)
 	troubles.chipped.connect(_on_chipped)
@@ -42,6 +45,11 @@ func build(river: River, scenery: RiverScenery, effects: RiverEffects) -> void:
 	deeds.build(river)
 	troubles.build(river)
 	forks.build(river)
+	# Only where a voyage begins: the docks after it are somewhere down the river.
+	var living: PackedInt32Array = PackedInt32Array()
+	if river.leg_index == StageDefs.first_leg(river.stage):
+		living = Harbour.residents(SaveProfile.season(Save.data))
+	harbour.build(river, scenery, living)
 	gull.reset()
 	_acts.splashed.connect(_on_splashed)
 	_acts.noticed.connect(_on_noticed)
@@ -61,6 +69,7 @@ func update(
 	deeds.update(snapshot, delta)
 	troubles.update(snapshot, delta)
 	forks.update(snapshot, troubles.stage.boat_root, delta)
+	harbour.update(snapshot.boat_position.y, delta)
 	if is_instance_valid(_acts):
 		_acts.update(snapshot, boat, delta)
 	if is_instance_valid(_wonder):

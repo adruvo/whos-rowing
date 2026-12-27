@@ -7,7 +7,6 @@ const FLAMES: int = 8
 ## Drops of the jet from the pump to the cake.
 const DROPS: int = 9
 const GUESTS: PackedStringArray = ["bear", "penguin", "cow", "goose", "frog", "penguin"]
-const TROLL: float = 1.5
 const NOTE_HIGH: float = 0.75
 ## The table is so high that the cake shows over the heads of the crew.
 const TABLE: float = 1.75
@@ -91,7 +90,9 @@ func _build_hall() -> void:
 		var at: Vector2 = Vector2(middle + out * maxf(half - 3.4, half * 0.6), y + 1.6)
 		stone.position = RiverScenery.to_world(river, at, 0.0)
 		stone.scale = Vector3.ONE * 1.3
-		_couple.append(_troll(stone.position + Vector3.UP * 0.6, side == 1))
+		var troll: Puppet = WeddingKit.troll(_hall, side == 1)
+		troll.position = stone.position + Vector3.UP * 0.6
+		_couple.append(troll)
 	for index: int in GUESTS.size():
 		var out: float = -1.0 if index % 2 == 0 else 1.0
 		var at: Vector2 = Vector2(
@@ -103,37 +104,6 @@ func _build_hall() -> void:
 		guest.rotation.y = out * PI * 0.5
 		guest.scale = Vector3.ONE * 1.35
 		_guests.append(guest)
-
-
-func _troll(at: Vector3, is_bride: bool) -> Puppet:
-	var troll: Puppet = Puppet.new()
-	_hall.add_child(troll)
-	troll.setup(
-		"troll",
-		TrollKit.trunk,
-		TrollKit.skull,
-		Vector3(0.0, 1.32, -0.12),
-		TrollKit.RADII,
-		TrollKit.SKIN,
-		TrollKit.MOSS
-	)
-	for one: float in [-1.0, 1.0]:
-		troll.add_arm(
-			one,
-			Vector3(0.5, 0.95, -0.08),
-			Vector2(0.42, 0.42),
-			0.13,
-			[TrollKit.SKIN, TrollKit.SKIN.darkened(0.12)]
-		)
-	troll.position = at
-	troll.scale = Vector3.ONE * (TROLL * (0.92 if is_bride else 1.0))
-	troll.rotation.y = PI
-	if is_bride:
-		troll.wear(troll.head, "troll veil", WeddingKit.veil)
-	else:
-		troll.wear(troll.body, "troll bow", TrollKit.bow_tie)
-		troll.wear(troll.arms[1].tip, "baton", TrollKit.baton).rotation.x = -1.2
-	return troll
 
 
 func hear(beat: Trouble.Beat, _who: int, by: int, _at: Vector2) -> void:

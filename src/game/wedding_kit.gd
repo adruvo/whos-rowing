@@ -5,6 +5,7 @@ extends RefCounted
 
 const CREAM: Color = Color("fff1dc")
 const PINK: Color = Color("f48fa8")
+const TROLL: float = 1.5
 const BURNT: Color = Color("4b3a33")
 const TIERS: PackedVector3Array = [
 	Vector3(0.62, 0.0, 0.42), Vector3(0.44, 0.42, 0.36), Vector3(0.27, 0.78, 0.32)
@@ -79,3 +80,34 @@ static func veil(tool: SurfaceTool) -> void:
 
 static func lantern(tool: SurfaceTool, color: Color) -> void:
 	MeshKit.blob(tool, Vector3.ZERO, Vector3(0.2, 0.24, 0.2), color, Basis.IDENTITY, 10, 7)
+
+
+## The groom or his bride, facing up the river.
+static func troll(parent: Node3D, is_bride: bool) -> Puppet:
+	var made: Puppet = Puppet.new()
+	parent.add_child(made)
+	made.setup(
+		"troll",
+		TrollKit.trunk,
+		TrollKit.skull,
+		Vector3(0.0, 1.32, -0.12),
+		TrollKit.RADII,
+		TrollKit.SKIN,
+		TrollKit.MOSS
+	)
+	for one: float in [-1.0, 1.0]:
+		made.add_arm(
+			one,
+			Vector3(0.5, 0.95, -0.08),
+			Vector2(0.42, 0.42),
+			0.13,
+			[TrollKit.SKIN, TrollKit.SKIN.darkened(0.12)]
+		)
+	made.scale = Vector3.ONE * (TROLL * (0.92 if is_bride else 1.0))
+	made.rotation.y = PI
+	if is_bride:
+		made.wear(made.head, "troll veil", veil)
+	else:
+		made.wear(made.body, "troll bow", TrollKit.bow_tie)
+		made.wear(made.arms[1].tip, "baton", TrollKit.baton).rotation.x = -1.2
+	return made
