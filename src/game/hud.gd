@@ -199,7 +199,8 @@ func _show_contract(now: int) -> void:
 	_contract.visible = now != Contract.State.NONE and not contract.is_empty()
 	var failed: bool = now == Contract.State.FAILED
 	var open_key: String = "CONTRACT_OPEN" if stage < 0 else "CONTRACT_WISH"
-	_contract.text = tr("CONTRACT_FAILED" if failed else open_key).format(
+	var lost_key: String = "CONTRACT_FAILED" if stage < 0 else "CONTRACT_WISH_LOST"
+	_contract.text = tr(lost_key if failed else open_key).format(
 		{"name": tr(ContractDefs.name_key(contract))}
 	)
 	_contract.theme_type_variation = &"DimLabel" if failed else &"AccentLabel"

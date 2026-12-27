@@ -984,5 +984,6 @@ LINE_LEAD,You lead by {far} m,Vediete o {far} m
 LINE_DOOR,The pole at the bow! {count} more,Žrď na prove! Ešte {count}
 LINE_LUNCH,Auntie wants: {crate} - {now} eaten,Tetuška chce: {crate} - zjedla {now}
 CONTRACT_WISH,Wish: {name},Želanie: {name}
+CONTRACT_WISH_LOST,Wish lost: {name},Želanie nevyšlo: {name}
 RESULT_FOLLY_DONE,The folly is done: {what},Bláznovstvo splnené: {what}
 RESULT_FOLLY_OPEN,Still to dare: {what},Ešte skúste: {what}
