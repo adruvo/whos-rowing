@@ -48,7 +48,6 @@ var marvel_up: float = 0.0
 var distance: float = 1.0
 var side: float = 0.0
 
-var _shake: ScreenShake = ScreenShake.new()
 var _yaw: float = 0.0
 var _ready_once: bool = false
 var _swing: float = 0.0
@@ -73,11 +72,6 @@ func reset() -> void:
 	_linger = 0.0
 	_done = 0.0
 	_marvel = 0.0
-
-
-## One soft swing, for a waterfall or a boat that tips over. Knocks leave the camera alone.
-func nudge(power: float) -> void:
-	_shake.nudge(power)
 
 
 ## 0 = behind the boat, 1 = the waterfall view.
@@ -163,10 +157,6 @@ func follow(river: River, snapshot: LegSnapshot, boat: Vector3, delta: float) ->
 	_aim(look, delta)
 	fov = lerpf(52.0, 56.0, part)
 	_ready_once = true
-	_shake.strength = Settings.data.screen_shake
-	var offset: Vector2 = _shake.update(delta) * 0.012
-	h_offset = offset.x
-	v_offset = offset.y
 
 
 ## Turns to a point, never faster than TILT_MOST and TURN_MOST however fast the point moves.

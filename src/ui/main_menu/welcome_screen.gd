@@ -1,11 +1,12 @@
 class_name WelcomeScreen
 extends MenuModal
-## Asked once, at the very first start: language, text size, motion, flashes and colors, so
+## Asked once, at the very first start: language, text size, motion, flashes, colors and voice, so
 ## nobody has to find the settings before they can read or bear the game.
 
 const SCALES: PackedFloat32Array = [1.0, 1.15, 1.3, 1.5]
 
 var _first: Control
+var _asks_voice: bool = false
 
 
 func _ready() -> void:
@@ -35,6 +36,9 @@ func _ready() -> void:
 	_toggle("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
 	_toggle("SETTINGS_FLASHES", data.flashes, Settings.set_flashes)
 	_toggle("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
+	if VoiceAsk.platform().is_available():
+		column.add_child(VoiceAsk.new())
+		_asks_voice = true
 	add_text("WELCOME_LATER")
 	var go: Button = add_button("WELCOME_GO", true)
 	go.name = "Go"
@@ -45,6 +49,8 @@ func _ready() -> void:
 
 func close() -> void:
 	Settings.set_welcomed()
+	if _asks_voice:
+		Settings.set_voice_asked()
 	Settings.save()
 	super()
 

@@ -128,7 +128,6 @@ func _build_rows() -> void:
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
 	_cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
-	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
 	_switch("SETTINGS_FLASHES", data.flashes, Settings.set_flashes)
 	_switch("SETTINGS_HOLD_TO_ROW", data.hold_to_row, Settings.set_hold_to_row)

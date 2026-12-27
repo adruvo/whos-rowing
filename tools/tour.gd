@@ -32,12 +32,46 @@ const ALL_ADD_ONS: Dictionary = {
 func _run() -> void:
 	if argument == "season":
 		await _season()
+	elif argument == "voice":
+		await _voice()
 	elif argument == "late":
 		await _late()
 	elif argument == "demo":
 		await _demo()
 	else:
 		await _progress()
+
+
+## The question about the microphone, at the first start and in the first lobby, with a microphone
+## that hums.
+func _voice() -> void:
+	await _wait(1.0)
+	VoiceAsk.stand_in = Hum.new()
+	Settings.data.voice_asked = false
+	Settings.data.voice_mode = SettingsData.VoiceMode.OFF
+	var menu: Control = get_tree().current_scene
+	for screen: MenuModal in [WelcomeScreen.new(), VoiceScreen.new()] as Array[MenuModal]:
+		menu.add_child(screen)
+		await _wait(0.5)
+		await _shot(screen.name.to_snake_case())
+		var ask: VoiceAsk = screen.find_child("VoiceAsk", true, false)
+		ask.cycle.step(1)
+		await _wait(0.4)
+		await _shot(screen.name.to_snake_case() + "_yes")
+		screen.queue_free()
+		Settings.set_voice_mode(SettingsData.VoiceMode.OFF)
+		await _wait(0.3)
+	VoiceAsk.stand_in = null
+
+
+class Hum:
+	extends PlatformVoice
+
+	func is_available() -> bool:
+		return true
+
+	func decode(_data: PackedByteArray) -> PackedFloat32Array:
+		return PackedFloat32Array([0.2])
 
 
 ## The map of the season: at the beginning, in the middle with a closed stage picked, and done.

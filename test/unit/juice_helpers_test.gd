@@ -20,54 +20,6 @@ func _stop_is_over() -> void:
 	await get_tree().process_frame
 
 
-func test_a_nudge_is_small_smooth_and_over_soon() -> void:
-	var shake: ScreenShake = ScreenShake.new()
-	assert_vector(shake.update(0.016)).is_equal(Vector2.ZERO)
-	shake.nudge(5.0)
-	assert_bool(shake.is_active()).is_true()
-	var before: Vector2 = Vector2.ZERO
-	var farthest: float = 0.0
-	for frame: int in 120:
-		var now: Vector2 = shake.update(0.004)
-		assert_float(now.distance_to(before)).is_less(0.4)
-		farthest = maxf(farthest, now.length())
-		before = now
-	assert_float(farthest).is_between(0.5, shake.max_offset)
-	assert_bool(shake.is_active()).is_false()
-	assert_vector(before).is_equal(Vector2.ZERO)
-
-
-func test_many_nudges_never_keep_the_picture_moving() -> void:
-	var shake: ScreenShake = ScreenShake.new()
-	var moving: int = 0
-	for frame: int in 60 * 60:
-		shake.nudge(1.0)
-		if shake.update(1.0 / 60.0) != Vector2.ZERO:
-			moving += 1
-	assert_int(moving).is_between(1, 60 * 4)
-
-
-func test_no_nudge_with_the_setting_off_or_reduced_motion() -> void:
-	var off: ScreenShake = ScreenShake.new()
-	off.strength = 0.0
-	off.nudge(1.0)
-	assert_vector(off.update(0.05)).is_equal(Vector2.ZERO)
-	Juice.reduced_motion = true
-	var still: ScreenShake = ScreenShake.new()
-	still.nudge(1.0)
-	assert_vector(still.update(0.05)).is_equal(Vector2.ZERO)
-	Juice.reduced_motion = false
-	var half: ScreenShake = ScreenShake.new()
-	half.strength = 0.5
-	half.nudge(1.0)
-	still.nudge(1.0)
-	assert_float(half.update(0.05).length()).is_equal_approx(
-		still.update(0.05).length() * 0.5, 0.001
-	)
-	still.stop()
-	assert_vector(still.update(0.05)).is_equal(Vector2.ZERO)
-
-
 func test_pop_ends_at_full_scale() -> void:
 	var control: Control = _control()
 	var tween: Tween = Juice.pop(control, 0.05, 0.5)

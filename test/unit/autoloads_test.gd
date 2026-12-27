@@ -85,8 +85,6 @@ func test_simple_settings_apply() -> void:
 	assert_bool(Juice.calm_flashes).is_true()
 	Settings.set_flashes(true)
 	assert_bool(Juice.calm_flashes).is_false()
-	Settings.set_screen_shake(0.3)
-	assert_float(Settings.data.screen_shake).is_equal_approx(0.3, 0.001)
 	Settings.set_vsync(false)
 	assert_bool(Settings.data.vsync).is_false()
 	Settings.set_window_mode(SettingsData.WindowMode.WINDOWED)

@@ -101,6 +101,8 @@ func _ready() -> void:
 	_show_crew(false)
 	UiOverlay.focus(_host_button)
 	Juice.fade_in(self, 0.16)
+	if VoiceAsk.is_due():
+		UiOverlay.open.call_deferred(center, VoiceScreen.new(), self)
 	if not invite.is_empty():
 		_join_lobby(invite)
 	elif rejoin == SaveProfile.TAKE_HELM:

@@ -67,3 +67,66 @@ func test_broken_answers_give_silence() -> void:
 	voice.start()
 	assert_bool(voice.is_recording()).is_false()
 	assert_int(voice.read().size()).is_equal(0)
+
+
+## A microphone that hears the same thing all the time.
+class Parrot:
+	extends PlatformVoice
+	var opened: int = 0
+	var recording: bool = false
+
+	func is_available() -> bool:
+		return true
+
+	func start() -> void:
+		opened += 0 if recording else 1
+		recording = true
+
+	func stop() -> void:
+		recording = false
+
+	func is_recording() -> bool:
+		return recording
+
+	func read() -> PackedByteArray:
+		return PackedByteArray([1])
+
+	func decode(_data: PackedByteArray) -> PackedFloat32Array:
+		return PackedFloat32Array([0.1, -0.2])
+
+
+func test_the_question_opens_the_microphone_only_after_a_yes() -> void:
+	var before: SettingsData.VoiceMode = Settings.data.voice_mode
+	var asked: bool = Settings.data.voice_asked
+	var parrot: Parrot = Parrot.new()
+	Settings.data.voice_mode = OFF
+	Settings.data.voice_asked = false
+	assert_bool(VoiceAsk.is_due()).is_false()
+	VoiceAsk.stand_in = parrot
+	assert_bool(VoiceAsk.is_due()).is_true()
+	var screen: VoiceScreen = VoiceScreen.new()
+	add_child(screen)
+	var ask: VoiceAsk = screen.find_child("VoiceAsk", true, false)
+	for frame: int in 3:
+		await get_tree().process_frame
+	assert_int(parrot.opened).is_equal(0)
+	assert_float(ask.level()).is_equal(0.0)
+	var hear: Control = ask.find_child("Hear", true, false)
+	assert_bool(hear.visible).is_false()
+	ask.cycle.selected.emit(int(PUSH))
+	for frame: int in 3:
+		await get_tree().process_frame
+	assert_int(parrot.opened).is_equal(1)
+	assert_float(ask.level()).is_greater(0.3)
+	assert_bool(hear.visible).is_true()
+	screen.close()
+	for frame: int in 3:
+		await get_tree().process_frame
+	assert_bool(parrot.recording).is_false()
+	assert_bool(VoiceAsk.is_due()).is_false()
+	assert_int(Settings.data.voice_mode).is_equal(PUSH)
+	assert_int(VoiceAsk.tone().data.size()).is_greater(1000)
+	VoiceAsk.stand_in = null
+	Settings.data.voice_mode = before
+	Settings.data.voice_asked = asked
+	Settings.save()

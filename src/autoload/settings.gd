@@ -143,11 +143,6 @@ func set_reduced_motion(enabled: bool) -> void:
 	_changed(&"reduced_motion")
 
 
-func set_screen_shake(value: float) -> void:
-	data.screen_shake = clampf(value, 0.0, 1.0)
-	_changed(&"screen_shake")
-
-
 func set_flashes(enabled: bool) -> void:
 	data.flashes = enabled
 	Juice.calm_flashes = not enabled
@@ -164,6 +159,12 @@ func set_whose_fault(enabled: bool) -> void:
 func set_welcomed() -> void:
 	data.welcomed = true
 	_changed(&"welcomed")
+
+
+## Nobody is asked twice about the microphone.
+func set_voice_asked() -> void:
+	data.voice_asked = true
+	_changed(&"voice_asked")
 
 
 func set_color_safe_palette(enabled: bool) -> void:

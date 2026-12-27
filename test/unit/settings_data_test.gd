@@ -23,7 +23,6 @@ func test_defaults() -> void:
 	assert_int(data.graphics).is_equal(SettingsData.Graphics.AUTO)
 	assert_str(data.language).is_equal("")
 	assert_bool(data.reduced_motion).is_false()
-	assert_float(data.screen_shake).is_equal(1.0)
 	assert_bool(data.color_safe_palette).is_false()
 	assert_bool(data.flashes).is_true()
 	assert_bool(data.hold_to_row).is_false()
@@ -50,7 +49,6 @@ func test_round_trip_of_every_value() -> void:
 	data.graphics = SettingsData.Graphics.MEDIUM
 	data.language = "sk"
 	data.reduced_motion = true
-	data.screen_shake = 0.25
 	data.color_safe_palette = true
 	data.flashes = false
 	data.hold_to_row = true
@@ -69,7 +67,6 @@ func test_round_trip_of_every_value() -> void:
 	assert_int(loaded.graphics).is_equal(SettingsData.Graphics.MEDIUM)
 	assert_str(loaded.language).is_equal("sk")
 	assert_bool(loaded.reduced_motion).is_true()
-	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
 	assert_bool(loaded.flashes).is_false()
 	assert_bool(loaded.hold_to_row).is_true()
@@ -116,7 +113,6 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	config.set_value("video", "ui_scale", 99.0)
 	config.set_value("video", "graphics", 12)
 	config.set_value("game", "language", 5)
-	config.set_value("game", "screen_shake", NAN)
 	config.set_value("input", "move_up", "not events")
 	config.set_value("input", "move_down", [1, 2])
 	var data: SettingsData = SettingsData.new()
@@ -132,7 +128,6 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	assert_float(data.ui_scale).is_equal(SettingsData.UI_SCALE_MAX)
 	assert_int(data.graphics).is_equal(SettingsData.Graphics.AUTO)
 	assert_str(data.language).is_equal("")
-	assert_float(data.screen_shake).is_equal(1.0)
 	assert_dict(data.input_bindings).is_empty()
 
 

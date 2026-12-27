@@ -35,7 +35,6 @@ var ui_scale: float = 1.0
 ## Empty means follow the system language.
 var language: String = ""
 var reduced_motion: bool = false
-var screen_shake: float = 1.0
 var color_safe_palette: bool = false
 ## Off: no blinking lamps, no bright bursts.
 var flashes: bool = true
@@ -45,6 +44,8 @@ var hold_to_row: bool = false
 var whose_fault: bool = true
 ## The first-launch questions were answered.
 var welcomed: bool = false
+## Somebody was asked whether they want to talk with the crew.
+var voice_asked: bool = false
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
 var input_bindings: Dictionary[String, Array] = {}
 
@@ -80,7 +81,6 @@ func reset() -> void:
 	ui_scale = fresh.ui_scale
 	language = fresh.language
 	reduced_motion = fresh.reduced_motion
-	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
 	flashes = fresh.flashes
 	hold_to_row = fresh.hold_to_row
@@ -120,12 +120,14 @@ func read_config(config: ConfigFile) -> void:
 	var stored_language: Variant = config.get_value(SECTION_GAME, "language", language)
 	language = str(stored_language) if stored_language is String else ""
 	reduced_motion = _bool(config.get_value(SECTION_GAME, "reduced_motion", false), false)
-	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	flashes = _bool(config.get_value(SECTION_GAME, "flashes", true), true)
 	hold_to_row = _bool(config.get_value(SECTION_GAME, "hold_to_row", false), false)
 	whose_fault = _bool(config.get_value(SECTION_GAME, "whose_fault", true), true)
 	welcomed = _bool(config.get_value(SECTION_GAME, "welcomed", false), false)
+	voice_asked = _bool(config.get_value(SECTION_AUDIO, "voice_asked", false), false)
+	# Whoever has turned it on in the settings has answered.
+	voice_asked = voice_asked or voice_mode != VoiceMode.OFF
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
 		for action: String in config.get_section_keys(SECTION_INPUT):
@@ -147,12 +149,12 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_VIDEO, "ui_scale", ui_scale)
 	config.set_value(SECTION_GAME, "language", language)
 	config.set_value(SECTION_GAME, "reduced_motion", reduced_motion)
-	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	config.set_value(SECTION_GAME, "flashes", flashes)
 	config.set_value(SECTION_GAME, "hold_to_row", hold_to_row)
 	config.set_value(SECTION_GAME, "whose_fault", whose_fault)
 	config.set_value(SECTION_GAME, "welcomed", welcomed)
+	config.set_value(SECTION_AUDIO, "voice_asked", voice_asked)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])
 	return config
