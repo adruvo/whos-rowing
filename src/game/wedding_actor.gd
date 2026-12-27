@@ -45,6 +45,7 @@ func _build() -> void:
 		var tool: SurfaceTool = MeshKit.begin()
 		WeddingKit.flame(tool)
 		var flame: MeshInstance3D = WonderKit.lit(tool, 1.7)
+		flame.material_override = _fire()
 		_cake.add_child(flame)
 		var tier: Vector3 = WeddingKit.TIERS[index % 3]
 		var turn: float = float(index) * 2.4
@@ -122,6 +123,12 @@ func hear(beat: Trouble.Beat, _who: int, by: int, _at: Vector2) -> void:
 			sounded.emit(&"troll_chord", 0.0)
 		Trouble.Beat.WON:
 			sounded.emit(&"troll_no", 0.0)
+
+
+static func _fire() -> ShaderMaterial:
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = preload("res://src/game/fire.gdshader")
+	return paint
 
 
 func _play(delta: float) -> void:

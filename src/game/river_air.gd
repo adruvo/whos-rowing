@@ -20,6 +20,11 @@ const LIT: Vector2 = Vector2(17.0, 46.0)
 const DARKNESS: Color = Color("0d1020")
 const DARK_SUN: float = 0.06
 const DARK_FILL: float = 0.2
+## Under the open sky a night is deep blue, not black: it hides as much as a cave, and the trees
+## and the ice stand before it.
+const NIGHT_AIR: Color = Color("2b466b")
+const NIGHT_SUN: float = 0.22
+const NIGHT_FILL: float = 0.5
 ## Compatibility adds the sun in display colors on top of the light of the sky: what is lit burns
 ## out and what is in the shade goes black, and the strength of the sky does nothing there. Less
 ## sun and an even light in the colors of the sky bring it near Forward+.
@@ -349,12 +354,14 @@ func _is_always_clear() -> bool:
 ## The cave takes the sky away. Everybody sees as little, or as much with the lantern.
 func _darken() -> void:
 	var dark: float = smoothstep(0.0, 1.0, _gloom)
-	_sun.light_energy = _sun_power * lerpf(1.0, DARK_SUN, dark)
-	environment.ambient_light_energy = _fill * lerpf(1.0, DARK_FILL, dark)
+	var is_night: bool = _river.is_night
+	var fill: float = NIGHT_FILL if is_night else DARK_FILL
+	_sun.light_energy = _sun_power * lerpf(1.0, NIGHT_SUN if is_night else DARK_SUN, dark)
+	environment.ambient_light_energy = _fill * lerpf(1.0, fill, dark)
 	if not is_equal_approx(dark, _told_dark):
 		# No sun glitters on the water in there, and no sky draws a line along the edges.
 		_told_dark = dark
-		var shade: float = lerpf(1.0, DARK_FILL, dark)
+		var shade: float = lerpf(1.0, fill, dark)
 		RenderingServer.global_shader_parameter_set("rim_tint", _rim * shade)
 		RenderingServer.global_shader_parameter_set("glint_tint", _glint * shade)
 	if dark <= 0.0:
@@ -363,7 +370,9 @@ func _darken() -> void:
 	environment.fog_depth_begin = lerpf(environment.fog_depth_begin, reach.x, dark)
 	environment.fog_depth_end = 1.0 / lerpf(1.0 / environment.fog_depth_end, 1.0 / reach.y, dark)
 	environment.fog_density = lerpf(environment.fog_density, 1.0, dark)
-	environment.fog_light_color = environment.fog_light_color.lerp(DARKNESS, dark)
+	environment.fog_light_color = environment.fog_light_color.lerp(
+		NIGHT_AIR if is_night else DARKNESS, dark
+	)
 	environment.fog_sky_affect = maxf(environment.fog_sky_affect, dark)
 
 
