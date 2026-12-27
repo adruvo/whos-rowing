@@ -66,6 +66,7 @@ func _seal(which: int, mine: int, text: String) -> void:
 	add_child(row)
 	row.add_child(WaxSeal.create(which, mine & which != 0))
 	var label: Label = _label(text, &"DimLabel" if mine & which else &"")
+	label.add_theme_font_size_override("font_size", ThemeBuilder.FONT_SIZE_SMALL)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(label)

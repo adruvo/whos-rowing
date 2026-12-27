@@ -5,7 +5,7 @@ extends Control
 
 signal stage_picked(stage: int)
 
-const EXTENT: Vector2 = Vector2(1430.0, 316.0)
+const EXTENT: Vector2 = Vector2(1430.0, 258.0)
 ## Land and water per river, from the gentle meadow to the dark sea.
 const LAND: PackedStringArray = ["7fae55", "a9b75a", "c99a58", "6f8f6a", "c9dbe2", "56687f"]
 const RIVER: Color = Color("3fa9c4")
@@ -67,7 +67,7 @@ static func stop(stage: int) -> Vector2:
 ## The river on the map, t from 0 at the harbour to 1 at the sea.
 static func course(t: float) -> Vector2:
 	var x: float = 40.0 + t * (EXTENT.x - 90.0)
-	return Vector2(x, 146.0 + 56.0 * sin(t * 17.5 + 0.6) + 18.0 * sin(t * 41.0))
+	return Vector2(x, 118.0 + 44.0 * sin(t * 17.5 + 0.6) + 13.0 * sin(t * 41.0))
 
 
 func _draw() -> void:
@@ -169,5 +169,5 @@ func _sea() -> void:
 	water.append(EXTENT)
 	draw_colored_polygon(water, RIVER_EDGE)
 	for wave: int in 7:
-		var at: Vector2 = Vector2(edge + 30.0 + float(wave % 2) * 10.0, 24.0 + float(wave) * 43.0)
+		var at: Vector2 = Vector2(edge + 30.0 + float(wave % 2) * 10.0, 20.0 + float(wave) * 35.0)
 		draw_arc(at, 8.0, PI * 0.1, PI * 0.9, 8, Color(Palette.TEXT, 0.5), 2.5, true)
