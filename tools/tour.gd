@@ -1,7 +1,8 @@
 extends "res://tools/playtest_base.gd"
 ## Scripted tours of the parts a returning player sees, with screenshots in out/<tour>/.
 ##
-##   --tour=season     the map of the season at its beginning, in the middle and at its end
+##   --tour=season     the map of the season at its beginning, in the middle and at its end,
+##                     then the harbour with everybody in it
 ##   --tour=late       a veteran: logbook, paints, settings, the last legs of Icebell Inlet
 ##                     and Corkscrew Run on wild with a contract, pause and the end panels
 ##   --tour=demo       the demo (start with --demo) to its end panel, wishlist, menu after
@@ -62,6 +63,30 @@ func _season() -> void:
 			await _shot("map_closed")
 		await _key(KEY_ESCAPE)
 		await _wait(0.5)
+	await _harbour()
+
+
+## Everybody who was served stands behind the dock, and Auntie's pennant flies.
+func _harbour() -> void:
+	SaveProfile.add_stats(Save.data, {"auntie": 1})
+	SaveProfile.set_pennant(Save.data, "auntie")
+	GameSession.seed_value = SEED
+	GameSession.start_solo(0)
+	SceneRouter.go_to_game()
+	await _wait(1.5)
+	await _expect_scene("Game")
+	var game: Game = _game()
+	if game == null:
+		return
+	await _shot("harbour_dock")
+	game.pilots[0] = AutoPilot.new(0, 7, 0.08)
+	var leg: LegSim = game.voyage.leg
+	Engine.time_scale = _speed
+	for far: float in [4.0, 12.0, 20.0]:
+		var at: float = River.DOCK_Y + far
+		await _until(func() -> bool: return leg.boat.position.y > at or leg.is_done(), 100.0)
+		await _shot("harbour_%d" % roundi(far))
+	Engine.time_scale = 1.0
 
 
 ## A veteran: half of the logbook, every river open. The logbook to its end, the voyage and
