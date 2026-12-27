@@ -19,6 +19,9 @@ const HELD_BACK: float = 0.7
 const SUPPORT_RADIUS: float = 0.55
 const STACK_SNAP: float = 0.6
 const FLOAT_SPEED: float = 0.92
+## An animal in the river paddles after the boat (m/s) until it is this close.
+const PADDLE: float = 1.1
+const PADDLE_TO: float = 2.6
 const LOST_BEHIND: float = 45.0
 const DECK_SPOTS: int = 6
 const DOCK_COLUMNS: PackedFloat32Array = [-3.3, -4.3]
@@ -302,6 +305,9 @@ func _may_leave() -> bool:
 
 func _float(crate: CrateState, boat: BoatSim, river: River) -> void:
 	crate.position += river.water_velocity(crate.position) * FLOAT_SPEED * BoatSim.DT
+	var after: Vector2 = boat.position - crate.position
+	if ErrandDefs.is_animal(crate.type) and after.length() > PADDLE_TO:
+		crate.position += after.normalized() * PADDLE * BoatSim.DT
 	if not river.forks.is_empty():
 		var edges: Vector2 = river.edges_at(crate.position)
 		crate.position.x = clampf(crate.position.x, edges.x + 0.4, edges.y - 0.4)
