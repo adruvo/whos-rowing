@@ -25,10 +25,14 @@ enum Kind {
 	THEFT,
 	NET,
 	HUG,
+	## A crate that was thrown (ThrowSim), and the signpost of an island.
+	MISS,
+	PARCEL,
+	SIGN,
 }
 
 ## What it is worth to a crew that laughs about itself.
-const WEIGHTS: PackedByteArray = [5, 9, 8, 4, 6, 7, 7, 9, 5, 6, 7, 4, 10, 8, 8, 7, 6, 7, 9]
+const WEIGHTS: PackedByteArray = [5, 9, 8, 4, 6, 7, 7, 9, 5, 6, 7, 4, 10, 8, 8, 7, 6, 7, 9, 7, 9, 8]
 const IDS: PackedStringArray = [
 	"swim",
 	"bonk",
@@ -49,6 +53,9 @@ const IDS: PackedStringArray = [
 	"theft",
 	"net",
 	"hug",
+	"miss",
+	"parcel",
+	"sign",
 ]
 ## A knock this hard (m/s) is a crash.
 const HARD: float = 2.4
@@ -99,12 +106,18 @@ static func of(event: SimEvent, faces: PackedVector2Array, now: int) -> Incident
 			return _prank(event, now)
 		SimEvent.Type.TROUBLE:
 			return _trouble(event, faces, now)
+		SimEvent.Type.CATCH:
+			return _thrown(event, now)
+		SimEvent.Type.SIGNPOST:
+			return _near(Kind.SIGN, event, faces, now)
 	return null
 
 
 ## True for a picture whose line names the one in it: the others are accidents of everybody.
 static func names_someone(of_kind: Kind) -> bool:
-	return not of_kind in [Kind.TIP, Kind.CRASH, Kind.FALL, Kind.BLAST, Kind.SUNK, Kind.THEFT]
+	return not (
+		of_kind in [Kind.TIP, Kind.CRASH, Kind.FALL, Kind.BLAST, Kind.SUNK, Kind.THEFT, Kind.SIGN]
+	)
 
 
 static func text_key(of_kind: int) -> String:
@@ -113,6 +126,19 @@ static func text_key(of_kind: int) -> String:
 
 func weight() -> float:
 	return float(WEIGHTS[kind])
+
+
+## Missed, or on the head of somebody.
+static func _thrown(event: SimEvent, now: int) -> Incident:
+	if event.who >= ThrowRecord.PIER and ThrowSim.end_of(event.value) != ThrowSim.End.HEAD:
+		return null
+	match ThrowSim.end_of(event.value):
+		ThrowSim.End.MISS:
+			return create(Kind.MISS, event.who, event.who, now)
+		ThrowSim.End.HEAD:
+			var by_whom: int = event.who if event.who < ThrowRecord.PIER else NOBODY
+			return create(Kind.PARCEL, ThrowSim.who_in(event.value), by_whom, now)
+	return null
 
 
 static func _prank(event: SimEvent, now: int) -> Incident:

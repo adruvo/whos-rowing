@@ -60,7 +60,8 @@ static func is_blocked(river: River, point: Vector2, ahead: float = 0.0) -> bool
 		for floe: Vector3 in river.floes_near(point.y, 4.0, ahead):
 			if Vector2(floe.x, floe.y).distance_to(point) < floe.z + reach:
 				return true
-	if absf(point.x - river.center_at(point.y)) > river.half_width_at(point.y) - reach * 0.5:
+	var edges: Vector2 = river.edges_at(point)
+	if point.x < edges.x + reach * 0.5 or point.x > edges.y - reach * 0.5:
 		return true
 	var index: int = river.first_rock_at(point.y - 4.0)
 	while index < river.rocks.size() and river.rocks[index].y <= point.y + 4.0:

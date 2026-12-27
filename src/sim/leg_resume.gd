@@ -32,6 +32,10 @@ static func apply(leg: LegSim, picture: LegSnapshot) -> bool:
 	leg.bilge.level = clampf(picture.water, 0.0, 1.0)
 	leg.deeds.adopt(picture.deeds)
 	leg.troubles.adopt(leg, picture.troubles, picture.broken)
+	leg.mail.adopt(picture.marks, picture.served, picture.mail_pay)
+	leg.arms.adopt(leg, picture.arms)
+	leg.throws.adopt(leg, picture.throws)
+	_fetch(leg)
 	leg.ducklings = picture.ducklings & Ducklings.ALL
 	if picture.contract == Contract.State.FAILED:
 		leg.contract = ""
@@ -45,8 +49,9 @@ static func _float(leg: LegSim, picture: LegSnapshot) -> void:
 	var boat: BoatSim = leg.boat
 	var at: Vector2 = picture.boat_position
 	at.y = clampf(at.y, River.DOCK_Y, river.finish_y() - LAST_METERS)
-	var half: float = river.half_width_at(at.y)
-	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
+	var edges: Vector2 = river.edges_at(at)
+	at.x = clampf(at.x, edges.x, edges.y)
+	river.notice(at)
 	boat.put_at(river, at)
 	boat.heading = picture.boat_heading
 	boat.velocity = picture.boat_velocity.limit_length(BoatSim.MAX_SPEED)
@@ -69,6 +74,7 @@ static func _seat(leg: LegSim, picture: LegSnapshot) -> void:
 		member.position = picture.player_position[slot]
 		member.facing = picture.player_facing[slot]
 		member.stun = picture.player_stun[slot]
+		member.charge = picture.player_charge[slot]
 		member.state = CrewMember.State.STANDING
 		match picture.player_state[slot]:
 			CrewMember.State.SEATED, CrewMember.State.AWAY:
@@ -106,15 +112,36 @@ static func _load(leg: LegSim, picture: LegSnapshot) -> void:
 	for type: int in picture.crate_type:
 		types.append(clampi(type, 0, CrateDefs.count() - 1))
 	leg.cargo.setup(types)
+	leg.mail.marks.resize(types.size())
+	var finds: PackedVector4Array = leg.river.finds
+	var first: int = types.size() - finds.size()
 	for crate: CrateState in leg.cargo.crates:
 		var id: int = crate.id
-		crate.zone = clampi(picture.crate_zone[id], 0, CrateState.Zone.LOST) as CrateState.Zone
+		crate.zone = clampi(picture.crate_zone[id], 0, CrateState.Zone.MOORED) as CrateState.Zone
 		crate.level = clampi(picture.crate_level[id], 0, CargoSim.MAX_LEVEL)
 		crate.position = picture.crate_position[id]
 		crate.condition = clampf(picture.crate_condition[id], 0.0, 1.0)
 		crate.stress = clampf(picture.crate_stress[id], 0.0, 1.0)
-		if crate.zone == CrateState.Zone.WATER:
+		if CrateState.is_outside(crate.zone):
 			crate.position += picture.boat_position
+		if first >= 0 and id >= first:
+			# Too far away for the numbers of a packet: the river knows better where it hangs.
+			crate.arm = roundi(finds[id - first].w)
+			if crate.zone == CrateState.Zone.MOORED:
+				crate.position = Vector2(finds[id - first].x, finds[id - first].y)
+
+
+## What somebody on a pier had in the hands lies on the deck.
+static func _fetch(leg: LegSim) -> void:
+	for crate: CrateState in leg.cargo.crates:
+		if crate.zone != CrateState.Zone.AIR:
+			continue
+		var is_flying: bool = false
+		for one: ThrowRecord in leg.throws.flying:
+			is_flying = is_flying or one.crate == crate.id
+		var spot: Vector2 = leg.cargo.free_spot(0.0)
+		if not is_flying and not (spot.is_finite() and leg.cargo.place_on_deck(crate, spot)):
+			crate.zone = CrateState.Zone.WATER
 
 
 ## What was in hands that are gone.

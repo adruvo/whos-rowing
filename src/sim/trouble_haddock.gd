@@ -130,9 +130,9 @@ func _aim(leg: LegSim) -> void:
 
 func _station(leg: LegSim) -> Vector2:
 	var goal: Vector2 = leg.boat.to_world(Vector2(now.side() * BESIDE.x, BESIDE.y))
-	var half: float = leg.river.half_width_at(goal.y) - 1.2
-	var middle: float = leg.river.center_at(goal.y)
-	var x: float = clampf(goal.x, middle - half, middle + half)
+	# The water the boat is in: they do not row over an island.
+	var edges: Vector2 = leg.river.edges_at(Vector2(leg.boat.position.x, goal.y))
+	var x: float = clampf(goal.x, edges.x + 1.2, edges.y - 1.2)
 	if absf(x - leg.boat.position.x) > TOUCH.x:
 		return Vector2(x, goal.y)
 	return Vector2(x, leg.boat.position.y + AHEAD)
@@ -160,7 +160,8 @@ func _touches(leg: LegSim) -> bool:
 	var to: Vector2 = (now.place - leg.boat.position).normalized()
 	var closing: float = (leg.boat.velocity - theirs.limit_length(4.0)).dot(to)
 	var need: float = HIT_FLEEING if now.phase == TroubleRecord.Phase.BUSY else HIT_SPEED
-	if closing > need:
+	# On their way they bump along the boat: only a tub that has come can be rammed.
+	if closing > need and now.phase != TroubleRecord.Phase.COMING:
 		return true
 	now.place.x += signf(to.x) * 0.05
 	return false

@@ -24,6 +24,10 @@ const AFTER_FALL: float = 10.0
 ## A jam is a piece of work of its own.
 const BEFORE_JAM: float = 52.0
 const AFTER_JAM: float = 12.0
+## An island is a question of its own, and so is a pier.
+const BEFORE_FORK: float = 62.0
+const AFTER_FORK: float = 4.0
+const BEFORE_PIER: float = 34.0
 ## Rocks this near to somebody who stands in the river are gone.
 const CLEAR: float = 9.0
 ## Outside of her home the kraken comes on one voyage in so many, from this leg on.
@@ -147,6 +151,12 @@ static func is_quiet(river: River, y: float) -> bool:
 			return false
 	for deed: Vector3 in river.deeds:
 		if y > deed.z - BEFORE_JAM and y < deed.z + AFTER_JAM:
+			return false
+	for fork: RiverFork in river.forks:
+		if y > fork.start - BEFORE_FORK and y < fork.end + AFTER_FORK:
+			return false
+	for pier: Vector4 in river.piers:
+		if y > pier.y - BEFORE_PIER and y < pier.y + AFTER_FORK:
 			return false
 	return true
 

@@ -37,6 +37,13 @@ var deeds: int = 0
 ## Who makes trouble right now, two at most, and the oars the kraken broke (one bit per seat).
 var troubles: Array[TroubleRecord] = []
 var broken: int = 0
+## The mark on every crate (Mail.packed), one bit per pier that has its parcel, and what they paid.
+var marks: int = 0
+var served: int = 0
+var mail_pay: int = 0
+## The gate of the mill and the signposts (ArmSim.packed), and what flies.
+var arms: int = 0
+var throws: Array[ThrowRecord] = []
 ## The boat leans on a bank or a rock and the next stroke pushes it off.
 var leaning: bool = false
 ## Seat that sees in the fog, -1 in clear air.
@@ -59,6 +66,8 @@ var player_stun: PackedByteArray = PackedByteArray()
 var player_hat: PackedByteArray = PackedByteArray()
 ## 1 for a player who is throwing water out.
 var player_scoop: PackedByteArray = PackedByteArray()
+## How far the arms went back with a crate (CrewMember.charge).
+var player_charge: PackedByteArray = PackedByteArray()
 ## Number of the last input the host used per player, for the guests' prediction.
 var player_ack: PackedInt32Array = PackedInt32Array()
 var crate_zone: PackedByteArray = PackedByteArray()
@@ -86,6 +95,7 @@ func resize(oars: int, players: int, crates: int) -> void:
 	player_stun.resize(players)
 	player_hat.resize(players)
 	player_scoop.resize(players)
+	player_charge.resize(players)
 	player_ack.resize(players)
 	crate_zone.resize(crates)
 	crate_type.resize(crates)
@@ -122,6 +132,11 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 	deeds = leg.deeds.packed()
 	troubles = leg.troubles.records()
 	broken = leg.troubles.broken
+	marks = leg.mail.packed()
+	served = leg.mail.served
+	mail_pay = leg.mail.earned
+	arms = leg.arms.packed()
+	throws = leg.throws.records()
 	leaning = leg.phase == LegSim.Phase.RIVER and leg.bank.is_leaning()
 	wisp_seat = leg.wisp_seat
 	contract = leg.contract_state()
@@ -140,6 +155,7 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 		player_stun[slot] = member.stun
 		player_hat[slot] = leg.crew.pranks.hat_at[slot]
 		player_scoop[slot] = 1 if member.scoop > 0 else 0
+		player_charge[slot] = member.charge
 		if member.state == CrewMember.State.SWIMMING:
 			player_position[slot] = member.position - boat.position
 		else:
@@ -151,7 +167,7 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 		crate_level[id] = crate.level
 		crate_condition[id] = crate.condition
 		crate_stress[id] = crate.stress
-		if crate.zone == CrateState.Zone.WATER:
+		if CrateState.is_outside(crate.zone):
 			crate_position[id] = crate.position - boat.position
 		else:
 			crate_position[id] = crate.position
@@ -184,6 +200,11 @@ func copy_from(other: LegSnapshot) -> void:
 	deeds = other.deeds
 	troubles = other.troubles
 	broken = other.broken
+	marks = other.marks
+	served = other.served
+	mail_pay = other.mail_pay
+	arms = other.arms
+	throws = other.throws
 	leaning = other.leaning
 	wisp_seat = other.wisp_seat
 	contract = other.contract
@@ -199,6 +220,7 @@ func copy_from(other: LegSnapshot) -> void:
 	player_stun = other.player_stun.duplicate()
 	player_hat = other.player_hat.duplicate()
 	player_scoop = other.player_scoop.duplicate()
+	player_charge = other.player_charge.duplicate()
 	player_ack = other.player_ack.duplicate()
 	crate_zone = other.crate_zone.duplicate()
 	crate_type = other.crate_type.duplicate()
@@ -243,6 +265,13 @@ func blend(from: LegSnapshot, to: LegSnapshot, weight: float) -> void:
 		troubles = []
 		for index: int in to.troubles.size():
 			troubles.append(TroubleRecord.blend(from.troubles[index], to.troubles[index], t))
+	throws = []
+	for sent: ThrowRecord in to.throws:
+		var flight: ThrowRecord = sent.copy()
+		throws.append(flight)
+		var before: ThrowRecord = from.throw_of(flight.crate)
+		if before != null and before.ticks <= flight.ticks:
+			flight.late = float(before.ticks - flight.ticks) * (1.0 - t)
 	for id: int in crate_zone.size():
 		if from.crate_zone[id] == to.crate_zone[id]:
 			crate_position[id] = from.crate_position[id].lerp(to.crate_position[id], t)
@@ -267,7 +296,7 @@ func player_world(slot: int) -> Vector2:
 
 
 func crate_world(id: int) -> Vector2:
-	if crate_zone[id] == CrateState.Zone.WATER:
+	if CrateState.is_outside(crate_zone[id]):
 		return boat_position + crate_position[id]
 	return local_to_world(crate_position[id])
 
@@ -283,6 +312,14 @@ func is_taken(seat: int) -> bool:
 		if Trouble.is_taken(record, seat):
 			return true
 	return false
+
+
+## The flight of a crate, null when it is not in the air.
+func throw_of(id: int) -> ThrowRecord:
+	for one: ThrowRecord in throws:
+		if one.crate == id:
+			return one
+	return null
 
 
 func aboard_count() -> int:

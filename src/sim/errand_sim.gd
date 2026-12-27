@@ -90,19 +90,21 @@ static func fits(errand: int, leg: LegSim, people: int) -> bool:
 		ErrandDefs.Errand.PET_SWIM:
 			for crate: CrateState in leg.cargo.crates:
 				if ErrandDefs.is_animal(crate.type):
-					return leg.cargo.crates.size() >= ErrandDefs.SPARE_CRATES
+					return leg.cargo.from_dock() >= ErrandDefs.SPARE_CRATES
 			return false
 		ErrandDefs.Errand.OVERBOARD:
-			return leg.cargo.crates.size() >= ErrandDefs.SPARE_CRATES
+			return leg.cargo.from_dock() >= ErrandDefs.SPARE_CRATES
 		ErrandDefs.Errand.HAT:
 			return leg.crew.pranks.bare.count(0) >= 2
 		ErrandDefs.Errand.BRIBE:
-			var is_rich: bool = leg.cargo.crates.size() >= ErrandDefs.SPARE_CRATES
+			var is_rich: bool = leg.cargo.from_dock() >= ErrandDefs.SPARE_CRATES
 			return is_rich and not leg.river.troubles.is_empty()
 		ErrandDefs.Errand.SOLO:
 			return leg.river.has_trouble(TroubleDefs.Kind.TROLL)
 		ErrandDefs.Errand.BITTEN:
 			return leg.river.has_trouble(TroubleDefs.Kind.GOOSE)
+		ErrandDefs.Errand.SIGNPOST:
+			return not leg.river.forks.is_empty()
 	return true
 
 
@@ -218,6 +220,13 @@ func _read(event: SimEvent, leg: LegSim) -> void:
 			_prank(event)
 		SimEvent.Type.TROUBLE:
 			_trouble(event, leg)
+		SimEvent.Type.CATCH:
+			var end: ThrowSim.End = ThrowSim.end_of(event.value)
+			if end == ThrowSim.End.FRIEND or end == ThrowSim.End.HEAD:
+				_count(who, ErrandDefs.Errand.PASS)
+		SimEvent.Type.SIGNPOST:
+			for slot: int in errands.size():
+				_count(slot, ErrandDefs.Errand.SIGNPOST)
 		SimEvent.Type.FINISH:
 			for member: CrewMember in leg.crew.members:
 				if member.state == CrewMember.State.STANDING:

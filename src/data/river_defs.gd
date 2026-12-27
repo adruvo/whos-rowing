@@ -6,8 +6,8 @@ extends RefCounted
 ## FOG: a bank of fog with gates of stumps that only one rower can see.
 ## FLOES: slow water with doors of drifting ice that close and open again; the crew waits
 ## together and goes together. WHIRL: whirlpools that spin the boat and pull it in; one side
-## backs while the other pulls to get out.
-enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS, FOG, FLOES, WHIRL }
+## backs while the other pulls to get out. FORK: an island with an arm on each side (RiverFork).
+enum Seg { CALM, ROCKS, RAPIDS, GORGE, BRIDGE, FALLS, FOG, FLOES, WHIRL, FORK }
 
 const IDS: PackedStringArray = ["mellow", "murmur", "gravel", "thunder", "floes", "whirls"]
 const LEGS_PER_RIVER: int = 4
@@ -15,10 +15,24 @@ const LEGS_PER_RIVER: int = 4
 const DEMO_RIVERS: int = 1
 ## Legs of a voyage in the demo build.
 const DEMO_LEGS: int = 2
-const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0, 10.5, 9.5, 12.5]
-const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8, 1.7, 1.0, 1.7]
+const SEG_HALF_WIDTH: PackedFloat32Array = [11.0, 11.5, 9.0, 6.2, 9.5, 9.0, 10.5, 9.5, 12.5, 18.0]
+const SEG_CURRENT: PackedFloat32Array = [1.5, 2.0, 3.6, 3.0, 1.9, 2.8, 1.7, 1.0, 1.7, 1.5]
 ## Meters of river per rock. 0 means no rocks.
-const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0, 0.0, 0.0, 0.0]
+const SEG_ROCK_SPACING: PackedFloat32Array = [0.0, 8.0, 20.0, 0.0, 0.0, 26.0, 0.0, 0.0, 0.0, 0.0]
+## The stretches between what makes a leg are drawn for every voyage: how likely open water, rocks,
+## rapids and narrows are, a row per river.
+const PLAIN: Array[Array] = [
+	[0.3, 1.4, 1.2, 0.8],
+	[0.4, 1.2, 1.0, 0.5],
+	[0.4, 1.6, 0.9, 0.9],
+	[0.1, 1.1, 1.5, 0.9],
+	[0.4, 1.3, 1.2, 0.5],
+	[0.3, 1.2, 1.3, 1.0],
+]
+## Where the crew hands parcels to people on piers, all through a leg (Mail).
+const MAIL_RIVER: String = "gravel"
+## Where every leg forks, the later ones twice.
+const FORK_RIVER: String = "thunder"
 const LEGS: Array[Array] = [
 	[
 		[Seg.CALM, 70, Seg.ROCKS, 90, Seg.CALM, 50, Seg.RAPIDS, 80, Seg.CALM, 50],
@@ -189,6 +203,13 @@ static func leg_plan(river: int, leg: int) -> PackedInt32Array:
 ## Crates waiting at the dock of a leg.
 static func crate_count(leg: int, players: int) -> int:
 	return clampi(5 + leg * 2 + maxi(players - 1, 0), 4, 12)
+
+
+## How often a leg forks. The first leg of a voyage does not: one thing after the other.
+static func fork_count(river: int, leg: int) -> int:
+	if river == index_of(FORK_RIVER):
+		return 1 if leg == 0 else 2
+	return 1 if leg > 0 else 0
 
 
 static func index_of(id: String) -> int:

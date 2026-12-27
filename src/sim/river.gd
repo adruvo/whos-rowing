@@ -54,6 +54,16 @@ var floe_gates: PackedVector4Array = PackedVector4Array()
 var whirls: PackedVector4Array = PackedVector4Array()
 ## Lost ducklings beside the lane, see Ducklings. Sorted by y.
 var ducklings: PackedVector2Array = PackedVector2Array()
+## Islands, in order.
+var forks: Array[RiverFork] = []
+## Piers with somebody on them as (x of the head, y, side of the bank, mark 1..3), sorted by y.
+var piers: PackedVector4Array = PackedVector4Array()
+## Crates that wait in the arms as (x, y, type, RiverFork.Arm), sorted by y.
+var finds: PackedVector4Array = PackedVector4Array()
+## The arm the boat is in: -1 left, 1 right, 0 on the undivided river. See notice().
+var side: int = 0
+## The arm it is going for, while there still is a choice.
+var wish: int = 1
 ## Tick of the leg. Floes move with it; a guest takes it from the snapshot.
 var clock: float = 0.0
 
@@ -83,12 +93,106 @@ func half_width_at(y: float) -> float:
 	return _sample(half_width, y)
 
 
+## The water where the boat is, at y: in an arm it has a speed of its own.
 func current_at(y: float) -> float:
-	return _sample(current, y)
+	return _current_on(y, side)
 
 
+## Where the water is free of rocks at y, in the arm of the boat or the one it wants.
 func lane_x_at(y: float) -> float:
-	return _sample(center, y) + _sample(lane, y)
+	var usual: float = _sample(center, y) + _sample(lane, y)
+	for fork: RiverFork in forks:
+		if y < fork.start - RiverFork.LEAD or y > fork.end + RiverFork.OUT:
+			continue
+		var way: int = side if side != 0 else wish
+		var middle: float = _sample(center, y)
+		var half: float = _sample(half_width, y)
+		var inner: float = fork.lane(way, middle - half, middle + half, y)
+		var share: float = smoothstep(fork.start - RiverFork.LEAD, fork.start - 6.0, y)
+		return lerpf(
+			usual, inner, share * (1.0 - smoothstep(fork.end, fork.end + RiverFork.OUT, y))
+		)
+	return usual
+
+
+## The island at y, null for none.
+func fork_at(y: float) -> RiverFork:
+	for fork: RiverFork in forks:
+		if fork.holds(y):
+			return fork
+	return null
+
+
+## The next island whose tip is ahead of y within reach (m), null for none.
+func fork_ahead(y: float, reach: float) -> RiverFork:
+	for fork: RiverFork in forks:
+		if fork.start > y and fork.start - y < reach:
+			return fork
+	return null
+
+
+## -1 or 1 for a point beside an island, 0 on the undivided river.
+func side_at(point: Vector2) -> int:
+	var fork: RiverFork = fork_at(point.y)
+	if fork == null:
+		return 0
+	var middle: float = _sample(center, point.y)
+	var half: float = _sample(half_width, point.y)
+	var land: Vector2 = fork.island(middle - half, middle + half)
+	return -1 if point.x < (land.x + land.y) * 0.5 else 1
+
+
+## Left and right edge of the water a point is in.
+func edges_at(point: Vector2) -> Vector2:
+	var middle: float = _sample(center, point.y)
+	var half: float = _sample(half_width, point.y)
+	var edges: Vector2 = Vector2(middle - half, middle + half)
+	var fork: RiverFork = fork_at(point.y)
+	if fork == null:
+		return edges
+	var land: Vector2 = fork.island(edges.x, edges.y)
+	if point.x < (land.x + land.y) * 0.5:
+		return Vector2(edges.x, land.x)
+	return Vector2(land.y, edges.y)
+
+
+func arm_at(point: Vector2) -> RiverFork.Arm:
+	var fork: RiverFork = fork_at(point.y)
+	return fork.arm(side_at(point)) if fork != null else RiverFork.Arm.NONE
+
+
+## Tells the river where the boat is. Every machine does it, before it asks for the lane or current.
+func notice(boat: Vector2) -> void:
+	side = side_at(boat)
+	if side != 0:
+		wish = side
+
+
+## Black as a boot: inside a cave.
+func is_dark(point: Vector2) -> bool:
+	var fork: RiverFork = fork_at(point.y)
+	return fork != null and fork.is_dark(point.y) and arm_at(point) == RiverFork.Arm.CAVE
+
+
+## True beside an island, or so near to one that nothing else should begin.
+func is_forked(y: float, room: float = 0.0) -> bool:
+	for fork: RiverFork in forks:
+		if y > fork.start - room and y < fork.end + room:
+			return true
+	return false
+
+
+## How fast the water runs at a point, whichever arm it is in.
+func speed_at(point: Vector2) -> float:
+	return _current_on(point.y, side_at(point))
+
+
+func _current_on(y: float, at_side: int) -> float:
+	var speed: float = _sample(current, y)
+	if at_side == 0:
+		return speed
+	var fork: RiverFork = fork_at(y)
+	return fork.current(at_side, y, speed) if fork != null else speed
 
 
 func kind_at(y: float) -> int:
@@ -105,7 +209,6 @@ func fog_at(y: float) -> int:
 	return -1
 
 
-## Unit vector along the river at y.
 func has_trouble(kind: int) -> bool:
 	for place: Vector4 in troubles:
 		if roundi(place.x) == kind:
@@ -113,6 +216,7 @@ func has_trouble(kind: int) -> bool:
 	return false
 
 
+## Unit vector along the river at y.
 func tangent_at(y: float) -> Vector2:
 	var slope: float = (center_at(y + STEP) - center_at(y - STEP)) / (2.0 * STEP)
 	return Vector2(slope, 1.0).normalized()
@@ -120,7 +224,7 @@ func tangent_at(y: float) -> Vector2:
 
 ## Velocity of the water at a point: the current, and around a whirlpool its swirl.
 func water_velocity(point: Vector2) -> Vector2:
-	var flow: Vector2 = tangent_at(point.y) * current_at(point.y)
+	var flow: Vector2 = tangent_at(point.y) * speed_at(point)
 	for whirl: Vector4 in whirls:
 		if absf(point.y - whirl.y) >= whirl.z:
 			continue

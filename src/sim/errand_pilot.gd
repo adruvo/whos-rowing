@@ -163,6 +163,9 @@ func _plays(leg: LegSim) -> bool:
 			plays = _guest(leg, TroubleDefs.Kind.NONE) != null
 		ErrandDefs.Errand.SOLO:
 			plays = _guest(leg, TroubleDefs.Kind.TROLL) != null
+		ErrandDefs.Errand.SIGNPOST:
+			_argue(leg)
+			plays = false
 		ErrandDefs.Errand.BITTEN:
 			plays = _guest(leg, TroubleDefs.Kind.GOOSE) != null
 	return plays
@@ -242,6 +245,11 @@ func _play_on_foot(leg: LegSim, me: CrewMember) -> void:
 				_fetch(leg, me, false)
 			else:
 				_go_to_friend(leg, me, _friend_in(leg, CrewMember.State.SEATED))
+		ErrandDefs.Errand.PASS:
+			if me.held < 0:
+				_fetch(leg, me, false)
+			else:
+				_throw_to(leg, me, _friend_in(leg, CrewMember.State.SEATED))
 		ErrandDefs.Errand.BITTEN:
 			var lady: TroubleRecord = _guest(leg, TroubleDefs.Kind.GOOSE)
 			var before: Vector2 = lady.place + Vector2(sin(lady.way), cos(lady.way))
@@ -290,6 +298,30 @@ func _go_to_friend(leg: LegSim, me: CrewMember, friend: int) -> void:
 			input.press_honk()
 	elif errand != ErrandDefs.Errand.STARE:
 		_press_grab(leg)
+
+
+## A crate for a friend, whether they look or not.
+func _throw_to(leg: LegSim, me: CrewMember, friend: int) -> void:
+	if friend < 0:
+		return
+	var way: Vector2 = leg.crew.members[friend].position - me.position
+	if way.length() < ThrowAim.NEAR and me.charge == 0:
+		_walk_aboard(leg, Vector2(0.0, -signf(way.y + 0.01)))
+		return
+	_walk_aboard(leg, way * 0.2)
+	if me.charge < ThrowAim.charge_for(way.length()):
+		input.row = 1.0
+
+
+## Always the other side: a crew that cannot agree meets the signpost.
+func _argue(leg: LegSim) -> void:
+	_called = maxi(_called - 1, 0)
+	var fork: RiverFork = leg.river.fork_ahead(leg.boat.position.y, 26.0)
+	if fork == null or _called > 0 or not say.is_valid():
+		return
+	var out: float = leg.boat.position.x - ForkGen.tip_of(leg.river, fork).x
+	_called = 40
+	say.call(CallDefs.Call.LEFT if out > 0.0 else CallDefs.Call.RIGHT)
 
 
 func _fetch(leg: LegSim, me: CrewMember, is_animal: bool) -> void:

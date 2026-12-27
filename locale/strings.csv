@@ -823,3 +823,40 @@ COURT_PHOTO_NOTE,That note was not in the song. Singer: {name}.,Taký tón v pie
 COURT_PHOTO_THEFT,Plenty of witnesses. Nobody saw a thing.,"Kopa svedkov, a nikto nič nevidel."
 COURT_PHOTO_NET,{name} pulled. The net pulled back.,"{name} ťahá sieť. Sieť ťahá späť."
 COURT_PHOTO_HUG,{name} has an auntie now.,{name} má novú tetušku.
+ARM_NONE,The river,Rieka
+ARM_SHORT_CUT,White water,Divoká voda
+ARM_VILLAGE,Village,Dedina
+ARM_MILL,Old mill,Starý mlyn
+ARM_CAVE,Cave,Jaskyňa
+ARM_CREEK,Smugglers' creek,Pašerácke rameno
+MARK_RING,red ring,červeným kruhom
+MARK_STAR,blue star,modrou hviezdou
+MARK_LEAF,green leaf,zeleným listom
+HINT_FORK,"LEFT: {left}. RIGHT: {right}. Call it!","VĽAVO: {left}. VPRAVO: {right}. Zavolajte to!"
+HINT_MILL,"The miller sleeps. Everybody honk at the SAME moment!","Mlynár spí. Zatrúbte všetci NARAZ!"
+HINT_MILL_SOLO,The miller sleeps. Honk!,Mlynár spí. Zatrúb!
+HINT_MILL_OPEN,"Row, before he nods off again!","Veslujte, kým zase nezaspí!"
+HINT_CAVE,Black as a boot. Somebody to the bow with the lantern!,Tma ako vo vreci. Niekto dopredu s lampášom!
+HINT_CREEK,"Smugglers' crates on the buoys. Stand at the rail and grab them!","Pašerácke debny na bójach. Postav sa ku kraju a ber!"
+HINT_PIER,Throw the crate with the {mark} to the pier!,Hoď na mólo debnu s {mark}!
+HINT_AIM,Hold and let go to throw,"Podrž, pusti a hodíš"
+POP_CAUGHT,WHAT A CATCH!,CHYTENÉ!
+POP_PARCEL_HEAD,EXPRESS DELIVERY!,EXPRESNÉ DORUČENIE!
+POP_WRONG_PARCEL,NOT MINE!,TO NIE JE MOJE!
+POP_TUB,RIGHT INTO THE TUB!,ROVNO DO KADE!
+POP_MISS,MISSED!,VEDĽA!
+POP_MISS_B,THE FISH SAYS THANKS,RYBA ĎAKUJE
+POP_MISS_C,ALMOST THE PIER!,SKORO MÓLO!
+POP_DELIVERED,DELIVERED!,DORUČENÉ!
+POP_NEW_PARCEL,ONE FOR THE NEXT PIER!,JEDNA PRE ĎALŠIE MÓLO!
+POP_FLOUR,A SACK OF FLOUR FOR YOU!,VRECE MÚKY PRE VÁS!
+POP_PRICE,-{coins} coins,-{coins} mincí
+POP_SIGNPOST,IT SAID LEFT OR RIGHT!,TAM BOLO VĽAVO ALEBO VPRAVO!
+POP_MILLER,GOOD MORNING! +14,DOBRÉ RÁNO! +14
+POP_MILLER_SELF,HE WOKE UP BY HIMSELF,ZOBUDIL SA SÁM
+RESULT_MAIL,Parcels and tips,Balíky a prepitné
+ERRAND_PASS,Throw a crate to somebody. Whether they look or not.,"Hoď niekomu debnu. Či sa pozerá, alebo nie."
+ERRAND_SIGNPOST,"At the fork, let the boat meet the signpost.","Na rázcestí nech sa loď zoznámi so smerovníkom."
+COURT_PHOTO_MISS,{name} delivers a parcel to the fish.,{name} doručuje balík rybám.
+COURT_PHOTO_PARCEL,{name} signs for a parcel.,{name} preberá balík.
+COURT_PHOTO_SIGN,"Left, said some. Right, said the others.","Vľavo, hovorili jedni. Vpravo, hovorili druhí."

@@ -20,6 +20,8 @@ var stun: int = 0
 var timer: int = 0
 ## Ticks into the current bucket of water, 0 = not bailing.
 var scoop: int = 0
+## Ticks the arms have gone back with a crate, 0 = not throwing (ThrowAim).
+var charge: int = 0
 ## How many times this player fell into the water on this leg.
 var swims: int = 0
 var last_interact: int = 0

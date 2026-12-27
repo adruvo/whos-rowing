@@ -74,6 +74,16 @@ enum Type {
 	PRANK,
 	## Somebody makes trouble or is through with it: who is Trouble.pack_who, value Trouble.pack.
 	TROUBLE,
+	## A crate was thrown: who is the player slot or ThrowRecord.PIER + the pier, value the crate.
+	THROW,
+	## A thrown crate came down: who threw it, value ThrowSim.End * DUCK + who has it now.
+	CATCH,
+	## The boat is in an arm of an island: who is the RiverFork.Arm, value the side.
+	ARM,
+	## The bow hit the signpost of an island: who is its number.
+	SIGNPOST,
+	## The miller woke up, value 1 when the crew did it.
+	MILLER,
 }
 
 ## Added to who when a duck did it.

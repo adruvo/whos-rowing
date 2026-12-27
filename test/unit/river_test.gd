@@ -33,7 +33,11 @@ func test_samples_cover_the_length_and_values_are_sane() -> void:
 			assert_int(river.lane.size()).is_equal(samples)
 			assert_int(river.kinds.size()).is_equal(samples)
 			for index: int in samples:
-				assert_float(river.half_width[index]).is_between(5.0, 14.0)
+				# Around an island there are two rivers side by side.
+				var is_split: bool = river.is_forked(float(index) * River.STEP, 8.0)
+				is_split = is_split or river.kinds[index] == RiverDefs.Seg.FORK
+				var widest: float = 18.5 if is_split else 14.0
+				assert_float(river.half_width[index]).is_between(5.0, widest)
 				assert_float(river.current[index]).is_between(1.0, 4.5)
 				assert_float(absf(river.lane[index])).is_less(river.half_width[index])
 			assert_float(river.finish_y()).is_less(river.length)

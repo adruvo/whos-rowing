@@ -22,10 +22,32 @@ static func walk(member: CrewMember, move: Vector2, heading: float, docked: bool
 			var local: Vector2 = turn_to_local(world, heading)
 			var speed: float = CrewSim.CARRY_SPEED if member.held >= 0 else CrewSim.WALK_SPEED
 			speed *= DOCK_HASTE if docked else 1.0
-			member.position += local * speed * BoatSim.DT
+			if member.charge == 0:
+				member.position += local * speed * BoatSim.DT
 			member.facing = atan2(local.x, local.y)
 	if docked:
 		member.position = clamp_docked(member.position)
+
+
+## One tick with a crate over the head and the row button down: the arms go back and the feet stand
+## still. Returns the ticks they went back when the button is let go, else 0.
+static func swing(member: CrewMember, row: float) -> int:
+	if member.held < 0 or member.stun > 0:
+		member.charge = 0
+		return 0
+	if row > OarSim.HOLD_THRESHOLD:
+		member.charge = mini(member.charge + 1, ThrowAim.FULL)
+		return 0
+	var pulled: int = member.charge
+	member.charge = 0
+	return pulled
+
+
+## At the rail with the face to the water: the hands reach for what floats there, not for the deck.
+static func looks_out(member: CrewMember) -> bool:
+	return (
+		member.facing_vector().x * signf(member.position.x) > 0.5 and absf(member.position.x) > 0.4
+	)
 
 
 static func is_bailing(member: CrewMember, row: float) -> bool:
@@ -51,8 +73,8 @@ static func swim(member: CrewMember, move: Vector2, heading: float, river: River
 	var speed: float = CrewSim.SWIM_CARRY_SPEED if member.held >= 0 else CrewSim.SWIM_SPEED
 	var at: Vector2 = member.position
 	at += (river.water_velocity(at) + world * speed) * BoatSim.DT
-	var half: float = river.half_width_at(at.y) - 0.5
-	at.x = clampf(at.x, river.center_at(at.y) - half, river.center_at(at.y) + half)
+	var edges: Vector2 = river.edges_at(at)
+	at.x = clampf(at.x, edges.x + 0.5, edges.y - 0.5)
 	member.position = at
 	if world.length() > 0.12:
 		var local: Vector2 = turn_to_local(world, heading)

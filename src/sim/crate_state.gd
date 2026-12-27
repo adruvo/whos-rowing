@@ -1,9 +1,10 @@
 class_name CrateState
 extends RefCounted
 ## One cargo crate. position is in boat axes (x right, y forward) on the dock and on the
-## deck, and in world space while it floats.
+## deck, and in world space everywhere else.
 
-enum Zone { DOCK, DECK, HELD, WATER, LOST }
+## AIR: thrown (ThrowSim). MOORED: on a buoy or a chute in an arm, until somebody has it.
+enum Zone { DOCK, DECK, HELD, WATER, LOST, AIR, MOORED }
 
 var id: int = 0
 var type: int = 0
@@ -19,6 +20,13 @@ var condition: float = 1.0
 var stress: float = 0.0
 ## Player slot that carries the crate, -1 when nobody does.
 var holder: int = -1
+## Where it waited: RiverFork.Arm, 0 for the cargo from the dock.
+var arm: int = 0
+
+
+## Its position is a place in the world, not on the boat or the dock.
+static func is_outside(in_zone: int) -> bool:
+	return in_zone == Zone.WATER or in_zone == Zone.AIR or in_zone == Zone.MOORED
 
 
 func is_aboard() -> bool:

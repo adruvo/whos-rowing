@@ -72,9 +72,9 @@ func test_a_crew_that_promised_the_whole_load_gets_help_with_all_of_it() -> void
 	voyage.start_leg()
 	var leg: LegSim = voyage.leg
 	leg.crew.seat_all(leg.cargo)
-	assert_int(leg.cargo.crates.size()).is_greater(DockHand.ENOUGH)
+	assert_int(leg.cargo.from_dock()).is_greater(DockHand.ENOUGH)
 	var inputs: Array[PlayerInput] = SimFixtures.inputs(4)
 	while leg.phase == LegSim.Phase.DOCK and leg.tick < 1500:
 		_row(inputs, leg.tick)
 		leg.step(inputs)
-	assert_int(leg.loaded).is_equal(leg.cargo.crates.size())
+	assert_int(leg.loaded).is_equal(leg.cargo.from_dock())

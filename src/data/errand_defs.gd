@@ -28,6 +28,8 @@ enum Errand {
 	BRIBE,
 	SOLO,
 	BITTEN,
+	PASS,
+	SIGNPOST,
 }
 
 ## What an errand is about. Two holders of one leg get different kinds.
@@ -58,6 +60,8 @@ const IDS: PackedStringArray = [
 	"bribe",
 	"solo",
 	"bitten",
+	"pass",
+	"signpost",
 ]
 const KINDS: PackedByteArray = [
 	Kind.FRIEND,
@@ -84,18 +88,20 @@ const KINDS: PackedByteArray = [
 	Kind.CARGO,
 	Kind.VOICE,
 	Kind.FRIEND,
+	Kind.CARGO,
+	Kind.VOICE,
 ]
 ## The smallest crew (people) it works in.
 const CREW: PackedByteArray = [
-	2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 2, 1
+	2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 2, 1, 2, 2
 ]
 ## How much of it there is to do: times, or seconds.
 const GOALS: PackedByteArray = [
-	1, 1, 1, 1, 1, 6, 3, 8, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5, 1, 1, 1
+	1, 1, 1, 1, 1, 6, 3, 8, 1, 3, 1, 1, 1, 8, 1, 1, 8, 1, 8, 4, 5, 1, 1, 1, 1, 1
 ]
 ## For the first errands of a voyage: nobody gets wet and nothing is lost.
 const EASY: PackedByteArray = [
-	1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1
+	1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0
 ]
 ## Crates that must stand on the dock before one of them may go overboard.
 const SPARE_CRATES: int = 3

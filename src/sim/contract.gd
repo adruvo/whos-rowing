@@ -88,7 +88,7 @@ static func _is_met(id: String, leg: LegSim) -> bool:
 	var cargo: CargoSim = leg.cargo
 	match id:
 		"full_load":
-			return cargo.aboard_count() == cargo.crates.size()
+			return cargo.aboard_count() >= cargo.from_dock()
 		"rhythm":
 			return leg.rhythm.share() >= RHYTHM_SHARE
 		"zoo":

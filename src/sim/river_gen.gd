@@ -37,6 +37,7 @@ static func generate(river_index: int, leg_index: int, seed_value: int) -> River
 	var seg_kinds: PackedInt32Array = PackedInt32Array()
 	var seg_lengths: PackedFloat32Array = PackedFloat32Array()
 	_assemble(plan, rng, seg_kinds, seg_lengths)
+	ForkGen.insert(river, rng, seg_kinds, seg_lengths)
 	var total: float = 0.0
 	for seg_length: float in seg_lengths:
 		total += seg_length
@@ -61,8 +62,10 @@ static func generate(river_index: int, leg_index: int, seed_value: int) -> River
 	river.half_width = _smooth(raw_width)
 	river.current = _smooth(raw_current)
 	_shape(river, rng, samples)
+	ForkGen.place(river, rng, seg_kinds, seg_lengths)
 	_obstacles(river, rng, seg_kinds, seg_lengths)
 	river.deeds = Deeds.place(river)
+	ForkGen.furnish(river, rng)
 	river.troubles = TroubleDealer.deal(river)
 	river.ducklings = Ducklings.place(river, leg_seed(river_index, leg_index, seed_value))
 	return river
@@ -165,11 +168,11 @@ static func _obstacles(
 				y += spacing * rng.range_float(0.6, 1.4)
 		start = end
 	var sorted: Array = Array(river.rocks)
-	sorted.sort_custom(_by_y)
+	sorted.sort_custom(by_y)
 	river.rocks = PackedVector3Array(sorted)
 
 
-static func _by_y(a: Vector3, b: Vector3) -> bool:
+static func by_y(a: Vector3, b: Vector3) -> bool:
 	return a.y < b.y
 
 

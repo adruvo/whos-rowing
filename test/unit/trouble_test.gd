@@ -11,6 +11,7 @@ func _leg(players: int, kind: int, twist: int = 0, mood: int = 1, river: int = 2
 	_seen.clear()
 	var made: River = RiverGen.generate(river, 1, 4242)
 	made.rocks = PackedVector3Array()
+	made.finds = PackedVector4Array()
 	made.troubles = PackedVector4Array([Vector4(float(kind), float(twist), 70.0, 0.0)])
 	var spec: BoatSpec = BoatSpec.from_upgrades({}, players)
 	var types: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])

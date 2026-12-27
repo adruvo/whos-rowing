@@ -109,6 +109,8 @@ static func is_open_water(river: River, y: float) -> bool:
 	for near: float in [-CLEAR, 0.0, CLEAR]:
 		if river.half_width_at(y + near) < NARROW or river.fog_at(y + near) >= 0:
 			return false
+	if river.is_forked(y, CLEAR + 14.0):
+		return false
 	for bridge: float in river.bridges:
 		if absf(bridge - y) < CLEAR + 6.0:
 			return false

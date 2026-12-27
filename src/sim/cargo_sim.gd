@@ -29,6 +29,8 @@ const ROLL_CRACK: float = 0.55
 ## at most: the first pay should not hang on the first rock.
 const SPILL_TICKS: int = 45
 
+## The parcel for the pier ahead: hands find it among the others (Mail), -1 for none.
+var wanted: int = -1
 var crates: Array[CrateState] = []
 var events: Array[SimEvent] = []
 ## The first leg of a voyage forgives.
@@ -47,6 +49,26 @@ func setup(types: PackedInt32Array) -> void:
 		crate.type = types[index]
 		crate.position = dock_slot(index)
 		crates.append(crate)
+
+
+## Adds what waits in the arms of the river (River.finds).
+func moor(finds: PackedVector4Array) -> void:
+	for find: Vector4 in finds:
+		var crate: CrateState = CrateState.new()
+		crate.id = crates.size()
+		crate.type = clampi(roundi(find.z), 0, CrateDefs.count() - 1)
+		crate.zone = CrateState.Zone.MOORED
+		crate.position = Vector2(find.x, find.y)
+		crate.arm = roundi(find.w)
+		crates.append(crate)
+
+
+## The crates that stood on the dock.
+func from_dock() -> int:
+	var total: int = 0
+	for crate: CrateState in crates:
+		total += 1 if crate.arm == 0 else 0
+	return total
 
 
 static func dock_slot(index: int) -> Vector2:
@@ -92,6 +114,8 @@ func nearest(zone: CrateState.Zone, point: Vector2, reach: float) -> CrateState:
 		# Prefer the top of a stack: you cannot pull a crate from under another.
 		if zone == CrateState.Zone.DECK and is_covered(crate):
 			continue
+		if distance <= reach and crate.id == wanted:
+			return crate
 		if distance <= best_distance:
 			best_distance = distance
 			best = crate
@@ -268,6 +292,9 @@ func _may_leave() -> bool:
 
 func _float(crate: CrateState, boat: BoatSim, river: River) -> void:
 	crate.position += river.water_velocity(crate.position) * FLOAT_SPEED * BoatSim.DT
+	if not river.forks.is_empty():
+		var edges: Vector2 = river.edges_at(crate.position)
+		crate.position.x = clampf(crate.position.x, edges.x + 0.4, edges.y - 0.4)
 	if boat.position.y - crate.position.y > LOST_BEHIND or crate.position.y > river.length:
 		crate.zone = CrateState.Zone.LOST
 		events.append(SimEvent.create(SimEvent.Type.CRATE_LOST, crate.id, 0.0, crate.position))

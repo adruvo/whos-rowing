@@ -20,6 +20,8 @@ var bonus_pay: int = 0
 var ducklings: int = 0
 ## What the crew did together (Deeds), each pays Deeds.PAY.
 var deeds: int = 0
+## What the people on the piers paid (Mail).
+var mail_pay: int = 0
 var seconds: float = 0.0
 var synced: int = 0
 var swims: int = 0
@@ -27,6 +29,7 @@ var swims: int = 0
 
 func total() -> int:
 	var extras: int = time_bonus + sync_bonus + dry_bonus + duckling_pay() + deed_pay()
+	extras += mail_pay
 	return cargo_pay + extras + contract_pay + bonus_pay
 
 
@@ -57,6 +60,7 @@ func to_dict() -> Dictionary:
 		"bonus_pay": bonus_pay,
 		"ducklings": ducklings,
 		"deeds": deeds,
+		"mail_pay": mail_pay,
 		"seconds": seconds,
 		"synced": synced,
 		"swims": swims,
@@ -80,6 +84,7 @@ static func from_dict(data: Dictionary) -> LegResult:
 	result.bonus_pay = Loose.number(data, "bonus_pay")
 	result.ducklings = clampi(Loose.number(data, "ducklings"), 0, Ducklings.MOST)
 	result.deeds = clampi(Loose.number(data, "deeds"), 0, 15)
+	result.mail_pay = maxi(Loose.number(data, "mail_pay"), 0)
 	result.synced = Loose.number(data, "synced")
 	result.swims = Loose.number(data, "swims")
 	var raw: Variant = data.get("seconds", 0.0)

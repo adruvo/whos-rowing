@@ -19,6 +19,34 @@ static func par_seconds(river_length: float) -> float:
 	return river_length / PAR_SPEED
 
 
+## The pay slip of a leg that is over.
+static func of(leg: LegSim) -> LegResult:
+	var types: PackedInt32Array = PackedInt32Array()
+	var conditions: PackedFloat32Array = PackedFloat32Array()
+	for crate: CrateState in leg.cargo.crates:
+		if crate.is_aboard():
+			types.append(crate.type)
+			conditions.append(crate.condition)
+	var scored: LegResult = compute(
+		leg.outcome,
+		types,
+		conditions,
+		maxi(leg.loaded, types.size()),
+		float(leg.river_ticks) / float(LegSim.TICKS_PER_SECOND),
+		par_seconds(leg.river.length),
+		leg.rhythm,
+		leg.crew.total_swims()
+	)
+	scored.contract = leg.contract
+	if scored.is_success():
+		scored.mail_pay = leg.mail.earned
+		scored.ducklings = Ducklings.count(leg.ducklings)
+		scored.deeds = leg.deeds.count
+		scored.contract_pay = Contract.pay(leg.contract, leg)
+		scored.bonus_pay = DifficultyDefs.bonus(leg.difficulty, scored.total())
+	return scored
+
+
 ## types and conditions describe the crates still aboard at the finish.
 static func compute(
 	outcome: LegResult.Outcome,
@@ -81,7 +109,7 @@ static func tally(leg: LegSim) -> Dictionary:
 			if crate.is_aboard():
 				var key: String = "delivered_" + CrateDefs.IDS[crate.type]
 				counts[key] = Loose.number(counts, key) + 1
-		if leg.cargo.aboard_count() == leg.cargo.crates.size():
+		if leg.cargo.aboard_count() >= leg.cargo.from_dock():
 			counts["full_loads"] = 1
 		if leg.hull_lost <= 0.0:
 			counts["clean_legs"] = 1

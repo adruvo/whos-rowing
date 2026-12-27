@@ -8,6 +8,8 @@ extends RefCounted
 const MOST: int = 2
 ## Quiet water after each one (ticks).
 const QUIET: int = 8 * 30
+## A crew that paid with a crate has peace for longer: word gets around that it is generous.
+const PEACE: int = 24 * 30
 ## Nothing begins on the last stretch (m).
 const LAST_METERS: float = 40.0
 ## A place this near is passed by when another trouble still goes on: its owner sleeps.
@@ -174,9 +176,24 @@ func start(leg: LegSim, place: Vector4) -> Trouble:
 	return trouble
 
 
+## A crate somebody threw came down in the water. The brothers have to be hit, all others take what
+## they get. True when it was meant for somebody.
+func hit(leg: LegSim, crate: CrateState, slot: int) -> bool:
+	for trouble: Trouble in active:
+		if trouble.now.is_over():
+			continue
+		var is_tub: bool = trouble.now.kind == TroubleDefs.Kind.HADDOCK
+		if is_tub and crate.position.distance_to(trouble.now.place) > ThrowSim.TUB_REACH:
+			continue
+		trouble.fed(leg, crate, slot)
+		return trouble.now.is_over()
+	return false
+
+
 func _note(trouble: Trouble) -> void:
 	trouble.is_noted = true
-	_quiet = QUIET
+	var is_paid: bool = trouble.now.goods >= 0 and trouble.now.phase == TroubleRecord.Phase.PLEASED
+	_quiet = PEACE if is_paid else QUIET
 	var phase: int = trouble.now.phase
 	diary.append(trouble.now.kind * 16 + phase)
 	memory[trouble.now.kind] = 1 + phase - TroubleRecord.Phase.BEATEN

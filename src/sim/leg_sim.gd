@@ -85,6 +85,10 @@ var scared: int = 0
 var deeds: DeedSim = DeedSim.new()
 ## Who makes trouble on this leg.
 var troubles: TroubleSim = TroubleSim.new()
+## The two arms of an island, the parcels for the piers and what flies through the air.
+var arms: ArmSim = ArmSim.new()
+var mail: Mail = Mail.new()
+var throws: ThrowSim = ThrowSim.new()
 ## The way off a bank.
 var bank: BankPush = BankPush.new()
 ## What each player did on this leg, for the crew awards.
@@ -129,6 +133,8 @@ func _init(
 	_braces.resize(spec.seat_count)
 	duck_scoop.resize(spec.seat_count)
 	cargo.setup(crate_types)
+	mail.setup(river, crate_types.size())
+	cargo.moor(river.finds)
 	cargo.is_merciful = river.leg_index == 0
 	crew.setup(players)
 	crew_log = CrewLog.new(players)
@@ -216,11 +222,13 @@ func is_foggy() -> bool:
 
 ## Whether the rower at a seat sees the stumps ahead.
 func sees(seat: int) -> bool:
-	return _fog < 0 or seat == wisp_seat
+	return (_fog < 0 or seat == wisp_seat) and not ArmSim.is_blind(self)
 
 
 ## Whether the ducks know the way: out of the fog, with the wisp, on the gentle river, perched.
 func sees_any_duck() -> bool:
+	if ArmSim.is_blind(self):
+		return is_lone()
 	var seen: bool = _fog < 0 or seat_owner[wisp_seat] < 0
 	return LegHazards.ducks_see(self, seen or DifficultyDefs.ducks_guide(difficulty))
 
@@ -310,29 +318,7 @@ func step(inputs: Array[PlayerInput]) -> void:
 
 
 func result() -> LegResult:
-	var types: PackedInt32Array = PackedInt32Array()
-	var conditions: PackedFloat32Array = PackedFloat32Array()
-	for crate: CrateState in cargo.crates:
-		if crate.is_aboard():
-			types.append(crate.type)
-			conditions.append(crate.condition)
-	var scored: LegResult = LegScoring.compute(
-		outcome,
-		types,
-		conditions,
-		loaded,
-		float(river_ticks) / float(TICKS_PER_SECOND),
-		LegScoring.par_seconds(river.length),
-		rhythm,
-		crew.total_swims()
-	)
-	scored.contract = contract
-	if scored.is_success():
-		scored.ducklings = Ducklings.count(ducklings)
-		scored.deeds = deeds.count
-		scored.contract_pay = Contract.pay(contract, self)
-		scored.bonus_pay = DifficultyDefs.bonus(difficulty, scored.total())
-	return scored
+	return LegScoring.of(self)
 
 
 ## What this leg adds to the lifetime stats, see LegScoring.tally.
@@ -375,6 +361,7 @@ func _cast_off() -> void:
 		cargo.place_on_deck(crate, CargoSim.deck_slot(slot))
 		slot += 1
 	loaded = cargo.aboard_count()
+	mail.cast_off(cargo)
 	phase = Phase.RIVER
 	cast_off_ticks = -1
 	boat.velocity = Vector2(0.9, 0.8)
@@ -383,6 +370,7 @@ func _cast_off() -> void:
 
 func _step_river(inputs: Array[PlayerInput]) -> void:
 	river_ticks += 1
+	river.notice(boat.position)
 	_step_fog()
 	_step_oars(inputs)
 	LegHazards.duck_buckets(self)
@@ -398,8 +386,9 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	bilge.add(DifficultyDefs.leak(difficulty) * BoatSim.DT)
 	bilge.step()
 	LegHazards.after_boat(self)
-	# A net and a rope catch softly: they stop the boat, they do not sweep the deck.
+	# A net, a rope and a gate catch softly: they stop the boat, they do not sweep the deck.
 	old_velocity -= boat.velocity
+	arms.step(self)
 	troubles.step(self, inputs)
 	old_velocity += boat.velocity
 	boat.hull = maxf(boat.hull - bilge.damage(), 0.0)
@@ -421,6 +410,8 @@ func _step_river(inputs: Array[PlayerInput]) -> void:
 	if parrot >= 0:
 		_parrot_says(parrot)
 	crew.step(inputs, boat, river, cargo, false, knock, bilge)
+	throws.step(self)
+	mail.step(self, _rng)
 	for event: SimEvent in crew.events:
 		pulls += 1 if event.type == SimEvent.Type.PULL else 0
 	rhythm.step()

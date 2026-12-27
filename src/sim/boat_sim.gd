@@ -364,8 +364,9 @@ func _collide_banks(river: River, spec: BoatSpec, mass: float, inertia: float) -
 	for along: float in HULL_OFFSETS:
 		var offset: Vector2 = forward() * along
 		var point: Vector2 = position + offset
-		var half: float = river.half_width_at(point.y) - HULL_RADIUS
-		var across: float = point.x - river.center_at(point.y)
+		var edges: Vector2 = river.edges_at(point)
+		var half: float = (edges.y - edges.x) * 0.5 - HULL_RADIUS
+		var across: float = point.x - (edges.x + edges.y) * 0.5
 		if absf(across) <= half:
 			continue
 		var normal: Vector2 = Vector2(-signf(across), 0.0)

@@ -142,6 +142,11 @@ func grab(member: CrewMember, crew: CrewSim, cargo: CargoSim, boat: BoatSim, doc
 	return true
 
 
+## A crate that was thrown came down on a head: it stays there as long as one that was put there.
+func crown(slot: int) -> void:
+	_balance[slot] = BALANCE
+
+
 ## Somebody honked on their feet. The slot of the rower who had it right in the ear, else -1.
 func honk(member: CrewMember, crew: CrewSim, boat: BoatSim) -> int:
 	if member.state != CrewMember.State.STANDING:

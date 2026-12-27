@@ -30,6 +30,7 @@ func _middle(kind: int, players: int = 2) -> VoyageSim:
 	for slot: int in players:
 		pilots.append(AutoPilot.new(slot, 5 + slot))
 		pilots[slot].trouble.answer = TroublePilot.Answer.NEVER
+		pilots[slot].arms.throws = false
 		inputs.append(PlayerInput.new())
 	for tick: int in 200 * LegSim.TICKS_PER_SECOND:
 		for slot: int in players:

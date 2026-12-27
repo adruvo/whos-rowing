@@ -44,6 +44,8 @@ var taken_seats: int = 0
 var fished: int = 0
 ## Hands on friends.
 var pranks: Pranks = Pranks.new()
+## Who let go of a crate on this tick, as (slot, ticks the arms went back). LegSim throws it.
+var throwers: Array[Vector2i] = []
 
 
 ## Players start standing on the dock next to the boat.
@@ -147,6 +149,7 @@ func step(
 	knock: Vector2,
 	bilge: Bilge = null
 ) -> void:
+	throwers.clear()
 	for member: CrewMember in members:
 		if member.state == CrewMember.State.AWAY:
 			continue
@@ -163,7 +166,11 @@ func step(
 			CrewMember.State.STANDING:
 				if not docked and bilge != null:
 					_bail(member, input, boat, bilge)
+				var pulled: int = 0 if docked else CrewMotion.swing(member, input.row)
 				_step_standing(member, input, boat, cargo, docked, knock)
+				if pulled > 0 and member.held >= 0 and member.state == CrewMember.State.STANDING:
+					throwers.append(Vector2i(member.slot, pulled))
+					continue
 				if interact and member.state == CrewMember.State.STANDING:
 					_try_sit(member, boat, docked)
 				if grab and member.state == CrewMember.State.STANDING:
@@ -317,6 +324,7 @@ func _bail(member: CrewMember, input: PlayerInput, boat: BoatSim, bilge: Bilge) 
 func _fall_in(member: CrewMember, boat: BoatSim, push: Vector2) -> void:
 	member.state = CrewMember.State.SWIMMING
 	member.scoop = 0
+	member.charge = 0
 	member.position = boat.to_world(member.position + push)
 	member.swims += 1
 	member.timer = 0
@@ -345,12 +353,18 @@ func _step_swimming(
 		member.timer = 0
 
 
+## Something that swims or hangs on a buoy.
+static func _nearest_afloat(cargo: CargoSim, at: Vector2, reach: float) -> CrateState:
+	var crate: CrateState = cargo.nearest(CrateState.Zone.WATER, at, reach)
+	return crate if crate != null else cargo.nearest(CrateState.Zone.MOORED, at, reach)
+
+
 func _swim_grab(member: CrewMember, cargo: CargoSim) -> void:
 	if member.held >= 0:
 		cargo.drop_in_water(cargo.crates[member.held], member.position)
 		member.held = -1
 		return
-	var crate: CrateState = cargo.nearest(CrateState.Zone.WATER, member.position, WATER_REACH)
+	var crate: CrateState = _nearest_afloat(cargo, member.position, WATER_REACH)
 	if crate == null:
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, member.position)
 		return
@@ -400,10 +414,13 @@ func _grab_or_place(member: CrewMember, boat: BoatSim, cargo: CargoSim, docked: 
 	var crate: CrateState = null
 	if docked:
 		crate = cargo.nearest(CrateState.Zone.DOCK, member.position, GRAB_REACH)
+	elif CrewMotion.looks_out(member):
+		crate = _nearest_afloat(cargo, world, HOOK_REACH if has_hook else WATER_REACH)
+		fished += 1 if crate != null else 0
 	if crate == null:
 		crate = cargo.nearest(CrateState.Zone.DECK, member.position, GRAB_REACH)
 	if crate == null and not docked:
-		crate = cargo.nearest(CrateState.Zone.WATER, world, HOOK_REACH if has_hook else WATER_REACH)
+		crate = _nearest_afloat(cargo, world, HOOK_REACH if has_hook else WATER_REACH)
 		fished += 1 if crate != null else 0
 	if crate == null:
 		_emit(SimEvent.Type.DENY, member.slot, 0.0, here)

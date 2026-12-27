@@ -47,6 +47,8 @@ var input: PlayerInput = PlayerInput.new()
 
 ## What this one does about trouble (TroublePilot).
 var trouble: TroublePilot
+## And about islands and piers.
+var arms: ArmPilot
 
 var _rng: SimRng
 var _task: Task = Task.FETCH
@@ -69,6 +71,7 @@ func _init(new_slot: int = 0, seed_value: int = 1, new_sloppy: float = 0.0) -> v
 	sloppy = new_sloppy
 	_rng = SimRng.new(seed_value + new_slot * 7919)
 	trouble = TroublePilot.new(new_slot, input)
+	arms = ArmPilot.new(new_slot, input, seed_value)
 
 
 ## Reads the leg and returns this tick's input for the slot.
@@ -94,7 +97,7 @@ func step(leg: LegSim) -> PlayerInput:
 		_go_to_the_bow(me)
 		return input
 	_hanging = 0
-	if trouble.act(leg, me):
+	if trouble.act(leg, me) or arms.act(leg, me):
 		_hold = 0
 		_rest = 0
 		return input
@@ -323,7 +326,7 @@ func _load(leg: LegSim, me: CrewMember) -> void:
 	match _task:
 		Task.FETCH:
 			var crate: CrateState = cargo.nearest(CrateState.Zone.DOCK, me.position, 100.0)
-			var enough: bool = cargo.aboard_count() >= mini(cargo.crates.size(), LOAD_LIMIT)
+			var enough: bool = cargo.aboard_count() >= mini(cargo.from_dock(), LOAD_LIMIT)
 			if crate == null or enough or hurry or hoists:
 				_task = Task.SEAT
 			elif _walk_local(crate.position + Vector2(0.9, 0.0) - me.position):
