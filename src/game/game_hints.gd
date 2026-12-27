@@ -58,6 +58,9 @@ static func apply(
 		var hazard: String = hazard_key(river, snapshot)
 		var deed: String = deed_line(hud, river, snapshot)
 		var fork: String = ForkHint.line(hud, river, snapshot) if deed.is_empty() else ""
+		var alarm: String = StationHints.alarm(hud, snapshot)
+		var lesson: String = StationHints.lesson(hud, river, snapshot, slot)
+		deed = deed if alarm.is_empty() else alarm
 		if not deed.is_empty():
 			hud.set_banner(deed, DEED_SECONDS)
 			line = deed
@@ -68,8 +71,10 @@ static func apply(
 			line = hud.tr("HINT_SHOVE")
 		elif line.is_empty() and not hazard.is_empty():
 			line = hud.tr(hazard)
+		var is_lesson: bool = line.is_empty() and not lesson.is_empty()
 		if deed.is_empty() and fork.is_empty():
-			hud.set_banner(line, BANNER_SECONDS)
+			line = lesson if is_lesson else line
+			hud.set_banner(line, StationHints.LESSON_SECONDS if is_lesson else BANNER_SECONDS)
 	var wet: bool = snapshot.water > WET and not docked
 	var stuck: bool = (
 		slot < snapshot.oar_phase.size() and snapshot.oar_phase[slot] == OarSim.Phase.BRACE
@@ -80,7 +85,11 @@ static func apply(
 	var grab: String = "HINT_DROP" if holding else "HINT_GRAB"
 	if state == CrewMember.State.STANDING:
 		grab = PrankHint.key(snapshot, slot, grab)
-	var id: String = "%d/%s/%s/%s/%s/%s" % [state, grab, docked, wet, stuck, first]
+	var place: Station.Job = StationHints.place(snapshot, slot)
+	var double: bool = DoubleOar.is_shown(snapshot, slot)
+	var id: String = (
+		"%d/%s/%s/%s/%s/%s/%d/%s" % [state, grab, docked, wet, stuck, first, place, double]
+	)
 	if id == hud.hint_id():
 		return
 	var actions: Array[StringName] = []
@@ -93,6 +102,9 @@ static func apply(
 			else:
 				actions = [&"action_primary", &"action_secondary"]
 				labels = ["HINT_LET_GO" if stuck else row_key(), "HINT_BACK_PADDLE"]
+				if double:
+					actions.append(InputHints.SIDEWAYS)
+					labels.append("HINT_EASE")
 				if not first or wet:
 					actions.append(&"interact")
 					labels.append("HINT_STAND_BAIL" if wet else "HINT_STAND")
@@ -102,7 +114,10 @@ static func apply(
 		CrewMember.State.STANDING, CrewMember.State.CLIMBING:
 			actions = [InputHints.MOVE, &"grab", &"interact"]
 			labels = ["HINT_WALK", grab, "HINT_SIT"]
-			if wet and not holding:
+			if place != Station.Job.NONE:
+				actions.push_front(&"action_primary")
+				labels.push_front(StationHints.KEYS[place])
+			elif wet and not holding:
 				actions.push_front(&"action_primary")
 				labels.push_front("HINT_BAIL")
 			elif holding and not docked:

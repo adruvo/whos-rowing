@@ -49,6 +49,8 @@ var falling: bool = false
 
 ## The head without the face. HatRack puts other hats on it.
 var skull: MeshInstance3D
+## Everything the hands do besides one oar.
+var work: CrewHands
 var _body: Node3D
 var _chest: Node3D
 var _head: Node3D
@@ -86,8 +88,6 @@ var _glance: float = 0.0
 ## Something on the bank worth a look: how long still, and where.
 var _gaze: float = 0.0
 var _gaze_at: Vector3 = Vector3.ZERO
-var _bucket: Node3D
-var _scoop: float = 0.0
 var _signal: float = 0.0
 var _signal_way: Vector3 = Vector3.UP
 ## Side to side rocking after a knock, dies away by itself.
@@ -109,7 +109,6 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 		child.queue_free()
 	_arms.clear()
 	_legs.clear()
-	_bucket = null
 	is_duck = duck
 	_time = float(slot) * 1.7
 	_body = Node3D.new()
@@ -151,6 +150,7 @@ func build(slot: int, hat: String, duck: bool, mood: RowBot.Mood = RowBot.Mood.L
 	)
 	for side: float in [-1.0, 1.0]:
 		_add_limbs(slot, side, shirt, skin, shape)
+	work = CrewHands.new(self, _body, _chest, _arms)
 	_extras = CrewExtras.new()
 	_head.add_child(_extras)
 	_extras.watch(self)
@@ -539,27 +539,6 @@ func look_toward(point: Vector3) -> void:
 	_head.rotation.x = clampf(up, -0.3, NECK_UP)
 
 
-## Throws water over the side with a bucket. Call after pose while it goes on, with false
-## when it is over.
-func bail(active: bool, delta: float) -> void:
-	if not active:
-		if _bucket != null:
-			_bucket.visible = false
-		return
-	if _bucket == null:
-		_bucket = CrewExtras.make_bucket()
-		_body.add_child(_bucket)
-	_bucket.visible = true
-	_scoop = fmod(_scoop + delta * 1.9, 1.0)
-	# Down into the water, up and out to the side.
-	var up: float = smoothstep(0.1, 0.55, _scoop) * (1.0 - smoothstep(0.8, 1.0, _scoop))
-	_chest.rotation.x = lerpf(-0.85, 0.1, up)
-	_body.rotation.y = up * 0.9
-	_bucket.position = Vector3(0.0, lerpf(0.12, 0.95, up), -0.62)
-	_bucket.rotation = Vector3(-up * 1.5, 0.0, 0.0)
-	hold(_body.to_global(_bucket.position + Vector3(0.0, 0.2, 0.0)))
-
-
 ## Sticks one arm out for a moment, in a direction of the world. 0 seconds takes it back.
 func signal_way(way: Vector3, seconds: float = 0.9) -> void:
 	_signal = seconds
@@ -569,9 +548,6 @@ func signal_way(way: Vector3, seconds: float = 0.9) -> void:
 
 ## The arm of signal_way. Call last, it wins over the oar.
 func finish_pose(delta: float) -> void:
-	if _scoop > 0.0 and (_bucket == null or not _bucket.visible):
-		_scoop = 0.0
-		_body.rotation.y = 0.0
 	if _signal <= 0.0 or _arms.is_empty():
 		return
 	_signal -= delta

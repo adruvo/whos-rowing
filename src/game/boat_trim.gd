@@ -40,6 +40,24 @@ static func add(
 		_shell(tool, sections, seat_count)
 
 
+## What kits bring that is no part of BoatModel: the hatch of the hold and the net at the bow.
+static func add_kits(tool: SurfaceTool, upgrades: Dictionary) -> void:
+	var deck: float = BoatModel.DECK_Y
+	if KitDefs.step_of(upgrades, "smuggler") > 0:
+		MeshKit.box(tool, Vector3(0.0, deck + 0.05, 0.0), Vector3(1.1, 0.05, 1.1), IRON)
+		MeshKit.box(tool, Vector3(0.0, deck + 0.07, 0.0), Vector3(0.98, 0.05, 0.98), LOG_ENDS)
+		for side: float in [-1.0, 1.0]:
+			MeshKit.box(tool, Vector3(side * 0.3, deck + 0.1, 0.0), Vector3(0.08, 0.02, 1.0), IRON)
+	if KitDefs.step_of(upgrades, "fisher") > 1:
+		for knot: int in 5:
+			var at: float = -0.6 + 0.3 * float(knot)
+			var rope: Vector3 = Vector3(1.25, 0.3, -2.7 + at)
+			MeshKit.box(tool, rope, Vector3(0.03, 0.7, 0.03), ROPE)
+			MeshKit.box(
+				tool, Vector3(1.25, 0.05 + 0.13 * float(knot), -2.7), Vector3(0.03, 0.03, 1.3), ROPE
+			)
+
+
 ## A rounded cap along the top of each rail, a shade darker than the trim: the bevel the
 ## light catches.
 static func _strake(tool: SurfaceTool, sections: Array[Vector4], trim: Color) -> void:

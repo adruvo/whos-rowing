@@ -73,8 +73,6 @@ var player_stun: PackedByteArray = PackedByteArray()
 var player_hat: PackedByteArray = PackedByteArray()
 ## What the hands of each player do at a station (Station.Job).
 var player_job: PackedByteArray = PackedByteArray()
-## 1 for a player who is throwing water out.
-var player_scoop: PackedByteArray = PackedByteArray()
 ## How far the arms went back with a crate (CrewMember.charge).
 var player_charge: PackedByteArray = PackedByteArray()
 ## Number of the last input the host used per player, for the guests' prediction.
@@ -104,7 +102,6 @@ func resize(oars: int, players: int, crates: int) -> void:
 	player_stun.resize(players)
 	player_hat.resize(players)
 	player_job.resize(players)
-	player_scoop.resize(players)
 	player_charge.resize(players)
 	player_ack.resize(players)
 	crate_zone.resize(crates)
@@ -168,7 +165,6 @@ func capture(leg: LegSim, recent: Array[SimEvent], seq: int) -> void:
 		player_stun[slot] = member.stun
 		player_hat[slot] = leg.crew.pranks.hat_at[slot]
 		player_job[slot] = member.job
-		player_scoop[slot] = 1 if member.scoop > 0 else 0
 		player_charge[slot] = member.charge
 		if member.state == CrewMember.State.SWIMMING:
 			player_position[slot] = member.position - boat.position
@@ -237,7 +233,6 @@ func copy_from(other: LegSnapshot) -> void:
 	player_stun = other.player_stun.duplicate()
 	player_hat = other.player_hat.duplicate()
 	player_job = other.player_job.duplicate()
-	player_scoop = other.player_scoop.duplicate()
 	player_charge = other.player_charge.duplicate()
 	player_ack = other.player_ack.duplicate()
 	crate_zone = other.crate_zone.duplicate()

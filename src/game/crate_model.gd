@@ -21,6 +21,7 @@ var _box: MeshInstance3D
 var _type: int = 0
 var _extras: CrateExtras = CrateExtras.new()
 var _labels: Array[Label3D] = []
+var _gold: MeshInstance3D
 var _flag: MeshInstance3D
 var _mark: int = 0
 
@@ -46,6 +47,7 @@ func change_type(type: int) -> void:
 		child.queue_free()
 	_labels.clear()
 	_flag = null
+	_gold = null
 	_mark = 0
 	_extras = CrateExtras.new()
 	build(type)
@@ -53,6 +55,23 @@ func change_type(type: int) -> void:
 
 func has_rider() -> bool:
 	return LOOKS_OUT.has(CrateDefs.nature(_type))
+
+
+## Out of the river and worth double: a golden band around it, seen from far.
+func set_golden(is_golden: bool) -> void:
+	if not is_golden:
+		if _gold != null:
+			_gold.visible = false
+		return
+	if _gold == null:
+		var tool: SurfaceTool = MeshKit.begin()
+		var gold: Color = MeshKit.glossy(Color("ffcf33"), 0.8)
+		var middle: Vector3 = Vector3(0.0, SIZE * 0.5, 0.0)
+		MeshKit.box(tool, middle, Vector3(SIZE + 0.1, 0.16, SIZE + 0.1), gold)
+		MeshKit.box(tool, middle, Vector3(0.16, SIZE + 0.1, SIZE + 0.1), gold)
+		_gold = MeshKit.instance(tool)
+		add_child(_gold)
+	_gold.visible = true
 
 
 func build(type: int) -> void:

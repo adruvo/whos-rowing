@@ -39,6 +39,8 @@ static func seat_mood(crew: FaceModel.Mood, phase: int) -> FaceModel.Mood:
 ## How a rower leans with the oar, -1 reaching forward, 1 all the way back. A stroke starts
 ## with a snap and slows, the way back is easy and ends with a reach before the next catch.
 static func stroke_lean(snapshot: LegSnapshot, seat: int) -> float:
+	if seat >= snapshot.oar_phase.size():
+		return 0.0
 	var progress: float = snapshot.oar_progress[seat]
 	var way: float = float(snapshot.oar_direction[seat])
 	match snapshot.oar_phase[seat]:

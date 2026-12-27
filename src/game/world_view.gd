@@ -25,8 +25,8 @@ var guests: RiverGuests = RiverGuests.new()
 var ride: BoatRide = BoatRide.new()
 var falls: FallShow = FallShow.new()
 var rack: HatRack = HatRack.new()
-## True when the boat has a lookout perch: standing at the bow sees through the fog.
-var perch: bool = false
+## The hands at the four places of the boat.
+var stations: StationShow = StationShow.new()
 ## False on a wild river and the blind daily: no arrows on the water.
 var arrows: bool = true
 
@@ -206,8 +206,8 @@ func _put_crew_in(
 	paint: String,
 	pennant: String
 ) -> void:
-	perch = VoyageState.number(levels, "perch") > 0
 	boat.build(seat_count, levels, hats.size(), hull, paint, pennant)
+	guests.forks.is_juggled = KitDefs.step_of(levels, "circus") >= 2
 	rack.begin(hats)
 	for model: CharacterModel in _players + _ducks:
 		model.queue_free()
@@ -454,13 +454,15 @@ func render(snapshot: LegSnapshot, delta: float, slot: int = -1) -> void:
 			_ducks[seat].visible = snapshot.oar_owner[seat] < 0
 			if _ducks[seat].visible:
 				_render_duck(snapshot, seat, CrewPose.seat_mood(mood, phase), delta)
+	stations.begin(boat, snapshot, slot, delta)
+	scenery.forget_rocks(snapshot.rubble)
 	_render_players(snapshot, mood, delta)
 	cargo.render(_river, snapshot, boat_root, _players, delta)
 	var slosh: float = -boat_root.rotation.z * 0.8 + (0.0 if calm else sin(_time * 2.1) * 0.03)
 	boat.set_water(snapshot.water, slosh, scenery.palette[1])
 	hazards.set_boat(snapshot.boat_position, snapshot.boat_heading)
 	hazards.update(snapshot.tick, delta, snapshot.boat_position.y)
-	var perched: bool = perch and CrewPose.perched(snapshot, slot)
+	var perched: bool = CrewPose.perched(snapshot, slot)
 	air.update(snapshot, slot, delta, perched)
 	if scenery.fen != null:
 		scenery.fen.set_sight(air.sight() * air.fog_amount())
@@ -515,8 +517,7 @@ func _render_duck(snapshot: LegSnapshot, seat: int, mood: FaceModel.Mood, delta:
 	duck.pose(
 		CrewMember.State.SEATED, CrewPose.stroke_lean(snapshot, seat), false, false, false, delta
 	)
-	duck.hold(boat.handle_position(seat), boat.handle_way(seat))
-	duck.bail(snapshot.oar_bail[seat] == 1, delta)
+	StationShow.pose_duck(duck, snapshot, boat, seat, delta)
 	duck.finish_pose(delta)
 	if falls.is_breathless():
 		duck.look_toward(camera.global_position)
@@ -562,6 +563,7 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 				height += 0.34 + CrewPose.float_up(snapshot, slot, 0.35)
 				back = BoatModel.SEAT_BACK
 				yaw += PI
+				local.x += StationShow.shift(snapshot, slot)
 			elif height < DOCK_TOP - 0.1:
 				height += CrewPose.float_up(snapshot, slot, 1.8)
 			target = boat_root.to_global(Vector3(local.x, height, -local.y - back))
@@ -569,9 +571,6 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 		var moved: float = last.distance_to(target)
 		model.position = _player_hops[slot].move(state, last, target, PLAYER_ARC, delta)
 		model.rotation.y = lerp_angle(model.rotation.y, yaw, minf(delta * 14.0, 1.0))
-		var seat_lean: float = (
-			CrewPose.stroke_lean(snapshot, slot) if slot < snapshot.oar_phase.size() else 0.0
-		)
 		var feels: FaceModel.Mood = mood
 		if state == CrewMember.State.SEATED and slot < snapshot.oar_phase.size():
 			feels = CrewPose.seat_mood(mood, snapshot.oar_phase[slot])
@@ -580,15 +579,15 @@ func _render_players(snapshot: LegSnapshot, mood: FaceModel.Mood, delta: float) 
 		model.set_mood(feels)
 		model.pose(
 			state,
-			seat_lean,
+			CrewPose.stroke_lean(snapshot, slot),
 			moved > 0.012,
 			snapshot.player_held[slot] >= 0 and state != CrewMember.State.SEATED,
 			snapshot.player_stun[slot] > 0,
 			delta
 		)
 		if state == CrewMember.State.SEATED and not _player_hops[slot].is_flying():
-			model.hold(boat.handle_position(slot), boat.handle_way(slot))
-		model.bail(snapshot.player_scoop[slot] == 1, delta)
+			StationShow.pose_rower(model, snapshot, boat, slot)
+		stations.pose(model, snapshot, slot, boat, _river, delta)
 		model.rotation.x = 0.3 * float(snapshot.player_charge[slot]) / float(ThrowAim.FULL)
 		model.finish_pose(delta)
 		if falls.is_breathless():

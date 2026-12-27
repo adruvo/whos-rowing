@@ -85,11 +85,12 @@ func render(
 	for id: int in mini(_crates.size(), snapshot.crate_zone.size()):
 		var crate: CrateModel = _crates[id]
 		var zone: int = snapshot.crate_zone[id]
-		crate.visible = zone != CrateState.Zone.LOST
+		crate.visible = zone != CrateState.Zone.LOST and zone != CrateState.Zone.HOLD
 		if not crate.visible:
 			continue
 		crate.change_type(snapshot.crate_type[id])
 		crate.show_mark(Mail.mark_in(snapshot.marks, id))
+		crate.set_golden(snapshot.golden & (1 << id) != 0)
 		crate.animate(delta, snapshot.crate_stress[id], snapshot.crate_condition[id])
 		var last: Vector3 = crate.position
 		var local: Vector2 = snapshot.crate_position[id]

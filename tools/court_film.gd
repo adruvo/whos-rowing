@@ -49,10 +49,15 @@ var _spoiled: int = 0
 
 func _ready() -> void:
 	_river = argument.to_int()
-	argument = "court"
+	argument = _folder()
 	has_court = true
 	process_priority = 1000
 	super()
+
+
+## Where the pictures go.
+func _folder() -> String:
+	return "court"
 
 
 func _process(delta: float) -> void:

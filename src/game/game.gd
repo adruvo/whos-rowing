@@ -95,6 +95,7 @@ func _ready() -> void:
 	_feedback = GameFeedback.new(world, hud)
 	_keeper = VoyageKeeper.new(_net != null)
 	_feedback.my_slot = my_slot()
+	_own.slot = my_slot()
 	_feedback.calls = calls
 	fault = FaultDesk.new(self, _net)
 	_feedback.watch_booth(fault.booth)
@@ -185,6 +186,7 @@ func _process(delta: float) -> void:
 	else:
 		_shown.blend(_from, _to, _blend)
 	_open_due_panel(delta, _guest == null or _shown.phase == LegSim.Phase.DONE)
+	world.stations.helm = _own.input.move.x
 	world.render(_shown, delta, my_slot())
 	if _shown.phase != LegSim.Phase.DONE:
 		_sailed = _sailed + delta if _shown.phase == LegSim.Phase.RIVER else 0.0

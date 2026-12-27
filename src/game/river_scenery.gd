@@ -66,6 +66,10 @@ var acts: BankActs
 var wonder: LegWonder
 
 var _river: River
+## Rocks that can break: the crowd each stands in, and its place there.
+var _stones: Dictionary[int, MultiMeshInstance3D] = {}
+var _stone_place: Dictionary[int, int] = {}
+var _gone: PackedInt32Array = PackedInt32Array()
 var _props: SurfaceTool
 
 
@@ -292,6 +296,25 @@ func _build_rocks() -> void:
 		node.material_override = paint
 		node.add_to_group(Veil.KEEP)
 		add_child(node)
+		for place: int in stones.size():
+			_stones[stones[place]] = node
+			_stone_place[stones[place]] = place
+
+
+## A bow went through a rock (River.rocks): it is gone from the picture.
+func break_rock(index: int) -> void:
+	if _stones.has(index) and not _gone.has(index):
+		_gone.append(index)
+		_stones[index].multimesh.set_instance_transform(
+			_stone_place[index],
+			Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN * 9.0)
+		)
+
+
+## Rocks that were broken before this player came aboard.
+func forget_rocks(broken: PackedInt32Array) -> void:
+	for index: int in broken:
+		break_rock(index)
 
 
 ## Dock, bridges and finish are one mesh, made in several pieces.

@@ -9,6 +9,10 @@ const HOLD_REST: int = OarSim.RECOVER_TICKS + 2
 
 var input: PlayerInput = PlayerInput.new()
 
+## The slot of this player, -1 before there is one: a hand at a station holds the button for as long
+## as it is down, only an oar goes in and out.
+var slot: int = -1
+
 ## Ticks an oar button has been down, 0 when none is.
 var _held: int = 0
 
@@ -62,13 +66,19 @@ func read(snapshot: LegSnapshot, blocked: bool, still: bool) -> void:
 		return
 	input.row = 0.0 if blocked else Input.get_action_strength(&"action_primary")
 	input.back = 0.0 if blocked else Input.get_action_strength(&"action_secondary")
-	if Settings.data.hold_to_row:
+	if Settings.data.hold_to_row and _has_oar(snapshot):
 		pace(maxf(input.row, input.back) > OarSim.HOLD_THRESHOLD)
 	input.move = (
 		Vector2.ZERO
 		if blocked or still
 		else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	)
+
+
+func _has_oar(snapshot: LegSnapshot) -> bool:
+	if snapshot == null or slot < 0 or slot >= snapshot.player_state.size():
+		return true
+	return snapshot.player_state[slot] == CrewMember.State.SEATED
 
 
 ## Lets the oar go in between for a hand that keeps the button down, once per tick.
