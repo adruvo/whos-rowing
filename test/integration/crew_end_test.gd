@@ -196,6 +196,17 @@ func test_the_crew_stays_at_the_end_panel_when_the_captain_leaves() -> void:
 	assert_array(_guest_game.state["away"]).is_equal([1, 0])
 
 
+## The session outlives the scene: nothing of the scene may hang on its signals, or both stay.
+func test_a_session_does_not_hold_the_scene_it_was_rowed_in() -> void:
+	await _sail()
+	var helm: WeakRef = weakref(_guest_game._helm)
+	# As a bool: an assert of an object would hold it.
+	assert_bool(helm.get_ref() == null).is_false()
+	_guest_game.queue_free()
+	await _until(func() -> bool: return not is_instance_valid(_guest_game), 3.0)
+	assert_bool(helm.get_ref() == null).is_true()
+
+
 ## In the middle of a leg the guest gets everything a captain needs: river, purchases, picture.
 func test_the_voyage_of_a_guest_is_enough_to_go_on_with() -> void:
 	await _sail()
