@@ -32,7 +32,9 @@ static func after(state: Dictionary) -> String:
 	var prize: int = VoyageState.number(now, "prize")
 	if prize == MixCode.Prize.NONE:
 		return ""
-	return _say("OPEN_PRIZE", {"what": WayCard.prize_text(VoyageState.number(state, "stage"))})
+	var kit: String = VoyageState.text(now, "kit")
+	var step: int = VoyageState.number(VoyageState.dictionary(state, "upgrades"), kit)
+	return _say("OPEN_PRIZE", {"what": WayBoard.prize_text(prize, kit, step)})
 
 
 ## Why the last stretch did not count.

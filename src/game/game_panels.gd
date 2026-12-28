@@ -34,11 +34,17 @@ static func make(game: Game, phase: int, new_hats: PackedStringArray, is_best: b
 			shop.contract_pressed.connect(game.command_contract)
 			shop.continue_pressed.connect(game.command_ready)
 			return shop
+		VoyageSim.Phase.CROSSROADS:
+			var ways: CrossroadsPanel = CrossroadsPanel.new()
+			ways.setup(game.state)
+			ways.way_pressed.connect(game.command_contract)
+			return ways
 		VoyageSim.Phase.ENDED:
 			var end: EndPanel = EndPanel.new()
 			end.setup(game.state, new_hats, game.voyage != null, is_best, game.keeper())
 			end.again_pressed.connect(game.command_ready)
 			end.menu_pressed.connect(game.leave_to_menu)
+			end.ready.connect(game.fault.show_album.bind(end))
 			var won: bool = VoyageState.flag(game.state, "won")
 			Audio.music.sting(MusicBook.WON if won else MusicBook.LOST)
 			return end

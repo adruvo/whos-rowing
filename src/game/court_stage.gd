@@ -74,6 +74,17 @@ func raise(slot: int, up: bool) -> void:
 	_models[index].squash(0.2)
 
 
+## At a crossroads: an arm to the left (0) or to the right (1), or none.
+func lean(slot: int, way: int) -> void:
+	var index: int = suspects.find(slot)
+	if index < 0:
+		return
+	var side: float = -1.0 if way == 0 else 1.0
+	_models[index].signal_way(Vector3(side, 0.35, 0.3), HOLD if way >= 0 else 0.0)
+	_moods[index] = FaceModel.Mood.CHEER if way >= 0 else FaceModel.Mood.HAPPY
+	_models[index].squash(0.25)
+
+
 ## All at once. points: per slot at whom, CourtSim.NOBODY for nobody.
 func accuse(points: PackedInt32Array, guilty: int, wears: int) -> void:
 	for index: int in suspects.size():

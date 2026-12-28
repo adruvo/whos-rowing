@@ -28,6 +28,22 @@ func _to_the_yard(voyage: VoyageSim) -> void:
 		voyage.set_ready(slot)
 
 
+## From the first stretch, or from the pay slip, to the crossroads.
+func _to_the_crossroads(voyage: VoyageSim, is_new: bool = true) -> void:
+	if is_new:
+		_end_leg(voyage, true)
+	_to_the_yard(voyage)
+	_to_the_yard(voyage)
+
+
+## Everybody points at the second way.
+func _choose(voyage: VoyageSim) -> void:
+	for slot: int in voyage.player_count:
+		voyage.choose_contract("way1", slot)
+	voyage.wait(0.01)
+	voyage.wait(Crossroads.LAST_WORD)
+
+
 ## A leg of the open river with only this big one on it, everybody seated at y.
 func _with(kind: int, players: int, y: float = 60.0) -> LegSim:
 	var leg: LegSim = _voyage(players).leg
@@ -117,6 +133,7 @@ func test_a_lost_stretch_costs_a_lifebuoy_and_the_last_one_ends_it() -> void:
 	for left: int in range(OpenRun.BUOYS - 1, -1, -1):
 		_to_the_yard(voyage)
 		_to_the_yard(voyage)
+		_choose(voyage)
 		assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 		_end_leg(voyage, false)
 		assert_int(voyage.open.buoys).is_equal(left)
@@ -126,36 +143,86 @@ func test_a_lost_stretch_costs_a_lifebuoy_and_the_last_one_ends_it() -> void:
 	assert_bool(voyage.won).is_false()
 
 
-func test_the_yard_has_two_ways_and_one_is_always_taken() -> void:
-	var voyage: VoyageSim = _voyage()
-	_end_leg(voyage, true)
-	_to_the_yard(voyage)
-	assert_int(voyage.phase).is_equal(VoyageSim.Phase.SHOP)
+func test_the_crossroads_comes_after_the_yard_and_everybody_points() -> void:
+	var voyage: VoyageSim = _voyage(3)
+	_to_the_crossroads(voyage)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.CROSSROADS)
 	assert_int(voyage.offers.size()).is_equal(2)
-	assert_str(voyage.contract).is_equal("way0")
-	assert_str(voyage.choose_contract("way1")).is_equal("")
-	assert_str(voyage.choose_contract("way1")).is_equal("")
-	assert_str(voyage.contract).is_equal("way1")
-	var code: int = voyage.open.ways[1]
-	_to_the_yard(voyage)
+	voyage.set_ready(0)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.CROSSROADS)
+	assert_str(voyage.choose_contract("way7", 0)).is_equal("SHOP_UNKNOWN")
+	assert_str(voyage.choose_contract("way0", 0)).is_empty()
+	assert_bool(voyage.wait(0.1)).is_false()
+	assert_str(voyage.choose_contract("way1", 1)).is_empty()
+	assert_bool(voyage.wait(0.1)).is_true()
+	voyage.choose_contract("way1", 2)
+	assert_bool(voyage.wait(0.1)).is_true()
+	assert_float(voyage.hurry).is_equal(Crossroads.LAST_WORD)
+	# Talked out of it at the last moment: there is time to answer.
+	voyage.wait(Crossroads.LAST_WORD - 0.1)
+	voyage.choose_contract("way0", 2)
+	voyage.wait(0.01)
+	assert_float(voyage.hurry).is_greater(Crossroads.CHANGED - 0.1)
+	var code: int = voyage.open.ways[0]
+	assert_bool(voyage.wait(9.0)).is_true()
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
 	assert_int(voyage.stage).is_equal(code)
 	assert_int(voyage.leg.river.stage).is_equal(code)
 	assert_int(voyage.leg_index).is_equal(MixCode.leg(code))
 
 
+func test_most_arms_win_and_on_a_tie_the_bucket() -> void:
+	assert_int(Crossroads.winner([0, 0, 1], 2)).is_equal(0)
+	assert_int(Crossroads.winner([0, 1], 0)).is_equal(0)
+	assert_int(Crossroads.winner([0, 1], 1)).is_equal(1)
+	assert_int(Crossroads.winner([0, 1], CourtSim.DUCK)).is_equal(Crossroads.WILD)
+	assert_int(Crossroads.winner([0, 1, -1], 2)).is_equal(Crossroads.WILD)
+	assert_bool(Crossroads.is_tie([0, 1])).is_true()
+
+
+func test_nobody_waits_at_the_crossroads_for_somebody_who_left() -> void:
+	var voyage: VoyageSim = _voyage(2)
+	_to_the_crossroads(voyage)
+	voyage.choose_contract("way0", 1)
+	voyage.set_away(1, true)
+	assert_int(voyage.crossroads.points[1]).is_equal(Crossroads.NOBODY)
+	voyage.choose_contract("way1", 0)
+	voyage.wait(0.1)
+	assert_float(voyage.hurry).is_equal(Crossroads.ALONE)
+	voyage.wait(1.0)
+	assert_int(voyage.phase).is_equal(VoyageSim.Phase.LEG)
+
+
+func test_two_crossroads_in_a_row_never_offer_the_same() -> void:
+	for new_seed: int in 60:
+		var run: OpenRun = OpenRun.start(new_seed, OpenRun.NO_WEEK, [])
+		for stretch: int in 8:
+			var last: PackedInt32Array = run.ways
+			run.pick(stretch % 2)
+			run.finish(true)
+			for code: int in run.ways:
+				for old: int in last:
+					assert_int(MixCode.river(code)).is_not_equal(MixCode.river(old))
+					if MixCode.pair_index(code) >= 0:
+						assert_int(MixCode.pair_index(code)).is_not_equal(MixCode.pair_index(old))
+				if MixCode.big(code) in StageRules.ALONE:
+					assert_int(MixCode.pair_index(code)).is_equal(-1)
+			assert_int(MixCode.river(run.ways[0])).is_not_equal(MixCode.river(run.ways[1]))
+
+
 func test_it_can_be_saved_and_everybody_makes_the_same_river() -> void:
 	var voyage: VoyageSim = _voyage(3)
 	_end_leg(voyage, true)
-	_to_the_yard(voyage)
+	_to_the_crossroads(voyage, false)
 	voyage.choose_contract("way1")
 	var kept: Dictionary = str_to_var(var_to_str(voyage.to_dict()))
 	var back: VoyageSim = VoyageSim.from_dict(kept, 3)
 	assert_object(back).is_not_null()
 	assert_int(back.phase).is_equal(VoyageSim.Phase.SHOP)
-	assert_str(back.contract).is_equal("way1")
 	assert_array(back.open.ways).is_equal(voyage.open.ways)
-	_to_the_yard(voyage)
+	_choose(voyage)
 	_to_the_yard(back)
+	_choose(back)
 	assert_array(back.leg.river.troubles).is_equal(voyage.leg.river.troubles)
 	var state: Dictionary = VoyageState.build(voyage, [], [])
 	assert_array(VoyageState.river(state).troubles).is_equal(voyage.leg.river.troubles)
@@ -275,19 +342,24 @@ func test_the_catfish_takes_the_rope_when_nobody_rows() -> void:
 	assert_int(gustav.now.phase).is_equal(TroubleRecord.Phase.WON)
 
 
-func test_a_card_says_who_waits_there() -> void:
-	var card: WayCard = auto_free(WayCard.new())
-	add_child(card)
+func test_a_board_says_who_waits_there() -> void:
+	var board: WayBoard = auto_free(WayBoard.new())
+	add_child(board)
 	var code: int = MixCode.make(
-		Vector2i(1, 1), StageDefs.Rule.NIGHT, TroubleDefs.Kind.CUSTOMS, 2, MixCode.Prize.BUOY, 4
+		Vector2i(1, 1), StageDefs.Rule.NIGHT, TroubleDefs.Kind.CATFISH, 2, MixCode.Prize.KIT, 4
 	)
-	card.setup(code, 0)
-	card.set_taken(true)
-	assert_bool(card.is_taken()).is_true()
-	assert_str(WayCard.big_text(code)).is_not_equal(
-		WayCard.big_text(MixCode.make(Vector2i.ZERO, 1, 0, -1, 0, 1))
+	board.setup(code, 1, "fisher", 2)
+	assert_bool(board.is_left).is_false()
+	board.set_hands([0, 2], ["Ann", "Bob", "Cid"], true)
+	assert_int(board.hand_count()).is_equal(2)
+	assert_bool(board.leads()).is_true()
+	assert_str(WayBoard.big_text(code)).is_not_equal(
+		WayBoard.big_text(MixCode.make(Vector2i.ZERO, 1, 0, -1, 0, 1))
 	)
-	assert_str(WayCard.prize_text(code)).is_not_empty()
-	assert_object(card.find_child("Prize", true, false)).is_not_null()
+	# The prize is the thing itself, and with both kits full it is a mended hull.
+	assert_str(WayBoard.prize_text(MixCode.Prize.KIT, "fisher", 2)).contains(
+		tr("KIT_FISHER_2_PART")
+	)
+	assert_str(WayBoard.prize_text(MixCode.Prize.KIT, "", 1)).is_equal(tr("PRIZE_HULL"))
 	assert_object(VoyageSave.unpack({}, 1)).is_null()
 	assert_object(auto_free(CustomsKit.inspector())).is_not_null()

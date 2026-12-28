@@ -16,8 +16,6 @@ var _states: Dictionary[String, Label] = {}
 ## The price labels: dim when the part cannot be bought, so a yellow price means "you can".
 var _prices: Dictionary[String, Label] = {}
 var _contracts: Dictionary[String, ContractCard] = {}
-## The two ways on from a crossroads of the open river.
-var _ways: Dictionary[String, WayCard] = {}
 var _continue: Button
 var _texts: Dictionary[String, Label] = {}
 ## The step each picture shows.
@@ -63,13 +61,11 @@ func setup(state: Dictionary) -> void:
 	var is_first: bool = VoyageState.number(state, "leg") + VoyageState.number(state, "river") == 0
 	if not is_first and not OpenNews.is_open(state):
 		_build_contracts(VoyageState.strings(state, "offers"))
-	if OpenNews.is_open(state):
-		_build_ways(state)
 	_news = add_label("", "AccentLabel", false)
 	_news.name = "News"
 	_news.visible = false
 	add_waiting()
-	_continue = add_button("SHOP_CAST_OFF", true)
+	_continue = add_button("SHOP_TO_WAYS" if OpenNews.is_open(state) else "SHOP_CAST_OFF", true)
 	_continue.name = "Continue"
 	_continue.pressed.connect(_on_continue)
 	_continue.focus_entered.connect(_hint.bind("HINT_SELECT"))
@@ -132,8 +128,6 @@ func refresh(state: Dictionary) -> void:
 		# What it brings, and of a full kit the rule it has changed.
 		_texts[id].text = ShopCatalog.description_key(id, mini(level, KitDefs.STEPS - 1))
 		_show_picture(id, mini(level + 1, KitDefs.STEPS))
-	for id: String in _ways:
-		_ways[id].set_taken(id == VoyageState.text(state, "contract"))
 	for id: String in _contracts:
 		_contracts[id].set_taken(id == VoyageState.text(state, "contract"))
 	_show_hint()
@@ -171,37 +165,6 @@ func _build_contracts(offers: PackedStringArray) -> void:
 		card.focus_entered.connect(_hint.bind("CONTRACT_TAKE"))
 		row.add_child(card)
 		_contracts[id] = card
-
-
-## The crossroads: one of the two ways is always taken.
-func _build_ways(state: Dictionary) -> void:
-	var run: Dictionary = OpenNews.run(state)
-	var title: Label = add_label(
-		(
-			"%s  %s"
-			% [
-				tr("WAY_TITLE").format({"number": VoyageState.number(run, "number")}),
-				OpenNews.buoys(state)
-			]
-		),
-		"SectionLabel",
-		false
-	)
-	title.name = "Crossroads"
-	column.remove_child(title)
-	_contract_box.add_child(title)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	_contract_box.add_child(row)
-	var codes: PackedInt32Array = OpenRun.codes(run, "ways", Mixer.WAYS)
-	for index: int in codes.size():
-		var id: String = OpenWater.OFFER + str(index)
-		var card: WayCard = WayCard.new()
-		card.setup(codes[index], index)
-		card.pressed.connect(_on_contract.bind(id))
-		card.focus_entered.connect(_hint.bind("CONTRACT_TAKE"))
-		row.add_child(card)
-		_ways[id] = card
 
 
 ## The prompt says "Buy" on a part and "Take it" on a contract, not the same for all.

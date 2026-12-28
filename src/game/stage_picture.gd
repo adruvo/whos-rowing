@@ -138,21 +138,7 @@ static func of_voyage(
 	kits: PackedStringArray = PackedStringArray()
 ) -> StagePicture:
 	var picture: StagePicture = StagePicture.new(extent)
-	var colors: PackedColorArray = PackedColorArray()
-	for hex: String in RiverScenery.PALETTES[river].split(" "):
-		colors.append(Color(hex))
-	var light: Dictionary = RiverAir.LIGHTS[river]
-	var air: Environment = picture._camera.environment
-	picture._view.transparent_bg = false
-	var haze: String = light["haze"]
-	air.background_color = Color(haze)
-	air.fog_enabled = true
-	air.fog_mode = Environment.FOG_MODE_DEPTH
-	air.fog_light_color = Color(haze)
-	air.fog_depth_begin = 14.0
-	air.fog_depth_end = 75.0
-	air.fog_density = 0.85
-	picture._shore(river, colors)
+	picture._stand_on(river)
 	var boat: BoatModel = BoatModel.new()
 	picture._view.add_child(boat)
 	boat.build(2, {} if kits.is_empty() else KitDefs.pack(kits), 1, hull, look[0], look[1])
@@ -165,6 +151,25 @@ static func of_voyage(
 	picture._actor.rotation.y = PI + 0.3
 	picture._look(Vector3(0.0, 1.7, 0.0), Vector3(0.3, 0.17, 1.0), 14.5)
 	return picture
+
+
+## The light, the water and the banks of a river.
+func _stand_on(river: int) -> void:
+	var colors: PackedColorArray = PackedColorArray()
+	for hex: String in RiverScenery.PALETTES[river].split(" "):
+		colors.append(Color(hex))
+	var light: Dictionary = RiverAir.LIGHTS[river]
+	var air: Environment = _camera.environment
+	_view.transparent_bg = false
+	var haze: String = light["haze"]
+	air.background_color = Color(haze)
+	air.fog_enabled = true
+	air.fog_mode = Environment.FOG_MODE_DEPTH
+	air.fog_light_color = Color(haze)
+	air.fog_depth_begin = 14.0
+	air.fog_depth_end = 75.0
+	air.fog_density = 0.85
+	_shore(river, colors)
 
 
 ## Water, a bank with trees and hills behind, in the colors of a river.
