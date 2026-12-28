@@ -131,6 +131,9 @@ static func spread(plates: Array[Rect2]) -> Array[Rect2]:
 
 ## Big enough to find the own rower among four at a glance, long after the names.
 func _draw_arrow(at: Vector2, color: Color) -> void:
+	# Behind the camera a point lies so far out that the three corners are one.
+	if not get_viewport_rect().grow(200.0).has_point(at):
+		return
 	var now: float = float(Time.get_ticks_msec()) / 1000.0
 	var hop: float = 0.0 if Juice.reduced_motion else absf(sin(now * 3.0)) * 8.0
 	var top: Vector2 = at - Vector2(0.0, hop)
