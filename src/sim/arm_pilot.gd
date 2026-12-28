@@ -57,8 +57,9 @@ func act(leg: LegSim, me: CrewMember) -> bool:
 		_choose(leg)
 	var last: int = people[people.size() - 1]
 	var hand: int = people[maxi(people.size() - 2, 0)]
-	if leg.river.side != 0:
-		var fork: RiverFork = leg.river.fork_at(leg.boat.position.y)
+	var fork: RiverFork = leg.river.fork_at(leg.boat.position.y)
+	# For a moment behind an island the river still knows the side, but there is no arm any more.
+	if leg.river.side != 0 and fork != null:
 		var kind: RiverFork.Arm = fork.arm(leg.river.side)
 		if kind == RiverFork.Arm.MILL:
 			_wake(leg, fork, people)

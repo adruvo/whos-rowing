@@ -296,3 +296,13 @@ func test_the_rock_of_the_cave_leaves_the_water_free() -> void:
 		var wide: float = absf(bank - (land.y if side > 0 else land.x))
 		if over > 0.2 and over < 3.0:
 			assert_bool(inward > 1.4 and inward < wide - 1.4).is_false()
+
+
+func test_the_hands_of_a_bot_know_when_an_arm_is_over() -> void:
+	var leg: LegSim = _leg_in(RiverFork.Arm.CAVE, 0.5)
+	leg.step(SimFixtures.inputs(2))
+	assert_int(leg.river.side).is_not_equal(0)
+	leg.boat.position.y = _fork_of(leg.river, RiverFork.Arm.CAVE).end + 1.0
+	# The river still says which side it was, but there is no arm to work on.
+	var pilot: ArmPilot = ArmPilot.new(0, PlayerInput.new(), 5)
+	assert_bool(pilot.act(leg, leg.crew.members[0])).is_false()
