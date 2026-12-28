@@ -60,6 +60,62 @@ Milestones:
    0.24.0 is a first evening that holds: a soft start, a map that never closes, and big ones for one, two or four.
    0.25.0 is a reason for evening three: the open river, which never ends, never repeats itself and only rises.
    0.26.0 is faces and proof: photographs worth keeping, an album to take home, and a crossroads the crew argues about.
+   0.27.0 is somebody you have never met: fourteen visitors for the long evenings, an album without repeats, and a hand on the friend beside you.
+
+## Where the work stopped (hand-over)
+
+After 0.27.0 this game pauses until another one of ours has its candidate for 1.0. An independent audit of the whole game comes after the pause. What is
+open, by what it is worth to a player:
+
+1. **An evening with real people** has never happened. Every number in this file comes from bots: whether anybody laughs, reads the letter, uses the bench for
+   the hat, hears the voice over Steam or finds the kits is not known.
+2. **A pair waits longer than a crew of four** (see the table below). The hat from the bench is the only repair so far; most of what happens
+   on a river still comes from more hands than two.
+3. **The regatta** is decided by one to four seconds. Nobody but bots has ever rowed it for half of the tries.
+4. **The parked shop window** (trailer, pictures of the store, demo page) lies on the local branch `next/window`, commit 3529e33, in the clone
+   `E:\godot-work\whos-rowing\second`. It is not on GitHub. It is made only once, when the game is finished.
+5. **After 33 hours nothing on the open river is new**: 37 pairs and 14 visitors are the whole list.
+6. Small: in one of six voyages of a pair the very first stroke of the guest, pressed in the moment of the cast off, showed after 0.9 seconds. All other
+   strokes of all voyages showed within two frames. Not found.
+
+## Done in the round of the visitors (0.27.0)
+
+Protocol 23 (it was 22): the visitors are a new trouble, the plan of a mix has room for them, and hats can be taken from the bench, so everybody needs the new
+build. Old saves load.
+
+**Visitors** ([open-river.md](open-river.md)): when five stretches brought nothing new, somebody floats by whom nobody has met. By paper (200 crews, 84
+hours) the longest wait for something new in the first ten hours is 22 minutes instead of 83, and none is over 25.
+**The album** takes every kind of moment once, and twice only where fewer than six kinds happened, with a second line of its own; no "Again". A picture without a
+readable face stays out: from behind, upside down, behind the own arms or the stones of a bridge. Five voyages were looked at in English and Slovak.
+**The regatta**, 12 voyages each with bots that know the boat (`tools/stage_probe.gd`). The tub won by one to five seconds, the other half was lost by
+crates on the two legs. It rows a little slower now (0.72 instead of 0.75, 0.86 instead of 0.9, 0.9 instead of 1 for two, three and four), and seven tenths of the usual crates are enough:
+
+| Rowers | won before | won now | lost now by |
+|---|---|---|---|
+| 2 | 5 of 12 | 6 of 12 | the tub 3, crates 2, sunk 1 |
+| 3 | 6 of 12 | 6 of 12 | the tub 3, crates 3 |
+| 4 | 4 of 12 | 8 of 12 | crates 2, the tub 2 |
+
+**The ten resources at the end** of every network voyage were a circle: a lambda of `HelmChange` hung on a signal of the session, held the `HelmChange`, and that
+held the session. So the session of every voyage stayed until the game was closed. Methods instead of lambdas; a test watches it.
+**Two players**, six whole voyages at 120 ms, 20 ms jitter and 2 percent loss: all six won, 83 minutes of water, nothing left at the end, and
+in one of them a first stroke that showed late (see above), so that run counts as failed. What a pair misses, by twelve voyages each without the network
+(`tools/crew_probe.gd`), in ten minutes:
+
+| | 2 rowers | 4 rowers |
+|---|---|---|
+| a hand on a friend | 0 | 1.8 |
+| somebody hits a bridge | 0.3 | 2.2 |
+| somebody falls in | 4.5 | 11.4 |
+| strokes in time | 67 | 218 |
+| longer than 15 seconds without anything | 22 % of the time | 16 % |
+
+The first row was the largest hole: whoever teased a friend had to leave the oar, and that is half of the boat. **Grab at the oar now takes the hat of whoever
+sits on the same bench**, or the own one back, and no oar stops ([whose-fault.md](whose-fault.md)). In the six voyages that is 4.9 times in ten minutes. The
+waits did not get shorter by it (20 % of the time).
+**Speed against 0.26.0** (median, p95, worst frame in ms; 1920x1080, uncapped, interleaved, on a busy machine): High 5.57, 7.6, 13 against 5.54, 7.7, 15;
+Low 3.86, 6.2, 10 against 3.78, 5.5, 9; Compatibility 5.79, 8.3, 13 against 6.30, 8.5, 13. The first single rounds of Low (5.94 against 4.70) and of
+Compatibility (one frame of 81) did not come again.
 
 ## Next: content first
 
