@@ -3,6 +3,7 @@ extends RefCounted
 ## Starts development tools from user command line arguments (after "--"):
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
 ##   --tour=progress    what a returning player sees, with screenshots (tools/tour.gd)
+##   --pages=ways       every crossroads and album that can come, as pictures (tools/page_tour.gd)
 ##   --deck=evening     a Steam Deck evening with the pad only (tools/deck_tour.gd)
 ##   --first=7          the first minutes of a new player (tools/first_minutes.gd)
 ##   --evening=10       a crew of four in one window (tools/crew_evening.gd)
@@ -12,6 +13,7 @@ extends RefCounted
 ##   --fork=mill        an arm of an island or a pier, as frames (tools/fork_film.gd)
 ##   --film=3           a rough leg as pictures and numbers of the camera (tools/film.gd)
 ##   --court=0          four players with errands and the river court after it (tools/court_film.gd)
+##   --photos=3         a voyage of four and its photo album (tools/album_film.gd)
 ##   --places=0         four players at the places of the boat (tools/station_film.gd)
 ##   --netplay=host     network playtest, also =guest1 to =guest3 (tools/netplay.gd)
 ##   --trouble=host     crashes, late guests, kicks (tools/net_trouble.gd)
@@ -26,6 +28,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--tour": "res://tools/tour.gd",
 	"--voyage": "res://tools/voyage_tour.gd",
+	"--pages": "res://tools/page_tour.gd",
 	"--first": "res://tools/first_minutes.gd",
 	"--evening": "res://tools/crew_evening.gd",
 	"--deck": "res://tools/deck_tour.gd",
@@ -35,6 +38,7 @@ const TOOLS: Dictionary[String, String] = {
 	"--fork": "res://tools/fork_film.gd",
 	"--film": "res://tools/film.gd",
 	"--court": "res://tools/court_film.gd",
+	"--photos": "res://tools/album_film.gd",
 	"--places": "res://tools/station_film.gd",
 	"--netplay": "res://tools/netplay.gd",
 	"--trouble": "res://tools/net_trouble.gd",

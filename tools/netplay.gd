@@ -15,6 +15,7 @@ extends "res://tools/playtest_base.gd"
 ##
 ## Run: tools\net_test.cmd
 
+const NetPilot: GDScript = preload("res://tools/net_pilot.gd")
 const SEED: int = 4242
 ## What the captain buys in each boatyard, comma separated.
 const PURCHASES: PackedStringArray = ["tinker", "repair,fisher", "tinker,fisher"]
@@ -33,6 +34,8 @@ const LONG_FRAMES_TOLD: int = 8
 const FREEZE_MSEC: float = 150.0
 const CATCH_UP_MSEC: float = 300.0
 
+## The hands of a guest on the open river, where rowing alone wins nothing.
+var _hands: RefCounted = NetPilot.new()
 var _track: FileAccess
 var _track_wait: float = 0.0
 ## Longest frame since the last row and the time of the last frame, real microseconds.
@@ -196,7 +199,8 @@ func _host() -> void:
 		Engine.max_fps = 120
 	await _wait(1.0)
 	_open_track()
-	GameSession.seed_value = SEED
+	var seed_word: String = DevTools.argument(OS.get_cmdline_user_args(), "--seed")
+	GameSession.seed_value = SEED + seed_word.to_int()
 	await _focus("Friends")
 	await _key(KEY_ENTER)
 	await _wait(0.5)
@@ -243,14 +247,16 @@ func _host() -> void:
 		await _wait(0.5)
 		# Another contract and other parts in every yard of a whole voyage.
 		var offers: PackedStringArray = game.voyage.offers
-		if not offers.is_empty():
+		if game.voyage.open == null and not offers.is_empty():
 			game.command_contract(offers[leg_index % offers.size()])
 		for id: String in PURCHASES[leg_index % PURCHASES.size()].split(","):
 			game.command_buy(id)
 		await _wait(0.5)
 		await _shot("leg%d_shop" % (leg_index + 1))
 		game.command_ready()
-		await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.LEG, 30.0)
+		if game.voyage.open != null:
+			await _hands.call("point_as_host", self, game, leg_index)
+		await _until(func() -> bool: return game.voyage.phase == VoyageSim.Phase.LEG, 60.0)
 		leg_index += 1
 	Engine.time_scale = 1.0
 	await _wait(1.5)
@@ -383,6 +389,10 @@ func _client() -> void:
 			game.command_ready()
 		elif phase == VoyageSim.Phase.RESULT:
 			game.command_ready()
+		elif phase == VoyageSim.Phase.CROSSROADS:
+			var mine: Array = game.state["points"]
+			if mine[game.my_slot()] == Crossroads.NOBODY:
+				game.command_contract(OpenWater.OFFER + str(game.my_slot() % 2))
 		else:
 			ended = true
 		if not shots.has(key):
@@ -435,6 +445,12 @@ func _news(game: Game) -> String:
 func _guest_input(snapshot: LegSnapshot) -> PlayerInput:
 	var game: Game = _game()
 	var slot: int = game.my_slot()
+	if OpenNews.is_open(game.state):
+		var made: PlayerInput = _hands.call("step", game.state, slot, snapshot)
+		# One hand on the keys: a second counter of presses would be read as presses.
+		_scripted = made
+		if _hands.get("rows") != true:
+			return made
 	_scripted.row = 0.0
 	_scripted.back = 0.0
 	_scripted.move = Vector2.ZERO
@@ -549,6 +565,8 @@ func _is_pressing() -> bool:
 
 ## Prints and checks how the own input felt.
 func _report_response(game: Game) -> void:
+	if OpenNews.is_open(game.state):
+		return
 	if _response.is_empty() or _confirm.is_empty():
 		_fail("the guest never rowed")
 		return

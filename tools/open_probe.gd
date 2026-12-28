@@ -164,12 +164,13 @@ func _leg(voyage: VoyageSim, pilots: Array[AutoPilot]) -> void:
 
 
 func _yard(voyage: VoyageSim) -> void:
-	while voyage.phase == VoyageSim.Phase.RESULT or voyage.phase == VoyageSim.Phase.SHOP:
+	while VoyageState.is_yard(voyage.phase):
 		if voyage.phase == VoyageSim.Phase.SHOP:
 			for item: String in SHOPPING:
 				while voyage.buy(item) == "":
 					pass
-			if voyage.open != null:
-				voyage.choose_contract(OpenWater.OFFER + str(voyage.open.number % 2))
 		for slot: int in voyage.player_count:
 			voyage.set_ready(slot)
+			voyage.choose_contract(OpenWater.OFFER + str(voyage.open.number % 2), slot)
+		voyage.wait(0.0)
+		voyage.wait(Crossroads.LAST_WORD)

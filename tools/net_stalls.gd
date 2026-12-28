@@ -34,6 +34,8 @@ const LAST_METERS: float = 45.0
 var _done: Dictionary[String, bool] = {}
 var _told_legs: Dictionary[int, bool] = {}
 var _answer_wait: float = 0.0
+## A guest that is still finding back: its next stall waits, or the first is blamed for both.
+var _is_finding: bool = false
 
 
 ## Freezes this process at its moments. Runs before the game's own frame.
@@ -46,7 +48,7 @@ func _process(delta: float) -> void:
 	for entry: Array in PLAN:
 		var moment: String = entry[0]
 		var who: String = entry[1]
-		if _done.has(moment) or not _is_now(game, moment):
+		if _is_finding or _done.has(moment) or not _is_now(game, moment):
 			continue
 		_done[moment] = true
 		if who.split(" ").has(argument):
@@ -93,10 +95,12 @@ func _stall(moment: String, seconds: float) -> void:
 func _find_back(moment: String) -> void:
 	var from: int = Time.get_ticks_msec()
 	var seat: int = GameSession.my_slot()
+	_is_finding = true
 	await get_tree().process_frame
 	var game: Game = _game()
 	var tick: int = game.snapshot().tick if game != null else 0
 	await _patience(func() -> bool: return _is_in_step(seat, tick), LONGEST_WAIT)
+	_is_finding = false
 	var took: int = Time.get_ticks_msec() - from
 	_say("in step %d ms after %s, seat %d" % [took, moment, GameSession.my_slot()])
 	if not _is_in_step(seat, tick):

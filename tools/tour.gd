@@ -114,14 +114,16 @@ func _open_river() -> void:
 			break
 		await _key(KEY_ENTER)
 		await _wait(1.5)
+		await _shot("yard")
+		await _focus("Continue")
+		await _key(KEY_ENTER)
+		await _wait(1.2)
 		await _shot("crossroads")
 		await _focus("Way1")
 		await _key(KEY_ENTER)
-		await _wait(0.4)
+		await _wait(0.3)
 		await _shot("picked")
-		await _focus("Continue")
-		await _key(KEY_ENTER)
-		await _wait(2.0)
+		await _wait(2.5)
 
 
 ## The map of the season: at the beginning, in the middle with a closed stage picked, and done.

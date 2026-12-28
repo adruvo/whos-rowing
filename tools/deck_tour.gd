@@ -292,6 +292,7 @@ func _voyage(river: int, legs: int, settings: bool) -> void:
 			await _pad_to("Continue")
 			await _pad(JOY_BUTTON_A)
 		elif phase == VoyageSim.Phase.ENDED:
+			await _shut_album(func() -> void: await _pad(JOY_BUTTON_A))
 			await _walk(shot_name, 8)
 			await _pad_to("Menu")
 			await _pad(JOY_BUTTON_A)

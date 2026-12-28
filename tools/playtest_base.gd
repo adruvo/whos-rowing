@@ -2,6 +2,7 @@ extends Node
 ## Shared parts of the scripted playtests (tools/autoplay.gd and tools/netplay.gd): own
 ## settings and save files, simulated keys, waiting, screenshots and frame times.
 
+const LabelCheck: GDScript = preload("res://tools/label_check.gd")
 ## Longest wait for a scene or panel that should come, real seconds.
 const PATIENCE: float = 20.0
 ## A frame of this many milliseconds is seen as a stutter.
@@ -20,6 +21,8 @@ var keep_files: bool = false
 var _out_dir: String = ""
 var _shot_index: int = 0
 var _failed: bool = false
+## Texts that ran out of their card, each told once.
+var _cut_texts: Dictionary[String, bool] = {}
 var _speed: float = 4.0
 ## --port, else one that nobody uses.
 var _port: int = 0
@@ -240,6 +243,11 @@ func _pad(button: JoyButton) -> void:
 
 
 func _shot(label: String) -> void:
+	var cut: PackedStringArray = LabelCheck.call("find", get_tree().root)
+	for line: String in cut:
+		if not _cut_texts.has(line):
+			_cut_texts[line] = true
+			_fail("text runs out in %s: %s" % [label, line.right(180)])
 	if DisplayServer.get_name() == "headless":
 		return
 	if _cheap:
@@ -274,6 +282,21 @@ func _expect_node(node_name: String) -> void:
 	await _patience(func() -> bool: return _find(node_name) != null)
 	if _find(node_name) == null:
 		_fail("expected node %s on screen" % node_name)
+	elif node_name == "EndPanel":
+		await _shut_album()
+
+
+## The photo album lies on top of the end of a voyage: a picture of it, and on.
+func _shut_album(press: Callable = _key.bind(KEY_ENTER)) -> void:
+	await _wait(0.3)
+	var page: Node = _find("AlbumPage")
+	if page == null:
+		return
+	await _shot("album")
+	await press.call()
+	await _patience(func() -> bool: return _find("AlbumPage") == null)
+	if _find("AlbumPage") != null:
+		_fail("the photo album does not close")
 
 
 func _fail(message: String) -> void:

@@ -61,6 +61,7 @@ func _run() -> void:
 		if phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP:
 			await _key(KEY_ENTER)
 		elif phase == VoyageSim.Phase.ENDED:
+			await _shut_album()
 			await _focus("Again")
 			await _key(KEY_ENTER)
 			await _wait(0.5)
