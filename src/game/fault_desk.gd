@@ -18,6 +18,8 @@ var _river: River
 var _crowned: CharacterModel
 ## Tickets of this court are booked.
 var _is_booked: bool = false
+## The voyage of the pictures is over: the next leg begins an empty album.
+var _is_told: bool = false
 
 
 func _init(game: Game, net: NetSession) -> void:
@@ -40,7 +42,8 @@ func _init(game: Game, net: NetSession) -> void:
 func step(is_reading: bool, delta: float) -> void:
 	if _game.river() != _river:
 		_river = _game.river()
-		booth.clear(_river)
+		booth.clear(_river, _is_told)
+		_is_told = false
 	booth.warm_up()
 	if _game.voyage != null:
 		_lead(_game.voyage)
@@ -140,6 +143,48 @@ func _point(slot: int, at: int) -> void:
 	var voyage: VoyageSim = _game.voyage
 	if voyage != null and voyage.fault.is_sitting() and voyage.fault.court.point(slot, at):
 		_game.publish()
+
+
+## The voyage is over: the best pictures of it lie on top of the numbers. A voyage with nothing to
+## show has no album.
+func show_album(end: EndPanel) -> void:
+	booth.keep()
+	_is_told = true
+	var pictures: Array[Texture2D] = []
+	var captions: PackedStringArray = PackedStringArray()
+	var said: PackedStringArray = PackedStringArray()
+	var names: PackedStringArray = VoyageState.strings(_game.state, "names")
+	for photo: PhotoBooth.Photo in booth.album.best():
+		pictures.append(photo.paper.get_texture())
+		var line: String = caption_of(photo.incident, names)
+		var times: int = said.count(line)
+		said.append(line)
+		if times > 0:
+			line += " " + _game.tr("ALBUM_AGAIN" if times == 1 else "ALBUM_AND_AGAIN")
+		captions.append(line)
+	if pictures.size() < AlbumPage.LEAST:
+		return
+	var title: String = _game.tr(VoyageState.title_key(_game.state))
+	if OpenNews.is_open(_game.state):
+		title = OpenNews.ended(_game.state, 0)[0]
+	var page: AlbumPage = AlbumPage.new()
+	page.setup(pictures, captions, title)
+	page.closed.connect(func() -> void: UiOverlay.close(page))
+	UiOverlay.open(end.get_node("Center") as Control, page, end)
+
+
+## What stands under a photograph: whom it happened to. Who did it is for the crew to find out.
+static func caption_of(incident: Incident, names: PackedStringArray) -> String:
+	var words: Dictionary = {}
+	for key: String in ["name", "by"]:
+		var slot: int = incident.who if key == "name" else incident.by
+		var known: String = names[slot] if slot >= 0 and slot < names.size() else ""
+		words[key] = (
+			TranslationServer
+			. translate("LOBBY_ROWER" if known.is_empty() else known)
+			. left(CrewTags.LONGEST)
+		)
+	return TranslationServer.translate(Incident.text_key(incident.kind)).format(words)
 
 
 ## Every new state: tickets go into the save of the one who earned them, once per court.

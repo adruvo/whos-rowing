@@ -200,7 +200,7 @@ func _film_court(game: Game) -> void:
 	if not game.voyage.fault.is_sitting():
 		_fail("no court after this leg")
 		return
-	var album: Dictionary[String, Texture2D] = game.fault.booth.album()
+	var album: Dictionary[String, Texture2D] = game.fault.booth.all_taken()
 	for id: String in album:
 		album[id].get_image().save_png("%s/photo_%d_%s.png" % [_out_dir, _river, id])
 	var dice: SimRng = SimRng.new(77 + _river)

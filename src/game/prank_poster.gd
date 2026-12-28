@@ -1,14 +1,14 @@
 class_name PrankPoster
 extends Control
 ## A prank on the screen itself: a big word like in a comic beside the boat, in the color of whom
-## it happened to, and the photograph of it in the corner for two seconds, with the names of both.
+## it happened to, and the photograph of it in the corner for three seconds, with a line about it.
 ## Nothing of the river ahead is covered and nobody's oar stops for it.
 
 const WORD_SECONDS: float = 1.35
-const PHOTO_SECONDS: float = 2.6
+const PHOTO_SECONDS: float = 3.2
 const FADE: float = 0.22
 const WORD_SIZE: int = 52
-const PICTURE: Vector2 = Vector2(320.0, 240.0)
+const PICTURE: Vector2 = Vector2(480.0, 360.0)
 const SPIKES: int = 13
 const LONGEST_LINE: float = 330.0
 const INK: Color = Color("2b2320")
@@ -23,8 +23,7 @@ var _word_color: Color = Color.WHITE
 var _word_age: float = INF
 var _card: PanelContainer
 var _view: TextureRect = TextureRect.new()
-var _by: Label
-var _whom: Label
+var _caption: Label = Label.new()
 var _card_age: float = INF
 
 
@@ -50,17 +49,15 @@ func _ready() -> void:
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	rows.add_child(_view)
-	var names: HBoxContainer = HBoxContainer.new()
-	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	names.add_theme_constant_override("separation", 10)
-	rows.add_child(names)
-	_by = _plate(names)
-	var arrow: Label = Label.new()
-	arrow.text = ">"
-	arrow.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	arrow.add_theme_color_override("font_color", INK)
-	names.add_child(arrow)
-	_whom = _plate(names)
+	_caption.name = "Caption"
+	_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_caption.theme_type_variation = &"SectionLabel"
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.custom_minimum_size.x = PICTURE.x
+	_caption.add_theme_color_override("font_color", INK)
+	_caption.add_theme_constant_override("outline_size", 0)
+	rows.add_child(_caption)
 	_card.visible = false
 
 
@@ -81,11 +78,9 @@ func word() -> String:
 	return _word if _word_age < INF else ""
 
 
-## who and by: slots, for the colors.
-func hang(picture: Texture2D, by: int, by_name: String, who: int, who_name: String) -> void:
+func hang(picture: Texture2D, caption: String) -> void:
 	_view.texture = picture
-	_name(_by, by_name, by)
-	_name(_whom, who_name, who)
+	_caption.text = caption
 	_card.reset_size()
 	_card_age = 0.0
 	_card.visible = true
@@ -193,25 +188,3 @@ static func _spikes(half: Vector2) -> PackedVector2Array:
 			reach = 1.28 + 0.14 * sin(float(corner) * 2.7)
 		points.append(Vector2(cos(angle) * half.x, sin(angle) * half.y) * reach)
 	return points
-
-
-func _plate(parent: Control) -> Label:
-	var label: Label = Label.new()
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.add_theme_color_override("font_color", Color.WHITE)
-	label.add_theme_color_override("font_outline_color", INK)
-	label.add_theme_constant_override("outline_size", 8)
-	parent.add_child(label)
-	return label
-
-
-func _name(label: Label, text: String, slot: int) -> void:
-	label.text = text
-	var back: StyleBoxFlat = StyleBoxFlat.new()
-	back.bg_color = CharacterModel.shirt_of(slot)
-	back.set_corner_radius_all(8)
-	back.content_margin_left = 12.0
-	back.content_margin_right = 12.0
-	back.content_margin_top = 2.0
-	back.content_margin_bottom = 2.0
-	label.add_theme_stylebox_override("normal", back)

@@ -206,9 +206,9 @@ func test_a_prank_is_told_in_a_word_and_a_picture() -> void:
 	add_child(poster)
 	poster.shout("MY EAR!", Rect2(800.0, 500.0, 300.0, 300.0), 1.0, Color.RED)
 	assert_str(poster.word()).is_equal("MY EAR!")
-	poster.hang(PlaceholderTexture2D.new(), 0, "Ann", 1, "Bob")
+	poster.hang(PlaceholderTexture2D.new(), "Ann met a bridge.")
 	assert_bool(poster.is_hanging()).is_true()
-	for step: int in 30:
+	for step: int in 34:
 		poster._process(0.1)
 	assert_str(poster.word()).is_empty()
 	assert_bool(poster.is_hanging()).is_false()

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Who's Rowing?"
-config/version="0.25.0"
+config/version="0.26.0"
 run/main_scene="res://src/ui/main_menu/main_menu.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="WhosRowing"
@@ -122,6 +122,10 @@ letter={
 honk={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"physical_keycode":72), Object(InputEventJoypadButton,"button_index":10)]
+}
+save_photos={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":80), Object(InputEventJoypadButton,"button_index":3)]
 }
 pause={
 "deadzone": 0.3,

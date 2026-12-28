@@ -728,7 +728,7 @@ COURT_PHOTO_TIP,Everybody to one side. Whose idea was that?,Všetci na jednu str
 COURT_PHOTO_CRASH,That rock has been there for years.,Tá skala tam stojí už roky.
 COURT_PHOTO_FALL,Nobody said anything about a waterfall.,O vodopáde nikto nič nehovoril.
 COURT_PHOTO_BLAST,Somebody shook the soda.,Niekto potriasol sódu.
-COURT_PHOTO_OVERBOARD,{name} and a crate that had to go.,"{name} a debna, ktorá musela preč."
+COURT_PHOTO_OVERBOARD,Somebody thought that crate had to go.,"Niekto usúdil, že tá debna musí preč."
 COURT_PHOTO_HEAD,{name} with a crate on the head. How did it get there?,{name} s debnou na hlave. Ako sa tam dostala?
 COURT_PHOTO_HAT,"The hat of {name}, last seen on somebody else.",{name} hľadá klobúk. Naposledy bol na cudzej hlave.
 COURT_PHOTO_EAR,Somebody had something to say. {name} heard it.,Niekto zatrúbil. {name} už nepočuje.
@@ -750,6 +750,12 @@ SETTINGS_FAULT,Secret errands and river court (captain),Tajné úlohy a súd na 
 HAT_WIG,Judge's wig,Sudcovská parochňa
 HAT_DISGUISE,Nobody Saw Me,Nikto ma nevidel
 ACTION_LETTER,Read the secret letter,Čítať tajný list
+ALBUM_SAVE,Save the album,Uložiť album
+ALBUM_AGAIN,Again.,Zase.
+ALBUM_AND_AGAIN,And again.,A ešte raz.
+ALBUM_ONLY_HERE,"The photo album of this voyage. It stays on this computer.","Fotoalbum tejto plavby. Zostáva v tomto počítači."
+ALBUM_SAVED,Saved: {place},Uložené: {place}
+ALBUM_FAILED,Could not write into {place},Nedá sa zapísať do {place}
 COURT_NEW_HAT,New hat for your tickets: {name},Nový klobúk za lístky: {name}
 STAT_TICKETS,Court tickets,Súdne lístky
 SHOP_NOT_PACKED,This kit stayed at home,Táto výbava ostala doma
@@ -840,7 +846,7 @@ ERRAND_SOLO,The troll points at somebody else? Sing anyway. Loud.,Trol ukazuje n
 ERRAND_BITTEN,Be bitten by the goose. She does not mind.,Nechaj sa uhryznúť husou. Jej to nevadí.
 COURT_PHOTO_BITE,{name} wanted to pet the goose.,"{name} a hus, ktorá sa nechce hladkať."
 COURT_PHOTO_SLAP,A beaver has two ends. {name} met the wrong one.,Bobor má dva konce. {name} a ten horší z nich.
-COURT_PHOTO_NOTE,That note was not in the song. Singer: {name}.,Taký tón v piesni nebol. Spev: {name}.
+COURT_PHOTO_NOTE,That note was not in the song.,Taký tón v piesni nebol.
 COURT_PHOTO_THEFT,Plenty of witnesses. Nobody saw a thing.,"Kopa svedkov, a nikto nič nevidel."
 COURT_PHOTO_NET,{name} pulled. The net pulled back.,"{name} ťahá sieť. Sieť ťahá späť."
 COURT_PHOTO_HUG,{name} has an auntie now.,{name} má novú tetušku.
@@ -878,7 +884,7 @@ POP_MILLER_SELF,HE WOKE UP BY HIMSELF,ZOBUDIL SA SÁM
 RESULT_MAIL,Parcels and tips,Balíky a prepitné
 ERRAND_PASS,Throw a crate to somebody. Whether they look or not.,"Hoď niekomu debnu. Či sa pozerá, alebo nie."
 ERRAND_SIGNPOST,"At the fork, let the boat meet the signpost.","Na rázcestí nech sa loď zoznámi so smerovníkom."
-COURT_PHOTO_MISS,{name} delivers a parcel to the fish.,{name} doručuje balík rybám.
+COURT_PHOTO_MISS,A parcel for the fish.,Balík pre ryby.
 COURT_PHOTO_PARCEL,{name} signs for a parcel.,{name} preberá balík.
 COURT_PHOTO_SIGN,"Left, said some. Right, said the others.","Vľavo, hovorili jedni. Vpravo, hovorili druhí."
 MENU_VOYAGE,Voyage,Plavba
@@ -1062,9 +1068,42 @@ OPEN_PRIZE,The way brought: {what},Cesta priniesla: {what}
 OPEN_END_TITLE,Stretches: {count},Úseky: {count}
 OPEN_ENDED,Your best is {best}.,Tvoje maximum je {best}.
 OPEN_ENDED_BEST,"That is as far as you have ever been.","Tak ďaleko si ešte nebol."
-WAY_TITLE,"Crossroads: which way for stretch {number}?","Rázcestie: kade na úsek {number}?"
-WAY_TAKEN,This way,Tadiaľto
+WAY_TITLE,Crossroads: which way on?,Rázcestie: kade ďalej?
+WAY_POINT,Everybody points. Most arms win.,Každý ukáže. Rozhodne väčšina.
+WAY_TIE_BUCKET,A tie: {name} wears the bucket and decides!,Nerozhodne: {name} má vedro a rozhoduje!
+WAY_TIE_DUCK,"A tie: the duck decides, and it likes trouble!",Nerozhodne: rozhodne kačka a tá má rada malér!
+WAY_SOON,Off in {seconds},Vyrážame o {seconds}
+WAY_RISK,Risk:,Riziko:
+WAY_REWARD,Reward:,Odmena:
+WAY_NO_PRIZE,Reward: none,Odmena: žiadna
 WAY_PAIR,"Guests: {first}, {second}","Hostia: {first}, {second}"
+PRIZE_KIT,"{part}, for free","{part}, zadarmo"
+SHOP_TO_WAYS,To the crossroads,Na rázcestie
+KIT_RACER_1_PART,A drum,Bubon
+KIT_RACER_2_PART,Big blades and a sail,Veľké lopatky a plachta
+KIT_RACER_3_PART,Two oars for one rower,Dve veslá pre jedného
+KIT_TINKER_1_PART,A big pump,Veľká pumpa
+KIT_TINKER_2_PART,Tar that mends the hull,Smola na trup
+KIT_TINKER_3_PART,A second life for the boat,Druhý život pre čln
+KIT_FISHER_1_PART,A long pole and a ladder,Dlhá žrď a rebrík
+KIT_FISHER_2_PART,A net for the bow,Sieť na provu
+KIT_FISHER_3_PART,Double pay for fished crates,Dvojnásobok za vylovené debny
+KIT_ICEBREAKER_1_PART,An iron bow,Železná prova
+KIT_ICEBREAKER_2_PART,A rubber bow and an anchor,Gumená prova a kotva
+KIT_ICEBREAKER_3_PART,A bow that breaks rocks,Prova na rozbíjanie skál
+KIT_CIRCUS_1_PART,Two more animals,Dve zvieratá navyše
+KIT_CIRCUS_2_PART,A horn and jugglers,Trúba a žongléri
+KIT_CIRCUS_3_PART,Animals that kick the boat on,"Zvieratá, čo ženú čln"
+KIT_SMUGGLER_1_PART,A hold for one crate,Podpalubie na debnu
+KIT_SMUGGLER_2_PART,A bigger hold,Väčšie podpalubie
+KIT_SMUGGLER_3_PART,Double pay from the hold,Dvojnásobok z podpalubia
+STAGE_GRANDMA_RISK,everything breaks,všetko sa rozbíja
+STAGE_POST_RISK,a pier around every corner,mólo za každým rohom
+STAGE_VET_RISK,only animals aboard,samé zvieratá na palube
+STAGE_KING_RISK,the freight melts,náklad sa topí
+STAGE_NIGHT_RISK,dark all the way,tma celou cestou
+STAGE_HUSH_RISK,the freight sleeps,náklad spí
+STAGE_PAIRS_RISK,guests come in twos,hostia chodia po dvoch
 WAY_QUIET,A quiet arm,Tiché rameno
 WAY_BIG_WEDDING,The wedding cake,Svadobná torta
 WAY_BIG_REGATTA,The Haddock regatta,Regata bratov
@@ -1073,6 +1112,5 @@ WAY_BIG_LUNCH,The kraken's lunch,Obed pre krakena
 WAY_BIG_CUSTOMS,The river customs,Riečna colnica
 WAY_BIG_CATFISH,"Old Gustav, the catfish","Starý Gustáv, sumec"
 PRIZE_COINS,+{coins} coins,+{coins} mincí
-PRIZE_KIT,A step of a kit,Stupeň výbavy
 PRIZE_HULL,The hull mended,Opravený trup
 PRIZE_BUOY,A lifebuoy,Záchranné koleso

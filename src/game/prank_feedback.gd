@@ -11,15 +11,19 @@ const KEYS: Dictionary[int, String] = {
 	Pranks.Trick.TOSS: "POP_PRANK_TOSS",
 	Pranks.Trick.EAR: "POP_PRANK_EAR",
 }
-## Pictures that are shown at once. The other moments wait for the court.
-const SHOWN: Array[Incident.Kind] = [
+## Pictures that are shown at once: every prank, and any other moment worth so much, if the last
+## one is so long ago (ms). The others wait for the court and the album.
+const PRANKS: Array[Incident.Kind] = [
 	Incident.Kind.HAT, Incident.Kind.HEAD, Incident.Kind.EAR, Incident.Kind.TOSS
 ]
+const WORTH: float = 7.0
+const REST: int = 9000
 
 var show: PrankShow = PrankShow.new()
 var poster: PrankPoster = PrankPoster.new()
 
 var _world: WorldView
+var _shown: int = -REST
 
 
 func _init(world: WorldView, hud: Hud) -> void:
@@ -77,15 +81,12 @@ func handle(event: SimEvent) -> bool:
 	return true
 
 
-## The photograph of a prank is ready: the crew sees at once what it could not see from behind.
+## A photograph is ready: the crew sees at once what it could not see from behind. Whose face it is
+## stands under it, and not who did it.
 func develop(incident: Incident, picture: Texture2D, names: PackedStringArray) -> void:
-	if not SHOWN.has(incident.kind) or incident.by == Incident.NOBODY:
+	var now: int = Time.get_ticks_msec()
+	if not PRANKS.has(incident.kind) and (incident.weight() < WORTH or now - _shown < REST):
 		return
+	_shown = now
 	Audio.play_sfx(&"shutter")
-	var by: String = _name(names, incident.by)
-	poster.hang(picture, incident.by, by, incident.who, _name(names, incident.who))
-
-
-func _name(names: PackedStringArray, slot: int) -> String:
-	var known: String = names[slot] if slot < names.size() else ""
-	return poster.tr("LOBBY_ROWER" if known.is_empty() else known).left(CrewTags.LONGEST)
+	poster.hang(picture, FaultDesk.caption_of(incident, names))

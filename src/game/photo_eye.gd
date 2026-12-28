@@ -9,6 +9,15 @@ const FOV: float = 46.0
 const HIGH: float = 0.4245
 const WIDE: float = 0.566
 const EDGE: float = 0.84
+## The camera zooms in until the heads and the thing itself fill the picture, up to here (degrees).
+const CLOSEST: float = 19.0
+const AIR: float = 1.12
+## Half a head with its hat, and half of a thing (m).
+const HEAD_ROOM: float = 0.68
+const THING_ROOM: float = 0.4
+const TALL: float = 0.97
+## A neighbour so near belongs into the picture of an accident (m).
+const NEIGHBOUR: float = 2.4
 ## Distances to try: of a face or two, and of the whole boat (m).
 const NEAR: PackedFloat32Array = [2.3, 2.9, 3.6, 4.4]
 const FAR: PackedFloat32Array = [4.6, 5.8]
@@ -30,6 +39,9 @@ const ALONG: float = 0.7
 const FILLS: float = 0.3
 const TOO_CLOSE: float = 0.34
 const HAND: float = 0.24
+## The hair and the hat of somebody else, and what a face behind them costs.
+const HAIR: float = 0.85
+const HAIR_COSTS: float = 0.7
 const BRIDGE: float = 2.2
 ## Seen more from above than this, a face is behind the brim of its own hat.
 const UNDER_BRIM: float = 0.5
@@ -44,6 +56,11 @@ class Place:
 	var from: Vector3 = Vector3.ZERO
 	var at: Vector3 = Vector3.ZERO
 	var worth: float = -INF
+	## How wide the camera is open (degrees), and how much of the height the biggest face fills.
+	var fov: float = FOV
+	var face: float = 0.0
+	## The one it is about is seen from the front with nobody else's hat before the face.
+	var is_clean: bool = false
 
 
 var _river: River
@@ -87,7 +104,8 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 			return null
 		_guest = actor.spot()
 	if not Incident.names_someone(incident.kind):
-		return _group_picture()
+		var close: Place = _close_picture(incident.kind, victim)
+		return close if close != null else _group_picture()
 	if not _find_thing(incident.kind, victim, joker, world.boat_root):
 		return null
 	return _portrait(incident.kind, victim, joker)
@@ -149,6 +167,47 @@ func _crate_near(point: Vector3, reach: float) -> int:
 	return best
 
 
+## An accident of everybody told by two faces, or by one: a whole boat is six hats from far away.
+func _close_picture(kind: Incident.Kind, victim: CharacterModel) -> Place:
+	_thing = Vector3.INF
+	_thing_crate = -1
+	if _guest.is_finite():
+		_thing = face_of(victim) + (_guest - face_of(victim)).limit_length(ROOM)
+	var mate: CharacterModel = null
+	var least: float = NEIGHBOUR
+	for model: CharacterModel in _people:
+		var away: float = face_of(model).distance_to(face_of(victim))
+		if model != victim and away < least:
+			least = away
+			mate = model
+	var found: Place = _portrait(kind, victim, mate) if mate != null else null
+	return found if found != null else _portrait(kind, victim, null)
+
+
+## Turns the camera to the middle of what counts and zooms in on it. faces: how many of the points
+## are faces, they come first.
+func _zoom(place: Place, points: PackedVector3Array, faces: int) -> void:
+	var view: Transform3D = _view(place.from, place.at)
+	var low: Vector2 = Vector2.INF
+	var high: Vector2 = -Vector2.INF
+	var nearest: float = INF
+	for index: int in points.size():
+		var seen: Vector3 = view * points[index]
+		var deep: float = maxf(-seen.z, 0.5)
+		var room: float = (HEAD_ROOM if index < faces else THING_ROOM) / deep
+		var at: Vector2 = Vector2(seen.x, seen.y) / deep
+		low = low.min(at - Vector2(room, room))
+		high = high.max(at + Vector2(room, room))
+		if index < faces:
+			nearest = minf(nearest, deep)
+	var middle: Vector2 = (low + high) * 0.5
+	var away: float = place.from.distance_to(place.at)
+	place.at = view.affine_inverse() * Vector3(middle.x * away, middle.y * away, -away)
+	var half: float = maxf(high.y - low.y, (high.x - low.x) * HIGH / WIDE) * 0.5 * AIR
+	place.fov = clampf(rad_to_deg(2.0 * atan(half)), CLOSEST, FOV)
+	place.face = TALL / nearest / (2.0 * tan(deg_to_rad(place.fov) * 0.5))
+
+
 func _portrait(kind: Incident.Kind, victim: CharacterModel, joker: CharacterModel) -> Place:
 	var face: Vector3 = face_of(victim)
 	var points: PackedVector3Array = [face]
@@ -185,11 +244,31 @@ func _portrait(kind: Incident.Kind, victim: CharacterModel, joker: CharacterMode
 				continue
 			var clutter: float = _clutter(_view(from, middle), away, victim, joker)
 			worth -= CLUTTER_COSTS * clutter
+			if not is_clean(victim, from):
+				worth -= HAIR_COSTS
 			if clutter < CLUTTER and worth > best.worth:
 				best.from = from
 				best.at = middle
 				best.worth = worth
-	return best if best.worth > -INF else null
+	if best.worth == -INF:
+		return null
+	_zoom(best, points, 1 if joker == null else 2)
+	best.is_clean = is_clean(victim, best.from)
+	return best
+
+
+## Nobody else comes near the line from the camera to this face, and the face looks this way.
+func is_clean(model: CharacterModel, from: Vector3) -> bool:
+	var face: Vector3 = face_of(model)
+	if look_of(model).dot((from - face).normalized()) < FRONT:
+		return false
+	for other: CharacterModel in _people:
+		if other == model:
+			continue
+		for low: float in [0.0, 0.55]:
+			if _is_between(other.crown() - Vector3(0.0, low, 0.0), HAIR, face, from):
+				return false
+	return true
 
 
 ## The boat with as many faces as there are, two at least when two are aboard.
@@ -222,7 +301,17 @@ func _group_picture() -> Place:
 				best.from = from
 				best.at = middle
 				best.worth = worth
-	return best if best.worth > -INF else null
+	if best.worth == -INF:
+		return null
+	var seen_faces: PackedVector3Array = PackedVector3Array()
+	for model: CharacterModel in _people:
+		if _is_inside(_view(best.from, best.at) * face_of(model)):
+			seen_faces.append(face_of(model))
+	var count: int = seen_faces.size()
+	if _guest.is_finite():
+		seen_faces.append(_guest)
+	_zoom(best, seen_faces, count)
+	return best
 
 
 func _shows(
