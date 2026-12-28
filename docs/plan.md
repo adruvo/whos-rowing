@@ -72,8 +72,8 @@ open, by what it is worth to a player:
 2. **A pair waits longer than a crew of four** (see the table below). The hat from the bench is the only repair so far; most of what happens
    on a river still comes from more hands than two.
 3. **The regatta** is decided by one to four seconds. Nobody but bots has ever rowed it for half of the tries.
-4. **The parked shop window** (trailer, pictures of the store, demo page) lies on the local branch `next/window`, commit 3529e33, in the clone
-   `E:\godot-work\whos-rowing\second`. It is not on GitHub. It is made only once, when the game is finished.
+4. **The parked shop window** (trailer, pictures of the store, demo page) lies on the local branch
+   `parked/shop-window`, commit 3529e33. It is not on GitHub. It is made only once, when the game is finished.
 5. **After 33 hours nothing on the open river is new**: 37 pairs and 14 visitors are the whole list.
 6. Small: in one of six voyages of a pair the very first stroke of the guest, pressed in the moment of the cast off, showed after 0.9 seconds. All other
    strokes of all voyages showed within two frames. Not found.
