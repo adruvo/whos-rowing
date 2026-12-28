@@ -21,13 +21,19 @@ var _expected: Dictionary[int, int] = {}
 func _init(game: Game, net: NetSession, is_captain: bool) -> void:
 	_game = game
 	_net = net
-	net.helm_taken.connect(func() -> void: _is_due = true)
-	net.helm_lost.connect(func() -> void: _is_due = true)
+	# Methods and no lambdas: a lambda in a signal of the session would hold this object, this object
+	# holds the session, and neither would ever go away.
+	net.helm_taken.connect(_on_helm)
+	net.helm_lost.connect(_on_helm)
 	net.will_changed.connect(_keep_way_back)
 	game.seat_relieved.connect(relieve)
 	# It may have happened while this scene was opening.
 	_is_due = net.is_active() and net.is_host() != is_captain
 	_keep_way_back()
+
+
+func _on_helm() -> void:
+	_is_due = true
 
 
 ## Call every frame. Returns true when this scene is about to be left.
