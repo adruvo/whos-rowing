@@ -751,8 +751,6 @@ HAT_WIG,Judge's wig,Sudcovská parochňa
 HAT_DISGUISE,Nobody Saw Me,Nikto ma nevidel
 ACTION_LETTER,Read the secret letter,Čítať tajný list
 ALBUM_SAVE,Save the album,Uložiť album
-ALBUM_AGAIN,Again.,Zase.
-ALBUM_AND_AGAIN,And again.,A ešte raz.
 ALBUM_ONLY_HERE,"The photo album of this voyage. It stays on this computer.","Fotoalbum tejto plavby. Zostáva v tomto počítači."
 ALBUM_SAVED,Saved: {place},Uložené: {place}
 ALBUM_FAILED,Could not write into {place},Nedá sa zapísať do {place}
@@ -887,6 +885,28 @@ ERRAND_SIGNPOST,"At the fork, let the boat meet the signpost.","Na rázcestí ne
 COURT_PHOTO_MISS,A parcel for the fish.,Balík pre ryby.
 COURT_PHOTO_PARCEL,{name} signs for a parcel.,{name} preberá balík.
 COURT_PHOTO_SIGN,"Left, said some. Right, said the others.","Vľavo, hovorili jedni. Vpravo, hovorili druhí."
+COURT_PHOTO_SWIM_TOO,The water was fine. {name} checked.,Voda je mokrá. {name} to potvrdzuje.
+COURT_PHOTO_BONK_TOO,Everybody ducked. {name} did not.,Všetci sa zohli. Až na jednu hlavu: {name}.
+COURT_PHOTO_TIP_TOO,A boat has two sides. They picked one.,Čln má dve strany. Všetci si vybrali tú istú.
+COURT_PHOTO_CRASH_TOO,They did shout ROCK. Afterwards.,Výkrik SKALA zaznel hneď po náraze.
+COURT_PHOTO_FALL_TOO,The short way down.,Skratka. Smer dole.
+COURT_PHOTO_BLAST_TOO,"DO NOT SHAKE, it said on the crate.",Na debne stálo: NETRIASŤ.
+COURT_PHOTO_OVERBOARD_TOO,It was heavy. Now it is wet as well.,Debna bola ťažká. Teraz je aj mokrá.
+COURT_PHOTO_HEAD_TOO,{name} has some peace and quiet at last.,{name} má konečne pokoj.
+COURT_PHOTO_HAT_TOO,{name} feels a draught up there.,{name} cíti prievan na hlave.
+COURT_PHOTO_EAR_TOO,{name} hears the sea now. Only the sea.,{name} počuje more. A nič iné.
+COURT_PHOTO_TOSS_TOO,{name} travels by air from here.,{name} odtiaľto cestuje letecky.
+COURT_PHOTO_RESCUE_TOO,{by} caught something. It was {name}.,{by} má úlovok: {name}.
+COURT_PHOTO_SUNK_TOO,Nobody jumped. The boat did.,Nikto neskočil. Loď áno.
+COURT_PHOTO_BITE_TOO,{name} had an argument with a goose. The goose won.,{name} a hus. Posledné slovo má hus.
+COURT_PHOTO_SLAP_TOO,{name} says the beaver started it.,"{name} tvrdí, že si začal bobor."
+COURT_PHOTO_NOTE_TOO,The troll has heard better.,Troll už počul aj lepších.
+COURT_PHOTO_THEFT_TOO,There goes somebody's pay.,Tam niekde pláva výplata.
+COURT_PHOTO_NET_TOO,{name} caught a net.,{name} má úlovok: sieť.
+COURT_PHOTO_HUG_TOO,"Eight arms, and all of them for {name}.","Osem ramien, jedno objatie: {name}."
+COURT_PHOTO_MISS_TOO,A good throw. The bench was in the wrong place.,Hod bol dobrý. Len lavička stála zle.
+COURT_PHOTO_PARCEL_TOO,Express delivery for {name}.,{name} a expresná zásielka.
+COURT_PHOTO_SIGN_TOO,Two ways to choose from. They took the sign.,Na výber boli dve cesty. Vybrali si tabuľu.
 MENU_VOYAGE,Voyage,Plavba
 SEASON_TITLE,The river season,Riečna sezóna
 SEASON_CHOOSE,Row this one,Ideme na túto
@@ -1048,6 +1068,55 @@ POP_TROUBLE_CATFISH_SLIP,THE OTHER SIDE!,DRUHÁ STRANA!
 POP_TROUBLE_CATFISH_BEATEN,GOOD FIGHT!,DOBRÝ SÚBOJ!
 POP_TROUBLE_CATFISH_PLEASED,GOOD FIGHT!,DOBRÝ SÚBOJ!
 POP_TROUBLE_CATFISH_WON,THE ROPE IS GONE,LANO JE PREČ
+TROUBLE_VISITOR,SOMEBODY FLOATS BY!,NIEKTO PLÁVA OKOLO!
+POP_TROUBLE_VISITOR_HURT,OH NO!,ALE NIE!
+POP_TROUBLE_VISITOR_SLIP,NOT LIKE THAT!,TAKTO NIE!
+POP_TROUBLE_VISITOR_BEATEN,GOODBYE!,DOVIDENIA!
+POP_TROUBLE_VISITOR_PLEASED,HOW NICE!,AKÉ MILÉ!
+POP_TROUBLE_VISITOR_WON,NEXT TIME!,NABUDÚCE!
+WAY_VISITOR,Somebody you have never met,"Niekto, koho ešte nepoznáte"
+VISITOR_MOOSE,"A MOOSE! HONK, IT IS DREAMING!","LOS! ZATRÚBTE, ZASNÍVAL SA!"
+VISITOR_MOOSE_GIFT,THANKS FOR THE WAVE!,VĎAKA ZA TÚ VLNU!
+VISITOR_MOOSE_MISSED,THE MOOSE HAD RIGHT OF WAY,LOS MAL PREDNOSŤ
+VISITOR_ADMIRAL,THE BATHTUB ADMIRAL! ALL HONK A SALUTE!,ADMIRÁL VO VANI! VŠETCI ZATRÚBIŤ NA POZDRAV!
+VISITOR_ADMIRAL_GIFT,MEDALS FOR EVERYBODY!,MEDAILY PRE VŠETKÝCH!
+VISITOR_ADMIRAL_MISSED,HE WRITES THAT DOWN,TOTO SI ZAPÍŠE
+VISITOR_PIANO,A PIANO! THE FROG NEEDS A HORN!,KLAVÍR! ŽABE CHÝBA TRÚBKA!
+VISITOR_PIANO_GIFT,ENCORE! AND A TIP!,PRÍDAVOK! A PREPITNÉ!
+VISITOR_PIANO_MISSED,SHE PLAYS ON ALONE,HRÁ ĎALEJ SAMA
+VISITOR_GRANNY,GRANNY COUNTS HER STITCHES. NO HONKING!,BABKA RÁTA OČKÁ. NETRÚBIŤ!
+VISITOR_GRANNY_GIFT,SHE KNITTED YOU A PATCH!,UPLIETLA VÁM ZÁPLATU!
+VISITOR_GRANNY_MISSED,NOW SHE HAS TO START AGAIN,TERAZ RÁTA ODZNOVA
+VISITOR_PHONE,IT IS RINGING! SOMEBODY PICK IT UP!,ZVONÍ! NIECH TO NIEKTO ZDVIHNE!
+VISITOR_PHONE_GIFT,YOU WON A PRIZE! REALLY!,VYHRALI STE! NAOZAJ!
+VISITOR_PHONE_MISSED,THEY WILL CALL AGAIN,EŠTE SA OZVÚ
+VISITOR_SHEEP,A HUNGRY SHEEP! THROW IT A CRATE!,HLADNÁ OVCA! HOĎTE JEJ DEBNU!
+VISITOR_SHEEP_GIFT,"IT PAYS, AND PLUGS THE LEAKS WITH WOOL!","PLATÍ, A DIERY UPCHÁ VLNOU!"
+VISITOR_SHEEP_MISSED,IT EATS ITS RAFT NOW,TERAZ JE VLASTNÚ PLŤ
+VISITOR_SHARK,A SHARK! EVERYBODY MAKE NOISE!,ŽRALOK! VŠETCI ROBTE HLUK!
+VISITOR_SHARK_GIFT,IT WAS A DUCK WITH A FIN!,BOLA TO KAČKA S PLUTVOU!
+VISITOR_SHARK_MISSED,WAS THAT A QUACK?,TO BOLO KVÁK?
+VISITOR_BEAR,A BEAR IS ASLEEP! OARS UP!,MEDVEĎ SPÍ! VESLÁ HORE!
+VISITOR_BEAR_GIFT,HE TIDIED YOUR FREIGHT IN HIS SLEEP!,ZO SPÁNKU VÁM UPRATAL NÁKLAD!
+VISITOR_BEAR_MISSED,HE TURNS OVER AND GRUNTS,PREVRÁTIL SA A ZAVRČAL
+VISITOR_MACHINE,A VENDING MACHINE! FEED IT A CRATE!,AUTOMAT! HOĎTE DOŇ DEBNU!
+VISITOR_MACHINE_GIFT,JACKPOT!,JACKPOT!
+VISITOR_MACHINE_MISSED,OUT OF ORDER,MIMO PREVÁDZKY
+VISITOR_TORTOISE,"A TORTOISE IN A RACE! OARS UP, LET IT WIN!","KORYTNAČKA PRETEKÁ! VESLÁ HORE, NECH VYHRÁ!"
+VISITOR_TORTOISE_GIFT,IT PULLS YOU ALONG!,ZOBRALA VÁS DO VLEKU!
+VISITOR_TORTOISE_MISSED,YOU BEAT A TORTOISE. BRAVO.,PREDBEHLI STE KORYTNAČKU. BRAVO.
+VISITOR_LIGHTHOUSE,A VERY SMALL LIGHTHOUSE! SWITCH IT ON!,MALIČKÝ MAJÁK! ZAPNITE HO!
+VISITOR_LIGHTHOUSE_GIFT,LIGHT! AND IT PUMPS YOU DRY!,SVIETI! A VYPUMPOVAL VÁM VODU!
+VISITOR_LIGHTHOUSE_MISSED,IT STAYS DARK,OSTANE TMA
+VISITOR_DIVA,A DIVA! EVERYBODY APPLAUD WITH THE HORN!,DIVA! VŠETCI ZATLIESKAJTE TRÚBKOU!
+VISITOR_DIVA_GIFT,SHE THROWS COINS BACK!,HÁDŽE VÁM MINCE!
+VISITOR_DIVA_MISSED,NO APPLAUSE. SHE FAINTS.,ŽIADEN POTLESK. ODPADLA.
+VISITOR_PENGUIN,A PENGUIN IN A FRIDGE! SHUT THE DOOR!,TUČNIAK V CHLADNIČKE! ZAVRITE DVERE!
+VISITOR_PENGUIN_GIFT,"FRESH AGAIN, YOUR FREIGHT AS WELL!","ZASE ČERSTVÝ, AJ VÁŠ NÁKLAD!"
+VISITOR_PENGUIN_MISSED,HE IS MELTING,TOPÍ SA
+VISITOR_BIG_DUCK,THE BIG DUCK! NOT A SOUND!,VEĽKÁ KAČKA! ANI MUK!
+VISITOR_BIG_DUCK_GIFT,SHE DRINKS YOUR BOAT DRY!,VYPILA VÁM VODU Z ČLNA!
+VISITOR_BIG_DUCK_MISSED,SHE HEARD THAT,TOTO POČULA
 LINE_FREEZE,Nobody move! Marks: {now} of {total},Nikto ani hnúť! Zápisy: {now} z {total}
 LINE_CUSTOMS,When the lamp goes red nobody moves. Marks: {now} of {total},"Keď je lampa červená, nikto sa nehýbe. Zápisy: {now} z {total}"
 LINE_PULL_LEFT,Only the left oars! He is {part} % tired,Len ľavé veslá! Unavený na {part} %

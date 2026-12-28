@@ -152,16 +152,14 @@ func show_album(end: EndPanel) -> void:
 	_is_told = true
 	var pictures: Array[Texture2D] = []
 	var captions: PackedStringArray = PackedStringArray()
-	var said: PackedStringArray = PackedStringArray()
+	var said: Dictionary[int, bool] = {}
 	var names: PackedStringArray = VoyageState.strings(_game.state, "names")
 	for photo: PhotoBooth.Photo in booth.album.best():
 		pictures.append(photo.paper.get_texture())
-		var line: String = caption_of(photo.incident, names)
-		var times: int = said.count(line)
-		said.append(line)
-		if times > 0:
-			line += " " + _game.tr("ALBUM_AGAIN" if times == 1 else "ALBUM_AND_AGAIN")
-		captions.append(line)
+		# Two lines for every kind of moment: which one comes first is up to the moment.
+		var kind: int = photo.incident.kind
+		said[kind] = not said[kind] if said.has(kind) else photo.incident.tick % 2 == 1
+		captions.append(caption_of(photo.incident, names, said[kind]))
 	if pictures.size() < AlbumPage.LEAST:
 		return
 	var title: String = _game.tr(VoyageState.title_key(_game.state))
@@ -174,7 +172,9 @@ func show_album(end: EndPanel) -> void:
 
 
 ## What stands under a photograph: whom it happened to. Who did it is for the crew to find out.
-static func caption_of(incident: Incident, names: PackedStringArray) -> String:
+static func caption_of(
+	incident: Incident, names: PackedStringArray, is_other: bool = false
+) -> String:
 	var words: Dictionary = {}
 	for key: String in ["name", "by"]:
 		var slot: int = incident.who if key == "name" else incident.by
@@ -184,7 +184,7 @@ static func caption_of(incident: Incident, names: PackedStringArray) -> String:
 			. translate("LOBBY_ROWER" if known.is_empty() else known)
 			. left(CrewTags.LONGEST)
 		)
-	return TranslationServer.translate(Incident.text_key(incident.kind)).format(words)
+	return TranslationServer.translate(Incident.text_key(incident.kind, is_other)).format(words)
 
 
 ## Every new state: tickets go into the save of the one who earned them, once per court.

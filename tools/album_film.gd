@@ -1,12 +1,14 @@
 extends "res://tools/court_film.gd"
 ## A whole voyage of four with errands, every photograph of it, and the album at its end:
 ##   --photos=3          the stage of the season (0..), or --photos=river2 for a river without one
+##   --also=sk shows the same page in a second language too
 ##   --lang=sk --quality=0 --by-pad (saves and closes with the buttons of a pad)
 ## Prints how much of the height the biggest face of every picture fills and what the frames with a
 ## picture cost (run it without --fixed-fps for that). Pictures in out/album<suffix>. The album is
 ## written once by its key; the file goes to the same folder.
 
 var _own_frames: int = 0
+var _writes: PackedInt64Array = PackedInt64Array()
 var _shares: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -47,6 +49,8 @@ func _run() -> void:
 	Engine.time_scale = 1.0
 	if not _failed:
 		await _look_at_the_album(game)
+	for task: int in _writes:
+		WorkerThreadPool.wait_for_task_completion(task)
 	for guest: NetSession in _guests:
 		guest.close()
 	_guests.clear()
@@ -64,7 +68,7 @@ func _keep(incident: Incident, picture: Texture2D) -> void:
 	# Reading it back is work of this tool and not of the game.
 	_own_frames = 2
 	var image: Image = picture.get_image()
-	WorkerThreadPool.add_task(func() -> void: image.save_png(path))
+	_writes.append(WorkerThreadPool.add_task(func() -> void: image.save_png(path)))
 
 
 func _sail(game: Game) -> void:
@@ -135,14 +139,18 @@ func _look_at_the_album(game: Game) -> void:
 		_fail("no album")
 		return
 	await _shot("album")
+	if not DevTools.argument(OS.get_cmdline_user_args(), "--also").is_empty():
+		await _again_in(game, DevTools.argument(OS.get_cmdline_user_args(), "--also"))
 	var by_pad: bool = "--by-pad" in OS.get_cmdline_user_args()
 	if by_pad:
 		await _pad_press(JOY_BUTTON_Y)
 	else:
 		await _key(KEY_P)
-	await _wait(1.5)
-	await _shot("album_saved")
 	var page: AlbumPage = _find("AlbumPage") as AlbumPage
+	# A thread writes it, in real seconds.
+	await _patience(func() -> bool: return page == null or not page.saved_as.is_empty())
+	await _wait(0.5)
+	await _shot("album_saved")
 	print("ALBUM saved as %s" % page.saved_as)
 	if page.saved_as.is_empty():
 		_fail("the album was not saved")
@@ -154,6 +162,18 @@ func _look_at_the_album(game: Game) -> void:
 	if _find("AlbumPage") != null:
 		_fail("the album does not close")
 	await _shot("after_the_album")
+
+
+## The same page in another language: the captions are written when it opens.
+func _again_in(game: Game, language: String) -> void:
+	await _key(KEY_ENTER)
+	await _patience(func() -> bool: return _find("AlbumPage") == null)
+	Settings.set_language(language)
+	await _wait(0.3)
+	game.fault.show_album(_find("EndPanel") as EndPanel)
+	await _patience(func() -> bool: return _find("AlbumPage") != null)
+	await _wait(1.0)
+	await _shot("album_%s" % language)
 
 
 ## One press of a pad, as a player on the couch does it.

@@ -236,6 +236,15 @@ func crown() -> Vector3:
 	return _head.global_transform * Vector3(0.0, (DUCK_HEAD.y if is_duck else HEAD.y) + 0.14, 0.0)
 
 
+func sleeves() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for arm: LimbRig in _arms:
+		found.append(arm.tip.global_position)
+		found.append(arm.lower.global_position)
+		found.append(arm.tip.global_position.lerp(arm.lower.global_position, 0.5))
+	return found
+
+
 func hands() -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
 	for arm: LimbRig in _arms:

@@ -37,6 +37,10 @@ func spot() -> Vector3:
 	return _lady.global_position + Vector3.UP * 1.2
 
 
+func look() -> Vector3:
+	return -_lady.head.global_basis.z.normalized()
+
+
 func _build() -> void:
 	_lady = Puppet.new()
 	add_child(_lady)

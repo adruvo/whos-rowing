@@ -85,6 +85,8 @@ class Photo:
 	var face: float = 0.0
 	## Nothing is before the face it is about (PhotoEye.is_clean).
 	var is_clean: bool = true
+	## Somebody's face can be read in it, the one it is about or two of the crew.
+	var has_face: bool = true
 	## 2 while the camera looks, 1 while the paper dries, 0 when it can be seen.
 	var drying: int = 0
 	var wait: float = 0.0
@@ -270,7 +272,10 @@ func _dry() -> bool:
 			continue
 		photo.drying -= 1
 		if photo.drying == 1:
-			if photo.is_taken and photo.incident != null and _is_spoiled(photo):
+			var is_bad: bool = photo.is_taken and photo.incident != null and _is_spoiled(photo)
+			if is_bad and photo.patience <= 0.0:
+				photo.has_face = false
+			elif is_bad:
 				# Somebody moved into it: once more, as long as the moment lasts.
 				photo.is_taken = false
 				photo.wait = TRY_AGAIN
@@ -285,7 +290,7 @@ func _dry() -> bool:
 
 
 func _is_spoiled(photo: Photo) -> bool:
-	if not photo.is_clean or photo.patience <= 0.0:
+	if not photo.is_clean:
 		return false
 	var model: CharacterModel = _person(photo.incident.who)
 	return model != null and not _eye.is_clean(model, _camera.global_position)
@@ -311,6 +316,7 @@ func _aim(photo: Photo) -> bool:
 	_camera.fov = place.fov
 	photo.face = place.face
 	photo.is_clean = place.is_clean
+	photo.has_face = place.has_face
 	# Nobody holds a camera straight in a boat.
 	_camera.rotate_object_local(Vector3.BACK, 0.05 if photo.incident.tick % 2 == 0 else -0.06)
 	return true

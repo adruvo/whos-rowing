@@ -120,8 +120,9 @@ static func names_someone(of_kind: Kind) -> bool:
 	)
 
 
-static func text_key(of_kind: int) -> String:
-	return "COURT_PHOTO_" + IDS[of_kind].to_upper()
+## is_other: the second line there is for it, so that an album never says the same twice.
+static func text_key(of_kind: int, is_other: bool = false) -> String:
+	return "COURT_PHOTO_" + IDS[of_kind].to_upper() + ("_TOO" if is_other else "")
 
 
 func weight() -> float:

@@ -40,9 +40,15 @@ const FILLS: float = 0.3
 const TOO_CLOSE: float = 0.34
 const HAND: float = 0.24
 ## The hair and the hat of somebody else, and what a face behind them costs.
+const FIST: float = 0.2
 const HAIR: float = 0.85
 const HAIR_COSTS: float = 0.7
 const BRIDGE: float = 2.2
+## From where to where its stones reach (m over the water).
+const STONES: Vector2 = Vector2(2.5, 5.0)
+## Room around a face for whoever makes the trouble, and how much of a profile they show.
+const BODY: float = 0.75
+const GUEST_PROFILE: float = 0.05
 ## Seen more from above than this, a face is behind the brim of its own hat.
 const UNDER_BRIM: float = 0.5
 ## So much of the way from a face to a guest far away belongs to the picture (m).
@@ -61,6 +67,8 @@ class Place:
 	var face: float = 0.0
 	## The one it is about is seen from the front with nobody else's hat before the face.
 	var is_clean: bool = false
+	## A face can be read: that one, or two of the crew in a picture of all of them.
+	var has_face: bool = false
 
 
 var _river: River
@@ -72,6 +80,8 @@ var _thing: Vector3 = Vector3.INF
 var _thing_crate: int = -1
 ## Whoever makes the trouble the picture is about, INF for nobody. May be far behind the faces.
 var _guest: Vector3 = Vector3.INF
+## The way the guest looks, ZERO where it does not matter.
+var _guest_look: Vector3 = Vector3.ZERO
 ## All who make trouble right now, to look around them.
 var _bodies: PackedVector3Array = PackedVector3Array()
 
@@ -96,6 +106,7 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 	if incident.by != incident.who:
 		joker = _of(all, incident.by, crew)
 	_guest = Vector3.INF
+	_guest_look = Vector3.ZERO
 	_bodies = world.guests.troubles.bodies()
 	var guest: TroubleDefs.Kind = Incident.guest_of(incident.kind)
 	if guest != TroubleDefs.Kind.NONE:
@@ -103,6 +114,7 @@ func find(incident: Incident, world: WorldView, crew: int) -> Place:
 		if actor == null:
 			return null
 		_guest = actor.spot()
+		_guest_look = actor.look()
 	if not Incident.names_someone(incident.kind):
 		var close: Place = _close_picture(incident.kind, victim)
 		return close if close != null else _group_picture()
@@ -254,6 +266,7 @@ func _portrait(kind: Incident.Kind, victim: CharacterModel, joker: CharacterMode
 		return null
 	_zoom(best, points, 1 if joker == null else 2)
 	best.is_clean = is_clean(victim, best.from)
+	best.has_face = best.is_clean
 	return best
 
 
@@ -262,12 +275,23 @@ func is_clean(model: CharacterModel, from: Vector3) -> bool:
 	var face: Vector3 = face_of(model)
 	if look_of(model).dot((from - face).normalized()) < FRONT:
 		return false
+	# Nobody can read a face that stands on its head, or one behind a bridge or the own arms.
+	if _head_of(model).basis.y.normalized().y < 0.0:
+		return false
+	if _is_past_a_bridge(face, from):
+		return false
+	for part: Vector3 in model.sleeves():
+		if _is_between(part, FIST, face, from):
+			return false
 	for other: CharacterModel in _people:
 		if other == model:
 			continue
 		for low: float in [0.0, 0.55]:
 			if _is_between(other.crown() - Vector3(0.0, low, 0.0), HAIR, face, from):
 				return false
+	for body: Vector3 in _bodies:
+		if _is_between(body, BODY, face, from):
+			return false
 	return true
 
 
@@ -311,6 +335,7 @@ func _group_picture() -> Place:
 	if _guest.is_finite():
 		seen_faces.append(_guest)
 	_zoom(best, seen_faces, count)
+	best.has_face = true
 	return best
 
 
@@ -344,6 +369,10 @@ func _shows(
 func _sees_guest(view: Transform3D, from: Vector3) -> bool:
 	if not _is_inside(view * _guest):
 		return false
+	# From behind it could be anybody.
+	if _guest_look != Vector3.ZERO:
+		if _guest_look.dot((from - _guest).normalized()) < GUEST_PROFILE:
+			return false
 	for index: int in _crates.size():
 		if _is_between(_crates[index], CRATE * 0.8, _guest, from):
 			return false
@@ -474,6 +503,19 @@ static func _fills(point: Vector3, radius: float, most: float) -> bool:
 		absf(point.x / point.z) - size < WIDE and absf(point.y / point.z) - size < HIGH
 	)
 	return is_in and size > most
+
+
+## The stones of a bridge stand between the camera and the face.
+func _is_past_a_bridge(face: Vector3, from: Vector3) -> bool:
+	if _river == null:
+		return false
+	for step: int in 13:
+		var at: Vector3 = face.lerp(from, float(step) / 12.0)
+		for bridge: float in _river.bridges:
+			var high: float = at.y - RiverScenery.surface_height(_river, bridge)
+			if absf(bridge + at.z) < BRIDGE and high > STONES.x and high < STONES.y:
+				return true
+	return false
 
 
 ## Over the water between the banks, and not inside of a bridge.

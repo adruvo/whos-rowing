@@ -152,6 +152,19 @@ func test_a_photograph_shows_the_face_from_the_front() -> void:
 	assert_float(PhotoEye.look_of(victim).dot(way)).is_greater_equal(PhotoEye.FRONT)
 
 
+## Whoever makes the trouble may not stand between the camera and the face.
+func test_a_goose_can_hide_a_face() -> void:
+	var world: WorldView = await _pair()
+	var eye: PhotoEye = PhotoEye.new()
+	eye.begin(SimFixtures.straight())
+	var victim: CharacterModel = world.everyone()[1]
+	var place: PhotoEye.Place = eye.find(Incident.create(Incident.Kind.BONK, 1, -1, 10), world, 2)
+	assert_bool(eye.is_clean(victim, place.from)).is_true()
+	assert_bool(place.has_face).is_true()
+	eye._bodies = [PhotoEye.face_of(victim).lerp(place.from, 0.4)]
+	assert_bool(eye.is_clean(victim, place.from)).is_false()
+
+
 func test_no_photograph_without_the_thing_itself() -> void:
 	var world: WorldView = await _pair()
 	var eye: PhotoEye = PhotoEye.new()

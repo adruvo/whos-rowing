@@ -80,6 +80,11 @@ func spot() -> Vector3:
 	return place()
 
 
+## The way its face looks, for a photograph of it. ZERO: any side of it will do.
+func look() -> Vector3:
+	return Vector3.ZERO
+
+
 ## The middles of what a camera has to look around: heads and bellies half a meter wide.
 func bodies() -> PackedVector3Array:
 	return PackedVector3Array([spot()])

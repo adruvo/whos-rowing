@@ -83,6 +83,7 @@ closer to your hands than any crate.
 | empty hands | wears your hat | you have it back |
 | empty hands | stands | they fly onto their own bench. The fastest rescue before a low bridge |
 | a crate in the hands | sits | the crate is on their head for five seconds, or until a knock or a bridge |
+| at the oar, grab | sits on the same bench | their hat, or your own back, and no oar stops (0.27.0) |
 | honk, close by | sits | right into the ear: the stroke they are pulling is gone |
 
 A joke nobody sees is none, and from the river camera a head is as big as a thumb nail. So the props are
@@ -92,6 +93,10 @@ corner for three seconds, large enough to know the face. It says what happened, 
 and no oar stops for it. The same photograph comes back in the court.
 
 The hat goes home by itself when the thief falls into the water, and after the leg.
+
+**From the bench (0.27.0).** All of this needed somebody on their feet, and in a boat for two that is half of the
+rowing: a pair had no hand on a friend in twelve whole voyages where four had almost two in ten minutes. So hats can be
+taken from the next seat, while both row. Whoever is robbed takes it back in the same way.
 
 What friends would do with that, and why it does not work:
 
@@ -150,7 +155,7 @@ captain chooses among moments that have a photograph.
 one or two of them. The picture is 960 by 720 with smooth edges (640 by 480 on Low), stays on the graphics card, and
 one is made at a time.
 
-**The album.** The best six of a voyage (`PhotoAlbum`: weight, size of the face, different people and kinds) lie on one page at its
+**The album.** The best six of a voyage (`PhotoAlbum`: weight, size of the face, different people; every kind of moment once, twice only where fewer than six kinds happened, with a second line of its own; nothing without a readable face) lie on one page at its
 end (`AlbumPage`, `AlbumSheet`). One press, P or Y on a pad, writes the page as one picture into `Whos Rowing` in
 the player's own picture folder (`AlbumFile`), and the page says where. **Nothing is ever sent anywhere.** No caption names a
 culprit, so a picture can be shown to anybody. A voyage with fewer than two photographs has no album.
