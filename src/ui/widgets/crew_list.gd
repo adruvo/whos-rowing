@@ -8,6 +8,8 @@ signal kick_requested(slot: int)
 const PING_GOOD: int = 90
 const PING_FAIR: int = 180
 const REFRESH_SECONDS: float = 1.0
+## A name of sixteen wide letters still fits at this size.
+const SMALLEST: int = 13
 
 ## Show empty seats too (lobby).
 var show_empty: bool = true
@@ -51,6 +53,7 @@ func refresh() -> void:
 func _refresh_row(slot: int) -> void:
 	var panel: Control = _rows[slot]["panel"]
 	var label: Label = _rows[slot]["name"]
+	var seat: Label = _rows[slot]["seat"]
 	var ping: Label = _rows[slot]["ping"]
 	var taken: bool = slot < _session.roster.size()
 	var mine: bool = slot == _session.my_slot
@@ -59,20 +62,23 @@ func _refresh_row(slot: int) -> void:
 	mute_button(slot).visible = taken and not mine
 	kick_button(slot).visible = taken and not mine and _session.is_host()
 	ping.text = ""
+	seat.visible = taken
 	if not taken:
 		# Somebody who is alone gets a duck on the second oar.
 		var empty: String = "LOBBY_DUCK_SEAT" if slot == 1 else "LOBBY_EMPTY_SEAT"
 		label.text = "%d.  %s" % [slot + 1, tr(empty)]
 		return
 	var entry: Dictionary = _session.roster[slot]
-	var raw_hat: Variant = entry.get("hat", 0)
-	var hat: int = raw_hat if raw_hat is int else 0
-	var hat_name: String = tr(HatDefs.name_key(HatDefs.IDS[clampi(hat, 0, HatDefs.count() - 1)]))
 	var oar: String = tr("LOBBY_OAR_LEFT" if BoatSpec.seat_side(slot) < 0 else "LOBBY_OAR_RIGHT")
-	label.text = "%d.  %s  -  %s  -  %s" % [slot + 1, str(entry.get("name", "")), oar, hat_name]
+	label.text = "%d.  %s" % [slot + 1, str(entry.get("name", ""))]
+	_fit(label)
+	# Below the name: beside it with two buttons the line ran out of its room.
+	seat.text = oar
 	if mine:
-		label.text += "  " + tr("LOBBY_YOU")
+		seat.text += "  " + tr("LOBBY_YOU")
 	elif _session.is_away(slot):
+		# In place of the oar: somebody else rows it now.
+		seat.visible = false
 		ping.text = tr("LOBBY_AWAY")
 		ping.add_theme_color_override("font_color", Palette.negative())
 	elif slot < _session.pings.size() and _session.pings[slot] > 0:
@@ -93,7 +99,7 @@ func _row(slot: int) -> Dictionary:
 	panel.theme_type_variation = &"RowPanel"
 	var box: HBoxContainer = HBoxContainer.new()
 	box.custom_minimum_size = Vector2(0.0, 56.0)
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 	var dot: Panel = Panel.new()
 	var paint: StyleBoxFlat = StyleBoxFlat.new()
@@ -103,14 +109,27 @@ func _row(slot: int) -> Dictionary:
 	dot.custom_minimum_size = Vector2(26.0, 26.0)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(dot)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", -4)
+	box.add_child(lines)
 	var label: Label = Label.new()
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.clip_text = true
-	box.add_child(label)
+	label.resized.connect(_fit.bind(label))
+	lines.add_child(label)
+	var seat: Label = Label.new()
+	seat.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	seat.theme_type_variation = &"DimLabel"
+	var below: HBoxContainer = HBoxContainer.new()
+	below.add_theme_constant_override("separation", 14)
+	lines.add_child(below)
+	below.add_child(seat)
 	var ping: Label = Label.new()
 	ping.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	box.add_child(ping)
+	ping.theme_type_variation = &"DimLabel"
+	below.add_child(ping)
 	var mute: Button = _button("LOBBY_MUTE", box)
 	mute.name = "Mute%d" % slot
 	mute.pressed.connect(_on_mute.bind(slot))
@@ -118,14 +137,14 @@ func _row(slot: int) -> Dictionary:
 	kick.name = "Kick%d" % slot
 	kick.pressed.connect(kick_requested.emit.bind(slot))
 	add_child(panel)
-	return {"panel": panel, "name": label, "ping": ping, "mute": mute, "kick": kick}
+	return {"panel": panel, "name": label, "seat": seat, "ping": ping, "mute": mute, "kick": kick}
 
 
 func _button(text: String, parent: Control) -> Button:
 	var button: Button = Button.new()
 	button.theme_type_variation = &"SmallButton"
 	button.text = text
-	button.custom_minimum_size = Vector2(150.0, 50.0)
+	button.custom_minimum_size = Vector2(96.0, 50.0)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(button)
 	return button
@@ -134,3 +153,18 @@ func _button(text: String, parent: Control) -> Button:
 func _on_mute(slot: int) -> void:
 	GameSession.set_muted(slot, not GameSession.is_muted(slot))
 	refresh()
+
+
+## A long name is written smaller until all of it fits: who is who must be readable.
+func _fit(label: Label) -> void:
+	var room: float = label.size.x
+	var font: Font = label.get_theme_font(&"font")
+	var fitting: int = get_theme_font_size(&"font_size", &"Label")
+	var needed: float = (
+		font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fitting).x + 2.0
+	)
+	if room > 0.0 and needed > room:
+		fitting = maxi(floori(float(fitting) * room / needed), SMALLEST)
+	# Another size makes the label resize, and that comes back here.
+	if label.get_theme_font_size(&"font_size") != fitting:
+		label.add_theme_font_size_override(&"font_size", fitting)
