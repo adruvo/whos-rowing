@@ -26,6 +26,8 @@ var rowed: PackedInt32Array = PackedInt32Array()
 var seen: PackedInt32Array = PackedInt32Array()
 ## The last stretch was lost, or its prize is waiting.
 var is_lost: bool = false
+## The kit that grew with the last stretch, "" for none. Not saved: only the pay slip tells it.
+var kit: String = ""
 
 
 static func start(new_seed: int, new_week: int, met: PackedInt32Array) -> OpenRun:
@@ -48,7 +50,8 @@ static func seed_of_week(new_week: int) -> int:
 
 
 func look_ahead() -> void:
-	ways = Mixer.ways(seed_value, number, tries, seen, rowed)
+	# What was offered a moment ago is not offered again, taken or not.
+	ways = Mixer.ways(seed_value, number, tries, seen, rowed, ways)
 	way = 0
 
 
@@ -84,6 +87,7 @@ func finish(is_won: bool) -> bool:
 	if not seen.has(MixCode.pairing(done)):
 		seen.append(MixCode.pairing(done))
 	is_lost = not is_won
+	kit = ""
 	if is_won:
 		number = mini(number + 1, MixCode.MOST)
 		tries = 0
@@ -110,6 +114,7 @@ func to_state() -> Dictionary:
 		"buoys": buoys,
 		"is_lost": is_lost,
 		"prize": prize(),
+		"kit": kit,
 		"ways": Array(ways),
 		"met": Array(seen),
 	}

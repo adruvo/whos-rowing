@@ -4,7 +4,7 @@ extends RefCounted
 ## damage and bought parts carry from leg to leg and are gone when the voyage ends.
 ## The host owns one of these; clients only see its state.
 
-enum Phase { LEG, RESULT, SHOP, ENDED }
+enum Phase { LEG, RESULT, SHOP, ENDED, CROSSROADS }
 
 ## How long a crew waits for the last ones: with the pay slip once somebody is done, in the
 ## boatyard once half of the crew is. Whoever buys something then gets time to look at it.
@@ -62,6 +62,8 @@ var day: int = -1
 var twist: String = ""
 ## The open river (docs/open-river.md), null on every other voyage.
 var open: OpenRun = null
+## Who points where, while the crew stands at a crossroads.
+var crossroads: Crossroads = null
 ## Lifetime stat counters this voyage adds up (LegSim.tally of every leg).
 var tally: Dictionary = {}
 ## Purchases in the boatyard so far, and who bought what last, so the crew hears of it.
@@ -250,6 +252,8 @@ func step(inputs: Array[PlayerInput]) -> void:
 func wait(delta: float) -> bool:
 	if fault.is_sitting():
 		return fault.step_court(delta)
+	if phase == Phase.CROSSROADS:
+		return _wait_at_crossroads(delta)
 	if phase != Phase.RESULT and phase != Phase.SHOP:
 		return false
 	var here: int = away.count(0)
@@ -326,18 +330,19 @@ func buy(id: String, slot: int = 0) -> String:
 
 
 ## Takes a contract from the board, or puts it back when it is already taken. Returns ""
-## on success, else the reason as a translation key.
-func choose_contract(id: String) -> String:
+## on success, else the reason as a translation key. At a crossroads the player in slot points at a
+## way.
+func choose_contract(id: String, slot: int = 0) -> String:
+	if phase == Phase.CROSSROADS:
+		if not crossroads.point(slot, offers.find(id), away):
+			return "SHOP_UNKNOWN"
+		ready[slot] = 1
+		return ""
 	if phase != Phase.SHOP:
 		return "SHOP_CLOSED"
 	if not offers.has(id):
 		return "SHOP_UNKNOWN"
-	if open != null:
-		# One of the two ways it has to be.
-		open.pick(offers.find(id))
-		contract = id
-	else:
-		contract = "" if contract == id else id
+	contract = "" if contract == id else id
 	_give_time()
 	return ""
 
@@ -370,6 +375,9 @@ func set_away(slot: int, is_away: bool) -> void:
 	fault.set_away(slot, is_away)
 	if phase == Phase.LEG and leg != null:
 		leg.set_away(slot, is_away)
+	elif phase == Phase.CROSSROADS:
+		crossroads.forget(slot)
+		ready[slot] = 0
 	elif is_away:
 		_move_on_if_ready()
 
@@ -386,7 +394,7 @@ func hear(slot: int, call: int) -> void:
 ## for_phase: the phase the player was looking at. A second click on the pay slip that is still on
 ## its way when the boatyard opens must not leave the yard. -1: the phase of now.
 func set_ready(slot: int, for_phase: int = -1) -> void:
-	if slot < 0 or slot >= ready.size() or phase == Phase.LEG:
+	if slot < 0 or slot >= ready.size() or phase == Phase.LEG or phase == Phase.CROSSROADS:
 		return
 	if for_phase >= 0 and for_phase != phase:
 		return
@@ -421,8 +429,23 @@ func _move_on() -> void:
 	ready.fill(0)
 	if phase == Phase.RESULT:
 		_open_yard()
+	elif open != null:
+		phase = Phase.CROSSROADS
+		OpenWater.post(self)
 	else:
 		_go_on()
+
+
+## Everybody has pointed, or had the time to.
+func _wait_at_crossroads(delta: float) -> bool:
+	var is_news: bool = crossroads.step(delta, away)
+	hurry = crossroads.left
+	if not crossroads.is_over():
+		return is_news
+	open.pick(Crossroads.winner(crossroads.points, fault.bucket))
+	hurry = -1.0
+	_go_on()
+	return true
 
 
 func _go_on() -> void:
@@ -437,9 +460,7 @@ func _open_yard() -> void:
 	var mended: float = 1.0 if gifts & Harbour.YARD else DifficultyDefs.yard_hull(difficulty)
 	hull = maxf(hull_now(), hull_max() * mended)
 	contract = StageDefs.wish(stage)
-	if open != null:
-		OpenWater.post(self)
-	elif stage == StageDefs.NONE:
+	if open == null and stage == StageDefs.NONE:
 		offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
 
 

@@ -1,7 +1,7 @@
 class_name OpenWater
 extends RefCounted
 ## What a voyage does differently on the open river (OpenRun): its legs come from the crossroads,
-## a lost one costs a lifebuoy, and the yard has the two ways on where the contracts hang.
+## a lost one costs a lifebuoy, and after the yard the crew points at one of two ways on.
 
 const OFFER: String = "way"
 
@@ -31,19 +31,21 @@ static func enter(voyage_now: VoyageSim) -> void:
 	voyage_now.river_index = MixCode.river(code)
 	voyage_now.seed_value = run.water()
 	voyage_now.stage = code
+	voyage_now.crossroads = null
 	voyage_now.demo_capped = false
 	voyage_now.leg_total = RiverDefs.LEGS_PER_RIVER
 	voyage_now.leg_index = MixCode.leg(code)
 	voyage_now.difficulty = Mixer.level(run.number)
 
 
-## The two ways on hang in the yard. One of them is always taken.
+## The crew stands before the two ways on.
 static func post(voyage_now: VoyageSim) -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for index: int in voyage_now.open.ways.size():
 		names.append(OFFER + str(index))
 	voyage_now.offers = names
-	voyage_now.contract = names[voyage_now.open.way]
+	voyage_now.contract = ""
+	voyage_now.crossroads = Crossroads.new(voyage_now.player_count)
 
 
 ## The leg is over. False when it was the last boat.
@@ -65,15 +67,23 @@ static func finish(voyage_now: VoyageSim) -> bool:
 	return goes_on
 
 
-## The next step of the kit that has fewer. With both full the hull is mended.
-static func _give_step(voyage_now: VoyageSim) -> void:
+## The kit that grows when a stretch pays a step: the one that has fewer, "" with both full.
+static func next_kit(upgrades: Dictionary) -> String:
 	var best: String = ""
-	for id: String in KitDefs.packed(voyage_now.upgrades):
-		if voyage_now.level(id) >= KitDefs.STEPS:
+	for id: String in KitDefs.packed(upgrades):
+		var level: int = Loose.number(upgrades, id)
+		if level >= KitDefs.STEPS:
 			continue
-		if best.is_empty() or voyage_now.level(id) < voyage_now.level(best):
+		if best.is_empty() or level < Loose.number(upgrades, best):
 			best = id
+	return best
+
+
+## With both kits full the hull is mended.
+static func _give_step(voyage_now: VoyageSim) -> void:
+	var best: String = next_kit(voyage_now.upgrades)
 	if best.is_empty():
 		voyage_now.hull = voyage_now.hull_max()
 		return
+	voyage_now.open.kit = best
 	voyage_now.upgrades[best] = voyage_now.level(best) + 1

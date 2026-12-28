@@ -334,11 +334,11 @@ func command_buy(id: String, slot: int = -1) -> void:
 	publish()
 
 
-func command_contract(id: String) -> void:
+func command_contract(id: String, slot: int = -1) -> void:
 	if voyage == null:
 		_net.send_command(NetSession.Command.CONTRACT, id)
 		return
-	voyage.choose_contract(id)
+	voyage.choose_contract(id, my_slot() if slot < 0 else slot)
 	publish()
 
 

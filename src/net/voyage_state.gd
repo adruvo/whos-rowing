@@ -36,6 +36,7 @@ static func build(
 		"away": Array(voyage.away),
 		"hurry": voyage.hurry,
 		"open": voyage.open.to_state() if voyage.open != null else {},
+		"points": Array(voyage.crossroads.points) if voyage.crossroads != null else [],
 		"contract": voyage.contract,
 		"offers": Array(voyage.offers),
 		"result": voyage.last_result.to_dict(),
@@ -152,7 +153,7 @@ static func spec(state: Dictionary) -> BoatSpec:
 
 ## Between two legs, where a voyage can be saved and continued another day.
 static func is_yard(phase: int) -> bool:
-	return phase == VoyageSim.Phase.RESULT or phase == VoyageSim.Phase.SHOP
+	return phase in [VoyageSim.Phase.RESULT, VoyageSim.Phase.SHOP, VoyageSim.Phase.CROSSROADS]
 
 
 ## A number of the state, 0 when missing.

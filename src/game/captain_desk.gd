@@ -60,4 +60,4 @@ func _on_command(slot: int, command: int, argument: String) -> void:
 	elif command == NetSession.Command.BUY:
 		_game.command_buy(argument, slot)
 	elif command == NetSession.Command.CONTRACT:
-		_game.command_contract(argument)
+		_game.command_contract(argument, slot)

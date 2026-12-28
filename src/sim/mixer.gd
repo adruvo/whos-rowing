@@ -21,6 +21,10 @@ const NEEDS_MORE: float = 0.08
 const NEEDS_MOST: float = 0.95
 ## How often a gate behind the first has something new on its quiet way as well.
 const BOTH_NEW: float = 0.55
+## What it costs to offer again what hung at the last crossroads, or hangs on the other post here:
+## the same river or the same two guests. The same big one costs less than something new is worth.
+const AGAIN: int = 20
+const BIG_AGAIN: int = 5
 const TRIES: int = 200
 
 
@@ -41,9 +45,14 @@ static func share(number: int) -> float:
 
 
 ## The ways on (MixCode). seen: the pairings this crew has met (MixCode.pairing), rowed: the
-## stretches of this voyage, the last one at the end.
+## stretches of this voyage, the last one at the end, last: the ways of the crossroads before.
 static func ways(
-	run_seed: int, number: int, tries: int, seen: PackedInt32Array, rowed: PackedInt32Array
+	run_seed: int,
+	number: int,
+	tries: int,
+	seen: PackedInt32Array,
+	rowed: PackedInt32Array,
+	last: PackedInt32Array = PackedInt32Array()
 ) -> PackedInt32Array:
 	var rng: SimRng = SimRng.new(seed_of(run_seed, number, tries) + 1)
 	var found: PackedInt32Array = PackedInt32Array()
@@ -52,7 +61,8 @@ static func ways(
 		var has_big: bool = is_gate or way == 1 and number >= BIG_FROM
 		var not_this: PackedInt32Array = found + rowed.slice(-3)
 		var wants_new: bool = way == 1 or number == GATE or rng.chance(BOTH_NEW)
-		found.append(_draw(rng, number, has_big, seen, is_gate and wants_new, not_this))
+		var fresh: PackedInt32Array = found + last
+		found.append(_draw(rng, number, has_big, seen, is_gate and wants_new, [not_this, fresh]))
 	return found
 
 
@@ -62,8 +72,9 @@ static func _draw(
 	has_big: bool,
 	seen: PackedInt32Array,
 	wants_new: bool,
-	not_this: PackedInt32Array
+	near: Array[PackedInt32Array]
 ) -> int:
+	var not_this: PackedInt32Array = near[0]
 	var best: int = 0
 	var least: int = 1000
 	for attempt: int in TRIES:
@@ -82,10 +93,12 @@ static func _draw(
 		if not MixCode.fits(place, rule, big):
 			continue
 		var pair: int = -1
-		if rule != StageDefs.Rule.PAIRS and rng.chance(0.5):
+		# Where a big one lets nobody else come, nobody is promised.
+		var has_guests: bool = rule != StageDefs.Rule.PAIRS and big not in StageRules.ALONE
+		if has_guests and rng.chance(0.5):
 			pair = rng.pick_index(DailyDefs.PAIRS.size())
 		var code: int = MixCode.make(place, rule, big, pair, _prize(rng, number, has_big), number)
-		var cost: int = _likeness(code, not_this)
+		var cost: int = _likeness(code, not_this) + _again(code, near[1])
 		cost += 8 if has_big and seen.has(MixCode.pairing(code)) == wants_new else 0
 		if cost < least:
 			least = cost
@@ -112,3 +125,14 @@ static func _likeness(code: int, others: PackedInt32Array) -> int:
 		like += 3 if MixCode.rule(code) == MixCode.rule(other) else 0
 		like += 2 if MixCode.river(code) == MixCode.river(other) else 0
 	return like
+
+
+static func _again(code: int, others: PackedInt32Array) -> int:
+	var cost: int = 0
+	for other: int in others:
+		var big: int = MixCode.big(code)
+		var pair: int = MixCode.pair_index(code)
+		cost += AGAIN if MixCode.river(code) == MixCode.river(other) else 0
+		cost += AGAIN if pair >= 0 and pair == MixCode.pair_index(other) else 0
+		cost += BIG_AGAIN if big != TroubleDefs.Kind.NONE and big == MixCode.big(other) else 0
+	return cost
