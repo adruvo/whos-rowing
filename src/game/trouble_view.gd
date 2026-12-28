@@ -62,6 +62,10 @@ static func actor_of(kind: int) -> TroubleActor:
 			return BellActor.new()
 		TroubleDefs.Kind.LUNCH:
 			return LunchActor.new()
+		TroubleDefs.Kind.CUSTOMS:
+			return CustomsActor.new()
+		TroubleDefs.Kind.CATFISH:
+			return CatfishActor.new()
 	return null
 
 

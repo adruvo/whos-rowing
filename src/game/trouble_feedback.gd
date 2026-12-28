@@ -12,6 +12,17 @@ const WORDS: Dictionary[int, String] = {
 	Trouble.Beat.WON: "WON",
 }
 
+## Whoever gets these wrong is not hurt, only looked at.
+const ONLY_WRONG: PackedByteArray = [
+	TroubleDefs.Kind.TROLL,
+	TroubleDefs.Kind.NET,
+	TroubleDefs.Kind.CUSTOMS,
+	TroubleDefs.Kind.CATFISH,
+]
+
+## Everybody has to do something else at once when these make their move, so it is shouted.
+const ON_THE_MOVE: PackedByteArray = [TroubleDefs.Kind.CUSTOMS, TroubleDefs.Kind.CATFISH]
+
 
 ## The key of the word for an event, "" for none.
 static func word_of(kind: int, beat: Trouble.Beat) -> String:
@@ -42,6 +53,10 @@ static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable)
 			Audio.play_sfx(&"slap" if kind == TroubleDefs.Kind.BEAVERS else &"deny", 0.1)
 			_hurt(world, kind, who)
 			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, who)
+		Trouble.Beat.MOVES:
+			if kind in ON_THE_MOVE:
+				var key: String = "POP_%s_MOVES" % TroubleDefs.name_key(kind)
+				_say(hud, key, at, Palette.ACCENT, blame, -1)
 		Trouble.Beat.HIT, Trouble.Beat.HELP:
 			if by >= 0 and by < world.guests.troubles.stage.players.size():
 				world.guests.troubles.stage.players[by].squash(-0.2)
@@ -87,7 +102,7 @@ static func _hurt(world: WorldView, kind: int, who: int) -> void:
 	var model: CharacterModel = world.guests.troubles.stage.player(who)
 	if model == null:
 		return
-	if kind == TroubleDefs.Kind.TROLL or kind == TroubleDefs.Kind.NET:
+	if kind in ONLY_WRONG:
 		model.blunder(FaceModel.Mood.OOPS)
 		for other: CharacterModel in world.everyone():
 			if other != model:

@@ -89,6 +89,11 @@ static func _for_big_one(picture: LegSnapshot, now: TroubleRecord, slot: int) ->
 				return &"grab" if out > 0.8 else InputHints.MOVE
 			if doer(picture, picture.crate_position[now.goods]) == slot:
 				return _hands(picture, slot, picture.crate_position[now.goods])
+		TroubleDefs.Kind.CATFISH:
+			var side: int = TroubleCatfish.pull_of(now)
+			var is_mine: bool = picture.player_position[slot].x * float(side) > 0.0
+			if side != 0 and _is_seated(picture, slot) and is_mine:
+				return &"action_primary"
 	return NOTHING
 
 
