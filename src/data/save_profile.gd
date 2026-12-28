@@ -292,6 +292,11 @@ static func lose_stage(data: Dictionary, stage: int) -> void:
 	data["season"] = Season.with_loss(season(data), stage)
 
 
+## How far a crew has come on the open river, and what it has met there.
+static func add_open(data: Dictionary, behind: int, week: int, pairings: PackedInt32Array) -> void:
+	data["season"] = Season.with_open(season(data), behind, week, pairings)
+
+
 ## The voyage in progress (VoyageSim.to_dict), empty when there is none.
 static func voyage(data: Dictionary) -> Dictionary:
 	return _child(data, "voyage")

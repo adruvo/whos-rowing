@@ -11,7 +11,7 @@ extends RefCounted
 ## high water, seven steps: what a crew that knows the season rows for. Each step keeps the rules of
 ##   all steps before it and adds one that asks for something else to do: a hull that leaks, only
 ##   living cargo, trouble that comes in pairs, no arrows, night, strokes that count only
-##   together, and less than half of the crates is nothing. No step is only a number. Who wins a
+##   together, and three quarters of the crates have to arrive. No step is only a number. Who wins a
 ##   step opens the next one, for every crew they are captain of.
 
 enum Level { GENTLE, NORMAL, WILD, TIDE }
@@ -45,10 +45,11 @@ const BONUS_PERCENT: PackedInt32Array = [0, 0, 25, 5, 10, 15, 20, 25, 30, 40]
 const LEAK: PackedFloat32Array = [0.0, 0.0, 0.0, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008]
 ## Only living cargo.
 const ALIVE: PackedByteArray = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
-## From these steps of the high water on: trouble in pairs, night, half of the crates or nothing.
+## From these steps of the high water on: trouble in pairs, night, three quarters of the crates or
+## nothing.
 const PAIRED_FROM: int = 3
 const NIGHT_FROM: int = 5
-const HALF_FROM: int = 7
+const COUNTED_FROM: int = 7
 
 
 ## The step of the high water, 1 to 7, 0 for the other rivers.
@@ -73,9 +74,9 @@ static func is_night(level: int) -> bool:
 	return tide(level) >= NIGHT_FROM
 
 
-## Less than half of the crates loses the leg, as on a stage of the season.
+## Fewer than three quarters of the crates lose the leg (StageRules.HIGHEST).
 static func is_counted(level: int) -> bool:
-	return tide(level) >= HALF_FROM
+	return tide(level) >= COUNTED_FROM
 
 
 static func count() -> int:

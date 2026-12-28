@@ -35,6 +35,7 @@ static func build(
 		"ready": Array(voyage.ready),
 		"away": Array(voyage.away),
 		"hurry": voyage.hurry,
+		"open": voyage.open.to_state() if voyage.open != null else {},
 		"contract": voyage.contract,
 		"offers": Array(voyage.offers),
 		"result": voyage.last_result.to_dict(),
@@ -80,7 +81,15 @@ static func read(body: PackedByteArray) -> Dictionary:
 ## The stage of the season, NONE for a voyage without the map.
 static func stage(state: Dictionary) -> int:
 	var found: int = number(state, "stage") if state.has("stage") else StageDefs.NONE
-	return found if StageDefs.is_stage(found) else StageDefs.NONE
+	return found if StageDefs.has_rule(found) else StageDefs.NONE
+
+
+## What the captain would pick to row the same again.
+static func picked(state: Dictionary) -> int:
+	var run: Dictionary = dictionary(state, "open")
+	if run.is_empty():
+		return stage(state)
+	return StageDefs.OPEN_WEEK if number(run, "week") >= 0 else StageDefs.OPEN
 
 
 ## The leg of this voyage counted from 1, and how many it has.
@@ -92,7 +101,11 @@ static func leg_of(state: Dictionary) -> Vector2i:
 ## What the voyage is called: the stage of the season, else its river.
 static func title_key(state: Dictionary) -> String:
 	var found: int = stage(state)
-	return StageDefs.name_key(found) if found >= 0 else RiverDefs.name_key(number(state, "river"))
+	return (
+		StageDefs.name_key(found)
+		if StageDefs.is_stage(found)
+		else RiverDefs.name_key(number(state, "river"))
+	)
 
 
 ## The river of the leg, as every machine makes it for itself.

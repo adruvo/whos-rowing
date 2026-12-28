@@ -60,6 +60,8 @@ var difficulty: int = DifficultyDefs.Level.NORMAL
 var day: int = -1
 ## DailyDefs twist of a daily river, "" for none.
 var twist: String = ""
+## The open river (docs/open-river.md), null on every other voyage.
+var open: OpenRun = null
 ## Lifetime stat counters this voyage adds up (LegSim.tally of every leg).
 var tally: Dictionary = {}
 ## Purchases in the boatyard so far, and who bought what last, so the crew hears of it.
@@ -187,13 +189,17 @@ func remember(saved: Dictionary) -> void:
 
 
 func start_leg() -> void:
+	if open != null:
+		OpenWater.enter(self)
+		contract = ""
 	var river: River = _river()
 	var rng: SimRng = SimRng.new(RiverGen.leg_seed(river_index, leg_index, seed_value) + 1)
 	var spec: BoatSpec = spec_for(player_count)
 	var types: PackedInt32Array = PackedInt32Array()
 	var weights: PackedFloat32Array = DailyDefs.weights(twist)
-	if StageDefs.is_stage(stage):
+	if StageDefs.has_rule(stage):
 		weights = StageDefs.weights(stage)
+	if StageDefs.is_stage(stage):
 		contract = StageDefs.wish(stage)
 	if weights.is_empty() and DifficultyDefs.is_alive(difficulty):
 		weights = DailyDefs.weights("zoo")
@@ -281,7 +287,7 @@ func hull_now() -> float:
 
 
 func is_last_leg() -> bool:
-	return leg_index + 1 >= leg_total
+	return open == null and leg_index + 1 >= leg_total
 
 
 ## The leg rowed next, or right now, counted from 1.
@@ -326,7 +332,12 @@ func choose_contract(id: String) -> String:
 		return "SHOP_CLOSED"
 	if not offers.has(id):
 		return "SHOP_UNKNOWN"
-	contract = "" if contract == id else id
+	if open != null:
+		# One of the two ways it has to be.
+		open.pick(offers.find(id))
+		contract = id
+	else:
+		contract = "" if contract == id else id
 	_give_time()
 	return ""
 
@@ -411,8 +422,13 @@ func _move_on() -> void:
 	if phase == Phase.RESULT:
 		_open_yard()
 	else:
+		_go_on()
+
+
+func _go_on() -> void:
+	if open == null:
 		leg_index += 1
-		start_leg()
+	start_leg()
 
 
 func _open_yard() -> void:
@@ -421,110 +437,21 @@ func _open_yard() -> void:
 	var mended: float = 1.0 if gifts & Harbour.YARD else DifficultyDefs.yard_hull(difficulty)
 	hull = maxf(hull_now(), hull_max() * mended)
 	contract = StageDefs.wish(stage)
-	if stage == StageDefs.NONE:
+	if open != null:
+		OpenWater.post(self)
+	elif stage == StageDefs.NONE:
 		offers = ContractDefs.offers(river_index, leg_index + 1, seed_value)
 
 
-## State worth saving. Taken in the yard the voyage goes on there; taken on the river it goes on in
-## the yard before this leg, and on the first leg (leg -1) at the start of the voyage.
+## State worth saving (VoyageSave).
 func to_dict() -> Dictionary:
-	return {
-		"river": RiverDefs.IDS[river_index],
-		"seed": seed_value,
-		"leg": leg_index - 1 if phase == Phase.LEG else leg_index,
-		"legs": leg_total,
-		"coins": coins,
-		"hull": hull,
-		"upgrades": upgrades.duplicate(),
-		"has_kits": true,
-		"earned": earned,
-		"delivered": delivered,
-		"loaded": loaded,
-		"swims": swims,
-		"synced": synced,
-		"contracts": contracts_done,
-		"contract": contract if phase == Phase.SHOP or phase == Phase.LEG else "",
-		"last": last_result.to_dict(),
-		"boat": HullDefs.id_at(boat_type),
-		"difficulty": DifficultyDefs.IDS[difficulty],
-		"stage": StageDefs.IDS[stage] if StageDefs.is_stage(stage) else "",
-		"seals": seals,
-		"gifts": gifts,
-		"day": day,
-		"twist": twist,
-		"tally": tally.duplicate(),
-		"fault": fault.to_dict(),
-		"moods": moods.duplicate(),
-	}
+	return VoyageSave.pack(self)
 
 
 ## Rebuilds a voyage in the shop phase, or on its first leg when it never reached a yard. Returns
 ## null for unusable data.
 static func from_dict(data: Dictionary, players: int = 1, leg_limit: int = 0) -> VoyageSim:
-	if not data.has("seed") or not data.has("leg"):
-		return null
-	var river: int = saved_river(data)
-	if river < 0:
-		return null
-	var daily: int = Loose.number(data, "day") if data.has("day") else -1
-	var limit: int = leg_limit
-	if daily >= 0:
-		limit = DailyDefs.LEGS if limit <= 0 else mini(limit, DailyDefs.LEGS)
-	var voyage: VoyageSim = VoyageSim.new(river, players, Loose.number(data, "seed"), limit, false)
-	voyage.day = maxi(daily, -1)
-	if voyage.day >= 0:
-		voyage.demo_capped = leg_limit > 0 and leg_limit < DailyDefs.LEGS
-	var saved_twist: String = Loose.word(data, "twist")
-	if voyage.day >= 0 and DailyDefs.is_twist(saved_twist):
-		voyage.twist = saved_twist
-	voyage.boat_type = HullDefs.index_of(Loose.word(data, "boat"))
-	voyage.difficulty = DifficultyDefs.index_of(Loose.word(data, "difficulty"))
-	var saved_tally: Dictionary = Loose.table(data, "tally")
-	for key: Variant in saved_tally:
-		if key is String:
-			var stat: String = key
-			voyage.tally[stat] = maxi(Loose.number(saved_tally, stat), 0)
-	voyage.fault.from_dict(Loose.table(data, "fault"))
-	if data.has("gifts"):
-		voyage.gifts = Loose.number(data, "gifts") & 63
-	var place: int = StageDefs.index_of(Loose.word(data, "stage"))
-	if place >= 0 and voyage.day < 0 and StageDefs.river(place) == river:
-		voyage._enter_stage(place)
-		voyage.seals = Loose.number(data, "seals") & 7
-	var first: int = StageDefs.first_leg(voyage.stage)
-	voyage.leg_index = clampi(Loose.number(data, "leg"), first, voyage.leg_total - 1)
-	voyage.moods = TroubleDefs.moods_to(TroubleDefs.moods_from(Loose.table(data, "moods")))
-	var is_first: bool = Loose.number(data, "leg") < first
-	if voyage.is_last_leg() and not is_first:
-		return null
-	voyage.coins = maxi(Loose.number(data, "coins"), 0)
-	var raw_hull: Variant = data.get("hull", -1.0)
-	if raw_hull is float or raw_hull is int:
-		voyage.hull = raw_hull
-	voyage._unpack(Loose.table(data, "upgrades"), data.has("has_kits"))
-	for sum: String in ["earned", "delivered", "loaded", "swims", "synced"]:
-		voyage.set(sum, Loose.number(data, sum))
-	voyage.last_result = LegResult.from_dict(Loose.table(data, "last"))
-	voyage.contracts_done = Loose.number(data, "contracts")
-	if is_first:
-		voyage.start_leg()
-		return voyage
-	voyage._open_yard()
-	if voyage.stage < 0:
-		var taken: String = Loose.word(data, "contract")
-		voyage.contract = taken if voyage.offers.has(taken) else ""
-	return voyage
-
-
-## The kits of a saved voyage. One from before there were kits gets their worth (KitDefs.from_old).
-func _unpack(saved: Dictionary, has_kits: bool) -> void:
-	if not has_kits:
-		var worth: Dictionary = KitDefs.from_old(saved)
-		saved = worth["upgrades"]
-		coins += Loose.number(worth, "coins")
-	for id: String in ShopCatalog.IDS:
-		if saved.has(id):
-			upgrades[id] = clampi(Loose.number(saved, id), 0, maxi(ShopCatalog.max_level(id), 1))
+	return VoyageSave.unpack(data, players, leg_limit)
 
 
 ## The voyage goes on under a new captain, where it was: in the yard, or on the leg everybody was
@@ -536,8 +463,7 @@ static func handed_over(
 	if voyage == null or not on_leg:
 		return voyage
 	if voyage.phase == Phase.SHOP:
-		voyage.leg_index += 1
-		voyage.start_leg()
+		voyage._go_on()
 	if picture != null and picture.leg == voyage.leg_index:
 		LegResume.apply(voyage.leg, picture)
 	return voyage
@@ -589,7 +515,10 @@ func _finish_leg() -> void:
 		seals |= StageRules.seals(leg)
 	ready.fill(0)
 	fault.end_leg(last_result.is_success(), away)
-	if not last_result.is_success():
+	if open != null:
+		phase = Phase.RESULT if OpenWater.finish(self) else Phase.ENDED
+		won = false
+	elif not last_result.is_success():
 		phase = Phase.ENDED
 		won = false
 	elif is_last_leg():

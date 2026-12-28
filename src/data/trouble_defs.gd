@@ -4,7 +4,21 @@ extends RefCounted
 ## is a row here, a rule file (Trouble), a view file (TroubleActor) and its words. New ones go to
 ## the end: the number travels in packets. Kind 0 is nobody.
 
-enum Kind { NONE, BEAVERS, GOOSE, TROLL, HADDOCK, NET, KRAKEN, WEDDING, REGATTA, BELL, LUNCH }
+enum Kind {
+	NONE,
+	BEAVERS,
+	GOOSE,
+	TROLL,
+	HADDOCK,
+	NET,
+	KRAKEN,
+	WEDDING,
+	REGATTA,
+	BELL,
+	LUNCH,
+	CUSTOMS,
+	CATFISH
+}
 
 const IDS: PackedStringArray = [
 	"none",
@@ -18,26 +32,32 @@ const IDS: PackedStringArray = [
 	"regatta",
 	"bell",
 	"lunch",
+	"customs",
+	"catfish",
 ]
 ## The same people: never one after the other.
-const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9]
+const FAMILIES: PackedByteArray = [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11]
 ## First leg (four per river, counted over all rivers) on which they show up, and there they open.
 ## The big ones of the season (StageDefs) never come by themselves.
-const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23, 255, 255, 255, 255]
+const FROM_LEG: PackedByteArray = [255, 0, 0, 1, 3, 5, 23, 255, 255, 255, 255, 255, 255]
 ## Seconds a crew has before it is over without them.
-const SECONDS: PackedFloat32Array = [0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0, 45.0, 9.0, 42.0, 8.0]
+const SECONDS: PackedFloat32Array = [
+	0.0, 16.0, 26.0, 30.0, 6.5, 24.0, 20.0, 45.0, 9.0, 42.0, 8.0, 60.0, 60.0
+]
 ## How far ahead of the boat (m) it begins: those with a place of their own are seen from afar.
-const AHEAD: PackedFloat32Array = [0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 46.0]
+const AHEAD: PackedFloat32Array = [
+	0.0, 0.0, 0.0, 46.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 46.0, 0.0, 0.0
+]
 ## True for those who stand in the river and need open water around them.
-const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1]
+const HAS_PLACE: PackedByteArray = [0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0]
 ## How likely each one is, a row of kinds per river.
 const WEIGHTS: Array[Array] = [
-	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-	[0.0, 0.7, 1.0, 0.6, 0.8, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0],
-	[0.0, 1.0, 0.8, 1.3, 1.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0],
-	[0.0, 0.8, 1.0, 0.7, 1.4, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0],
-	[0.0, 1.2, 1.2, 0.8, 0.7, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0],
-	[0.0, 0.9, 1.0, 1.0, 1.1, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.7, 1.0, 0.6, 0.8, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 1.0, 0.8, 1.3, 1.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.8, 1.0, 0.7, 1.4, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 1.2, 1.2, 0.8, 0.7, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	[0.0, 0.9, 1.0, 1.0, 1.1, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
 ]
 ## How much longer everything takes the first time, and for somebody alone.
 const FIRST_TIME: float = 1.35
@@ -56,7 +76,7 @@ static func clamp_kind(kind: int) -> int:
 
 ## One that ends a chapter of the season.
 static func is_big(kind: int) -> bool:
-	return kind >= Kind.WEDDING and kind <= Kind.LUNCH
+	return kind >= Kind.WEDDING and kind <= Kind.CATFISH
 
 
 static func name_key(kind: int) -> String:

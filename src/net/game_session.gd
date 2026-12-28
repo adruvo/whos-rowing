@@ -15,12 +15,14 @@ static var seed_value: int = 0
 ## Boat (HullDefs index) and DifficultyDefs.Level of a new voyage.
 static var boat: int = 0
 static var difficulty: int = DifficultyDefs.Level.NORMAL
-## The stage of the season to row (StageDefs), NONE for a voyage without the map.
+## The stage of the season to row or the open river (StageDefs), NONE for a voyage without the map.
 static var stage: int = StageDefs.NONE
 ## The two kits of a new voyage (KitDefs.IDS).
 static var kits: PackedStringArray = KitDefs.FIRST
 ## What the harbour of the captain has opened (Harbour.bits).
 static var gifts: int = Harbour.LETTERS
+## What the captain has met on the open river (Season.met).
+static var met: PackedInt32Array = PackedInt32Array()
 ## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
 static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
@@ -101,6 +103,10 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 	var seed_now: int = seed_value
 	if seed_now == 0:
 		seed_now = int(Time.get_unix_time_from_system()) ^ (Time.get_ticks_usec() << 8)
+	if StageDefs.is_open_water(stage) and daily < 0:
+		var now: int = int(Time.get_unix_time_from_system())
+		var week: int = OpenRun.week_of(now) if stage == StageDefs.OPEN_WEEK else OpenRun.NO_WEEK
+		return OpenWater.voyage(player_count(), seed_now & 0x7FFFFFFF, week, met, boat, kits, gifts)
 	if StageDefs.is_stage(stage) and daily < 0:
 		return VoyageSim.on_stage(
 			stage, player_count(), seed_now & 0x7FFFFFFF, boat, difficulty, kits, gifts

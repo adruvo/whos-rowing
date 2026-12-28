@@ -24,7 +24,7 @@ enum Message {
 
 ## Both sides must have the same number. Raise it with every change of a packet, of the
 ## SnapshotCodec or of the simulation that guests predict.
-const PROTOCOL: int = 20
+const PROTOCOL: int = 21
 ## "WR". Typed packed arrays in constants are unreliable, so two numbers.
 const MAGIC_A: int = 87
 const MAGIC_B: int = 82
@@ -39,6 +39,8 @@ const BYE_REASONS: PackedStringArray = [
 	"NET_NOT_ACCEPTING",
 	"NET_NOT_INVITED",
 ]
+## In place of a stage in the plan of the captain: the open river, and one less the one of the week.
+const OPEN_WATER: int = 254
 const MAX_HELLO: int = 512
 
 
@@ -172,6 +174,8 @@ static func plan(
 	body.encode_s16(7, clampi(leg, -1, 255))
 	body.encode_u8(9, 3)
 	body.encode_u8(11, stage if StageDefs.is_stage(stage) else 255)
+	if StageDefs.is_open_water(stage):
+		body.encode_u8(11, OPEN_WATER - (stage - StageDefs.OPEN))
 	var pair: PackedStringArray = KitDefs.pair(kits)
 	body.encode_u8(10, KitDefs.index_of(pair[0]) | (KitDefs.index_of(pair[1]) << 4))
 	return body
@@ -192,8 +196,14 @@ static func read_plan(body: PackedByteArray) -> Dictionary:
 		"day": maxi(body.decode_s32(3), -1),
 		"leg": clampi(body.decode_s16(7), -1, 255),
 		"kits": Array(KitDefs.pair(kits)),
-		"stage": int(body[11]) if StageDefs.is_stage(body[11]) else StageDefs.NONE,
+		"stage": _stage_in(body[11]),
 	}
+
+
+static func _stage_in(raw: int) -> int:
+	if raw == OPEN_WATER or raw == OPEN_WATER - 1:
+		return StageDefs.OPEN + OPEN_WATER - raw
+	return raw if StageDefs.is_stage(raw) else StageDefs.NONE
 
 
 ## A quick call. point is where it points to in the world, INF for nowhere.

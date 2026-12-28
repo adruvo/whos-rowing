@@ -87,6 +87,7 @@ static func _add_troll(list: Dictionary[StringName, Callable]) -> void:
 
 
 static func _add_haddocks(list: Dictionary[StringName, Callable]) -> void:
+	list[&"whistle"] = WonderSynth.rattle.bind(0.55, 34.0, 2350.0, 0.3, 77)
 	list[&"haddock_horn"] = toot.bind(0.62, 0.46)
 	list[&"haddock_laugh"] = babble.bind(
 		[

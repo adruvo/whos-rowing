@@ -372,7 +372,7 @@ DIFFICULTY_TIDE5_DESC,"Night on every river: one of you holds the lantern. All o
 DIFFICULTY_TIDE6,High water 6,Veľká voda 6
 DIFFICULTY_TIDE6_DESC,"Only strokes together pull with full power. All of the rest stays. Pays 30 percent more.","Naplno ťahajú iba spoločné zábery. Zvyšok ostáva. Platí o 30 percent viac."
 DIFFICULTY_TIDE7,High water 7,Veľká voda 7
-DIFFICULTY_TIDE7_DESC,"Less than half of the crates is nothing at all. The highest water there is. Pays 40 percent more.","Menej ako polovica debien neplatí vôbec. Vyššia voda už nie je. Platí o 40 percent viac."
+DIFFICULTY_TIDE7_DESC,"Fewer than three quarters of the crates is nothing at all. The highest water there is. Pays 40 percent more.","Menej ako tri štvrtiny debien neplatia vôbec. Vyššia voda už nie je. Platí o 40 percent viac."
 MENU_DIFFICULTY,River,Rieka
 MENU_LOGBOOK,Logbook,Denník
 MENU_NEW_VOYAGE,New voyage,Nová plavba
@@ -1028,3 +1028,51 @@ RESIDENT_HUSH,"The night nurse","Nočná sestra"
 RESIDENT_PAIRS,"Nibble and Sons","Hryz a synovia"
 RESIDENT_LUNCH,"Auntie","Tetuška"
 END_LIVES_HERE,New in the harbour: {client},Nové v prístave: {client}
+TROUBLE_CUSTOMS,CUSTOMS!,COLNICA!
+TROUBLE_CATFISH,OLD GUSTAV!,STARÝ GUSTÁV!
+POP_TROUBLE_CUSTOMS_HURT,OUCH!,AU!
+POP_TROUBLE_CUSTOMS_MOVES,HE IS LOOKING! NOBODY MOVES!,POZERÁ SA! NIKTO ANI HNÚŤ!
+POP_TROUBLE_CATFISH_MOVES,THE OTHER WAY!,NA DRUHÚ STRANU!
+POP_TROUBLE_CUSTOMS_SLIP,THE INSPECTOR SAW THAT!,INŠPEKTOR TO VIDEL!
+POP_TROUBLE_CUSTOMS_BEATEN,NOTHING TO DECLARE!,NIČ NA PRECLENIE!
+POP_TROUBLE_CUSTOMS_PLEASED,NOTHING TO DECLARE!,NIČ NA PRECLENIE!
+POP_TROUBLE_CUSTOMS_WON,CONFISCATED!,ZHABANÉ!
+POP_TROUBLE_CATFISH_HURT,HE HAS THE ROPE!,DRŽÍ LANO!
+POP_TROUBLE_CATFISH_SLIP,THE OTHER SIDE!,DRUHÁ STRANA!
+POP_TROUBLE_CATFISH_BEATEN,GOOD FIGHT!,DOBRÝ SÚBOJ!
+POP_TROUBLE_CATFISH_PLEASED,GOOD FIGHT!,DOBRÝ SÚBOJ!
+POP_TROUBLE_CATFISH_WON,THE ROPE IS GONE,LANO JE PREČ
+LINE_FREEZE,Nobody move! Marks: {now} of {total},Nikto ani hnúť! Zápisy: {now} z {total}
+LINE_CUSTOMS,When the lamp goes red nobody moves. Marks: {now} of {total},"Keď je lampa červená, nikto sa nehýbe. Zápisy: {now} z {total}"
+LINE_PULL_LEFT,Only the left oars! He is {part} % tired,Len ľavé veslá! Unavený na {part} %
+LINE_PULL_RIGHT,Only the right oars! He is {part} % tired,Len pravé veslá! Unavený na {part} %
+END_BIG_LOST_BELL,The ice kept the last door shut.,Ľad nepustil poslednú bránu.
+END_BIG_LOST_CUSTOMS,The inspector has filled a page about this crew.,Inšpektor o tejto posádke popísal celú stranu.
+END_BIG_LOST_CATFISH,Old Gustav swam off with the rope.,Starý Gustáv odplával aj s lanom.
+SEASON_KIND_OPEN,The open river,Šíra rieka
+SEASON_KIND_WEEK,River of the week,Rieka týždňa
+OPEN_DESC,"It never ends and it only rises. After every stretch you choose one of two ways. Two lost stretches and it is over.","Nikdy nekončí a len stúpa. Po každom úseku si vyberiete jednu z dvoch ciest. Dva stratené úseky a je koniec."
+OPEN_WEEK_DESC,"The open river that is the same for every crew until Monday. Who gets farther?","Šíra rieka, ktorá je do pondelka pre všetky posádky rovnaká. Kto sa dostane ďalej?"
+OPEN_BEST,Your best: {count} stretches,Tvoje maximum: {count} úsekov
+OPEN_TITLE,"The open river, stretch {number}","Šíra rieka, úsek {number}"
+OPEN_BUOYS,Lifebuoys: {count},Záchranné kolesá: {count}
+OPEN_LOST_TITLE,A lost stretch,Stratený úsek
+OPEN_LOST,"One lifebuoy less, {count} left.","O jedno záchranné koleso menej, zostáva {count}."
+OPEN_PRIZE,The way brought: {what},Cesta priniesla: {what}
+OPEN_END_TITLE,Stretches: {count},Úseky: {count}
+OPEN_ENDED,Your best is {best}.,Tvoje maximum je {best}.
+OPEN_ENDED_BEST,"That is as far as you have ever been.","Tak ďaleko si ešte nebol."
+WAY_TITLE,"Crossroads: which way for stretch {number}?","Rázcestie: kade na úsek {number}?"
+WAY_TAKEN,This way,Tadiaľto
+WAY_PAIR,"Guests: {first}, {second}","Hostia: {first}, {second}"
+WAY_QUIET,A quiet arm,Tiché rameno
+WAY_BIG_WEDDING,The wedding cake,Svadobná torta
+WAY_BIG_REGATTA,The Haddock regatta,Regata bratov
+WAY_BIG_BELL,The ice bell,Ľadový zvon
+WAY_BIG_LUNCH,The kraken's lunch,Obed pre krakena
+WAY_BIG_CUSTOMS,The river customs,Riečna colnica
+WAY_BIG_CATFISH,"Old Gustav, the catfish","Starý Gustáv, sumec"
+PRIZE_COINS,+{coins} coins,+{coins} mincí
+PRIZE_KIT,A step of a kit,Stupeň výbavy
+PRIZE_HULL,The hull mended,Opravený trup
+PRIZE_BUOY,A lifebuoy,Záchranné koleso

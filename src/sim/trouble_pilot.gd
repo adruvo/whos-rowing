@@ -11,6 +11,8 @@ const WITS: int = 24
 const REACTION: int = 9
 const HONK_PAUSE: int = 24
 const CLOSE: float = 0.22
+## One stroke with the rest after it, against a pull.
+const STROKE: int = 30
 
 var answer: Answer = Answer.WELL
 var slot: int = 0
@@ -70,10 +72,30 @@ func _answer(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 			return _net(leg, me, now)
 		TroubleDefs.Kind.KRAKEN:
 			return _pull_together(leg, me, now)
+	return _answer_big(leg, me, now)
+
+
+func _answer_big(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	if now.kind == TroubleDefs.Kind.CUSTOMS:
+		# Nobody moves while he looks.
+		return now.phase == TroubleRecord.Phase.BUSY
+	if now.kind == TroubleDefs.Kind.CATFISH:
+		return me.state == CrewMember.State.SEATED and _row_against(leg, me, now)
 	var is_song: bool = now.kind == TroubleDefs.Kind.WEDDING
 	if now.kind == TroubleDefs.Kind.LUNCH:
 		return now.goods < 0 or _serve(leg, me, now)
 	return is_song and now.phase == TroubleRecord.Phase.BUSY and _sing(leg, now)
+
+
+## Only the oars of the side he pulls to.
+func _row_against(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	var side: int = TroubleCatfish.pull_of(now)
+	if DoubleOar.is_double(leg, me.seat):
+		_input.move.x = -float(side)
+	elif BoatSpec.seat_side(me.seat) != side:
+		return true
+	_input.row = 1.0 if leg.tick % STROKE <= OarSim.PULL_TICKS else 0.0
+	return true
 
 
 ## Who does the job of the hands: somebody on their feet first, then whoever sits nearest.

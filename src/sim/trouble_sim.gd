@@ -61,6 +61,10 @@ static func rules(kind: int) -> Trouble:
 			return TroubleBell.new()
 		TroubleDefs.Kind.LUNCH:
 			return TroubleLunch.new()
+		TroubleDefs.Kind.CUSTOMS:
+			return TroubleCustoms.new()
+		TroubleDefs.Kind.CATFISH:
+			return TroubleCatfish.new()
 	return null
 
 
@@ -108,8 +112,12 @@ func oar(seat: int) -> float:
 	return Trouble.FREE
 
 
-## Alone in a net: only the ducks could pull it tight, so they lift their blades.
+## Alone in a net only the ducks could pull it tight, so they lift their blades, and nobody moves an
+## oar under the eye of the customs.
 func keeps_ducks_still(leg: LegSim) -> bool:
+	var customs: Trouble = find(TroubleDefs.Kind.CUSTOMS)
+	if customs != null and customs.now.phase == TroubleRecord.Phase.BUSY:
+		return true
 	return leg.is_lone() and find(TroubleDefs.Kind.NET) != null
 
 

@@ -12,6 +12,8 @@ static func make(
 	river.day = day
 	if day >= 0:
 		river.troubles = duet(river, DailyDefs.pair_of(day))
+	elif MixCode.is_mix(stage) and MixCode.pair_index(stage) >= 0:
+		river.troubles = duet(river, DailyDefs.PAIRS[MixCode.pair_index(stage)])
 	elif DifficultyDefs.is_paired(level) and StageDefs.rule(stage) != StageDefs.Rule.PAIRS:
 		river.troubles = StageRules.pair_up(river.troubles)
 	river.is_night = river.is_night or DifficultyDefs.is_night(level)
@@ -35,6 +37,9 @@ static func duet(river: River, pair: Vector2i) -> PackedVector4Array:
 	var both: PackedVector4Array = PackedVector4Array()
 	for place: Vector4 in river.troubles:
 		if place.w > 0.5:
+			continue
+		if TroubleDefs.is_big(roundi(place.x)):
+			both.append(place)
 			continue
 		if TroubleDefs.HAS_PLACE[pair.x] == 1:
 			if river.is_forked(place.z, 8.0):

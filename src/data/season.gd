@@ -8,6 +8,10 @@ enum Goal { ARRIVE, BIG, WISH, FOLLY, DONE }
 
 ## The bits of the stages a crew has rowed and lost: the one after such a stage is open as well.
 const LOST: String = "lost"
+const OPEN_BEST: String = "open_best"
+const WEEK_BEST: String = "week_best"
+const WEEK: String = "week"
+const MET: String = "met"
 
 
 ## The seals of a stage (StageDefs.ARRIVED, WISH, FOLLY).
@@ -107,6 +111,40 @@ static func is_lost(saved: Dictionary, stage: int) -> bool:
 	return StageDefs.is_stage(stage) and Loose.number(saved, LOST) & (1 << stage) != 0
 
 
+## The open river: how many stretches a crew has behind it at most, and in the week given.
+static func open_best(saved: Dictionary, week: int = -1) -> int:
+	if week < 0:
+		return Loose.number(saved, OPEN_BEST)
+	return Loose.number(saved, WEEK_BEST) if Loose.number(saved, WEEK) == week else 0
+
+
+## The pairs of a rule and a big one this crew has rowed (MixCode.pairing).
+static func met(saved: Dictionary) -> PackedInt32Array:
+	return OpenRun.pairings_in(saved.get(MET))
+
+
+static func has_open_water(saved: Dictionary, full_game: bool) -> bool:
+	var last: int = StageDefs.OPEN_FROM
+	var is_met: bool = is_lost(saved, last) or seals(saved, last) != 0
+	return full_game and (is_met or Loose.number(saved, "free") > last)
+
+
+static func with_open(
+	saved: Dictionary, behind: int, week: int, pairings: PackedInt32Array
+) -> Dictionary:
+	var after: Dictionary = saved.duplicate()
+	after[OPEN_BEST] = maxi(open_best(saved), behind)
+	if week >= 0:
+		after[WEEK_BEST] = maxi(open_best(saved, week), behind)
+		after[WEEK] = week
+	var all: PackedInt32Array = met(saved)
+	for one: int in pairings:
+		if not all.has(one):
+			all.append(one)
+	after[MET] = Array(all)
+	return after
+
+
 ## What a save file or another machine says, without what this build does not know.
 static func clean(raw: Dictionary) -> Dictionary:
 	var saved: Dictionary = {}
@@ -120,6 +158,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var lost: int = Loose.number(raw, LOST) & ((1 << StageDefs.count()) - 1)
 	if lost > 0:
 		saved[LOST] = lost
+	for key: String in [OPEN_BEST, WEEK_BEST, WEEK]:
+		if Loose.number(raw, key) > 0:
+			saved[key] = Loose.number(raw, key)
+	if not met(raw).is_empty():
+		saved[MET] = Array(met(raw))
 	if Loose.number(raw, Harbour.HAD) > 0:
 		saved[Harbour.HAD] = 1
 	return saved

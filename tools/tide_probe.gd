@@ -1,7 +1,8 @@
 extends SceneTree
 ## How far bots get on each step of the high water (DifficultyDefs), to see that all of them can be
 ## won. The crew repairs what it can pay for and buys nothing else.
-## godot --headless --path . -s res://tools/tide_probe.gd -- [players] [voyages per river]
+## godot --headless --path . -s res://tools/tide_probe.gd -- [players] [voyages per river] [step]
+## step: only this one of the seven
 
 
 func _init() -> void:
@@ -11,6 +12,8 @@ func _init() -> void:
 	var levels: PackedInt32Array = [DifficultyDefs.Level.NORMAL, DifficultyDefs.Level.WILD]
 	for level: int in range(DifficultyDefs.Level.TIDE, DifficultyDefs.count()):
 		levels.append(level)
+	if words.size() > 2:
+		levels = [DifficultyDefs.Level.TIDE + words[2].to_int() - 1]
 	for level: int in levels:
 		var won: int = 0
 		var all: int = 0

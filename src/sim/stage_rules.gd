@@ -20,6 +20,16 @@ const MELT_MORE: PackedFloat32Array = [1.4, 1.7, 2.0, 2.0]
 ## What a call or a horn does to a cargo that sleeps: to the nerves of an animal, and to all.
 const FRIGHT: float = 0.4
 const SCRATCH: float = 0.04
+## Share of the crates that has to arrive on the highest water.
+const HIGHEST: float = 0.75
+## Big ones that have a leg to themselves.
+const ALONE: PackedByteArray = [
+	TroubleDefs.Kind.WEDDING, TroubleDefs.Kind.REGATTA, TroubleDefs.Kind.CUSTOMS
+]
+## Big ones that are over at the line when nothing worse has happened.
+const ENDS_AT_THE_LINE: PackedByteArray = [
+	TroubleDefs.Kind.REGATTA, TroubleDefs.Kind.BELL, TroubleDefs.Kind.CUSTOMS
+]
 ## Crates the water never takes from somebody alone on the map.
 const TIED_ALONE: int = 3
 ## What Auntie leaves on the plate for a course.
@@ -84,10 +94,10 @@ static func thin_out(stage: int, river_leg: int, found: PackedVector4Array) -> P
 	return found.slice(0, 1 if is_opening else EASY_GUESTS)
 
 
-## How gentle a leg is to its cargo. Alone nobody can hold the crates: on the map no knock takes
+## How gentle a leg is to its cargo. Alone nobody can hold the crates: with a client no knock takes
 ## more than half of them then.
 static func forgive(cargo: CargoSim, river: River, players: int) -> void:
-	var is_lost_alone: bool = players == 1 and StageDefs.is_stage(river.stage)
+	var is_lost_alone: bool = players == 1 and StageDefs.has_rule(river.stage)
 	cargo.is_merciful = river.leg_index == 0 or is_lost_alone
 	cargo.tied = TIED_ALONE if is_lost_alone else 1
 	cargo.spills = StageDefs.EASY_SPILLS if StageDefs.is_easy(river.stage) else CargoSim.ANY
@@ -95,8 +105,8 @@ static func forgive(cargo: CargoSim, river: River, players: int) -> void:
 
 ## Crates that have to arrive, 0 when nobody counts them: on a stage, and on the highest water.
 static func needed(stage: int, level: int, crates: int, players: int = StageDefs.CREW) -> int:
-	if DifficultyDefs.is_counted(level):
-		return StageDefs.half(crates)
+	if DifficultyDefs.is_counted(level) and not MixCode.is_mix(stage):
+		return ceili(float(crates) * HIGHEST - 0.001)
 	return StageDefs.needed(stage, crates, players)
 
 
@@ -167,7 +177,7 @@ static func is_big_beaten(leg: LegSim) -> bool:
 		if entry / 16 == big:
 			return entry % 16 != TroubleRecord.Phase.WON
 	# A race and a bell are over at the line. A song or a lunch nobody finished is not.
-	return big == TroubleDefs.Kind.REGATTA or big == TroubleDefs.Kind.BELL
+	return big in ENDS_AT_THE_LINE
 
 
 ## The seals this leg earned besides the arrival (StageDefs.WISH, FOLLY).
