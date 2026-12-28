@@ -184,6 +184,8 @@ godot --path . --fixed-fps 30 --resolution 1280x720 -- --film=0 --leg=1 --calm -
 A whole voyage alone, from the first press to the end panel, with a contract and purchases in every
 boatyard (`tools/voyage_tour.gd`); with `--album=8` it reads like a comic. The same for a crew: set
 `NET_FULL=1` before `tools\net_test.cmd`, then the captain takes all four legs.
+`NET_HANDS=1` lets the guests use both hands and prints what the crew got to do (`TALLY`, `tools/leg_tally.gd`; without the network:
+`tools/crew_probe.gd`). `NET_PORT=24811` lets two of them run side by side, `NET_VERBOSE=1` names what is left at the end.
 `NET_STAGE=open` rows the open river until the last lifebuoy is gone, `NET_STAGE=king` a stage of the season.
 
 ```

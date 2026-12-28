@@ -13,6 +13,8 @@ const BEGINNER: GDScript = preload("res://tools/beginner_pilot.gd")
 var _trace: bool = false
 var _is_first: bool = false
 var _rowed: float = 0.0
+## When the big one had won, in ticks of its leg.
+var _lost_at: int = 0
 
 
 func _init() -> void:
@@ -79,6 +81,7 @@ func _voyage(voyage: VoyageSim, number: int) -> String:
 				inputs[slot] = pilots[slot].step(voyage.leg)
 			voyage.step(inputs)
 			_rowed += BoatSim.DT
+			_watch(voyage.leg)
 			if _trace:
 				_tell(voyage.leg)
 			continue
@@ -93,10 +96,17 @@ func _voyage(voyage: VoyageSim, number: int) -> String:
 		return "won"
 	var leg: String = "leg %d " % (voyage.leg_index - StageDefs.first_leg(voyage.stage) + 1)
 	if result.is_success():
-		return leg + "big one"
+		return leg + "big one by %.0f s" % (result.seconds - float(_lost_at) / 30.0)
 	if result.outcome != LegResult.Outcome.DELIVERED:
 		return leg + LegResult.Outcome.keys()[result.outcome]
 	return leg + "%d of %d" % [result.delivered, result.needed]
+
+
+func _watch(leg: LegSim) -> void:
+	for event: SimEvent in leg.events:
+		if event.type == SimEvent.Type.TROUBLE and Trouble.beat_of(event.value) == Trouble.Beat.WON:
+			if TroubleDefs.is_big(Trouble.kind_of(event.value)):
+				_lost_at = leg.river_ticks
 
 
 func _tell(leg: LegSim) -> void:

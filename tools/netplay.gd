@@ -10,6 +10,7 @@ extends "res://tools/playtest_base.gd"
 ## Without --demo the crew rows all four legs of the river (NET_FULL=1 for tools\net_test.cmd).
 ## --clumsy: everybody rows badly and losing is fine, to see a first evening with friends
 ## (with --album=N --lang=sk --out=NAME, see playtest_base.gd).
+## --hands: the guests play with both hands on every river, as they do on the open one.
 ## --river=N --leg=N (host, from 0): the crew rows only that leg of that river.
 ## All write out/<role>/track.csv; tools/net_compare.gd checks that they saw the same.
 ##
@@ -36,6 +37,7 @@ const CATCH_UP_MSEC: float = 300.0
 
 ## The hands of a guest on the open river, where rowing alone wins nothing.
 var _hands: RefCounted = NetPilot.new()
+var _tally: RefCounted = preload("res://tools/leg_tally.gd").new()
 var _track: FileAccess
 var _track_wait: float = 0.0
 ## Longest frame since the last row and the time of the last frame, real microseconds.
@@ -286,6 +288,7 @@ func _host() -> void:
 		)
 	)
 	_report_frames()
+	_tally.call("tell", "%d over the network" % game.voyage.player_count)
 	if game.voyage.open != null:
 		# Nobody wins the open river, it is over when the last lifebuoy is gone.
 		print("NET host: open river, %d stretches" % game.voyage.open.behind())
@@ -318,9 +321,9 @@ func _host_leg(leg_index: int) -> void:
 	_measure = true
 	await _wait(1.0)
 	await _shot("leg%d_cast_off" % (leg_index + 1))
-	await _until(func() -> bool: return leg.progress() > 0.5 or leg.is_done(), 400.0)
+	await _until(func() -> bool: return _tally.call("watch", leg) or leg.progress() > 0.5, 400.0)
 	await _shot("leg%d_river" % (leg_index + 1))
-	await _until(func() -> bool: return leg.is_done(), 600.0)
+	await _until(func() -> bool: return _tally.call("watch", leg), 600.0)
 	_measure = false
 	await _wait(1.6)
 
@@ -445,7 +448,7 @@ func _news(game: Game) -> String:
 func _guest_input(snapshot: LegSnapshot) -> PlayerInput:
 	var game: Game = _game()
 	var slot: int = game.my_slot()
-	if OpenNews.is_open(game.state):
+	if OpenNews.is_open(game.state) or "--hands" in OS.get_cmdline_user_args():
 		var made: PlayerInput = _hands.call("step", game.state, slot, snapshot)
 		# One hand on the keys: a second counter of presses would be read as presses.
 		_scripted = made

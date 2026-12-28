@@ -73,7 +73,9 @@ func _lost() -> void:
 func _ways() -> void:
 	var pairs: Array[PackedInt32Array] = [
 		[
-			_code(Vector2i(0, 2), StageDefs.Rule.ANIMALS, 0, 3, MixCode.Prize.NONE),
+			MixCode.with_visitor(
+				_code(Vector2i(0, 2), StageDefs.Rule.ANIMALS, 0, 3, MixCode.Prize.NONE), 6
+			),
 			_code(Vector2i(2, 1), StageDefs.Rule.FRAGILE, TroubleDefs.Kind.CUSTOMS, -1, 1)
 		],
 		[
