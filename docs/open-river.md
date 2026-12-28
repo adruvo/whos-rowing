@@ -1,4 +1,4 @@
-# The open river (0.25.0)
+# The open river (0.25.0, crossroads 0.26.0)
 
 The season is over after twelve stages. What then? A critic asked for "a reason for evening three", and this is
 it: a voyage that never ends, never repeats itself and only rises. It is made of parts the game already had,
@@ -15,7 +15,7 @@ One leg of one river, with
   cargo;
 - **a big one, or none**: the cake, the regatta, the ice bell, the kraken's lunch, and two that live only here;
 - **the guests**: whoever the river brings, or a pair that comes together;
-- **a prize**: 120 coins, a step of a kit, a mended hull or a lifebuoy.
+- **a prize**: 120 coins, the next part of one of the two kits aboard (the post says which one and what it does), a mended hull or a lifebuoy.
 
 All of it is one number (`MixCode`), and that number stands where the stage of the season stands: in the river, in
 the voyage, in the save, on the wire. So every machine makes the same stretch from it, and every rule that asks
@@ -23,8 +23,15 @@ the voyage, in the save, on the wire. So every machine makes the same stretch fr
 
 ## The crossroads
 
-After every stretch the yard shows **two ways on** (`Mixer`, `WayCard`) where the contracts hang. One of them is
-always taken; anybody of the crew can pick with the captain, as with a contract.
+After the yard the crew stands before **two signposts** on a page of its own (`CrossroadsPanel`, `WayBoard`), each with a
+picture of that river with its big one (`WayPicture`), one risk, one reward. **Everybody points**: the own rower lifts an arm at
+a post and the name hangs under it.
+
+- Most arms win. In a tie the wearer of the bucket decides, and without a bucket the duck does, which likes trouble: the
+  way with the big one. So one vote is worth talking about, and the bucket is worth something (`Crossroads`, sim).
+- When everybody has pointed there are 4 seconds to change one's mind, after a change 2.5. Whoever says nothing for
+  20 seconds has no vote. Somebody alone points and goes.
+- The two ways are drawn by `Mixer`:
 
 - One way is quiet, the other has a big one and a prize. That is the question: a safe stretch, or the prize.
 - Every third stretch has a big one on both ways.
@@ -32,6 +39,7 @@ always taken; anybody of the crew can pick with the captain, as with a contract.
   first gate and half of the time later. All other ways are made of what the crew knows, so there is something new on the tenth evening too.
 - A lifebuoy is only drawn on every fourth stretch.
 - What a crew has met is kept in the save of everybody aboard (`Season.met`). Never the same leg twice in a row, and the last three stretches are avoided.
+- The two posts never show the same river or the same pair of guests, and neither do two crossroads in a row (`Mixer.AGAIN`).
 
 ## How it rises and how it ends
 

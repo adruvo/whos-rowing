@@ -143,8 +143,8 @@ with half of the crates, keep the client's wish, dare the crew's folly. Every th
 
 ## The open river
 
-After the first big one a crew can leave the map: a voyage without an end, mixed out of rivers, client rules, big ones and guests. Two ways at
-every crossroads, the water rises with every stretch, two lifebuoys. Everything about it is in [open-river.md](open-river.md).
+After the first big one a crew can leave the map: a voyage without an end, mixed out of rivers, client rules, big ones and guests. Two signposts at
+every crossroads and everybody points at one, the water rises with every stretch, two lifebuoys. Everything about it is in [open-river.md](open-river.md).
 
 ## Daily river
 

@@ -152,11 +152,16 @@ way to the river of a leg: it lays the pair of a daily river, the pairs and the 
 every machine has. `Harbour` (data) reads the season of a save: what is open (`has`, `kits`, `bits`) and who lives there. `GameSession.gifts`
 takes the bits of the captain into `VoyageSim.gifts`; `HarbourCrowd` (view) shows everybody the harbour of their own save.
 
+**The crossroads** (protocol 22): `VoyageSim.Phase.CROSSROADS` comes after the yard of an open voyage. `Crossroads` (sim) holds who points where and
+the clock, the state of the voyage carries it as `points`, and the contract command of a guest is its arm. `LabelCheck` (tools) fails every walk in
+which a text leaves its card. **Photographs**: `PhotoBooth` has one 3D viewport and copies it on the graphics card into the paper of each `Photo`;
+`PhotoAlbum` keeps the best, `AlbumFile` (core) is the only place that writes pictures, on a thread.
+
 **The open river** (protocol 21, [open-river.md](open-river.md)): `MixCode` (data) packs a stretch into one number that stands where a stage
 stands, so `StageDefs.rule`, `big_kind`, `weights` and `needed` answer for both. `Mixer` (sim) draws the two ways, `OpenRun` is the state of such
 a voyage, `OpenWater` what `VoyageSim` does differently while `open` is set, `VoyageSave` writes and reads every voyage. The state of a voyage has
 an `open` part (`OpenRun.to_state`), the plan of the captain says 254 (this evening) or 253 (the week) in place of a stage. In the save the season keeps
-`open_best`, `week`, `week_best` and `met`; the version stays 9, because an older file only lacks them. View: `WayCard`, `OpenNews`,
+`open_best`, `week`, `week_best` and `met`; the version stays 9, because an older file only lacks them. View: `WayBoard`, `OpenNews`,
 `CustomsActor`, `CatfishActor`.
 
 **The season** (protocol 18): the plan of the captain is version 3 and names the stage in one byte (-1 for a long voyage or the

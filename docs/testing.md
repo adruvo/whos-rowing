@@ -224,6 +224,16 @@ text under 16 px on the real screen, a price or level that covers the name on it
 moves to a button along the shortest way the engine offers, so a control that cannot be
 reached fails the run. Pictures in `out\deck_<scenario>`, the issues as `DECK ISSUE` lines.
 
+Pages that a normal walk seldom meets, put together from data (`tools/page_tour.gd`), and a whole voyage of four with every
+photograph of it and the album at its end (`tools/album_film.gd`; it prints how large the faces are and what a picture costs):
+
+```
+godot --path . -- --pages=ways|lost|crew [--lang=sk]            the crossroads; a lost stage that opens the next one
+godot --path . -- --photos=<stage 0-11>|river<N> [--lang=sk]   pictures in out\album
+```
+
+**No text leaves its card**: `tools/label_check.gd` looks at every picture of every walk and fails it.
+
 The river court has its own film (`tools/court_film.gd`), because all other scripts switch it off
 (`has_court` in `playtest_base.gd`): four rowers with chosen errands, a leg, the court. Pictures in `out\court`:
 

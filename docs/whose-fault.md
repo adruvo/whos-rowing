@@ -88,7 +88,7 @@ closer to your hands than any crate.
 A joke nobody sees is none, and from the river camera a head is as big as a thumb nail. So the props are
 too big (the hat flies in an arc at twice its size, the horn is as long as an arm), a word stands beside the
 boat in the color of whom it happened to, both are heard in their own voice, and the photograph of it hangs in the
-corner for two and a half seconds with both names. The camera does not move, nothing covers the river ahead
+corner for three seconds, large enough to know the face. It says what happened, not who did it: that is for the court. The camera does not move, nothing covers the river ahead
 and no oar stops for it. The same photograph comes back in the court.
 
 The hat goes home by itself when the thief falls into the water, and after the leg.
@@ -146,6 +146,14 @@ second camera close to the face, on every machine for itself; only what, who and
 nothing before it, the thing itself is in the picture (the crate, the stolen hat, whoever flies) and no back or crate
 fills it. If there is no such place, it tries again for as long as the moment lasts, and then lets it go. The
 captain chooses among moments that have a photograph.
+**The face fills it.** The lens closes until a face is at least a third of the height (`PhotoEye`); an accident of many is told by
+one or two of them. The picture is 960 by 720 with smooth edges (640 by 480 on Low), stays on the graphics card, and
+one is made at a time.
+
+**The album.** The best six of a voyage (`PhotoAlbum`: weight, size of the face, different people and kinds) lie on one page at its
+end (`AlbumPage`, `AlbumSheet`). One press, P or Y on a pad, writes the page as one picture into `Whos Rowing` in
+the player's own picture folder (`AlbumFile`), and the page says where. **Nothing is ever sent anywhere.** No caption names a
+culprit, so a picture can be shown to anybody. A voyage with fewer than two photographs has no album.
 
 **Alone** the duck is the prosecutor: at most two pictures, it points at you, always, and you may point back.
 Seven seconds. If your errand was done and the duck looked the other way, there are tickets.

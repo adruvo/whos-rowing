@@ -59,6 +59,7 @@ Milestones:
    0.23.0 is a harbour that grows with every client, seven rules of high water and a pair of guests a day.
    0.24.0 is a first evening that holds: a soft start, a map that never closes, and big ones for one, two or four.
    0.25.0 is a reason for evening three: the open river, which never ends, never repeats itself and only rises.
+   0.26.0 is faces and proof: photographs worth keeping, an album to take home, and a crossroads the crew argues about.
 
 ## Next: content first
 
@@ -66,6 +67,41 @@ An independent audit of 0.16.0 found that the game has about one evening of new 
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
 was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0), the season fifth: its map in
 0.22.0, the harbour, seven rules of high water and the daily pair in 0.23.0.
+
+## Done in the round of faces and proof (0.26.0)
+
+Protocol 22 (it was 21): the crossroads is a phase of its own and everybody points, so everybody needs the new build. Old saves load.
+
+**The crossroads** has a page of its own after the yard: two signposts with a picture of the river and its big one, one risk, one reward. Every player
+points, most arms win, the wearer of the bucket breaks a tie, and without a bucket the duck does and likes trouble ([open-river.md](open-river.md)).
+A prize says which part of which kit it is and what it does. No river and no pair of guests twice in a row.
+
+**No text leaves its card**: every walk looks at every label and fails (`tools/label_check.gd`), and a test hangs all risks, prizes and pairs on the
+signposts and all captions into the album, in English and Slovak.
+
+**Photographs** are 960 by 720 with smooth edges, a face is at least a third of the height, and they hang large on the screen when it happens. The hands that
+looked dotted were the old 512 by 384 without smoothing. No caption says who did it.
+**The album** lies on top of the numbers at the end of a voyage: six pictures, one press saves the page into the own folder of pictures, nothing is sent
+([whose-fault.md](whose-fault.md)). A goose that bites six times took all the frames at first; another one of the same is worth a third now.
+
+| Voyage of four with bots (`tools/album_film.gd`, High, 1920x1080, real speed) | pictures | face over a third | slowest frame with a picture |
+|---|---|---|---|
+| Stage 4, the post is late | 20 | 20 | 9 ms, and one of 153 ms that was this tool writing a file |
+| The same after the last change, saved with the button of a pad | 16 | 16 | 13 ms |
+| Stage 10, hush | 14 | 14 | 7 ms |
+| Stage 8, the night shift (1280x800) | 6 | 6 | 9 ms |
+
+**What the label check found** in the crew screen: with two buttons in the row the captain could not read the longer names, and nothing at all of the name of
+somebody who had lost the line. The oar and the line stand below the name now, and a long name is written smaller until it fits.
+**The holder of the 200 resources at the end** was one word: `RegattaActor.race_flag` inside of `RegattaActor`, a class that extends another actor. By its bare
+name nothing is left.
+**A won stretch over the network**: four machines at 120 ms, 20 ms jitter and 2 percent loss brought enough crates home on three rivers out of three (6, 6 and 12 of 6), pointed at
+the way on and sailed. All runs before were lost by the tool: its guests thought they still held a parcel and put it down and up for ever.
+**All six rivers at 120 ms**: 1, 2, 4 and 5 were rowed to the end by four machines at real speed and won, no frame over 250 ms; 0 and 3 were in 0.25.0.
+**Speed against 0.25.0** (median, p95, worst frame in ms; 1920x1080, uncapped, interleaved, on a busy machine): High 3.78, 5.2, 11 against 3.83, 5.3, 45;
+Low 2.97, 4.2, 8 against 3.28, 5.0, 10; Compatibility 4.63, 6.5, 11 against 4.62, 6.5, 14.
+**The price of the crossroads**: because no river comes twice in a row, the last of the 37 pairs is met after 12.6 hours instead of 8.5, and one wait in the
+first ten hours is 83 minutes long (the others stay under 30). Six voyages with good bots end after 4 to 6 stretches.
 
 ## Done in the round of the third evening (0.25.0)
 
