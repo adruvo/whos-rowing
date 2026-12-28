@@ -13,6 +13,8 @@ weak: [docs/plan.md](docs/plan.md).
 - Main menu over a live river: Row solo, Continue, Play with friends, hat, settings.
 - The river season: a map with twelve stages from the harbour to the sea, each with a client, a rule and three seals, and a
   big one at the end of every chapter. Whoever is served moves into the harbour and opens something ([docs/season.md](docs/season.md)).
+- The open river: an endless voyage that mixes all of it anew, two ways at every crossroads, two lifebuoys, and a river of
+  the week that is the same for every crew ([docs/open-river.md](docs/open-river.md)).
 - A long voyage of four legs (two in the demo): load crates at the dock, row down a seeded
   river (calm, rocks, rapids, gorge, low bridge, waterfall), get paid for what is left,
   take two of six kits further, win or sink, play again.

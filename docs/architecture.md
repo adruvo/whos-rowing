@@ -152,6 +152,13 @@ way to the river of a leg: it lays the pair of a daily river, the pairs and the 
 every machine has. `Harbour` (data) reads the season of a save: what is open (`has`, `kits`, `bits`) and who lives there. `GameSession.gifts`
 takes the bits of the captain into `VoyageSim.gifts`; `HarbourCrowd` (view) shows everybody the harbour of their own save.
 
+**The open river** (protocol 21, [open-river.md](open-river.md)): `MixCode` (data) packs a stretch into one number that stands where a stage
+stands, so `StageDefs.rule`, `big_kind`, `weights` and `needed` answer for both. `Mixer` (sim) draws the two ways, `OpenRun` is the state of such
+a voyage, `OpenWater` what `VoyageSim` does differently while `open` is set, `VoyageSave` writes and reads every voyage. The state of a voyage has
+an `open` part (`OpenRun.to_state`), the plan of the captain says 254 (this evening) or 253 (the week) in place of a stage. In the save the season keeps
+`open_best`, `week`, `week_best` and `met`; the version stays 9, because an older file only lacks them. View: `WayCard`, `OpenNews`,
+`CustomsActor`, `CatfishActor`.
+
 **The season** (protocol 18): the plan of the captain is version 3 and names the stage in one byte (-1 for a long voyage or the
 daily river), the voyage state carries `stage` and `seals`. No packet of a leg changed: the four big ones are four more kinds of
 `TroubleRecord`, and the shut door of the ice bell is read from its record on every machine (`TroubleBell.show`).

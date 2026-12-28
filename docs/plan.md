@@ -58,6 +58,7 @@ Milestones:
    0.22.0 is a season: a map from the harbour to the sea, twelve different evenings, three seals for each, and four big ones.
    0.23.0 is a harbour that grows with every client, seven rules of high water and a pair of guests a day.
    0.24.0 is a first evening that holds: a soft start, a map that never closes, and big ones for one, two or four.
+   0.25.0 is a reason for evening three: the open river, which never ends, never repeats itself and only rises.
 
 ## Next: content first
 
@@ -65,6 +66,36 @@ An independent audit of 0.16.0 found that the game has about one evening of new 
 optional. Five passes follow, in this order: trouble on the river (events that need hands), stations and kits, forks and piers, whose fault was it, a season. Whose fault
 was it came first (0.18.0), trouble on the river second (0.19.0), forks and piers third (0.20.0), stations and kits fourth (0.21.0), the season fifth: its map in
 0.22.0, the harbour, seven rules of high water and the daily pair in 0.23.0.
+
+## Done in the round of the third evening (0.25.0)
+
+Protocol 21 (it was 20): the plan of the captain, the offer in the yard and the stretch of a river are new, so everybody needs the new build. Old saves load.
+
+**The open river** ([open-river.md](open-river.md)) is a voyage without an end: rivers, client rules, big ones and guests mixed anew, two ways
+at every crossroads, high water as its ladder, two lifebuoys, and a river of the week that is the same for every crew.
+**Two new big ones** live only there: the river customs, before whom nobody may move, and old Gustav, who is tired only by the oars of the side he pulls to.
+
+Ten voyages with four bots that know every place of the boat (`tools/open_probe.gd`), stopped at the tenth stretch at the latest:
+
+| | first try | now |
+|---|---|---|
+| Lifebuoys | 3 | 2 |
+| Crates that have to arrive | half, from stretch 5 on 5 percent more | half, from 3 on 8 percent more |
+| High water from | stretch 3 | stretch 2 |
+| Stands at stretch 6 | 6 of 6 | 8 of 10 |
+| Has stretch 6 behind it | 5 of 6 | 4 of 10 |
+| Has stretch 10 behind it | 2 of 6 | 0 of 10 |
+
+17 of 20 lifebuoys went for too few crates, two for the cake and one for the regatta. Somebody alone has 5 to 8
+stretches behind them when it is over, two people 3 to 6 (five voyages each).
+
+**Something new.** There are 37 pairs of a rule and a big one. Handed out as fast as possible they were gone after five hours, so they wait at every third crossroads
+now. On paper (`open_probe.gd -- paper 60`: 60 voyages, 25 hours of
+rowing) nobody waits longer than 26 minutes for a new one until the last is met after 8.5 hours, and no voyage has two stretches in a row that one of the ten before it had.
+
+**The highest step of high water** asks for three quarters of the crates now, no longer for half: four good bots won it on 1 of 12 voyages (in the evening of the critic it was won at the first try).
+
+**Gustav first swam behind the boat**, where the camera is, and nobody ever saw him. Now he takes the rope at the bow and drags in front of everybody.
 
 ## Done in the round of the first evening (0.24.0)
 

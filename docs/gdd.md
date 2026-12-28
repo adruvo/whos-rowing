@@ -133,13 +133,18 @@ Picked with the boat. Every step changes what the crew does, not only numbers:
   patches nothing, and a stroke that nobody matches pulls with 80 percent. Every leg pays a
   quarter more.
 - **High water 1 to 7**: the bell ringer opens it (`season.md`), a won step opens the next one for everybody aboard. Each step keeps the rules before
-  it and adds one: a leaking hull, living cargo only, guests in pairs, no arrows, night, only strokes in rhythm pull fully, half of the crates or nothing.
+  it and adds one: a leaking hull, living cargo only, guests in pairs, no arrows, night, only strokes in rhythm pull fully, three quarters of the crates or nothing.
   Why this and not something else: `third-evening.md`.
 
 ## The season
 
 A map takes a crew from the harbour to the sea in twelve stages of two legs. Each has a client, one rule that changes the evening, and three seals: arrive
 with half of the crates, keep the client's wish, dare the crew's folly. Every third one ends with a big one. Everything about it is in [season.md](season.md).
+
+## The open river
+
+After the first big one a crew can leave the map: a voyage without an end, mixed out of rivers, client rules, big ones and guests. Two ways at
+every crossroads, the water rises with every stretch, two lifebuoys. Everything about it is in [open-river.md](open-river.md).
 
 ## Daily river
 
