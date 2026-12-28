@@ -8,8 +8,8 @@ signal changed
 ## The boat would look different now.
 signal look_changed
 
-## What is rowed: a stage of the map, or one of the long voyages without it.
-enum Kind { STAGE, LONG }
+## What is rowed: a stage of the map, one of the long voyages without it, or the open river.
+enum Kind { STAGE, LONG, OPEN, WEEK }
 
 ## The stage of the map this is about, also while a long voyage is picked.
 var stage: int = 0
@@ -54,7 +54,10 @@ func setup(river: int, today: int) -> void:
 	var last: int = StageDefs.count() - 1 if full else StageDefs.IN_DEMO - 1
 	var next: int = Season.next(SaveProfile.season(Save.data), full)
 	stage = next if next >= 0 else last
-	_kind = _option("MENU_VOYAGE", ["SEASON_KIND_STAGE", "SEASON_KIND_LONG"], Kind.STAGE)
+	var kinds: PackedStringArray = ["SEASON_KIND_STAGE", "SEASON_KIND_LONG"]
+	if Season.has_open_water(_season, full):
+		kinds.append_array(["SEASON_KIND_OPEN", "SEASON_KIND_WEEK"])
+	_kind = _option("MENU_VOYAGE", kinds, Kind.STAGE)
 	_kind.name = "Kind"
 	_kind.selected.connect(_on_changed.unbind(1))
 	var river_names: PackedStringArray = PackedStringArray()
@@ -134,6 +137,27 @@ func is_stage() -> bool:
 	return _kind.index == Kind.STAGE
 
 
+func is_open_water() -> bool:
+	return _kind.index >= Kind.OPEN
+
+
+func pick_open(of_the_week: bool = false) -> void:
+	_kind.show_option(Kind.WEEK if of_the_week else Kind.OPEN)
+	_on_changed()
+
+
+## What GameSession and the crew get to know of it (StageDefs).
+func picked() -> int:
+	match _kind.index:
+		Kind.STAGE:
+			return stage
+		Kind.OPEN:
+			return StageDefs.OPEN
+		Kind.WEEK:
+			return StageDefs.OPEN_WEEK
+	return StageDefs.NONE
+
+
 ## For the crew screen, which has no room for the map: a button that opens it over the panel.
 func offer_map(panel: Control, screen: Control) -> void:
 	_map = Button.new()
@@ -153,12 +177,14 @@ func offer_map(panel: Control, screen: Control) -> void:
 
 
 func is_daily() -> bool:
-	return not is_stage() and _today >= 0 and _river.index >= _rivers.size()
+	return _kind.index == Kind.LONG and _today >= 0 and _river.index >= _rivers.size()
 
 
 func river() -> int:
 	if is_stage():
 		return StageDefs.river(stage)
+	if is_open_water():
+		return 0
 	if is_daily():
 		return DailyDefs.river_of(_today, Platform.entitlements.is_full_game())
 	return _rivers[clampi(_river.index, 0, _rivers.size() - 1)]
@@ -200,8 +226,7 @@ func day() -> int:
 
 ## The pick for the crew.
 func plan() -> PackedByteArray:
-	var on: int = stage if is_stage() else StageDefs.NONE
-	return NetWire.plan(river(), boat(), level(), day(), -1, kits(), on)
+	return NetWire.plan(river(), boat(), level(), day(), -1, kits(), picked())
 
 
 ## A saved voyage for the crew.
@@ -213,12 +238,17 @@ static func plan_of(saved: VoyageSim) -> PackedByteArray:
 		saved.day,
 		saved.next_leg() - StageDefs.first_leg(saved.stage),
 		KitDefs.packed(saved.upgrades),
-		saved.stage
+		saved.stage if saved.open == null else StageDefs.OPEN
 	)
 
 
 ## The voyage a crew did not finish, in one line.
 static func saved_line(saved: Dictionary) -> String:
+	if saved.has("open"):
+		var run: Dictionary = VoyageState.dictionary(saved, "open")
+		return TranslationServer.translate("OPEN_TITLE").format(
+			{"number": VoyageState.number(run, "number")}
+		)
 	var stage_now: int = StageDefs.index_of(VoyageState.text(saved, "stage"))
 	var key: String = RiverDefs.name_key(maxi(VoyageSim.saved_river(saved), 0))
 	if stage_now >= 0:
@@ -246,6 +276,17 @@ static func describe(plan: Dictionary) -> PackedStringArray:
 		HullDefs.name_key(HullDefs.id_at(Loose.number(plan, "boat")))
 	)
 	var level_name: String = TranslationServer.translate(DifficultyDefs.name_key(level_index))
+	if StageDefs.is_open_water(stage_now):
+		var is_week: bool = stage_now == StageDefs.OPEN_WEEK
+		var what: String = "SEASON_KIND_WEEK" if is_week else "SEASON_KIND_OPEN"
+		var about: String = "OPEN_WEEK_DESC" if is_week else "OPEN_DESC"
+		return PackedStringArray(
+			[
+				"%s  \u00b7  %s" % [TranslationServer.translate(what), boat_name],
+				VoyageChoice.describe_kits(plan),
+				TranslationServer.translate(about),
+			]
+		)
 	if day_number >= 0:
 		var twist: String = DailyDefs.twist_of(day_number)
 		return PackedStringArray(
@@ -289,8 +330,7 @@ static func describe_kits(plan: Dictionary) -> String:
 ## Hands the choice to the next game and keeps it in the profile for next time.
 func apply() -> void:
 	GameSession.river_index = river()
-	var on: int = stage if is_stage() else StageDefs.NONE
-	GameSession.choose(boat(), level(), _today if is_daily() else -1, kits(), on)
+	GameSession.choose(boat(), level(), _today if is_daily() else -1, kits(), picked())
 	if not is_daily():
 		SaveProfile.set_kits(Save.data, _own_kits())
 	SaveProfile.set_boat(Save.data, HullDefs.id_at(boat()))
@@ -308,12 +348,13 @@ func _on_changed() -> void:
 func _refresh() -> void:
 	_refresh_swatch()
 	var daily: bool = is_daily()
-	(_river.get_parent() as Control).visible = not is_stage()
+	(_river.get_parent() as Control).visible = _kind.index == Kind.LONG
 	if _map != null:
 		_map.visible = is_stage()
 		_map.text = "%d.  %s" % [stage + 1, tr(StageDefs.name_key(stage))]
 	_boat_row.visible = not daily and _boats.size() > 1
-	_level_row.visible = not daily
+	# The open river rises by itself.
+	_level_row.visible = not daily and not is_open_water()
 	var can_pick: bool = _has_kits and _open_kits.size() > KitDefs.PACKED
 	for cycle: OptionCycle in _kits:
 		(cycle.get_parent() as Control).visible = not daily and can_pick
@@ -334,8 +375,22 @@ func _refresh() -> void:
 	else:
 		if _boats.size() > 1:
 			lines.append(tr(HullDefs.description_key(HullDefs.id_at(boat()))))
-		lines.append(tr(DifficultyDefs.description_key(level())))
+		if is_open_water():
+			lines.append_array(_about_open_water())
+		else:
+			lines.append(tr(DifficultyDefs.description_key(level())))
 	_info.text = "\n".join(lines)
+
+
+func _about_open_water() -> PackedStringArray:
+	var week: int = -1
+	if _kind.index == Kind.WEEK:
+		week = OpenRun.week_of(int(Time.get_unix_time_from_system()))
+	var best: int = Season.open_best(_season, week)
+	var about: PackedStringArray = [tr("OPEN_WEEK_DESC" if week >= 0 else "OPEN_DESC")]
+	if best > 0:
+		about.append(tr("OPEN_BEST").format({"count": best}))
+	return about
 
 
 func _build_kits() -> void:

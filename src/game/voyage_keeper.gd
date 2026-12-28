@@ -21,6 +21,8 @@ var is_daily_best: bool = false
 
 ## The seals this voyage added to the map (StageDefs.ARRIVED, WISH, FOLLY).
 var new_seals: int = 0
+## The most stretches of the open river so far.
+var open_best: int = 0
 ## The stage a lost one has opened, NONE for none.
 var opened_anyway: int = StageDefs.NONE
 
@@ -36,6 +38,7 @@ func _init(crew: bool = false) -> void:
 ## A new voyage: the old copy is gone, the stats may be written again.
 func begin(fresh: bool) -> void:
 	GameSession.gifts = Harbour.bits(SaveProfile.season(Save.data))
+	GameSession.met = Season.met(SaveProfile.season(Save.data))
 	_recorded = false
 	_written = 0
 	if fresh:
@@ -63,9 +66,23 @@ func update(state: Dictionary) -> void:
 	var copy: int = [saved, names].hash()
 	if not saved.is_empty() and copy != _written:
 		_written = copy
+		_note_open(state)
 		SaveProfile.set_moods(Save.data, VoyageState.dictionary(saved, "moods"))
 		_keep(saved, names)
 		Save.save_game()
+
+
+## Everybody aboard has been so far down the open river, and has met what was there.
+func _note_open(state: Dictionary) -> void:
+	var run: Dictionary = VoyageState.dictionary(state, "open")
+	if run.is_empty():
+		return
+	SaveProfile.add_open(
+		Save.data,
+		VoyageState.number(run, "behind"),
+		VoyageState.number(run, "week"),
+		OpenRun.pairings_in(run.get("met"))
+	)
 
 
 ## Lifetime stats and hats of a finished voyage. Returns the hats that are new.
@@ -99,6 +116,8 @@ func finish(state: Dictionary) -> PackedStringArray:
 		daily_best = SaveProfile.daily_best(Save.data, day)
 		# Refused by the platform layer while the game runs as the Steam test app.
 		Platform.backend.submit_score(DailyDefs.board(day), earned)
+	_note_open(state)
+	open_best = Season.open_best(SaveProfile.season(Save.data))
 	var stage: int = VoyageState.stage(state)
 	var seals: int = VoyageState.number(state, "seals")
 	SaveProfile.add_stats(Save.data, SaveProfile.stage_facts(stage, seals))

@@ -25,6 +25,8 @@ func setup(state: Dictionary) -> void:
 		false
 	)
 	summary.name = "Summary"
+	if OpenNews.is_open(state):
+		_add_open(state)
 	add_gap(6.0)
 	_line("RESULT_CARGO", result.cargo_pay)
 	_line("RESULT_TIME", result.time_bonus)
@@ -61,6 +63,20 @@ func setup(state: Dictionary) -> void:
 	if awards <= FEW:
 		_portrait(state, result)
 	refresh(state)
+
+
+## The open river: a lost stretch, or what it brought, and what is left.
+func _add_open(state: Dictionary) -> void:
+	var is_lost: bool = VoyageState.flag(OpenNews.run(state), "is_lost")
+	if is_lost:
+		(column.find_child("Title", false, false) as Label).text = "OPEN_LOST_TITLE"
+	var text: String = OpenNews.after(state)
+	if text.is_empty():
+		text = OpenNews.buoys(state)
+	var line: Label = add_label(text, "SectionLabel" if is_lost else "AccentLabel", false)
+	line.name = "Open"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x = 640.0
 
 
 ## The folly of a stage: done, or what it is, because there is another leg to try it on.

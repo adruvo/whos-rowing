@@ -216,6 +216,8 @@ func _host() -> void:
 	# A long voyage, not the first stage of the season, unless one is named.
 	var place: String = DevTools.argument(OS.get_cmdline_user_args(), "--stage")
 	GameSession.stage = StageDefs.index_of(place) if not place.is_empty() else StageDefs.NONE
+	if place == "open":
+		GameSession.stage = StageDefs.OPEN
 	var river: String = DevTools.argument(OS.get_cmdline_user_args(), "--river")
 	if not river.is_empty():
 		GameSession.river_index = clampi(river.to_int(), 0, RiverDefs.count() - 1)
@@ -278,7 +280,10 @@ func _host() -> void:
 		)
 	)
 	_report_frames()
-	if not game.voyage.won and not _clumsy:
+	if game.voyage.open != null:
+		# Nobody wins the open river, it is over when the last lifebuoy is gone.
+		print("NET host: open river, %d stretches" % game.voyage.open.behind())
+	elif not game.voyage.won and not _clumsy:
 		var last: LegResult = game.voyage.last_result
 		var how: String = (
 			"outcome %d, %d of %d crates" % [last.outcome, last.delivered, last.loaded]
@@ -396,7 +401,10 @@ func _client() -> void:
 	print("NET %s: purchases heard: %s" % [argument, " / ".join(heard)])
 	if game.state_int("buys") > 0 and heard.is_empty():
 		_fail("the captain bought a part and the guest was not told")
-	if game.state.get("won", false) != true and not _clumsy:
+	if OpenNews.is_open(game.state):
+		var behind: int = VoyageState.number(OpenNews.run(game.state), "behind")
+		print("NET %s: open river, %d stretches" % [argument, behind])
+	elif game.state.get("won", false) != true and not _clumsy:
 		_fail("the guest should see the voyage won")
 
 

@@ -3,6 +3,7 @@ extends "res://tools/playtest_base.gd"
 ##
 ##   --tour=season     the map of the season at its beginning, in the middle and at its end,
 ##                     then the harbour with everybody in it
+##   --tour=open       the open river: the menu, a crossroads, a lost stretch, the end
 ##   --tour=late       a veteran: logbook, paints, settings, the last legs of Icebell Inlet
 ##                     and Corkscrew Run on wild with a contract, pause and the end panels
 ##   --tour=demo       the demo (start with --demo) to its end panel, wishlist, menu after
@@ -34,6 +35,8 @@ func _run() -> void:
 		await _season()
 	elif argument == "voice":
 		await _voice()
+	elif argument == "open":
+		await _open_river()
 	elif argument == "late":
 		await _late()
 	elif argument == "demo":
@@ -72,6 +75,53 @@ class Hum:
 
 	func decode(_data: PackedByteArray) -> PackedFloat32Array:
 		return PackedFloat32Array([0.2])
+
+
+## The open river from the menu to its end, the legs ended by hand.
+func _open_river() -> void:
+	await _wait(1.0)
+	SaveProfile.record_voyage(Save.data, 640, 22, 3, 180, true, 1)
+	for stage: int in 4:
+		SaveProfile.add_seals(Save.data, stage, StageDefs.ARRIVED)
+	SaveProfile.add_open(Save.data, 3, -1, PackedInt32Array())
+	await _focus("Play")
+	await _key(KEY_ENTER)
+	await _wait(0.6)
+	await _expect_node("VoyageScreen")
+	var screen: VoyageScreen = _find("VoyageScreen") as VoyageScreen
+	screen.choice.pick_open()
+	await _wait(0.4)
+	await _shot("menu")
+	GameSession.seed_value = SEED
+	await _focus("CastOff")
+	await _key(KEY_ENTER)
+	await _wait(1.5)
+	await _expect_scene("Game")
+	var game: Game = _game()
+	await _shot("dock")
+	for outcome: int in [0, 0, 1, 1, 1]:
+		var leg: LegSim = game.voyage.leg
+		leg.outcome = LegResult.Outcome.SUNK if outcome == 1 else LegResult.Outcome.DELIVERED
+		if outcome == 0:
+			for crate: CrateState in leg.cargo.crates:
+				leg.cargo.place_on_deck(crate, CargoSim.deck_slot(crate.id % 6))
+			var big: int = MixCode.big(game.voyage.stage)
+			leg.troubles.diary = PackedInt32Array([big * 16 + TroubleRecord.Phase.BEATEN])
+		leg.phase = LegSim.Phase.DONE
+		await _wait(5.0)
+		await _shot("slip")
+		if game.voyage.phase == VoyageSim.Phase.ENDED:
+			break
+		await _key(KEY_ENTER)
+		await _wait(1.5)
+		await _shot("crossroads")
+		await _focus("Way1")
+		await _key(KEY_ENTER)
+		await _wait(0.4)
+		await _shot("picked")
+		await _focus("Continue")
+		await _key(KEY_ENTER)
+		await _wait(2.0)
 
 
 ## The map of the season: at the beginning, in the middle with a closed stage picked, and done.

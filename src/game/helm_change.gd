@@ -109,7 +109,7 @@ func cast_off_again() -> bool:
 		_game.state_int("difficulty"),
 		-1,
 		kits,
-		VoyageState.stage(_game.state) if GameSession.stage < 0 else GameSession.stage
+		VoyageState.picked(_game.state) if GameSession.stage < 0 else GameSession.stage
 	)
 	SceneRouter.go_to_game()
 	return true

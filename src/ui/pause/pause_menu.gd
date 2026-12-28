@@ -82,6 +82,8 @@ static func describe(state: Dictionary) -> PackedStringArray:
 			{"leg": VoyageState.leg_of(state).x, "legs": VoyageState.leg_of(state).y}
 		),
 	]
+	if OpenNews.is_open(state):
+		parts = PackedStringArray([OpenNews.title(state), OpenNews.buoys(state)])
 	var boat: int = VoyageState.number(state, "boat")
 	parts.append(TranslationServer.translate(HullDefs.name_key(HullDefs.id_at(boat))))
 	var level: int = DifficultyDefs.clamp_level(VoyageState.number(state, "difficulty"))

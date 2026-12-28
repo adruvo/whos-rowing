@@ -484,8 +484,7 @@ func show_state(fresh: Dictionary) -> void:
 		_boat_key = boat_key
 		world.setup_boat.callv(boat_parts)
 	world.arrows = state.get("arrows", true) != false
-	hud.set_coins(state_int("coins"))
-	hud.contract = VoyageState.text(state, "contract")
+	hud.read(state)
 	_feedback.my_slot = my_slot()
 	_feedback.names = VoyageState.strings(state, "names")
 	calls.my_slot = my_slot()

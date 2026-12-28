@@ -27,7 +27,7 @@ func setup(
 	var title: String = "END_LOST"
 	if won:
 		title = "END_DEMO" if demo else "END_WON"
-	add_label(title, "HeaderLabel")
+	add_label(title, "HeaderLabel").name = "Title"
 	var badge: String = _badge(state)
 	if not badge.is_empty():
 		add_label(badge, "SectionLabel", false).name = "Badge"
@@ -39,6 +39,9 @@ func setup(
 		text.text = why
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(700.0, 0.0)
+	var is_open: bool = OpenNews.is_open(state)
+	if is_open:
+		_say_how_far(state, text, keeper)
 	_add_seals(state, keeper)
 	if keeper != null and keeper.opened_anyway >= 0:
 		var opened: String = tr(StageDefs.name_key(keeper.opened_anyway))
@@ -78,9 +81,9 @@ func setup(
 		for id: String in keeper.new_achievements:
 			entries.append(tr(AchievementDefs.name_key(id)))
 		_add_news("END_NEW_LOG", entries, "NewLog")
-	if not daily and not demo:
+	if not daily and not demo and not is_open:
 		_add_season()
-	if not _add_tide(state, won):
+	if not is_open and not _add_tide(state, won):
 		if VoyageState.stage(state) < 0:
 			_add_goal(won)
 	add_gap(6.0)
@@ -89,7 +92,9 @@ func setup(
 		wishlist.name = "Wishlist"
 		wishlist.pressed.connect(_on_wishlist)
 	if captain and not (won and demo) and not daily:
-		if VoyageState.stage(state) >= 0:
+		if is_open:
+			GameSession.stage = VoyageState.picked(state)
+		elif VoyageState.stage(state) >= 0:
 			_add_stage_choice(state)
 		else:
 			_add_river_choice(won)
@@ -101,6 +106,16 @@ func setup(
 	menu.name = "Menu"
 	menu.pressed.connect(menu_pressed.emit)
 	refresh(state)
+
+
+## The open river always ends with a lost boat: what counts is how far it was.
+func _say_how_far(state: Dictionary, text: Label, keeper: VoyageKeeper) -> void:
+	var title: Label = column.find_child("Title", false, false)
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var said: PackedStringArray = OpenNews.ended(state, keeper.open_best if keeper != null else 0)
+	title.text = said[0]
+	text.text = "%s %s" % [OpenNews.lost(state), said[1]]
 
 
 ## Why the voyage ended. A won voyage that left most of its last cargo in the river does
@@ -190,7 +205,7 @@ func _ready() -> void:
 ## The seals of a stage: those of this voyage shine, the others say what is still to do.
 func _add_seals(state: Dictionary, keeper: VoyageKeeper) -> void:
 	var stage: int = VoyageState.stage(state)
-	if stage < 0:
+	if not StageDefs.is_stage(stage):
 		return
 	var now: int = VoyageState.number(state, "seals")
 	var mine: int = Season.seals(SaveProfile.season(Save.data), stage) | now

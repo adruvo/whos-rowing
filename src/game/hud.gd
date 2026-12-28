@@ -99,10 +99,19 @@ func _ready() -> void:
 		_free_pops.append(pop)
 
 
+## What changes between the legs as well: coins, the wish, and the lifebuoys of the open river.
+func read(state: Dictionary) -> void:
+	set_coins(VoyageState.number(state, "coins"))
+	contract = VoyageState.text(state, "contract")
+	if OpenNews.is_open(state):
+		_title.text = "%s  -  %s" % [OpenNews.title(state), OpenNews.buoys(state)]
+
+
 ## Which stage or river this is, and the leg of it.
 func show_voyage(state: Dictionary) -> void:
 	var leg: Vector2i = VoyageState.leg_of(state)
 	set_title(VoyageState.title_key(state), leg.x - 1, leg.y)
+	read(state)
 	stage = VoyageState.stage(state)
 	level = VoyageState.number(state, "difficulty")
 

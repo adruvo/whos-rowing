@@ -7,7 +7,7 @@ extends RefCounted
 ## One line for the river, "" for nothing to say: how the big one stands, or that too few crates are
 ## left to arrive.
 static func river_line(picture: LegSnapshot, stage: int, level: int = 0) -> String:
-	var asks: bool = StageDefs.is_stage(stage) or DifficultyDefs.is_counted(level)
+	var asks: bool = StageDefs.has_rule(stage) or DifficultyDefs.is_counted(level)
 	if not asks or picture.phase != LegSim.Phase.RIVER:
 		return ""
 	for record: TroubleRecord in picture.troubles:
@@ -24,13 +24,14 @@ static func river_line(picture: LegSnapshot, stage: int, level: int = 0) -> Stri
 		all += 1 if zone == CrateState.Zone.DOCK else 0
 	if StageDefs.rule(stage) == StageDefs.Rule.POST:
 		aboard = StageRules.post_count(aboard, picture.served, all)
-	var crew: int = 0
-	for state: int in picture.player_state:
-		crew += 1 if state != CrewMember.State.AWAY else 0
-	var needed: int = StageRules.needed(stage, level, all, crew)
+	var needed: int = StageRules.needed(stage, level, all, _crew(picture))
 	if aboard < needed:
 		return _say("LINE_TOO_FEW", {"count": aboard, "needed": needed})
 	return ""
+
+
+static func _crew(picture: LegSnapshot) -> int:
+	return picture.player_state.size() - picture.player_state.count(CrewMember.State.AWAY)
 
 
 static func _of_big_one(picture: LegSnapshot, now: TroubleRecord) -> String:
@@ -52,7 +53,24 @@ static func _of_big_one(picture: LegSnapshot, now: TroubleRecord) -> String:
 				var type: int = picture.crate_type[now.goods]
 				var crate: String = TranslationServer.translate(CrateDefs.label_key(type))
 				return _say("LINE_LUNCH", {"crate": crate, "now": TroubleLunch.courses(now)})
+		TroubleDefs.Kind.CUSTOMS:
+			var most: int = TroubleCustoms.marks(_crew(picture))
+			var is_up: bool = now.phase == TroubleRecord.Phase.BUSY
+			var line: String = "LINE_FREEZE" if is_up else "LINE_CUSTOMS"
+			return _say(line, {"now": now.count, "total": most})
+		TroubleDefs.Kind.CATFISH:
+			if now.phase == TroubleRecord.Phase.HERE:
+				var is_left: bool = TroubleCatfish.pull_of(now) < 0
+				var part: int = roundi(now.progress * 100.0)
+				return _say("LINE_PULL_LEFT" if is_left else "LINE_PULL_RIGHT", {"part": part})
 	return ""
+
+
+## Why a stretch of the open river was lost, in one line.
+static func short(result: LegResult) -> String:
+	if result.outcome == LegResult.Outcome.DELIVERED:
+		return _say("END_FEW_TEXT", {"count": result.delivered, "needed": result.needed})
+	return TranslationServer.translate(EndPanel.reason_key(false, false, result))
 
 
 ## The next thing in reach.

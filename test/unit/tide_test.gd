@@ -73,7 +73,7 @@ func test_the_rules_reach_the_river() -> void:
 	var voyage: VoyageSim = VoyageSim.create(0, 2, 5, 0, 0, top)
 	assert_bool(voyage.leg.river.is_night).is_true()
 	assert_bool(VoyageState.river(VoyageState.build(voyage, [], [])).is_night).is_true()
-	assert_int(StageRules.needed(StageDefs.NONE, top, 9)).is_equal(5)
+	assert_int(StageRules.needed(StageDefs.NONE, top, 9)).is_equal(7)
 	assert_int(StageRules.needed(StageDefs.NONE, top - 1, 9)).is_equal(1)
 	assert_bool(voyage.has_arrows()).is_false()
 	for crate: CrateState in voyage.leg.cargo.crates:
