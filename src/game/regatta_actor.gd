@@ -11,7 +11,9 @@ var _was_dazed: bool = false
 
 func _build() -> void:
 	super()
-	_flag = MeshKit.kept(["regatta flag"], RegattaActor.race_flag)
+	# By its bare name: "RegattaActor.race_flag" in a class that extends another actor kept every
+	# script of the game in memory at the end (214 resources, Godot 4.7.2).
+	_flag = MeshKit.kept(["regatta flag"], race_flag)
 	_tub.add_child(_flag)
 	_flag.position = Vector3(0.62, 0.3, 0.75)
 
