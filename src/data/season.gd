@@ -12,6 +12,8 @@ const OPEN_BEST: String = "open_best"
 const WEEK_BEST: String = "week_best"
 const WEEK: String = "week"
 const MET: String = "met"
+## Stretches of the open river since something new was met there.
+const DRY: String = "open_dry"
 
 
 ## The seals of a stage (StageDefs.ARRIVED, WISH, FOLLY).
@@ -118,7 +120,7 @@ static func open_best(saved: Dictionary, week: int = -1) -> int:
 	return Loose.number(saved, WEEK_BEST) if Loose.number(saved, WEEK) == week else 0
 
 
-## The pairs of a rule and a big one this crew has rowed (MixCode.pairing).
+## The pairs of a rule and a big one this crew has rowed (MixCode.pairing), and the visitors.
 static func met(saved: Dictionary) -> PackedInt32Array:
 	return OpenRun.pairings_in(saved.get(MET))
 
@@ -130,13 +132,15 @@ static func has_open_water(saved: Dictionary, full_game: bool) -> bool:
 
 
 static func with_open(
-	saved: Dictionary, behind: int, week: int, pairings: PackedInt32Array
+	saved: Dictionary, behind: int, week: int, pairings: PackedInt32Array, dry: int = 0
 ) -> Dictionary:
 	var after: Dictionary = saved.duplicate()
 	after[OPEN_BEST] = maxi(open_best(saved), behind)
 	if week >= 0:
 		after[WEEK_BEST] = maxi(open_best(saved, week), behind)
 		after[WEEK] = week
+	else:
+		after[DRY] = dry
 	var all: PackedInt32Array = met(saved)
 	for one: int in pairings:
 		if not all.has(one):
@@ -158,7 +162,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var lost: int = Loose.number(raw, LOST) & ((1 << StageDefs.count()) - 1)
 	if lost > 0:
 		saved[LOST] = lost
-	for key: String in [OPEN_BEST, WEEK_BEST, WEEK]:
+	for key: String in [OPEN_BEST, WEEK_BEST, WEEK, DRY]:
 		if Loose.number(raw, key) > 0:
 			saved[key] = Loose.number(raw, key)
 	if not met(raw).is_empty():

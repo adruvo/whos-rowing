@@ -76,6 +76,8 @@ func _answer(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 
 
 func _answer_big(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	if now.kind == TroubleDefs.Kind.VISITOR:
+		return _greet(leg, me, now)
 	if now.kind == TroubleDefs.Kind.CUSTOMS:
 		# Nobody moves while he looks.
 		return now.phase == TroubleRecord.Phase.BUSY
@@ -85,6 +87,21 @@ func _answer_big(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
 	if now.kind == TroubleDefs.Kind.LUNCH:
 		return now.goods < 0 or _serve(leg, me, now)
 	return is_song and now.phase == TroubleRecord.Phase.BUSY and _sing(leg, now)
+
+
+## What a visitor of the open river wants, but nothing out of the cargo.
+func _greet(leg: LegSim, me: CrewMember, now: TroubleRecord) -> bool:
+	match VisitorDefs.want(now.count):
+		VisitorDefs.Want.HONK, VisitorDefs.Want.ALL:
+			_honk()
+		VisitorDefs.Want.OARS_UP:
+			return true
+		VisitorDefs.Want.HANDS:
+			var local: Vector2 = leg.boat.to_local(now.place)
+			var rail: Vector2 = Vector2(signf(local.x) * 0.9, clampf(local.y, -1.5, 1.5))
+			if _doer(leg, rail) == slot:
+				return _reach(me, rail, 0.35, absf(local.x) < TroubleVisitor.REACH.x)
+	return false
 
 
 ## Only the oars of the side he pulls to.

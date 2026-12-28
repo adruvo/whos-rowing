@@ -40,6 +40,24 @@ func test_a_seated_friend_loses_the_hat_and_gets_it_back() -> void:
 	assert_int(leg.crew.pranks.hat_at[1]).is_equal(1)
 
 
+func test_a_rower_takes_the_hat_beside_them_without_getting_up() -> void:
+	var leg: LegSim = _leg(2)
+	for member: CrewMember in leg.crew.members:
+		member.state = CrewMember.State.SEATED
+		member.position = BoatSpec.seat_position(member.seat)
+	var pranks: Pranks = leg.crew.pranks
+	assert_bool(pranks.snatch(leg.crew.members[0], leg.crew, leg.boat)).is_true()
+	assert_int(pranks.hat_at[1]).is_equal(0)
+	assert_int(leg.crew.members[0].state).is_equal(CrewMember.State.SEATED)
+	assert_bool(pranks.snatch(leg.crew.members[1], leg.crew, leg.boat)).is_true()
+	assert_int(pranks.hat_at[1]).is_equal(1)
+	# Straight away again: the friend is left alone for a while.
+	assert_bool(pranks.snatch(leg.crew.members[0], leg.crew, leg.boat)).is_false()
+	# A friend on another bench is too far for somebody who sits.
+	leg.crew.members[0].position.y += 1.5
+	assert_bool(pranks.snatch(leg.crew.members[1], leg.crew, leg.boat)).is_false()
+
+
 func test_a_bare_head_has_nothing_to_take() -> void:
 	var leg: LegSim = _leg()
 	leg.crew.pranks.bare[1] = 1

@@ -11,6 +11,17 @@ const KEYS: Dictionary[int, String] = {
 }
 
 
+## What a rower can do to whoever sits beside them, "" for nothing.
+static func from_bench(snapshot: LegSnapshot, slot: int) -> String:
+	if slot >= snapshot.player_hat.size() or snapshot.player_held[slot] >= 0:
+		return ""
+	var friend: int = Pranks.beside(slot, snapshot.player_position, snapshot.player_state)
+	var trick: Pranks.Trick = Pranks.trick_for(
+		slot, friend, CrewMember.State.SEATED, false, false, snapshot.player_hat
+	)
+	return KEYS.get(trick, "")
+
+
 ## usual: the line when the hands reach no friend.
 static func key(snapshot: LegSnapshot, slot: int, usual: String) -> String:
 	if slot >= snapshot.player_position.size() or slot >= snapshot.player_hat.size():

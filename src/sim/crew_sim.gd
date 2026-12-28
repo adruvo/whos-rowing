@@ -163,6 +163,8 @@ func step(
 				if interact:
 					pranks.unload(member, cargo)
 					_stand_up(member, boat)
+				elif grab and not docked:
+					pranks.snatch(member, self, boat)
 			CrewMember.State.STANDING:
 				var pulled: int = 0 if docked else CrewMotion.swing(member, input.row)
 				_step_standing(member, input, boat, cargo, docked, knock)

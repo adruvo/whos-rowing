@@ -23,6 +23,8 @@ static var kits: PackedStringArray = KitDefs.FIRST
 static var gifts: int = Harbour.LETTERS
 ## What the captain has met on the open river (Season.met).
 static var met: PackedInt32Array = PackedInt32Array()
+## Stretches since that crew met something new.
+static var dry: int = 0
 ## Day of the daily river to row (DailyDefs.day_of), -1 for an ordinary voyage.
 static var daily: int = -1
 ## First voyage state a guest got in the lobby, shown by the game scene when it opens.
@@ -106,7 +108,9 @@ static func new_voyage(limit: int, full: bool) -> VoyageSim:
 	if StageDefs.is_open_water(stage) and daily < 0:
 		var now: int = int(Time.get_unix_time_from_system())
 		var week: int = OpenRun.week_of(now) if stage == StageDefs.OPEN_WEEK else OpenRun.NO_WEEK
-		return OpenWater.voyage(player_count(), seed_now & 0x7FFFFFFF, week, met, boat, kits, gifts)
+		return OpenWater.voyage(
+			player_count(), seed_now & 0x7FFFFFFF, week, met, boat, kits, gifts, dry
+		)
 	if StageDefs.is_stage(stage) and daily < 0:
 		return VoyageSim.on_stage(
 			stage, player_count(), seed_now & 0x7FFFFFFF, boat, difficulty, kits, gifts

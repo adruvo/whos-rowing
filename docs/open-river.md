@@ -1,4 +1,4 @@
-# The open river (0.25.0, crossroads 0.26.0)
+# The open river (0.25.0, crossroads 0.26.0, visitors 0.27.0)
 
 The season is over after twelve stages. What then? A critic asked for "a reason for evening three", and this is
 it: a voyage that never ends, never repeats itself and only rises. It is made of parts the game already had,
@@ -71,6 +71,30 @@ row together has to learn to stop together.
 oars of the side he pulls to tire him**, the others help him. So half of the crew rows and the other half keeps
 its hands still, and every few seconds they change. Somebody with both oars steers against him. A crate over the rail
 is a quarter of the way, a waterfall helps. After a minute he swims off with the rope.
+
+## Visitors
+
+All pairs of a rule and a big one take a crew twelve hours, and near the end of them it once waited 83 minutes for a new one. So
+after **five stretches without anything new** (`OpenRun.dry`, kept in the save as `open_dry`) somebody floats by whom nobody
+has met: fourteen of them (`VisitorDefs`), each once. The signpost says "Somebody you have never met". When all are old
+friends, one of them comes again.
+
+Each wants one thing, says so in one shout, and nobody is worse off for not doing it:
+
+| Wants | Who | Gives |
+|---|---|---|
+| some honks | a moose that dreams, a frog at a piano | its wave, a tip |
+| everybody honks at once | the bathtub admiral, a shark, a diva | a tip, a push, a tip |
+| not a sound until the boat is past | a granny who counts stitches, the big duck | a mended hull, a dry boat |
+| no oar in the water for 2.5 seconds | a bear asleep, a tortoise in a race | whole crates, a push |
+| a hand at the rail | a phone that rings, the smallest lighthouse, a penguin in a fridge | a tip, a dry boat, whole crates |
+| a crate | a hungry sheep, a vending machine | 80 coins and a mended hull, 125 coins |
+
+A visitor is a trouble (`TroubleVisitor`, `VisitorActor`) with the number of its owner in the count of the record, so it travels,
+is adopted by a new helm and is seen by a late guest like all others. Who comes stands in the `MixCode`. It has the water to
+itself: whoever would come less than 64 m away stays at home (`TroubleDealer._welcome`). Nobody comes to a big one that has the
+leg to itself, to guests in pairs, and nobody who wants noise to a cargo that sleeps. Whoever loses the stretch before the visitor
+is in sight has not met it.
 
 ## Measured
 

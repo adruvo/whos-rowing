@@ -31,6 +31,8 @@ const BAIL_FROM: float = 0.38
 ## Everybody to the bow: where this rower goes, and how long it takes to understand (ticks).
 const BOW_SPOT: Vector2 = Vector2(0.5, 2.7)
 const WITS: int = 12
+## So often a rower takes the hat of whoever sits beside them (ticks).
+const HAT_EVERY: int = 1500
 const NO_WITS: int = 110
 const BEAT: int = OarSim.PULL_TICKS + OarSim.RECOVER_TICKS + 6
 
@@ -107,6 +109,8 @@ func step(leg: LegSim) -> PlayerInput:
 		CrewMember.State.SEATED:
 			if leg.phase == LegSim.Phase.RIVER:
 				_row(leg, me)
+				if leg.river_ticks % HAT_EVERY == 60 + slot * 90:
+					input.press_grab()
 			elif leg.cargo.aboard_count() < DockHand.ENOUGH:
 				_hoist(leg.tick)
 		CrewMember.State.STANDING:

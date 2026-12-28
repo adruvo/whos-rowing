@@ -65,6 +65,8 @@ static func rules(kind: int) -> Trouble:
 			return TroubleCustoms.new()
 		TroubleDefs.Kind.CATFISH:
 			return TroubleCatfish.new()
+		TroubleDefs.Kind.VISITOR:
+			return TroubleVisitor.new()
 	return null
 
 
@@ -113,11 +115,15 @@ func oar(seat: int) -> float:
 
 
 ## Alone in a net only the ducks could pull it tight, so they lift their blades, and nobody moves an
-## oar under the eye of the customs.
+## oar under the eye of the customs or beside a bear that sleeps.
 func keeps_ducks_still(leg: LegSim) -> bool:
 	var customs: Trouble = find(TroubleDefs.Kind.CUSTOMS)
 	if customs != null and customs.now.phase == TroubleRecord.Phase.BUSY:
 		return true
+	var visitor: TroubleVisitor = find(TroubleDefs.Kind.VISITOR) as TroubleVisitor
+	if visitor != null and visitor.now.phase == TroubleRecord.Phase.HERE:
+		if visitor.want() == VisitorDefs.Want.OARS_UP:
+			return true
 	return leg.is_lone() and find(TroubleDefs.Kind.NET) != null
 
 
@@ -173,6 +179,11 @@ func _deal(leg: LegSim) -> void:
 		return
 	var is_meant: bool = due.w > 0.5 and not leg.is_lone()
 	# Nobody stretches a rope behind a boat that has passed.
+	if kind == TroubleDefs.Kind.VISITOR and active.size() < MOST and y < due.z - TOO_NEAR:
+		# Whoever is only passing by does not wait for the others.
+		_next += 1
+		start(leg, due)
+		return
 	var is_passed: bool = TroubleDefs.HAS_PLACE[kind] == 1 and y > due.z - BoatSpec.HALF_LENGTH
 	if is_passed or y > leg.river.finish_y() - LAST_METERS or (due.w > 0.5 and leg.is_lone()):
 		_next += 1
@@ -251,6 +262,7 @@ func _tell(
 		if crate.zone == CrateState.Zone.WATER:
 			var may_haggle: bool = trouble.now.phase == TroubleRecord.Phase.HERE
 			may_haggle = may_haggle and not TroubleDefs.is_big(trouble.now.kind)
+			may_haggle = may_haggle and trouble.now.kind != TroubleDefs.Kind.VISITOR
 			if may_haggle and leg.kits.wants_more(leg, crate):
 				continue
 			trouble.fed(leg, crate, slot)

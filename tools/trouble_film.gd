@@ -6,6 +6,8 @@ extends "res://tools/crew_evening.gd"
 ## Options: --river=N (2) --leg=N (2), --twist=N (0), --mood=N (TroubleRecord.Mood, 0: first time),
 ##   --rowers=well|crates|never (well), --crew=N (4), --every=N (3 frames), --at=N (m, 62),
 ##   --stage=ID (StageDefs: the last leg of it with its big one, and the panels after it),
+##   --visitors, --visitors=moose,bear: every visitor of the open river (VisitorDefs), three frames
+##   each,
 ##   --quality=N (the graphics level), --caught (they row into the net beside its gap).
 ## Run with --fixed-fps 30, so every frame is the same time however slow the PC is.
 
@@ -42,6 +44,10 @@ func _run() -> void:
 		return
 	var game: Game = _game()
 	var voyage: VoyageSim = game.voyage
+	var visitors: String = DevTools.argument(words, "--visitors")
+	if not visitors.is_empty():
+		await _film_visitors(game, visitors.trim_prefix("1"), crew)
+		return
 	var stage: String = DevTools.argument(words, "--stage")
 	if stage.is_empty():
 		voyage.leg_index = clampi(_number(words, "--leg", 2), 0, voyage.leg_total - 1)
@@ -65,6 +71,47 @@ func _run() -> void:
 		await _film_stage(game, leg, _number(words, "--every", 60))
 		return
 	await _film(game, leg, _number(words, "--every", 3))
+
+
+## some: their ids, "" for all of them.
+func _film_visitors(game: Game, some: String, crew: int) -> void:
+	var voyage: VoyageSim = game.voyage
+	for who: int in VisitorDefs.count():
+		if not some.is_empty() and not VisitorDefs.IDS[who] in some.split(","):
+			continue
+		voyage.leg_index = who % 3
+		voyage.river_index = who % 4
+		var place: Vector2i = Vector2i(voyage.river_index, voyage.leg_index)
+		var code: int = MixCode.make(place, StageDefs.Rule.FRAGILE, 0, -1, 0, 4)
+		voyage.stage = MixCode.with_visitor(code, who)
+		voyage.start_leg()
+		var leg: LegSim = voyage.leg
+		var spot: Vector4 = Vector4.ZERO
+		for one: Vector4 in leg.river.troubles:
+			spot = one if roundi(one.x) == TroubleDefs.Kind.VISITOR else spot
+		leg.river.troubles = PackedVector4Array([spot])
+		game.play_leg_again()
+		for slot: int in crew:
+			var pilot: AutoPilot = AutoPilot.new(slot, 7 + slot, 0.1)
+			pilot.trouble.answer = TroublePilot.Answer.WELL
+			game.pilots[slot] = pilot
+		await _until(func() -> bool: return not game.world.is_loading(), 20.0)
+		await _until(func() -> bool: return leg.phase == LegSim.Phase.RIVER, 60.0)
+		leg.boat.put_at(leg.river, Vector2(leg.river.lane_x_at(spot.z - 34.0), spot.z - 34.0))
+		var here: Callable = func() -> bool:
+			return (
+				not leg.troubles.active.is_empty()
+				and leg.troubles.active[0].now.phase == TroubleRecord.Phase.HERE
+			)
+		await _until(here, 40.0)
+		await _wait(0.5)
+		await _shot(VisitorDefs.IDS[who])
+		await _wait(0.9)
+		await _shot(VisitorDefs.IDS[who])
+		await _until(func() -> bool: return not leg.troubles.diary.is_empty(), 25.0)
+		await _wait(0.8)
+		await _shot(VisitorDefs.IDS[who])
+		print("VISITOR %s ended %s" % [VisitorDefs.IDS[who], leg.troubles.diary])
 
 
 ## The whole last leg of a stage of the season, a frame now and then and one shortly after every

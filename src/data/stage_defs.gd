@@ -101,6 +101,8 @@ const BIG: Dictionary[int, int] = {
 ## that arrives is enough. From this stage on half of them have to.
 const COUNTED_FROM: int = 3
 const CREW: int = 4
+## A bet is about who is first: so much of the usual share has to arrive there.
+const BET: float = 0.7
 ## Crates white water takes at most on a leg of those.
 const EASY_SPILLS: int = 2
 ## What a captain picks instead of a stage: the open river of this evening, and the one of the week.
@@ -215,6 +217,7 @@ static func needed(stage: int, crates: int, players: int = CREW) -> int:
 	if stage < COUNTED_FROM:
 		return 1
 	var share: float = 0.25 if players == 1 else 0.5
+	share *= BET if stage == Rule.REGATTA else 1.0
 	if MixCode.is_mix(stage):
 		# Two people cannot hold as much as four, and nobody waits for them on a map here.
 		share *= Mixer.share(MixCode.number(stage)) * (1.6 if players == 2 else 2.0)

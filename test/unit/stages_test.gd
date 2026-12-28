@@ -180,7 +180,9 @@ func test_the_first_three_stages_count_no_crates_and_the_fourth_does() -> void:
 	for stage: int in StageDefs.count():
 		var is_easy: bool = stage < StageDefs.COUNTED_FROM
 		assert_bool(StageDefs.is_easy(stage)).is_equal(is_easy)
-		assert_int(StageDefs.needed(stage, 8)).is_equal(1 if is_easy else 4)
+		# The regatta is a bet about who is first: seven tenths of the usual half.
+		var usual: int = 3 if stage == StageDefs.IDS.find("regatta") else 4
+		assert_int(StageDefs.needed(stage, 8)).is_equal(1 if is_easy else usual)
 		assert_str(StageCard.arrive_key(stage)).is_not_empty()
 	assert_int(StageDefs.needed(StageDefs.NONE, 8)).is_equal(1)
 	var guests: PackedVector4Array = PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE])

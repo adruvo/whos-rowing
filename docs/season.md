@@ -61,6 +61,7 @@ they are. They come on the second leg of their stage and nobody else shows up in
   three chords, everybody honks at the same moment. Burnt cake, or nobody sings: lost.
 - **The Haddock regatta.** A tub starts beside the boat and wants to be first. Whoever overtakes it gets
   its hook into the stern. **The pole pushes the hook off**, a ram stops the tub for a moment.
+  It is a bet, so only seven tenths of the usual share of the crates have to arrive.
 - **The ice bell.** It rings before every door: that door is shut and stays shut, and the ice
   presses the hull. **The pole opens it**, three pushes. By itself it takes very long.
 - **The kraken's lunch.** Auntie lies across the mouth of the river. She points at a crate: over the rail

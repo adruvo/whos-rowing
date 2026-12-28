@@ -12,6 +12,9 @@ enum Prize { NONE, COINS, KIT, HULL, BUOY }
 
 const FLAG: int = 1 << 26
 const MOST: int = 63
+## Above the flag: the visitor of the stretch (VisitorDefs), 0 for none.
+const VISITOR_AT: int = 27
+const WHOLE: int = 1 << 31
 ## The clients' rules that go on any river, by StageDefs.Rule.
 const RULES: PackedByteArray = [
 	StageDefs.Rule.FRAGILE,
@@ -40,7 +43,7 @@ static func make(place: Vector2i, rule: int, big: int, pair: int, prize: int, nu
 
 ## True for a number this build can row.
 static func is_mix(code: int) -> bool:
-	if code & FLAG == 0 or code >= FLAG << 1 or code < 0:
+	if code & FLAG == 0 or code >= WHOLE or code < 0 or visitor(code) >= VisitorDefs.count():
 		return false
 	var is_whole: bool = river(code) < RiverDefs.count() and prize(code) < Prize.size()
 	is_whole = is_whole and RULES.has(rule(code)) and pair_index(code) < DailyDefs.PAIRS.size()
@@ -76,9 +79,25 @@ static func leg(code: int) -> int:
 	return code >> 24 & 3
 
 
+## Who floats by there (VisitorDefs), -1 for nobody and on every stage of the map.
+static func visitor(code: int) -> int:
+	return (code >> VISITOR_AT & 15) - 1 if code & FLAG != 0 and code > 0 else -1
+
+
+## The same stretch with somebody on it, who needs the room of the two guests.
+static func with_visitor(code: int, who: int) -> int:
+	return code & (1 << VISITOR_AT) - 1 & ~(15 << 8) | who + 1 << VISITOR_AT
+
+
 ## The rule and the big one together: what makes one stretch another evening than the next.
 static func pairing(code: int) -> int:
 	return code & 255
+
+
+## What a crew can have met: the pairings and the visitors, by their numbers in the save file.
+static func is_known(one: int) -> bool:
+	var who: int = one - VisitorDefs.MET_FROM
+	return who >= 0 and who < VisitorDefs.count() or pairings().has(one)
 
 
 ## Whether two of them can be on one leg: a song and a freight that sleeps, a door where no ice is,

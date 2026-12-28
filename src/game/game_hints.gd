@@ -85,6 +85,8 @@ static func apply(
 	var grab: String = "HINT_DROP" if holding else "HINT_GRAB"
 	if state == CrewMember.State.STANDING:
 		grab = PrankHint.key(snapshot, slot, grab)
+	elif seated and not docked:
+		grab = PrankHint.from_bench(snapshot, slot)
 	var place: Station.Job = StationHints.place(snapshot, slot)
 	var double: bool = DoubleOar.is_shown(snapshot, slot)
 	var id: String = (
@@ -108,6 +110,9 @@ static func apply(
 				if not first or wet:
 					actions.append(&"interact")
 					labels.append("HINT_STAND_BAIL" if wet else "HINT_STAND")
+				if not first and grab != "":
+					actions.append(&"grab")
+					labels.append(grab)
 				if not first:
 					actions.append(&"call_wheel")
 					labels.append("HINT_CALLS")

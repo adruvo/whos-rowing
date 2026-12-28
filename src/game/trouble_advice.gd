@@ -27,6 +27,9 @@ static func key(picture: LegSnapshot, slot: int) -> StringName:
 
 
 static func _is_needed(record: TroubleRecord) -> bool:
+	# Every visitor is a new one.
+	if record.kind == TroubleDefs.Kind.VISITOR:
+		return true
 	if record.mood == TroubleRecord.Mood.FIRST or TroubleDefs.is_big(record.kind):
 		return true
 	# The arm of the kraken wins downward, a net has its time in the brother that comes.
@@ -94,6 +97,23 @@ static func _for_big_one(picture: LegSnapshot, now: TroubleRecord, slot: int) ->
 			var is_mine: bool = picture.player_position[slot].x * float(side) > 0.0
 			if side != 0 and _is_seated(picture, slot) and is_mine:
 				return &"action_primary"
+		TroubleDefs.Kind.VISITOR:
+			return _for_visitor(picture, now, slot)
+	return NOTHING
+
+
+## Silence and lifted oars have no key: the shout says it.
+static func _for_visitor(picture: LegSnapshot, now: TroubleRecord, slot: int) -> StringName:
+	match VisitorDefs.want(now.count):
+		VisitorDefs.Want.HONK, VisitorDefs.Want.ALL:
+			return &"honk"
+		VisitorDefs.Want.HANDS:
+			var rail: Vector2 = Vector2(now.side() * 0.9, TroubleVisitor.BESIDE.y)
+			return _hands(picture, slot, rail) if doer(picture, rail) == slot else NOTHING
+		VisitorDefs.Want.CRATE:
+			if picture.player_held[slot] >= 0:
+				var out: float = absf(picture.player_position[slot].x)
+				return &"grab" if out > 0.8 else InputHints.MOVE
 	return NOTHING
 
 

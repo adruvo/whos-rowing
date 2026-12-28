@@ -24,18 +24,21 @@ var way: int = 0
 ## Every stretch of this voyage, and the pairings the captain's crew had met before it.
 var rowed: PackedInt32Array = PackedInt32Array()
 var seen: PackedInt32Array = PackedInt32Array()
+## Stretches since this crew met something new, a pairing with a big one or a visitor.
+var dry: int = 0
 ## The last stretch was lost, or its prize is waiting.
 var is_lost: bool = false
 ## The kit that grew with the last stretch, "" for none. Not saved: only the pay slip tells it.
 var kit: String = ""
 
 
-static func start(new_seed: int, new_week: int, met: PackedInt32Array) -> OpenRun:
+static func start(new_seed: int, new_week: int, met: PackedInt32Array, waited: int = 0) -> OpenRun:
 	var run: OpenRun = OpenRun.new()
 	run.week = maxi(new_week, NO_WEEK)
 	run.seed_value = new_seed if new_week < 0 else OpenRun.seed_of_week(new_week)
 	# The river of the week is the same for everybody, whatever they have met.
 	run.seen = met.duplicate() if new_week < 0 else PackedInt32Array()
+	run.dry = waited if new_week < 0 else 0
 	run.look_ahead()
 	return run
 
@@ -52,6 +55,8 @@ static func seed_of_week(new_week: int) -> int:
 func look_ahead() -> void:
 	# What was offered a moment ago is not offered again, taken or not.
 	ways = Mixer.ways(seed_value, number, tries, seen, rowed, ways)
+	if dry >= VisitorDefs.AFTER:
+		ways = Mixer.invite(ways, seen, Mixer.seed_of(seed_value, number, tries))
 	way = 0
 
 
@@ -80,12 +85,20 @@ func pick(index: int) -> bool:
 	return true
 
 
-## After a stretch. Returns true when the voyage goes on.
-func finish(is_won: bool) -> bool:
+## After a stretch. has_met: the crew came as far as the visitor. Returns true when the voyage goes
+## on.
+func finish(is_won: bool, has_met: bool = true) -> bool:
 	var done: int = code()
 	rowed.append(done)
+	dry += 1
 	if not seen.has(MixCode.pairing(done)):
 		seen.append(MixCode.pairing(done))
+		dry = 0 if MixCode.big(done) != TroubleDefs.Kind.NONE else dry
+	var who: int = MixCode.visitor(done)
+	if who >= 0 and has_met:
+		dry = 0
+		if not seen.has(VisitorDefs.MET_FROM + who):
+			seen.append(VisitorDefs.MET_FROM + who)
 	is_lost = not is_won
 	kit = ""
 	if is_won:
@@ -117,6 +130,7 @@ func to_state() -> Dictionary:
 		"kit": kit,
 		"ways": Array(ways),
 		"met": Array(seen),
+		"dry": dry,
 	}
 
 
@@ -131,6 +145,7 @@ func to_dict() -> Dictionary:
 		"way": way,
 		"rowed": Array(rowed),
 		"seen": Array(seen),
+		"dry": dry,
 	}
 
 
@@ -148,6 +163,7 @@ static func from_dict(data: Dictionary) -> OpenRun:
 	run.way = clampi(Loose.number(data, "way"), 0, Mixer.WAYS - 1)
 	run.rowed = codes(data, "rowed", 200)
 	run.seen = pairings_in(data.get("seen"))
+	run.dry = maxi(Loose.number(data, "dry"), 0)
 	return run
 
 
@@ -160,11 +176,11 @@ static func codes(data: Dictionary, key: String, most: int) -> PackedInt32Array:
 	return found
 
 
+## What a crew has met, without what this build does not know.
 static func pairings_in(raw: Variant) -> PackedInt32Array:
-	var known: PackedInt32Array = MixCode.pairings()
 	var found: PackedInt32Array = PackedInt32Array()
 	for one: int in _numbers(raw):
-		if known.has(one) and not found.has(one):
+		if MixCode.is_known(one) and not found.has(one):
 			found.append(one)
 	return found
 

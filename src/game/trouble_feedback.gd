@@ -40,6 +40,9 @@ static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable)
 	var beat: Trouble.Beat = Trouble.beat_of(event.value)
 	var who: int = Trouble.who_of(event.who)
 	var by: int = Trouble.by_of(event.who)
+	if kind == TroubleDefs.Kind.VISITOR:
+		_visit(world, hud, event, blame)
+		return true
 	# Over the heads of the crew and the keys above them (TroubleCue).
 	var at: Vector2 = world.project(event.position, 4.8)
 	match beat:
@@ -76,6 +79,29 @@ static func handle(event: SimEvent, world: WorldView, hud: Hud, blame: Callable)
 			_say(hud, word_of(kind, beat), at, Palette.CORAL, blame, -1)
 			_price(world, hud, kind, event.position)
 	return true
+
+
+## A visitor of the open river has words of its own for everything (VisitorDefs.key).
+static func _visit(world: WorldView, hud: Hud, event: SimEvent, blame: Callable) -> void:
+	var actor: TroubleActor = world.guests.troubles.find(TroubleDefs.Kind.VISITOR)
+	var visitor: int = actor.now.count if actor != null else 0
+	var at: Vector2 = world.project(event.position, 4.8)
+	match Trouble.beat_of(event.value):
+		Trouble.Beat.HERE:
+			hud.pop(hud.tr(VisitorDefs.key(visitor)), at, Color("fff1d0"), "trouble")
+			_everybody_looks(world, event.position)
+		Trouble.Beat.HIT:
+			Audio.play_sfx(&"pickup", 0.1)
+		Trouble.Beat.PLEASED:
+			Audio.play_sfx(&"hooray", 0.05)
+			world.cheer(1.6)
+			hud.pop(hud.tr(VisitorDefs.key(visitor, "GIFT")), at, Palette.positive(), "trouble")
+			var tip: int = TroubleVisitor.tip_of(visitor)
+			if tip > 0:
+				hud.pop("+%d" % tip, world.project(event.position, 3.4), Palette.ACCENT, "price")
+		Trouble.Beat.WON:
+			var who: int = Trouble.who_of(event.who)
+			_say(hud, VisitorDefs.key(visitor, "MISSED"), at, Palette.CORAL, blame, who)
 
 
 ## What the crate that is gone would have paid at the yard: an answer may be dear, but not secretly.

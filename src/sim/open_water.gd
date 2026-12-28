@@ -13,12 +13,13 @@ static func voyage(
 	met: PackedInt32Array,
 	hull: int = 0,
 	kits: PackedStringArray = PackedStringArray(),
-	gifts: int = Harbour.LETTERS
+	gifts: int = Harbour.LETTERS,
+	waited: int = 0
 ) -> VoyageSim:
 	var fresh: VoyageSim = VoyageSim.new(0, players, new_seed, 0, false)
 	fresh.boat_type = clampi(hull, 0, HullDefs.count() - 1)
 	fresh.gifts = gifts
-	fresh.open = OpenRun.start(new_seed, week, met)
+	fresh.open = OpenRun.start(new_seed, week, met, waited)
 	fresh.upgrades = KitDefs.pack(kits, 2 if gifts & Harbour.STEP else 1)
 	fresh.start_leg()
 	return fresh
@@ -52,7 +53,7 @@ static func post(voyage_now: VoyageSim) -> void:
 static func finish(voyage_now: VoyageSim) -> bool:
 	var leg: LegSim = voyage_now.leg
 	var is_won: bool = voyage_now.last_result.is_success() and StageRules.is_big_beaten(leg)
-	var goes_on: bool = voyage_now.open.finish(is_won)
+	var goes_on: bool = voyage_now.open.finish(is_won, TroubleVisitor.was_met(leg))
 	if not is_won:
 		voyage_now.hull = maxf(voyage_now.hull, voyage_now.hull_max() * OpenRun.RAISED)
 		return goes_on

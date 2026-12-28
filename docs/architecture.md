@@ -162,7 +162,7 @@ stands, so `StageDefs.rule`, `big_kind`, `weights` and `needed` answer for both.
 a voyage, `OpenWater` what `VoyageSim` does differently while `open` is set, `VoyageSave` writes and reads every voyage. The state of a voyage has
 an `open` part (`OpenRun.to_state`), the plan of the captain says 254 (this evening) or 253 (the week) in place of a stage. In the save the season keeps
 `open_best`, `week`, `week_best` and `met`; the version stays 9, because an older file only lacks them. View: `WayBoard`, `OpenNews`,
-`CustomsActor`, `CatfishActor`.
+`CustomsActor`, `CatfishActor`, `VisitorActor` (with `VisitorKit` and `VisitorProps`).
 
 **The season** (protocol 18): the plan of the captain is version 3 and names the stage in one byte (-1 for a long voyage or the
 daily river), the voyage state carries `stage` and `seals`. No packet of a leg changed: the four big ones are four more kinds of

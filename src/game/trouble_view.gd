@@ -66,6 +66,8 @@ static func actor_of(kind: int) -> TroubleActor:
 			return CustomsActor.new()
 		TroubleDefs.Kind.CATFISH:
 			return CatfishActor.new()
+		TroubleDefs.Kind.VISITOR:
+			return VisitorActor.new()
 	return null
 
 
@@ -159,6 +161,7 @@ func _record_of(place: Vector4) -> TroubleRecord:
 	var record: TroubleRecord = TroubleRecord.new()
 	record.kind = roundi(place.x)
 	record.twist = roundi(place.y)
+	record.count = maxi(MixCode.visitor(stage.river.stage), 0)
 	record.place = place_of(stage.river, record, place.z)
 	return record
 
@@ -183,6 +186,8 @@ static func place_of(river: River, record: TroubleRecord, y: float) -> Vector2:
 		return TroubleTroll.stone(river, record, y)
 	if record.kind == TroubleDefs.Kind.NET:
 		record.way = TroubleNet.gap(river, record, y)
+	if record.kind == TroubleDefs.Kind.VISITOR:
+		return TroubleVisitor.spot_of(river, record, y)
 	return Vector2(river.center_at(y), y)
 
 

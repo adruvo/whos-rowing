@@ -10,7 +10,7 @@ const START_AHEAD: float = 5.0
 ## How much faster than the water they row (m/s), by the number of the crew: about as fast as one
 ## that loses its time at every fall. How much they hurry behind it and show off before it, and how
 ## far away they do all of that (m).
-const SPEED: PackedFloat32Array = [0.55, 0.75, 0.9, 1.0]
+const SPEED: PackedFloat32Array = [0.55, 0.72, 0.86, 0.9]
 const HURRY: float = 0.7
 const SHOW_OFF: float = 0.7
 const BAND: float = 22.0

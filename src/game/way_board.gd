@@ -57,6 +57,8 @@ func setup(code: int, index: int, kit: String = "", step: int = 0) -> void:
 	)
 	_line(column, "Rule", &"", "%s %s" % [tr("WAY_RISK"), rule_text(code)], DANGER)
 	var guests: String = pair_text(code)
+	if MixCode.visitor(code) >= 0:
+		guests = tr("WAY_VISITOR")
 	if not guests.is_empty():
 		_line(column, "Pair", &"DimLabel", guests, DANGER)
 	_line(column, "Prize", &"", prize_line(code, kit, step), GAIN)

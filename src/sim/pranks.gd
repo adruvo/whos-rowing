@@ -11,6 +11,7 @@ const REACH: float = 1.45
 const FACING: float = 0.45
 const HANDS: float = 0.75
 const EAR_REACH: float = 1.7
+const SAME_BENCH: float = 0.3
 ## Nobody is pranked again so soon (ticks), and not more often on one leg.
 const PAUSE: int = 240
 const MOST: int = 3
@@ -139,6 +140,42 @@ func grab(member: CrewMember, crew: CrewSim, cargo: CargoSim, boat: BoatSim, doc
 	crew.events.append(
 		SimEvent.create(SimEvent.Type.PRANK, friend_slot, pack(trick, member.slot), at)
 	)
+	return true
+
+
+## Who sits on the same bench, -1 for nobody. A crew of two sits like that all the time: with both
+## at the oars nobody has a hand on anybody, unless it works from there.
+static func beside(slot: int, places: PackedVector2Array, states: PackedByteArray) -> int:
+	if states[slot] != CrewMember.State.SEATED:
+		return -1
+	for other: int in places.size():
+		if other == slot or states[other] != CrewMember.State.SEATED:
+			continue
+		if absf(places[other].y - places[slot].y) < SAME_BENCH:
+			return other
+	return -1
+
+
+## A rower pressed grab: the hat of whoever sits beside them, or the own one back. No oar stops.
+func snatch(member: CrewMember, crew: CrewSim, boat: BoatSim) -> bool:
+	var places: PackedVector2Array = PackedVector2Array()
+	var states: PackedByteArray = PackedByteArray()
+	for other: CrewMember in crew.members:
+		places.append(other.position)
+		states.append(other.state)
+	var friend: int = beside(member.slot, places, states)
+	var trick: Trick = trick_for(member.slot, friend, CrewMember.State.SEATED, false, false, hat_at)
+	if member.held >= 0 or trick == Trick.NONE:
+		return false
+	if trick == Trick.HAT_BACK:
+		hat_at[member.slot] = member.slot
+	elif not _may(friend) or not _take_hat(member.slot, friend):
+		return false
+	else:
+		_pause[friend] = PAUSE
+		_count[friend] += 1
+	var at: Vector2 = boat.to_world(crew.members[friend].position)
+	crew.events.append(SimEvent.create(SimEvent.Type.PRANK, friend, pack(trick, member.slot), at))
 	return true
 
 

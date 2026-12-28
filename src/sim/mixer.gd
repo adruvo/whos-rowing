@@ -66,6 +66,31 @@ static func ways(
 	return found
 
 
+## The ways with somebody on them this crew has not met, where there is room; when all are old
+## friends one of them comes again.
+static func invite(
+	given: PackedInt32Array, seen: PackedInt32Array, seed_value: int
+) -> PackedInt32Array:
+	var rng: SimRng = SimRng.new(seed_value + 2)
+	var found: PackedInt32Array = PackedInt32Array()
+	for code: int in given:
+		var fresh: PackedInt32Array = PackedInt32Array()
+		var old: PackedInt32Array = PackedInt32Array()
+		for who: int in VisitorDefs.count():
+			if not VisitorDefs.fits(who, MixCode.rule(code), MixCode.big(code)):
+				continue
+			if seen.has(VisitorDefs.MET_FROM + who):
+				old.append(who)
+			else:
+				fresh.append(who)
+		var some: PackedInt32Array = fresh if not fresh.is_empty() else old
+		if some.is_empty():
+			found.append(code)
+		else:
+			found.append(MixCode.with_visitor(code, some[rng.pick_index(some.size())]))
+	return found
+
+
 static func _draw(
 	rng: SimRng,
 	number: int,

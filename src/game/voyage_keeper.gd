@@ -39,6 +39,7 @@ func _init(crew: bool = false) -> void:
 func begin(fresh: bool) -> void:
 	GameSession.gifts = Harbour.bits(SaveProfile.season(Save.data))
 	GameSession.met = Season.met(SaveProfile.season(Save.data))
+	GameSession.dry = Loose.number(SaveProfile.season(Save.data), Season.DRY)
 	_recorded = false
 	_written = 0
 	if fresh:
@@ -81,7 +82,8 @@ func _note_open(state: Dictionary) -> void:
 		Save.data,
 		VoyageState.number(run, "behind"),
 		VoyageState.number(run, "week"),
-		OpenRun.pairings_in(run.get("met"))
+		OpenRun.pairings_in(run.get("met")),
+		VoyageState.number(run, "dry")
 	)
 
 

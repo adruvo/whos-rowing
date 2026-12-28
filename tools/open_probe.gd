@@ -37,9 +37,10 @@ func _open(runs: int, players: int, most: int) -> void:
 	var total: float = 0.0
 	var fresh_at: float = 0.0
 	var longest: float = 0.0
+	var dry: int = 0
 	for number: int in runs:
 		var voyage: VoyageSim = OpenWater.voyage(
-			players, 900 + number * 13, OpenRun.NO_WEEK, met, 0, KitDefs.FIRST, 255
+			players, 900 + number * 13, OpenRun.NO_WEEK, met, 0, KitDefs.FIRST, 255, dry
 		)
 		voyage.fault.is_on = false
 		var pilots: Array[AutoPilot] = []
@@ -47,7 +48,9 @@ func _open(runs: int, players: int, most: int) -> void:
 			pilots.append(AutoPilot.new(slot, 100 + number * 17, 0.1))
 		while voyage.phase != VoyageSim.Phase.ENDED and voyage.open.number <= most:
 			var code: int = voyage.open.code()
-			var is_new: bool = not met.has(MixCode.pairing(code))
+			var who: int = MixCode.visitor(code)
+			var is_new: bool = MixCode.big(code) and not met.has(MixCode.pairing(code))
+			is_new = is_new or who >= 0 and not met.has(VisitorDefs.MET_FROM + who)
 			if is_new:
 				longest = maxf(longest, total - fresh_at)
 				fresh_at = total
@@ -67,6 +70,7 @@ func _open(runs: int, players: int, most: int) -> void:
 			for one: int in voyage.open.seen:
 				if not met.has(one):
 					met.append(one)
+			dry = voyage.open.dry
 		far.append(voyage.open.behind())
 	var list: Array = Array(far)
 	list.sort()
@@ -91,8 +95,11 @@ func _on_paper(runs: int) -> void:
 	var fresh_at: float = 0.0
 	var longest: float = 0.0
 	var late: int = 0
+	var dry: int = 0
+	var visitors: int = 0
+	var last_guest: float = 0.0
 	for number: int in runs:
-		var run: OpenRun = OpenRun.start(900 + number * 13, OpenRun.NO_WEEK, met)
+		var run: OpenRun = OpenRun.start(900 + number * 13, OpenRun.NO_WEEK, met, dry)
 		var before: int = 0
 		var goes_on: bool = true
 		while goes_on:
@@ -114,19 +121,39 @@ func _on_paper(runs: int) -> void:
 			twins[twin] = number
 			before = place
 			now += MINUTES
-			if MixCode.big(code) and not met.has(MixCode.pairing(code)):
+			var who: int = MixCode.visitor(code)
+			var is_guest: bool = who >= 0 and not met.has(VisitorDefs.MET_FROM + who)
+			if is_guest:
+				met.append(VisitorDefs.MET_FROM + who)
+			visitors += 1 if is_guest else 0
+			if is_guest or MixCode.big(code) and not met.has(MixCode.pairing(code)):
 				longest = maxf(longest, now - fresh_at if now < 600.0 else 0.0)
-				late += 1 if now - fresh_at > 30.0 and now < 600.0 else 0
+				late += 1 if now - fresh_at > 25.0 and now < 600.0 else 0
 				fresh_at = now
-				met.append(MixCode.pairing(code))
+				if MixCode.big(code) and not met.has(MixCode.pairing(code)):
+					met.append(MixCode.pairing(code))
+				if now < 600.0:
+					last_guest = now if is_guest else last_guest
 			goes_on = run.finish(rng.chance(WON[mini(run.number - 1, WON.size() - 1)]))
+		dry = run.dry
 	print(
 		(
 			(
 				"O paper: %d runs, %.1f h, %d pairings, last new after %.1f h, "
-				+ "wait to hour ten %.0f min (%d over 30), %d twins"
+				+ "wait to hour ten %.0f min (%d over 25), %d twins, "
+				+ "%d visitors, the last one of ten hours after %.1f h"
 			)
-			% [runs, now / 60.0, met.size(), fresh_at / 60.0, longest, late, shared]
+			% [
+				runs,
+				now / 60.0,
+				met.size(),
+				fresh_at / 60.0,
+				longest,
+				late,
+				shared,
+				visitors,
+				last_guest / 60.0
+			]
 		)
 	)
 

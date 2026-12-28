@@ -36,6 +36,10 @@ const KRAKEN_FROM: int = 8
 ## The goose joins the troll from this river on, on the last leg.
 const PAIR_FROM_RIVER: int = 2
 const PAIR_AHEAD: float = 7.0
+## A visitor of the open river comes behind this share of the leg, and has the water to himself.
+const VISITOR_FROM: float = 0.3
+## No jam and no bridge from here to there around him, or nobody would see him (m).
+const VISITOR_CLEAR: Vector2 = Vector2(-34.0, 26.0)
 
 
 ## The troubles of a leg as (TroubleDefs.Kind, twist, y, 1 for the second one of a pair), by y.
@@ -91,6 +95,7 @@ static func deal(river: River) -> PackedVector4Array:
 		found = StageRules.pair_up(found)
 	else:
 		found = StageRules.thin_out(river.stage, river.leg_index, found)
+	found = _welcome(river, found)
 	for place: Vector4 in found:
 		if TroubleDefs.HAS_PLACE[roundi(place.x)] == 1:
 			clear(river, place.z)
@@ -240,6 +245,69 @@ static func _pair(river: River, found: PackedVector4Array) -> void:
 		var y: float = found[index].z - PAIR_AHEAD
 		found.insert(index + 1, Vector4(float(goose), found[index].y, y, 1.0))
 		return
+
+
+## The visitor of a stretch (MixCode.visitor) between the others. Whoever is too near stays at home.
+static func _welcome(river: River, found: PackedVector4Array) -> PackedVector4Array:
+	if MixCode.visitor(river.stage) < 0:
+		return found
+	var kind: int = TroubleDefs.Kind.VISITOR
+	var last: float = river.finish_y() - LAST
+	var at: float = _in_sight(river, river.finish_y() * VISITOR_FROM, last)
+	at = _in_sight(river, FIRST, last) if at < 0.0 else at
+	at = _squeeze_in(river, last) if at < 0.0 else at
+	if at < 0.0:
+		return found
+	var after: PackedVector4Array = PackedVector4Array()
+	var twist: float = float(posmod(river.seed_value, 4))
+	for place: Vector4 in found:
+		if place.z > at and (after.is_empty() or after[-1].z < at):
+			_put(after, Vector4(float(kind), twist, at, 0.0))
+		if TroubleDefs.is_big(roundi(place.x)) or absf(place.z - at) > LEAST:
+			after.append(place)
+	_put(after, Vector4(float(kind), twist, at, 0.0))
+	return after
+
+
+static func _in_sight(river: River, from: float, last: float) -> float:
+	var y: float = from
+	while y > 0.0 and y < last:
+		y = _place(river, TroubleDefs.Kind.VISITOR, y, last, last)
+		var is_hidden: bool = false
+		for bridge: float in river.bridges:
+			is_hidden = is_hidden or bridge > y + VISITOR_CLEAR.x and bridge < y + VISITOR_CLEAR.y
+		for deed: Vector3 in river.deeds:
+			is_hidden = is_hidden or deed.z > y + VISITOR_CLEAR.x and deed.z < y + VISITOR_CLEAR.y
+		if y > 0.0 and not is_hidden:
+			return y
+		y += SEARCH if y > 0.0 else 0.0
+	return -1.0
+
+
+## A leg without an empty stretch: nobody has to stop for him, so fog and a pier near by will do.
+static func _squeeze_in(river: River, last: float) -> float:
+	var y: float = FIRST
+	while y < last:
+		var is_full: bool = river.is_forked(y, 20.0) or river.half_width_at(y) < 4.5
+		for deed: Vector3 in river.deeds:
+			is_full = is_full or deed.z > y - 14.0 and deed.z < y + 24.0
+		for fall: float in river.falls:
+			is_full = is_full or fall > y - 12.0 and fall < y + 26.0
+		for bridge: float in river.bridges:
+			is_full = is_full or absf(bridge - y) < 10.0
+		for gate: Vector4 in river.floe_gates:
+			is_full = is_full or absf(gate.x - y) < River.FLOE_DRAW + 4.0
+		if not is_full:
+			return y
+		y += SEARCH
+	return -1.0
+
+
+static func _put(found: PackedVector4Array, visitor: Vector4) -> void:
+	for place: Vector4 in found:
+		if place.x == visitor.x:
+			return
+	found.append(visitor)
 
 
 static func clear(river: River, y: float) -> void:

@@ -46,7 +46,7 @@ Four more kinds end the chapters of the season (`season.md`): the troll wedding,
 and Auntie's lunch. They are built like the others, with the same record and an actor each, but `StageRules` deals
 them, never `TroubleDealer`: they start at once, a crate over the rail does not buy them off, and a stage is only won
 when the big one is beaten. A line under the river bar (`SeasonNews.river_line`) says how it stands. Two more live only on the
-open river: the river customs and old Gustav, the catfish (`open-river.md`).
+open river: the river customs and old Gustav, the catfish (`open-river.md`). Kind 13 is a visitor of the open river, one of fourteen.
 
 ## By number of players
 
